@@ -4407,20 +4407,10 @@
       "label": "Beagle",
       "repo": "https://github.com/existential-birds/beagle",
       "clone": "existential-birds_beagle",
-      "commit": "d1a74899fbfec74974d1818e4cac7c3d54d44b65",
+      "commit": "a0c65b6ed81e722606c4d67b8158bb831d825392",
       "spdx": "Apache-2.0",
       "skillsDirs": [
-        "plugins/beagle-ai/skills",
-        "plugins/beagle-analysis/skills",
-        "plugins/beagle-core/skills",
-        "plugins/beagle-docs/skills",
-        "plugins/beagle-elixir/skills",
-        "plugins/beagle-go/skills",
-        "plugins/beagle-ios/skills",
-        "plugins/beagle-python/skills",
-        "plugins/beagle-react/skills",
-        "plugins/beagle-rust/skills",
-        "plugins/beagle-testing/skills"
+        "skills"
       ],
       "include": "clean"
     },
