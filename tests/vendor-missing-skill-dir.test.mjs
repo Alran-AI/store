@@ -17,8 +17,9 @@ function fixture({ skillsDirs, include = "clean", skills } = {}) {
   mkdirSync(clone, { recursive: true });
   copyFileSync(vendorScript, join(root, "scripts", "vendor.mjs"));
   writeFileSync(join(clone, "LICENSE"), "MIT License\n\nCopyright (c) 2026 Fixture Authors\n");
-  if (skillsDirs?.includes(".agents/skills")) {
-    const skill = join(clone, ".agents", "skills", "fixture-skill");
+  for (const skillsDir of skillsDirs ?? []) {
+    if (![".agents/skills", "skills"].includes(skillsDir)) continue;
+    const skill = join(clone, skillsDir, "fixture-skill");
     mkdirSync(skill, { recursive: true });
     writeFileSync(join(skill, "SKILL.md"), [
       "---",
@@ -65,6 +66,17 @@ test("clean sources skip a missing optional Skills directory when another direct
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stderr + result.stdout, /plugins\/reactive-resume\/skills is missing; skipping it/);
+  assert.match(readFileSync(join(f.root, "skills", "fixture", "fixture-skill", "SKILL.md"), "utf8"), /Fixture skill/);
+});
+
+test("a source with the canonical root skills directory is vendored", (t) => {
+  const f = fixture({ skillsDirs: ["skills"] });
+  t.after(f.cleanup);
+  const result = spawnSync(process.execPath, [join(f.root, "scripts", "vendor.mjs"), "--work", f.work], {
+    cwd: f.root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(readFileSync(join(f.root, "skills", "fixture", "fixture-skill", "SKILL.md"), "utf8"), /Fixture skill/);
 });
 
