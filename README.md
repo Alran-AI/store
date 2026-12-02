@@ -10,26 +10,26 @@ Some sources are catalogues that also carry Skills written by other projects; th
 catalogue's own licence, and `THIRD_PARTY_NOTICES.md` names the catalogue they came from. A catalogue whose
 Skills declare licences of their own — a proprietary one, say — is not taken.
 
-It builds into a store that Alran Code reads (`docs/store.md` in the Alran Code repository): **416 Plugins**
-(415 built from one source's Skills each, and Superpowers as a package with scripts and a hook) and **95053
-individually installable Skills**; 95075 Skills in all. The 22 Skills that are only offered inside a Plugin — 21 in Engineering Workflow, 1 in Superpowers — cannot be installed on their own: the engineering-workflow Skills link to shared checklists the Plugin carries, or call each other by the Plugin's name. The store holds one copy of each Skill name.
+It builds into a store that Alran Code reads (`docs/store.md` in the Alran Code repository): **428 Plugins**
+(427 built from one source's Skills each, and Superpowers as a package with scripts and a hook) and **95128
+individually installable Skills**; 95150 Skills in all. The 22 Skills that are only offered inside a Plugin — 21 in Engineering Workflow, 1 in Superpowers — cannot be installed on their own: the engineering-workflow Skills link to shared checklists the Plugin carries, or call each other by the Plugin's name. The store holds one copy of each Skill name.
 
 | Area | Sources |
 | --- | --- |
-| Engineering workflow | Addy Osmani (MIT), Superpowers (MIT, a package), Context engineering, TypeScript engineering (Matt Pocock), Frontend craft (Emil Kowalski), GitHub Spec Kit, Planning with files, Ponytail, Gentle AI, Archify, Claude Code Templates, Spec-Driven Development, PStack, Skillkit, dzhng, Bama, Skills Hub, Evo, Modem, Agent Skills (mblode), Forge Harness, Aeon, Babysitter, Code Review Triage, Agent Verifier, AI-Driven Dev Framework, Waza, Brigade, Agentic SDLC, Claude Toolbox, High-Value Skills |
+| Engineering workflow | Addy Osmani (MIT), Superpowers (MIT, a package), Context engineering, TypeScript engineering (Matt Pocock), Frontend craft (Emil Kowalski), GitHub Spec Kit, Planning with files, Ponytail, Gentle AI, Archify, Claude Code Templates, Spec-Driven Development, PStack, Skillkit, dzhng, Bama, Skills Hub, Evo, Modem, Agent Skills (mblode), Forge Harness, Aeon, Babysitter, Code Review Triage, Agent Verifier, AI-Driven Dev Framework, Waza, Brigade, Agentic SDLC, Claude Toolbox, High-Value Skills, Agent Rules Books, Jake's Replica |
 | Cloud and hosting | Cloudflare, Cloudflare Workers SDK, Cloudflare Agents, Netlify, Firebase, Supabase, Neon, Terraform, Packer, Google Cloud, Microsoft Azure, Microsoft SDKs, AWS, Docker, Deno, Self-Host |
 | Data | MongoDB, Redis, ClickHouse, DuckDB, Hugging Face, Replicate, Gemini API, Elastic, dbt, Azure SDK for Python, Azure SDK for .NET, Azure REST APIs, Cognee, TinyBase, Teable, Qdrant, Inkbox |
 | Frameworks and tooling | Expo, Flutter and Dart, React Native (Callstack), Apollo GraphQL, Sanity, Cypress, Resend, Stripe, Stripe Agent Toolkit, Brave Search, .NET, Android, Kotlin, Vue and Vite, Builder.io, Playwright, Playwright for Python, Prisma, MetalBear (mirrord), Langfuse, LiteLLM, Streamlit, Gradio, Go, Rust Anything, Argent (Software Mansion), Data Model Code Generator, App Store Connect, VideoDB, Helius, Mailtrap, Courier, Zapier, OpenOSINT, Modern Node.js, Swift Patterns, Swift Concurrency, SDK Generation (Speakeasy), Vovk, Pachca, NodeMaven, Three.js, ModelPlan |
 | Agents and agent frameworks | Google Agents CLI, Google ADK, OpenAI Agents, Microsoft agents, Pydantic AI, Anthropic Plugins, E2B, Unsloth, GitHub Copilot, Paperclip, Fast Agent, OPC, Instar, Deliberation, Claude Smart |
-| Work, messaging and money | Google Workspace, Twilio, MetaMask, Cap-go, Ace Data Cloud, PostHog, GitLab, Obsidian, LinkedIn Skills, Finance Skills, Notion Cookbook, Second Brain OS, Publora, TweetClaw, Qubrics, Goose, Instagram Skills, X Skills, TikTok Skills, Facebook Skills, Threads Skills, YouTube Skills, LinkedIn Automation, Stock Analysis |
+| Work, messaging and money | Google Workspace, Twilio, MetaMask, Cap-go, Ace Data Cloud, PostHog, GitLab, Obsidian, LinkedIn Skills, Finance Skills, Notion Cookbook, Second Brain OS, Publora, TweetClaw, Qubrics, Goose, Instagram Skills, X Skills, TikTok Skills, Facebook Skills, Threads Skills, YouTube Skills, LinkedIn Automation, Stock Analysis, Social Media Research, Jake's Instagram Agent, Jake's YouTube Agent, AlphaGBM |
 | Automation and integration | n8n workflows, Coupler, Browser Act, Oxylabs, Temporal, Prefect, Apache Airflow, Astronomer, Trigger.dev, ShipSwift |
 | Review and quality | Sentry engineering, CodeRabbit, LambdaTest, GitHub Copilot, Anthropic Plugins, Alibaba code review, NVIDIA Skill Inspector, Grafana, CTF Skills, Thinking Skills, Cybersecurity Skills |
-| Infrastructure and security | DevOps and security, Tencent AI Infra Guard, Cloudflare security audit, Cybersecurity Skills (MITRE, NIST), Hol Guard, Signet, ClawScan |
+| Infrastructure and security | DevOps and security, Tencent AI Infra Guard, Cloudflare security audit, Cybersecurity Skills (MITRE, NIST), Hol Guard, Signet, ClawScan, Sushegaad GRC |
 | Design, media and 3D | OpenMotion, Open Design, Baoyu, Social Auto Upload, Blender Skills, Scenario Labs, Awesome Design Skills, Effective HTML, LottieFiles, ChatCut, HyperFrames, Three.js, UI Skills, Superdesign, KiCad |
 | Skill catalogues | Agentic Awesome Skills, Agent Skill Exchange, Agent Master Skills, Claude Skills Catalogue, Agent Plugin Marketplace, Product Management Skills, High-Value Skills, Awesome Skills (Chinese), All Skills, Skill Galaxy, Skills Hub, Legal Skills (German), Legal Skills (English) |
-| Business | Marketing (Corey Haines), Product management (Paweł Huryn), E-commerce Skills, EveryInfra, Citlyze, Yan Skills |
-| Science and making | Google DeepMind, Scientific agent skills (K-Dense AI), TypeSafe, Game development, Reverse engineering, Jane Street, Open Science, AI Research Skills (Orchestra Research), ARIS |
-| Productivity | Home Assistant, Skill Seekers, Avoid AI Writing, Creative Writing, Luong Skills |
+| Business | Marketing (Corey Haines), Product management (Paweł Huryn), E-commerce Skills, EveryInfra, Citlyze, Yan Skills, Jake's Founder, Claude SEO, Makerskills (Corey Haines) |
+| Science and making | Google DeepMind, Scientific agent skills (K-Dense AI), TypeSafe, Game development, Reverse engineering, Jane Street, Open Science, AI Research Skills (Orchestra Research), ARIS, Claude Code Game Studios |
+| Productivity | Home Assistant, Skill Seekers, Avoid AI Writing, Creative Writing, Luong Skills, Resume Skills |
 
 The repositories the tooling added are not curated by area: each one is its own Plugin, filed
 under the category the store gives it. There are 214 of them.
@@ -320,9 +320,11 @@ Facts about the source, not quality judgements:
   [UiPath/coder_eval](https://github.com/UiPath/coder_eval) (Apache-2.0): their Skills ship scripts, or name
   another Skill than their folder.
 - [imxv/Pretty-mermaid-skills](https://github.com/imxv/Pretty-mermaid-skills) (MIT),
-  [Gabberflast/academic-pptx-skill](https://github.com/Gabberflast/academic-pptx-skill) (MIT) and
-  [zilliztech/milvus-skill](https://github.com/zilliztech/milvus-skill) (Apache-2.0): the SKILL.md sits at the
-  root of the repository, not in a folder of its own.
+  [Gabberflast/academic-pptx-skill](https://github.com/Gabberflast/academic-pptx-skill) (MIT),
+  [zilliztech/milvus-skill](https://github.com/zilliztech/milvus-skill) (Apache-2.0),
+  [blader/humanizer](https://github.com/blader/humanizer) (MIT) and
+  [truongduy2611/app-store-preflight-skills](https://github.com/truongduy2611/app-store-preflight-skills) (MIT): the
+  SKILL.md sits at the root of the repository, not in a folder of its own.
 - [snyk/agent-scan](https://github.com/snyk/agent-scan) (Apache-2.0): the Skills in it are test fixtures.
 - [NVIDIA/skills](https://github.com/NVIDIA/skills) and [angular/skills](https://github.com/angular/skills):
   no licence file.
@@ -378,6 +380,25 @@ Facts about the source, not quality judgements:
 - [jinzhezenggroup/computational-chemistry-agent-skills](https://github.com/jinzhezenggroup/computational-chemistry-agent-skills)
   (LGPL-3.0) and [tbdavid2019/openclaw-docs-skill](https://github.com/tbdavid2019/openclaw-docs-skill) (AGPL-3.0):
   not the licences the store takes.
+
+- [simonw/claude-skills](https://github.com/simonw/claude-skills) (MIT) and
+  [jherrodthomas/automotive-skills-suite](https://github.com/jherrodthomas/automotive-skills-suite) (MIT): no
+  SKILL.md anywhere in the repository.
+- [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT) and
+  [mvanhorn/last30days-skill](https://github.com/mvanhorn/last30days-skill) (MIT): their Skills carry hundreds of
+  JavaScript, CSS, HTML, Python and MP3 files beside their text.
+- [garrytan/gstack](https://github.com/garrytan/gstack) (MIT): every Skill folder carries `SKILL.md.tmpl`, a
+  template, instead of a SKILL.md.
+- [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT): its Skill folder carries a Gemini agent
+  configuration.
+- [komako-workshop/digital-oracle](https://github.com/komako-workshop/digital-oracle) (MIT): a Python package, not
+  Skills.
+- [dgreenheck/webgpu-claude-skill](https://github.com/dgreenheck/webgpu-claude-skill) (MIT),
+  [irinabuht12-oss/marketing-skills](https://github.com/irinabuht12-oss/marketing-skills) (MIT) and
+  [michaelshimeles/rstack](https://github.com/michaelshimeles/rstack) (MIT): no licence file at the root of the
+  repository.
+- [heydamir/unslop](https://github.com/heydamir/unslop) (CC-BY-4.0): Creative Commons is not one of the licences
+  the store takes.
 
 Whoever publishes a store is responsible for the licences of what is in it. [HashiCorp's Skills](https://github.com/hashicorp/agent-skills)
 are MPL-2.0: they are redistributed unmodified, source text only. The scripts and configuration in this

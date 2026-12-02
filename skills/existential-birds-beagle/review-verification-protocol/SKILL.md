@@ -1,7 +1,6 @@
 ---
 name: review-verification-protocol
-description: Mandatory verification steps for all code reviews to reduce false positives. Load this skill before reporting ANY code review findings.
-user-invocable: false
+description: Enforces mandatory verification steps for all code reviews to eliminate false positives and confabulated findings. Use before reporting any code review, static analysis, or audit findings.
 ---
 
 # Review Verification Protocol
@@ -27,7 +26,7 @@ Apply **once per finding** before it may appear in the review. If a gate fails, 
 | Step | What you do | Pass condition (objective) |
 |------|----------------|----------------------------|
 | **1. Anchor** | Read the full enclosing symbol or module, not only the diff hunk. | You can state **file path** and **line range** (or symbol name + file) you are judging. |
-| **2. Evidence** | For this finding’s type, run the checks in [Verification by Issue Type](#verification-by-issue-type). | Each required check has an **artifact**: pasted tool output, **file:line** citation, or explicit **"none"** / **"N matches"** after a repo search—not a claim you "looked." |
+| **2. Evidence** | For this finding's type, run the checks in [Verification by Issue Type](#verification-by-issue-type). | Each required check has an **artifact**: pasted tool output, **file:line** citation, or explicit **"none"** / **"N matches"** after a repo search—not a claim you "looked." |
 | **3. Severity** | Assign severity using [Severity Calibration](#severity-calibration). | Label matches the table; requests for net-new code that did not exist in scope are **Informational** only. |
 | **4. Format** | Draft the finding for the report. | Matches `[FILE:LINE] ISSUE_TITLE`; Informational items do not add to the actionable count. |
 
@@ -42,7 +41,7 @@ Before flagging ANY issue, verify (these items are **what gate 2 must produce ev
 - [ ] **I checked surrounding code** - The issue may be handled elsewhere (guards, earlier checks)
 - [ ] **I verified syntax against current docs** - Framework syntax evolves (Tailwind v4, TS 5.x, React 19)
 - [ ] **I distinguished "wrong" from "different style"** - Both approaches may be valid
-- [ ] **I considered intentional design** - Checked comments, project conventions (e.g. AGENTS.md or CLAUDE.md), architectural context
+- [ ] **I considered intentional design** - Checked comments, project conventions (e.g. AGENTS.md or project convention docs), architectural context
 
 ## Verification by Issue Type
 

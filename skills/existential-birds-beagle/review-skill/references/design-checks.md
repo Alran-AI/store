@@ -6,7 +6,7 @@ All design checks emit **MEDIUM confidence** issues. These involve judgment — 
 
 ### Specific Enough to Trigger Accurately
 
-**What to check:** The description provides enough specificity that an agent can distinguish this skill from others in a marketplace with 100+ skills. Generic descriptions cause over-triggering (selected for unrelated tasks) or under-triggering (missed for relevant tasks).
+**What to check:** The description provides enough specificity that an agent can distinguish this skill from others in a skill repository with 100+ skills. Generic descriptions cause over-triggering (selected for unrelated tasks) or under-triggering (missed for relevant tasks).
 
 **How to verify:** Ask: "If I had 100 skills loaded, would this description uniquely identify when to use this one?" Check for:
 - Specific domain terms (not just "code", "files", "data")
@@ -38,19 +38,19 @@ description: Assists with software development tasks and best practices
 
 ### Not Overlapping Excessively with Other Skills
 
-**What to check:** The description's trigger surface doesn't substantially duplicate another skill in the same marketplace. Some overlap is expected (a Python review skill and a FastAPI review skill both mention Python), but the descriptions should have distinct primary trigger conditions.
+**What to check:** The description's trigger surface doesn't substantially duplicate another skill in the same skill repository. Some overlap is expected (a Python review skill and a FastAPI review skill both mention Python), but the descriptions should have distinct primary trigger conditions.
 
-**How to verify:** Compare the new/changed skill's description against other skills in the same plugin and marketplace. Flag if the primary trigger keywords are nearly identical and the capability statements don't differentiate.
+**How to verify:** Compare the new/changed skill's description against other skills in the skill collection. Flag if the primary trigger keywords are nearly identical and the capability statements don't differentiate.
 
-**When NOT to flag:** Complementary skills that cover different aspects of the same domain (e.g., `review-python` for general Python and `review-fastapi` for FastAPI-specific patterns) are expected to share some keywords.
+**When NOT to flag:** Complementary skills that cover different aspects of the same domain (e.g., `review-python` for general Python and `fastapi-code-review` for FastAPI-specific patterns) are expected to share some keywords.
 
 ## Progressive Disclosure
 
 ### Main Concepts in SKILL.md, Details in References
 
-**What to check:** SKILL.md provides the core workflow and navigation. Detailed reference material, extensive examples, API specifications, and long checklists live in separate reference files.
+**What to check:** `SKILL.md` provides the core workflow and navigation. Detailed reference material, extensive examples, API specifications, and long checklists live in separate reference files under `references/`.
 
-**How to verify:** Check if SKILL.md contains:
+**How to verify:** Check if `SKILL.md` contains:
 - Long code examples (>20 lines) that could be in a reference file
 - Detailed API specifications or schema definitions
 - Exhaustive checklists (>15 items) without summarization
@@ -66,8 +66,8 @@ description: Assists with software development tasks and best practices
 [Core steps with brief descriptions]
 
 ## References
-- Detailed API reference: [reference.md](reference.md)
-- Extended examples: [examples.md](examples.md)
+- Detailed API reference: [references/reference.md](references/reference.md)
+- Extended examples: [references/examples.md](references/examples.md)
 ```
 
 **Bad pattern:**
@@ -175,7 +175,7 @@ Run the migration script with appropriate flags.
 
 **What to check:** When a skill produces structured output (reports, reviews, formatted documents, data files), the expected format is specified via a template or a concrete example. Prose descriptions of format are insufficient for consistent output.
 
-**How to verify:** If the skill's workflow produces a file or structured response, check that SKILL.md or a reference file contains either:
+**How to verify:** If the skill's workflow produces a file or structured response, check that `SKILL.md` or a reference file contains either:
 - A template with placeholders showing the exact structure
 - A concrete example of the expected output
 - Both (template for structure, example for style)

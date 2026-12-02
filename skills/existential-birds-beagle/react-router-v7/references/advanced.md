@@ -8,7 +8,7 @@
   - [Nested Error Boundaries](#nested-error-boundaries)
 - [Protected Routes](#protected-routes)
   - [Component-Based Protection](#component-based-protection)
-  - [Middleware (Framework Mode)](#middleware-framework-mode)
+  - [Middleware (`future.v8_middleware` — Framework & Data Mode)](#middleware-futurev8_middleware--framework--data-mode)
 - [Lazy Loading / Code Splitting](#lazy-loading--code-splitting)
   - [Data Mode Lazy Loading](#data-mode-lazy-loading)
   - [Declarative Mode Lazy Loading](#declarative-mode-lazy-loading)
@@ -25,7 +25,7 @@
 ### Root Error Boundary (Required)
 
 ```tsx
-import { useRouteError, isRouteErrorResponse } from "react-router";
+import { createBrowserRouter, useRouteError, isRouteErrorResponse } from "react-router";
 
 function RootErrorBoundary() {
   const error = useRouteError();
@@ -61,11 +61,13 @@ createBrowserRouter([
 
 ### Throwing Errors in Loaders
 
-```tsx
-import { data } from "react-router";
+Note: React Router v7 removed `json()` and `defer()`. Return plain objects directly, or use `data()` / `Response` when specifying custom status codes or headers:
 
-export async function loader({ params }) {
-  const record = await db.getRecord(params.id);
+```tsx
+import { data, type LoaderFunctionArgs } from "react-router";
+
+export async function loader({ params }: LoaderFunctionArgs) {
+  const record = await db.getRecord(params.id!);
   if (!record) {
     throw data("Record Not Found", { status: 404 });
   }
@@ -96,9 +98,10 @@ createBrowserRouter([
 ### Component-Based Protection
 
 ```tsx
-import { Navigate, useLocation } from "react-router";
+import type { ReactNode } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
 
-function RequireAuth({ children }: { children: JSX.Element }) {
+function RequireAuth({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const location = useLocation();
 
@@ -133,20 +136,30 @@ function LoginPage() {
 }
 ```
 
-### Middleware (Framework Mode Only)
+### Middleware (`future.v8_middleware` — Framework & Data Mode)
 
-Middleware requires Framework Mode and the `future.v8_middleware` flag. Export middleware from route modules:
+In React Router v7.9+, middleware is supported in **both** Framework Mode and Data Mode via `future: { v8_middleware: true }` (default in v8).
+
+**Framework Mode** (`react-router.config.ts` + route module):
+```ts
+// react-router.config.ts
+import type { Config } from "@react-router/dev/config";
+
+export default {
+  future: { v8_middleware: true },
+} satisfies Config;
+```
 
 ```tsx
 // app/routes/dashboard.tsx (Framework Mode)
 import { redirect, createContext } from "react-router";
+import type { Route } from "./+types/dashboard";
 
 export const userContext = createContext<User | null>(null);
 
-export const middleware = [
+export const middleware: Route.MiddlewareFunction[] = [
   async function authMiddleware({ request, context }, next) {
     const userId = getUserId(request);
-
     if (!userId) {
       throw redirect("/login");
     }
@@ -164,7 +177,44 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 ```
 
-Note: Middleware is NOT available in Data Mode (createBrowserRouter). Use loaders for auth checks in Data Mode.
+**Data Mode** (`createBrowserRouter` with `RouterContextProvider`):
+```tsx
+import {
+  createBrowserRouter,
+  createContext,
+  redirect,
+  RouterContextProvider,
+  type LoaderFunctionArgs,
+} from "react-router";
+
+const userContext = createContext<User | null>(null);
+
+const router = createBrowserRouter(
+  [
+    {
+      path: "/dashboard",
+      middleware: [
+        async ({ context }, next) => {
+          const user = await fetchCurrentUser();
+          if (!user) throw redirect("/login");
+          context.set(userContext, user);
+          return next();
+        },
+      ],
+      loader: async ({ context }: LoaderFunctionArgs) => ({
+        user: context.get(userContext),
+      }),
+      Component: Dashboard,
+    },
+  ],
+  {
+    future: { v8_middleware: true },
+    getContext() {
+      return new RouterContextProvider();
+    },
+  },
+);
+```
 
 ## Lazy Loading / Code Splitting
 
@@ -175,7 +225,7 @@ createBrowserRouter([
   {
     path: "/app",
     lazy: async () => {
-      const [Component, loader] = await Promise.all([
+      const [{ default: Component }, { loader }] = await Promise.all([
         import("./app"),
         import("./app-loader"),
       ]);
@@ -219,7 +269,7 @@ const About = React.lazy(() => import("./pages/About"));
 { path: "files/*" }
 
 // Access splat in loader
-loader: ({ params }) => {
+loader: ({ params }: LoaderFunctionArgs) => {
   const filePath = params["*"]; // "path/to/file.txt"
 }
 ```

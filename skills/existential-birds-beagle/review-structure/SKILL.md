@@ -1,7 +1,6 @@
 ---
 name: review-structure
-description: Repo-wide structural-maintainability review — code-judo restructurings, 1k-line file guard, anti-spaghetti branching, canonical-layer enforcement, anti-magic abstractions, explicit type/boundary contracts.
-disable-model-invocation: true
+description: Performs a repo-wide structural-maintainability review covering code-judo simplifications, 1k-line file guards, anti-spaghetti branching, canonical-layer enforcement, and explicit type/boundary contracts. Use when reviewing PRs or branch diffs for architectural health and maintainability.
 ---
 
 # Structural-Maintainability Review

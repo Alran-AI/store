@@ -24,17 +24,41 @@ All structural checks emit **HIGH confidence** issues. These are mechanically ve
 
 **Common false positives:** None. These fields are unconditionally required.
 
+### Allowed Fields Only (`agentskills.io` Specification)
+
+**What to check:** Frontmatter uses only the fields defined by the `agentskills.io` specification:
+- Required: `name`, `description`
+- Optional: `license`, `compatibility` (at most 500 characters), `metadata` (key-value map), `allowed-tools` (experimental space-delimited string)
+
+Flag any non-spec harness extension keys such as `disable-model-invocation`, `user-invocable`, `autoContext`, `dependencies`, or `triggers`.
+
+**How to verify:** Inspect every top-level key in YAML frontmatter against `{name, description, license, compatibility, metadata, allowed-tools}`. Verify `compatibility` (if present) is `<= 500` chars and `allowed-tools` (if present) uses space-delimited tokens rather than comma-separated lists.
+
+**Why it matters:** Strict validators such as `skills-ref validate` reject unknown frontmatter keys, and harness-specific keys reduce cross-agent portability.
+
+**Common false positives:** Keys nested under `metadata` (such as `metadata.author` or `metadata.version`) are valid per `agentskills.io`. Note: avoid setting `metadata.internal` to `true` on reference skills that workflow skills depend on, as `npx skills add` hides internal skills from default installation.
+
 ## Name Field
 
-### Kebab-Case Format
+### Lowercase-Hyphen Format (No Leading, Trailing, or Consecutive Hyphens)
 
-**What to check:** `name` contains only lowercase letters, numbers, and hyphens. No underscores, no uppercase, no spaces, no special characters.
+**What to check:** `name` contains only lowercase letters, numbers, and single hyphens. No underscores, no uppercase, no spaces, no leading/trailing `-`, no consecutive `--`, and no special characters.
 
 **How to verify:** Match against pattern `^[a-z0-9]+(-[a-z0-9]+)*$`.
 
-**Why it matters:** The name is used as a directory name and as the skill identifier in `plugin:skill` references. Non-kebab names cause lookup failures.
+**Why it matters:** The name is used as the identifier in `skills/<name>/` directory names and installed `.agents/skills/<name>/` paths. Non-conforming names fail `agentskills.io` validation and cause lookup failures.
 
 **Common false positives:** None. The format is strictly defined.
+
+### Matches Parent Directory Name
+
+**What to check:** The frontmatter `name` matches the exact name of the skill's parent directory (`skills/<skill-name>/SKILL.md`).
+
+**How to verify:** Compare parsed `name` to `basename(dirname(skill_md_path))`.
+
+**Why it matters:** Required by `agentskills.io/specification` and enforced by `skills-ref validate`. Mismatches also cause confusion when installing individual skills via `npx skills add --skill <name>`.
+
+**Common false positives:** None. Directory and `name` must match identically.
 
 ### Maximum Length
 
@@ -46,15 +70,15 @@ All structural checks emit **HIGH confidence** issues. These are mechanically ve
 
 **Common false positives:** None. This is a hard limit.
 
-### Reserved Words
+### Vendor-Neutral Naming Convention (Informational)
 
-**What to check:** `name` does not contain the substrings `anthropic` or `claude` (case-insensitive).
+**What to check:** As an optional vendor-neutrality convention, check whether `name` contains vendor-specific substrings such as `anthropic` or `claude` (case-insensitive).
 
 **How to verify:** Case-insensitive substring search.
 
-**Why it matters:** These are reserved by Anthropic. Skills using reserved words may conflict with official skills or be rejected by marketplace policies.
+**Why it matters:** Vendor-neutral names like `api-client` or `llm-integration` stay portable across agent harnesses and avoid colliding with vendor-official skill catalogs.
 
-**Common false positives:** A skill legitimately about Claude API integration might use `claude-api` — but the convention is to use descriptive names like `api-client` or `llm-integration` instead. Flag it but note the context.
+**Common false positives:** A skill legitimately targeting a specific vendor SDK might name it explicitly — treat as an informational suggestion rather than a hard specification error.
 
 ## Description Field
 
@@ -92,25 +116,25 @@ All structural checks emit **HIGH confidence** issues. These are mechanically ve
 
 ### Line Limit
 
-**What to check:** The SKILL.md file (including frontmatter) is under 500 lines.
+**What to check:** The `SKILL.md` file (including frontmatter) is under 500 lines.
 
 **How to verify:** Count total lines in the file.
 
-**Why it matters:** Once loaded, the entire SKILL.md competes for context window space. Beyond 500 lines, the skill degrades agent performance. Content should be split into reference files using progressive disclosure.
+**Why it matters:** Once loaded, the entire `SKILL.md` competes for context window space. Beyond 500 lines, the skill degrades agent performance. Content should be split into reference files using progressive disclosure.
 
-**Common false positives:** None. This is a hard limit from Anthropic's guidance.
+**Common false positives:** None. This follows Agent Skills progressive disclosure best practices.
 
 ## File Structure
 
 ### Reference Depth
 
-**What to check:** Reference files linked from SKILL.md do not themselves link to further reference files (no chains). All references should be one level deep from SKILL.md.
+**What to check:** Reference files linked from `SKILL.md` do not themselves link to further reference files (no chains). All references should be one level deep from `SKILL.md`.
 
-**How to verify:** For each file referenced in SKILL.md, scan that file for markdown links to other files within the skill directory. If found, flag the chain.
+**How to verify:** For each file referenced in `SKILL.md`, scan that file for markdown links to other files within the skill directory. If found, flag the chain.
 
-**Why it matters:** The agent may only partially read nested references (using `head -100` instead of full reads), resulting in incomplete information. One-level references ensure complete reads.
+**Why it matters:** The agent may only partially read nested references (using partial reads instead of full reads), resulting in incomplete information. One-level references ensure complete reads.
 
-**Common false positives:** Links to external URLs (not local files) are fine. Links to files outside the skill directory (e.g., to other skills or project docs) are not reference chains — they're external references and should not be flagged here.
+**Common false positives:** Links to external URLs (not local files) are fine. Links to files outside the skill directory (e.g., to sibling skills via `../../<skill>/SKILL.md`) are cross-skill references, not internal reference chains, and should not be flagged here.
 
 ### No Windows-Style Paths
 

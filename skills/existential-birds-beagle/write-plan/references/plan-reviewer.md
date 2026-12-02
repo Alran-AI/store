@@ -30,7 +30,7 @@ Reviewer brief (dispatch as a subagent if supported, otherwise run inline):
     | Assertion quality | Tests assert observable consequences (DB rows, files written, user-visible output), not dispatch ("the handler was called"). Flag dispatch-only assertions. |
     | Placeholders | TBD, TODO, "implement later", "similar to Task N", `unimplemented!()`, vague verbs without code. |
     | Type consistency | Function names, type names, and signatures match across tasks. `clearLayers()` in Task 3 vs `clearFullLayers()` in Task 7 is a bug. |
-    | Project conventions | The plan respects CLAUDE.md rules — test tiers, comment policy, commit format, forbidden patterns. |
+    | Project conventions | The plan respects project conventions (`AGENTS.md` / `CLAUDE.md`) — test tiers, comment policy, commit format, forbidden patterns. |
     | Out-of-scope creep | No task implements something the spec explicitly marks Out of Scope. |
     | Assumptions | Load-bearing assumptions are surfaced in the Assumptions section, not baked silently into tasks. |
 

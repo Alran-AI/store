@@ -1,7 +1,6 @@
 ---
 description: Execute YAML test plan, stop on first failure, output rich debug prompt
 name: run-test-plan
-disable-model-invocation: true
 ---
 
 # Run Test Plan
@@ -33,8 +32,11 @@ python3 -c "import yaml; yaml.safe_load(open('$PLAN_PATH'))" || { echo "Error: I
 ```
 
 Extract from the YAML:
-- `setup.commands`: List of setup commands
-- `setup.health_checks`: List of URLs to poll
+- `setup.prerequisites`: Prerequisites to check before running tests
+- `setup.env`: Environment variables to export
+- `setup.build`: Build commands to execute
+- `setup.services`: Long-running services and `health_check` URLs to start and poll
+- *(Legacy format)* `setup.commands` / `setup.health_checks` if `prerequisites`/`build`/`services` are absent
 - `tests`: Array of test cases
 
 ## Step 2: Run Setup (unless --skip-setup)
@@ -132,7 +134,7 @@ For each step in `test.steps`, determine the step type and execute accordingly:
 
 **Shell commands (`run:` steps):**
 
-The most common step type. Execute the command via Bash and capture stdout, stderr, and exit code:
+The most common step type. Execute the command in the shell and capture stdout, stderr, and exit code:
 
 ```bash
 # Execute the command, capture output and exit code
@@ -181,7 +183,7 @@ agent-browser click @<ref>
 # Wait for conditions
 agent-browser wait --url "<pattern>"
 agent-browser wait --text "<text>"
-agent-browser wait --load networkidle
+agent-browser wait --load load  # Prefer wait @<ref> or wait --text for SPAs (networkidle can hang/time out on SSE/WebSockets/polling)
 
 # Capture evidence
 agent-browser screenshot docs/testing/evidence/<test.id>.png
@@ -257,11 +259,16 @@ When a test fails, generate rich debug output:
 ### 6a. Gather Context
 
 ```bash
+# Resolve base branch from metadata.base in $PLAN_PATH, falling back to main or master
+BASE_BRANCH="$(python3 -c "import yaml; d = yaml.safe_load(open('$PLAN_PATH')) or {}; print((d.get('metadata') or {}).get('base') or '')" 2>/dev/null)"
+BASE_BRANCH="${BASE_BRANCH:-$(git rev-parse --verify origin/main >/dev/null 2>&1 && echo main || echo master)}"
+MERGE_BASE="$(git merge-base HEAD "origin/${BASE_BRANCH}")"
+
 # Get changed files relevant to the failure
-git diff --name-only $(git merge-base HEAD origin/main)..HEAD
+git diff --name-only "${MERGE_BASE}"..HEAD
 
 # Get recent changes in files mentioned in test.context
-git diff $(git merge-base HEAD origin/main)..HEAD -- <relevant_files>
+git diff "${MERGE_BASE}"..HEAD -- <relevant_files>
 ```
 
 ### 6b. Output Debug Report

@@ -1,7 +1,6 @@
 ---
 name: fetch-pr-feedback
-description: Fetch unresolved review comments from a PR and evaluate with receive-feedback skill
-disable-model-invocation: true
+description: Fetches unresolved PR review comments from GitHub, strips bot noise, formats them by reviewer, and evaluates them using receive-feedback. Use when pulling PR feedback to triage and fix.
 ---
 
 # Fetch PR Feedback
@@ -12,7 +11,7 @@ Fetch review comments from all reviewers on the current PR, format them, and eva
 
 Invoke the **fetch-pr-feedback** skill, optionally passing these flags:
 
-```
+```text
 fetch-pr-feedback [--pr <number>] [--include-author] [--include-resolved]
 ```
 
@@ -27,14 +26,14 @@ fetch-pr-feedback [--pr <number>] [--include-author] [--include-resolved]
 
 Advance only after each **Pass when** is satisfied.
 
-1. **PR context** — **Pass when:** `$PR_NUMBER` is set to a positive integer and `gh pr view` / `gh api` for that PR completed with exit code **0**, **or** you stop in **Get PR Context** with only the failure given there (“No PR found for current branch…”).
+1. **PR context** — **Pass when:** `$PR_NUMBER` is set to a positive integer and `gh pr view` / `gh api` for that PR completed with exit code **0**, **or** you stop in **Get PR Context** with only the failure given there ("No PR found for current branch…").
 2. **Fetch** — **Pass when:** the resolved-thread GraphQL call (skipped if `--include-resolved`) and both paginated `gh api … | jq -s -f …` runs (issue comments + review comments) exit **0** and parse as JSON (empty `[]` is valid). On non-zero exit or jq error, stop; surface command stderr—do not invent comments.
 3. **Formatted artifact** — **Pass when:** output is either (a) markdown matching **Format Feedback Document** (header `# PR #$PR_NUMBER Review Feedback`, per-reviewer `## Reviewer: …` with Summary / Line-Specific sections), **or** (b) exactly: `No review comments found on this PR (excluding PR author, current user, and resolved threads).`
-4. **Load receive-feedback** — **Pass when:** the [receive-feedback](../receive-feedback/SKILL.md) skill is loaded; only then run that skill’s verify → evaluate → execute loop on that formatted document.
+4. **Load receive-feedback** — **Pass when:** the [receive-feedback](../receive-feedback/SKILL.md) skill is loaded; only then run that skill's verify → evaluate → execute loop on that formatted document.
 
 ### 1. Parse Arguments
 
-Extract flags from `$ARGUMENTS`:
+Accept optional arguments:
 - `--pr <number>` or detect from current branch
 - `--include-author` flag (boolean, default false)
 - `--include-resolved` flag (boolean, default false)
@@ -42,9 +41,9 @@ Extract flags from `$ARGUMENTS`:
 ### 2. Get PR Context
 
 ```bash
-# If --pr was specified, use that number directly
-# Otherwise, get PR for current branch:
-gh pr view --json number,headRefName,url,author --jq '{number, headRefName, url, author: .author.login}'
+# If --pr <number> was specified, set PR_NUMBER=<number> so gh pr view targets that PR;
+# otherwise omit it to get the PR for the current branch:
+gh pr view ${PR_NUMBER:+"$PR_NUMBER"} --json number,headRefName,url,author --jq '{number, headRefName, url, author: .author.login}'
 
 # Get repo owner/name
 gh repo view --json owner,name --jq '{owner: .owner.login, name: .name}'
@@ -69,7 +68,7 @@ Unless `--include-resolved` is set, first fetch the databaseIds of every review 
 
 ```bash
 RESOLVED_IDS=$(gh api graphql \
-  -F owner="$OWNER" -F repo="$REPO" -F pr="$PR_NUMBER" \
+  -f owner="$OWNER" -f repo="$REPO" -F pr="$PR_NUMBER" \
   -f query='
     query($owner: String!, $repo: String!, $pr: Int!) {
       repository(owner: $owner, name: $repo) {
@@ -92,12 +91,13 @@ RESOLVED_IDS=$(gh api graphql \
 
 The `first: 100` limits cover typical PRs. For very large PRs (>100 threads or >100 comments in a single thread), thread/comment-level pagination would need to be added; for now, that's a known limitation.
 
-Write jq filters to temp files using heredocs with single-quoted delimiters (prevents shell escaping issues with `!=`, regex patterns, and angle brackets):
+Write jq filters to temporary files using `mktemp` and heredocs with single-quoted delimiters (prevents shell escaping issues with `!=`, regex patterns, and angle brackets), then clean them up after running:
 
 **Issue comments** (summary/walkthrough posts):
 
 ```bash
-cat > /tmp/issue_comments.jq << 'JQEOF'
+ISSUE_JQ=$(mktemp)
+cat > "$ISSUE_JQ" << 'JQEOF'
 def clean_body:
   gsub("<!-- suggestion_start -->.*?<!-- suggestion_end -->"; ""; "s")
   | gsub("<!--.*?-->"; ""; "s")
@@ -120,13 +120,15 @@ JQEOF
 
 gh api --paginate "repos/$OWNER/$REPO/issues/$PR_NUMBER/comments" | \
   jq -s --arg pr_author "$PR_AUTHOR" --arg current_user "$CURRENT_USER" \
-  -f /tmp/issue_comments.jq
+  -f "$ISSUE_JQ"
+rm -f "$ISSUE_JQ"
 ```
 
 **Review comments** (line-specific):
 
 ```bash
-cat > /tmp/review_comments.jq << 'JQEOF'
+REVIEW_JQ=$(mktemp)
+cat > "$REVIEW_JQ" << 'JQEOF'
 def clean_body:
   gsub("<!-- suggestion_start -->.*?<!-- suggestion_end -->"; ""; "s")
   | gsub("<!--.*?-->"; ""; "s")
@@ -162,7 +164,8 @@ JQEOF
 gh api --paginate "repos/$OWNER/$REPO/pulls/$PR_NUMBER/comments" | \
   jq -s --arg pr_author "$PR_AUTHOR" --arg current_user "$CURRENT_USER" \
   --argjson resolved_ids "$RESOLVED_IDS" \
-  -f /tmp/review_comments.jq
+  -f "$REVIEW_JQ"
+rm -f "$REVIEW_JQ"
 ```
 
 If `--include-author` is set, omit the `--arg pr_author` parameter and the `.user.login != $pr_author` condition from both jq filter files. Keep the `$current_user` exclusion either way. The `$resolved_ids` filter naturally becomes a no-op when `RESOLVED_IDS='[]'` (the `--include-resolved` path), so leave it in place.
@@ -212,7 +215,7 @@ Then process the formatted feedback document:
 
 ## Example
 
-```
+```text
 # Fetch unresolved reviewer comments on current branch's PR (default)
 fetch-pr-feedback
 

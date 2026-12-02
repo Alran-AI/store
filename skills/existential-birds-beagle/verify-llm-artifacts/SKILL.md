@@ -1,12 +1,11 @@
 ---
 name: verify-llm-artifacts
 description: Confirms or rejects findings from review-llm-artifacts before deletes or risky refactors. Loads review-verification-protocol-style checks per finding. Use after a review run, when the user wants to reduce false positives, before fix-llm-artifacts on dead code, or when validating a full-project scan.
-disable-model-invocation: true
 ---
 
 # Verify LLM Artifacts Findings
 
-Second-pass verification for `.beagle/llm-artifacts-review.json`. The detection pass optimizes for recall; this pass optimizes for **precision** so agents do not remove or “clean” code that is still required.
+Second-pass verification for `.beagle/llm-artifacts-review.json`. The detection pass optimizes for recall; this pass optimizes for **precision** so agents do not remove or "clean" code that is still required.
 
 ## When to run
 
@@ -17,7 +16,7 @@ Second-pass verification for `.beagle/llm-artifacts-review.json`. The detection 
 ## Inputs
 
 - **Required:** `.beagle/llm-artifacts-review.json` from a completed review.
-- **Optional:** `$ARGUMENTS` — `--priority-only` (verify `dead_code` and any `fix_action` of `delete` first; then others), `--id N` (single finding id).
+- **Optional:** Accept optional flags (`--priority-only` to verify `dead_code` and any `fix_action` of `delete` first, then others; `--id N` to verify a single finding id).
 
 If the review file is missing, exit with: `Run the review-llm-artifacts skill first.`
 
@@ -149,7 +148,7 @@ Print a short markdown table: id, category, original one-line description, **ver
 End with:
 
 - Counts of confirmed vs false positive vs inconclusive.
-- Recommendation: run `fix-llm-artifacts` only on confirmed (see that skill when verification file is present).
+- Recommendation: run [fix-llm-artifacts](../fix-llm-artifacts/SKILL.md) only on confirmed (see that skill when verification file is present).
 
 ## Rules
 
@@ -159,5 +158,5 @@ End with:
 
 ## Integration
 
-- **`fix-llm-artifacts`:** When this file exists, use it to skip `false_positive` ids and to treat `inconclusive` like risky fixes.
-- **`fix_action` custody:** The `fix_action` field (`refactor`/`delete`/`simplify`/`extract`) is emitted by `review-llm-artifacts` and consumed by `fix-llm-artifacts` as a risk gate; verification carries it through unchanged and does **not** re-validate it.
+- **[fix-llm-artifacts](../fix-llm-artifacts/SKILL.md):** When this file exists, use it to skip `false_positive` ids and to treat `inconclusive` like risky fixes.
+- **`fix_action` custody:** The `fix_action` field (`refactor`/`delete`/`simplify`/`extract`) is emitted by [review-llm-artifacts](../review-llm-artifacts/SKILL.md) and consumed by [fix-llm-artifacts](../fix-llm-artifacts/SKILL.md) as a risk gate; verification carries it through unchanged and does **not** re-validate it.

@@ -4159,6 +4159,150 @@
       "author": "Manoj-11-Dahal",
       "category": "Design & Sites",
       "description": "{N} skills from the Manoj-11-Dahal/try-Skills repository. Covers residentiallab accessible renovation aging in place build configuration runbook, residentiallab accessible renovation aging in place design blueprint and residentiallab accessible renovation aging in place failure triage and recovery."
+    },
+    {
+      "source": "scrapecreators",
+      "name": "social-media-research-skills",
+      "displayName": "Social Media Research",
+      "author": "ScrapeCreators",
+      "category": "Sales",
+      "description": "{N} skills for social media research: outlier posts and trends, comment mining, competitor and creator teardowns, ad-library analysis, audience research, influencer prospecting, product demand, social listening and repurposing transcripts.",
+      "exampleQueries": [
+        "Find the outlier posts in this niche",
+        "Mine the comments on this viral video for objections"
+      ]
+    },
+    {
+      "source": "makerskills",
+      "name": "makerskills",
+      "displayName": "Makerskills",
+      "author": "Corey Haines",
+      "category": "Productivity",
+      "description": "{N} skills for the personal operator's craft: decisions, deep research, second-brain workflows, company and personal CFO cadences, content rotation, domain hunts, project and product management, and meta-skills to author more.",
+      "exampleQueries": [
+        "Walk me through this decision",
+        "Research this market before our sales call"
+      ]
+    },
+    {
+      "source": "jake-instagram",
+      "name": "jake-instagram",
+      "displayName": "Jake's Instagram Agent",
+      "author": "Jake Schincariol",
+      "category": "Sales",
+      "description": "{N} skills that run an Instagram account: Reels off 26 scored hook formulas, captions, carousels, stories, comments and DMs, profiles, plans and a viral audit.",
+      "exampleQueries": [
+        "Score these hook ideas for a Reel",
+        "Write the caption and hashtags for this post"
+      ]
+    },
+    {
+      "source": "jake-youtube",
+      "name": "jake-youtube",
+      "displayName": "Jake's YouTube Agent",
+      "author": "Jake Schincariol",
+      "category": "Sales",
+      "description": "{N} skills that run a YouTube channel: scripts off 21 hook formulas with a scoring rubric, titles and packaging, chapters, retention analysis, comments, Shorts, SEO and a channel audit.",
+      "exampleQueries": [
+        "Write a video script around this hook",
+        "Package this video: title, chapters and description"
+      ]
+    },
+    {
+      "source": "jake-founder",
+      "name": "jake-founder",
+      "displayName": "Jake's Founder",
+      "author": "Jake Schincariol",
+      "category": "Business",
+      "description": "{N} skills that test a business before you launch it: a board of advisors trained on real founder playbooks, competitors, consumer panels, unit economics, pricing, offer, brand, marketing, ops, launch and the plan.",
+      "exampleQueries": [
+        "Run the board on this business idea",
+        "Model the unit economics at this price point"
+      ]
+    },
+    {
+      "source": "jake-replica",
+      "name": "jake-replica",
+      "displayName": "Jake's Replica",
+      "author": "Jake Schincariol",
+      "category": "Code",
+      "description": "{N} skills that clone any app: reconnaissance, design and brand extraction, architecture, backend and build, a diff against the original, testing for parity, deploy, launch listing and the economics of it.",
+      "exampleQueries": [
+        "Recon this app and list everything it does",
+        "Diff my rebuild against the original"
+      ]
+    },
+    {
+      "source": "resumeskills",
+      "name": "resume-skills",
+      "displayName": "Resume Skills",
+      "author": "Paramchoudhary",
+      "category": "Productivity",
+      "description": "{N} skills for the job search: resume writing and tailoring, ATS optimisation, cover letters, application forms, cold email, interview prep, offer comparison and salary negotiation.",
+      "exampleQueries": [
+        "Tailor this resume to this job description",
+        "Prep me for this interview"
+      ]
+    },
+    {
+      "source": "rulesbooks",
+      "name": "agent-rules-books",
+      "displayName": "Agent Rules Books",
+      "author": "Maciej Ciemborowicz",
+      "category": "Code",
+      "description": "{N} skills distilled from classic software-engineering books: clean code and architecture, refactoring, domain-driven design, the pragmatic programmer, legacy code, code complete, data-intensive applications, enterprise architecture and release-it.",
+      "exampleQueries": [
+        "Review this code against clean-code rules",
+        "How do I model this domain?"
+      ]
+    },
+    {
+      "source": "gamedev-studio",
+      "name": "claude-code-game-studios",
+      "displayName": "Claude Code Game Studios",
+      "author": "Donchitos",
+      "category": "Code",
+      "description": "{N} workflow skills that turn a coding agent into a game studio: concept and brainstorming, GDDs and art bibles, epics and stories, architecture decisions and reviews, design review, balance checks, bug triage, QA, assets, day-one patches and shipping.",
+      "exampleQueries": [
+        "Break this epic into stories",
+        "Run a design review on this GDD"
+      ]
+    },
+    {
+      "source": "claude-seo",
+      "name": "claude-seo",
+      "displayName": "Claude SEO",
+      "author": "AgriciDaniel",
+      "category": "Sales",
+      "description": "{N} SEO skills covering the search pipeline: technical audits, content quality and humanization, keyword planning, schema and metadata, backlinks, rankings and site monitoring.",
+      "exampleQueries": [
+        "Audit this site's technical SEO",
+        "Check this page's schema markup"
+      ]
+    },
+    {
+      "source": "alphagbm",
+      "name": "alphagbm",
+      "displayName": "AlphaGBM",
+      "author": "AlphaGBM",
+      "category": "Business",
+      "description": "{N} skills for financial research: stock, options, ETF and dividend strategies, momentum and smart-money following, news impact, earnings analysis, backtests, P&L simulation and investment review.",
+      "exampleQueries": [
+        "Run the stock research on this ticker",
+        "Break down this earnings report"
+      ]
+    },
+    {
+      "source": "sushegaad",
+      "name": "sushegaad",
+      "displayName": "Sushegaad GRC",
+      "author": "Sushegaad",
+      "category": "Business",
+      "description": "GRC and compliance {N} skills: SOC 2, ISO 27001, ISO 42001, NIST 800-53, NIST CSF, FedRAMP, DORA, GDPR, LGPD and more, for control mapping, evidence collection and audit readiness.",
+      "exampleQueries": [
+        "Check our SOC 2 readiness",
+        "Map our controls to ISO 27001"
+      ]
     }
   ]
 }

@@ -34,7 +34,7 @@ Branch on the result:
 ## Tests (`tests`)
 
 - [ ] **Intent:** Verified the test is actually wrong or redundant, not merely repetitive.
-- [ ] **Mock level:** Confirmed mocks are incorrectly placed vs project boundaries (see `llm-artifacts-detection` tests criteria).
+- [ ] **Mock level:** Confirmed mocks are incorrectly placed vs project boundaries (see [llm-artifacts-detection](../../llm-artifacts-detection/SKILL.md) tests criteria).
 
 ## Abstraction (`abstraction`)
 

@@ -2,9 +2,9 @@
 
 ## Critical Anti-Patterns
 
-### 1. Using JSON Instead of JSONB
+### 1. Using `JSON` Instead of `JSONB`
 
-**Problem**: JSON is stored as text, slower to query, no indexing.
+**Problem**: `JSON` stores raw text, re-parses on every access, and does not support GIN indexing.
 
 ```sql
 -- BAD: Using JSON type
@@ -20,15 +20,15 @@ CREATE TABLE events (
 );
 ```
 
-**Rule**: Always use JSONB unless you need to preserve exact formatting/whitespace.
+**Rule**: Always use `JSONB` unless preserving exact key ordering/whitespace is strictly required.
 
 ### 2. Wrong JSONB Operator
 
-**Problem**: `->` returns JSONB, `->>` returns text. Using wrong one breaks queries.
+**Problem**: `->` returns `JSONB`, `->>` returns `text`. Comparing types without casting fails or misses indexes.
 
 ```sql
 -- BAD: Comparing JSONB to text
-SELECT * FROM users WHERE metadata->'age' = '25';  -- Won't work
+SELECT * FROM users WHERE metadata->'age' = '25';  -- Fails!
 
 -- GOOD: Use ->> for text comparison
 SELECT * FROM users WHERE metadata->>'age' = '25';
@@ -36,7 +36,7 @@ SELECT * FROM users WHERE metadata->>'age' = '25';
 -- GOOD: Use -> for JSONB comparison
 SELECT * FROM users WHERE metadata->'age' = '25'::jsonb;
 
--- GOOD: Cast to integer for numeric comparison
+-- GOOD: Cast extracted text to numeric type
 SELECT * FROM users WHERE (metadata->>'age')::int = 25;
 ```
 
@@ -48,64 +48,53 @@ SELECT * FROM users WHERE (metadata->>'age')::int = 25;
 
 ### 3. Missing GIN Index on JSONB
 
-**Problem**: JSONB queries without indexes perform sequential scans.
+**Problem**: JSONB containment/key queries perform sequential scans without a GIN index.
 
 ```sql
 -- BAD: Querying JSONB without index
 SELECT * FROM users WHERE metadata @> '{"role": "admin"}';  -- Seq Scan
 
--- GOOD: Create GIN index
+-- GOOD: Create GIN index (or jsonb_path_ops for smaller @>-only indexes)
 CREATE INDEX idx_users_metadata ON users USING gin(metadata);
-SELECT * FROM users WHERE metadata @> '{"role": "admin"}';  -- Uses index
-
--- GOOD: GIN index on specific path
-CREATE INDEX idx_users_metadata_role ON users USING gin((metadata->'role'));
+CREATE INDEX idx_users_metadata_path ON users USING gin(metadata jsonb_path_ops);
 ```
 
-### 4. Not Using Containment Operator
+### 4. Extracting Fields Instead of Using `@>` Containment
 
-**Problem**: Extracting and comparing is slower than using `@>`.
+**Problem**: Extracting keys with `->>` bypasses a standard JSONB GIN index.
 
 ```sql
--- BAD: Extracting then comparing
+-- BAD: Bypasses table-level GIN index on metadata
 SELECT * FROM events
 WHERE metadata->>'type' = 'click' AND metadata->>'source' = 'mobile';
 
--- GOOD: Use containment operator
+-- GOOD: Containment operator uses GIN index
 SELECT * FROM events
 WHERE metadata @> '{"type": "click", "source": "mobile"}';
--- Much faster with GIN index
 ```
 
-### 5. Storing Arrays as JSON Strings
+### 5. Storing Flat String Lists as JSON Instead of `TEXT[]`
 
-**Problem**: Can't use array operators, must parse JSON every time.
+**Problem**: Cannot leverage native PostgreSQL array operators or simpler storage.
 
 ```python
-# BAD: Storing array as JSON string
-cursor.execute("""
-    INSERT INTO users (tags) VALUES (%s)
-""", (json.dumps(['python', 'postgres']),))
+# BAD: Storing simple tag list as JSON string
+conn.execute(
+    "INSERT INTO users (tags) VALUES (%s)",
+    (json.dumps(["python", "postgres"]),),
+)
 
-cursor.execute("""
-    SELECT * FROM users WHERE tags::jsonb @> '"python"'
-""")
-
-# GOOD: Use PostgreSQL array type for simple arrays
-cursor.execute("""
-    INSERT INTO users (tags) VALUES (%s)
-""", (['python', 'postgres'],))
-
-cursor.execute("""
-    SELECT * FROM users WHERE 'python' = ANY(tags)
-""")
-
-# Use JSONB only for complex nested structures
+# GOOD: Use native PostgreSQL TEXT[] for flat scalar arrays
+conn.execute(
+    "INSERT INTO users (tags) VALUES (%s)",
+    (["python", "postgres"],),
+)
+conn.execute("SELECT * FROM users WHERE %s = ANY(tags)", ("python",))
 ```
 
-### 6. Deep Nesting Without Indexes
+### 6. Deep Path Lookups Without Expression Indexes
 
-**Problem**: Querying deep paths is slow without expression indexes.
+**Problem**: Equality queries on nested `->>` paths scan all rows without a B-tree expression index.
 
 ```sql
 -- BAD: Querying deep path without index
@@ -116,91 +105,81 @@ WHERE metadata->'user'->'profile'->>'country' = 'US';
 CREATE INDEX idx_events_country ON events(
     (metadata->'user'->'profile'->>'country')
 );
-SELECT * FROM events
-WHERE metadata->'user'->'profile'->>'country' = 'US';
 ```
 
-### 7. Not Validating JSONB Structure
+### 7. Not Validating JSONB Structure (or Relying on `assert`)
 
-**Problem**: No schema validation leads to inconsistent data.
+**Problem**: Unvalidated payloads corrupt downstream queries; using Python `assert` for runtime input validation fails silently when Python runs with `-O`!
 
 ```python
-# BAD: No validation
-cursor.execute("""
-    INSERT INTO users (metadata) VALUES (%s)
-""", (json.dumps({'age': 'twenty-five'}),))  # Should be integer!
-
-# GOOD: Validate before insert
+# BAD: assert is stripped under `python -O`!
 def validate_user_metadata(metadata: dict) -> dict:
-    assert isinstance(metadata.get('age'), int), "age must be integer"
-    assert isinstance(metadata.get('email'), str), "email must be string"
+    assert isinstance(metadata.get("age"), int)
     return metadata
 
-metadata = validate_user_metadata({'age': 25, 'email': 'user@example.com'})
-cursor.execute("""
-    INSERT INTO users (metadata) VALUES (%s)
-""", (json.dumps(metadata),))
+# GOOD: Explicit runtime validation (or Pydantic model) + DB CHECK constraint
+def validate_user_metadata(metadata: dict) -> dict:
+    if not isinstance(metadata.get("age"), int) or isinstance(metadata.get("age"), bool):
+        raise ValueError("age must be an integer")
+    if not isinstance(metadata.get("email"), str):
+        raise ValueError("email must be a string")
+    return metadata
+```
 
-# BETTER: Use CHECK constraint
+```sql
+-- ALSO GOOD: Database-level CHECK constraints
 CREATE TABLE users (
     id SERIAL PRIMARY KEY,
-    metadata JSONB,
+    metadata JSONB NOT NULL,
     CHECK (jsonb_typeof(metadata->'age') = 'number'),
     CHECK (jsonb_typeof(metadata->'email') = 'string')
 );
 ```
 
-### 8. JSONB for Relational Data
+### 8. Using JSONB for Core Relational Columns
 
-**Problem**: Using JSONB when proper columns/foreign keys are better.
+**Problem**: Storing foreign keys or structured entities in JSONB forfeits FK constraints, joins, and statistics.
 
 ```sql
--- BAD: Storing relational data in JSONB
+-- BAD: Core relational keys buried in JSONB
 CREATE TABLE orders (
     id SERIAL PRIMARY KEY,
     data JSONB  -- Contains user_id, product_id, quantity
 );
 
--- GOOD: Use proper columns and foreign keys
+-- GOOD: Relational columns + FKs, JSONB only for genuinely dynamic attributes
 CREATE TABLE orders (
     id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    product_id INTEGER REFERENCES products(id),
-    quantity INTEGER,
-    metadata JSONB  -- Only for truly unstructured data
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL,
+    metadata JSONB
 );
 ```
 
-**Rule**: Use JSONB for truly dynamic/unstructured data, not for avoiding schema design.
+### 9. Inefficient Application-Side JSON Aggregation
 
-### 9. Inefficient JSONB Aggregation
-
-**Problem**: Not using jsonb_agg or jsonb_object_agg.
+**Problem**: Fetching rows and assembling nested JSON payloads in Python loops.
 
 ```python
-# BAD: Fetching and building JSON in application code
-cursor.execute("SELECT id, name FROM products WHERE category_id = %s", (cat_id,))
-products = [{'id': row[0], 'name': row[1]} for row in cursor.fetchall()]
-result = {'products': products}
-
-# GOOD: Build JSON in database
-cursor.execute("""
+# GOOD: Aggregate directly in PostgreSQL
+cur = conn.execute(
+    """
     SELECT jsonb_build_object(
-        'products', jsonb_agg(jsonb_build_object('id', id, 'name', name))
+        'products',
+        COALESCE(jsonb_agg(jsonb_build_object('id', id, 'name', name)), '[]'::jsonb)
     )
     FROM products
     WHERE category_id = %s
-""", (cat_id,))
-result = cursor.fetchone()[0]
+    """,
+    (cat_id,),
+)
+result = cur.fetchone()[0]
 ```
 
 ## Review Questions
 
-1. Is JSONB used instead of JSON?
-2. Are the correct operators used (`->` vs `->>`, `@>` for containment)?
-3. Do JSONB columns have GIN indexes?
-4. Are containment operators (`@>`) used instead of extracting and comparing?
-5. Is JSONB used appropriately (not for relational data)?
-6. Are deep paths indexed with expression indexes?
-7. Is JSONB structure validated?
-8. Are JSONB aggregation functions used instead of application-side building?
+1. Is `JSONB` used instead of `JSON`?
+2. Are `->` vs `->>` and `@>` operators used correctly and backed by GIN or expression indexes?
+3. Is JSONB input validated explicitly (without `assert`) and constrained at the DB level where needed?
+4. Are relational columns and foreign keys modeled as proper columns rather than stuffed into JSONB?

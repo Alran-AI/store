@@ -97,7 +97,9 @@ Embed migrations in your binary and run them at application startup:
 ```go
 import (
     "embed"
+    "errors"
     "fmt"
+    "log/slog"
 
     "github.com/golang-migrate/migrate/v4"
     _ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -118,7 +120,7 @@ func runMigrations(dbURL string) error {
         return fmt.Errorf("creating migrator: %w", err)
     }
 
-    if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+    if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
         return fmt.Errorf("running migrations: %w", err)
     }
 
@@ -138,7 +140,7 @@ func runMigrations(dbURL string) error {
         return fmt.Errorf("creating migrator: %w", err)
     }
 
-    if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+    if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
         return fmt.Errorf("running migrations: %w", err)
     }
 

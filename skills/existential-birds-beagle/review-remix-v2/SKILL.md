@@ -1,130 +1,134 @@
 ---
-description: Comprehensive Remix v2 code review with per-area review skills, run in parallel where the agent supports subagents and sequentially otherwise. Detects Remix v2 in package.json, loads relevant review skills, runs verification protocol.
 name: review-remix-v2
+description: Reviews legacy Remix v2 (@remix-run/*) codebases for routing, data flow, forms, error boundaries, meta/sessions, and SSR/caching traps. Remix v2 is EOL and superseded by React Router v7; use only when maintaining existing @remix-run/* applications.
 ---
 
-# Remix v2 Code Review
+# Remix v2 Maintenance Code Review
+
+> **EOL & Migration Status:** Remix v2 (`@remix-run/*`) is End-of-Life and superseded by React Router v7 (`react-router-v7`). Use this skill strictly for maintaining existing `@remix-run/*` applications. Note `v3_*` future flags (`v3_fetcherPersist`, `v3_relativeSplatPath`, `v3_lazyRouteDiscovery`, `v3_singleFetch`, `v3_throwAbortReason`) or React Router v7 migration readiness as **Informational** only when relevant. Never prescribe Remix v1 (`CatchBoundary`, `useTransition`) or Next.js (`"use client"`) patterns.
 
 ## Arguments
 
-- `--parallel`: Hint to fan out per technology area when the agent supports subagents (see Step 5). When unsupported, the review runs sequentially with identical output.
-- Path: Target directory (default: current working directory)
+- Path: Target directory or diff scope (default: current working directory)
 
-## Step 1: Identify Changed Files
+## Step 1: Identify Scope & Confirm Remix v2
 
 ```bash
 git diff --name-only $(git merge-base HEAD main)..HEAD | grep -E '\.(tsx?|jsx?|mjs|cjs|css)$|^(remix|vite)\.config\.'
-```
-
-If nothing is returned, ask the user for an explicit path list before continuing.
-
-## Step 2: Detect Remix v2 + Techs
-
-```bash
-# Detect Remix v2 in package.json (any official adapter)
 grep -E '"@remix-run/(react|node|cloudflare|deno|serve)"' package.json | head -3
-
-# Confirm app router layout
-ls app/routes/ 2>/dev/null | head -5
-
-# meta exports (route metadata)
-grep -rE 'export const meta|export function meta|export let meta' app/ --include="*.tsx" --include="*.ts" -l | head -3
-
-# Sessions / cookies / auth
-grep -rE 'createCookieSessionStorage|getSession\(|commitSession\(|destroySession\(' app/ --include="*.ts" --include="*.tsx" -l | head -3
-
-# Form primitives (forms-review)
-grep -rE 'useFetcher\(|<Form|useSubmit\(|useNavigation\(' app/ --include="*.tsx" -l | head -3
-
-# Form anti-patterns: native form / manual fetch (forms-review trigger even without Remix imports)
-grep -rE '(^|[^.])<form |fetch\(' app/ --include="*.tsx" -l | head -3
-
-# Error boundaries
-grep -rE 'export function ErrorBoundary|export const ErrorBoundary|useRouteError|isRouteErrorResponse' app/ --include="*.tsx" -l | head -3
-
-# Headers / streaming / server-only modules
-grep -rE 'export const headers|export function headers|defer\(' app/ --include="*.tsx" --include="*.ts" -l | head -3
-find app -type f \( -name '*.server.ts' -o -name '*.server.tsx' -o -name '*.client.ts' -o -name '*.client.tsx' \) | head -5
-
-# Prefetch hygiene (perf-ssr-review)
-grep -rE 'prefetch=|<PrefetchPageLinks' app/ --include="*.tsx" -l | head -3
-
-# Loaders / actions (data flow)
-grep -rE 'export (async )?function (loader|action)|export const (loader|action)' app/ --include="*.tsx" --include="*.ts" -l | head -3
 ```
 
-If the package.json check returns nothing, stop and tell the user: this skill expects a Remix v2 project.
+If `git diff` returns nothing, inspect staged/working-tree changes or ask for an explicit file list. If `package.json` contains no `@remix-run/*` package, stop—route to `react-router-code-review` or `review-frontend` instead. Check `vite.config.*` vs `remix.config.js` (including `@remix-run/v1-route-convention` and `future.v3_*` flags) before flagging compiler or routing issues.
 
-## Step 3: Load Verification Protocol
+Quick surface greps for targeted inspection:
+- Routes & shells: `app/routes/` filenames, `app/root.tsx`
+- Loaders/actions/boundaries: `grep -rE 'export (async )?function (loader|action|ErrorBoundary)|defer\(|useRouteError' app/`
+- Forms/meta/sessions/headers: `grep -rE '<Form|useFetcher|export (const|function) (meta|headers)|commitSession' app/`
 
-Load the [review-verification-protocol](../../../beagle-core/skills/review-verification-protocol/SKILL.md) skill before any substantive judgment on code. This is the canonical cross-plugin protocol; do not substitute a framework-specific copy.
+## Step 2: Load Verification Protocol
 
-**Pass before Step 5:** The skill is loaded (or its checklist is open in context). Do not classify severity or write findings until this gate clears.
+Load the `review-verification-protocol` skill ([review-verification-protocol](../review-verification-protocol/SKILL.md) when installed alongside sibling skills) before making any substantive severity judgment. Do not classify or write findings until this gate clears.
 
-## Step 4: Load Skills
+## Step 3: Consolidated Remix v2 Review Checklist
 
-Read each applicable skill below (open its `SKILL.md`) so its guidance is in context before you review that area.
+### 1. Routing & Root Shell (`app/routes/`, `app/root.tsx`)
+- **Flat-routes v2 grammar**: Index routes use `_index.tsx` (not `index.tsx` unless `@remix-run/v1-route-convention` is wired). Pathless layouts use single `_` (`_auth.tsx`). Dotted children (`users.profile.tsx`) require `<Outlet />` in `users.tsx` or trailing-underscore opt-out (`users_.profile.tsx`, valid only when a parent layout exists). Literal dots escape with brackets (`sitemap[.]xml.tsx`); splat routes read `params["*"]`, never `params.splat`.
+- **Resource routes**: Non-HTML `Response` routes (JSON/PDF/RSS/webhooks) must have **no** `default` export. Parent loaders do **not** run for resource routes, so auth checks must live inside the resource route's own `loader`/`action`. Callers using `<Link>` must pass `reloadDocument` (or use `<a>`).
+- **Root document shell**: `app/root.tsx` must render `<Meta />`, `<Links />`, `<Outlet />`, `<ScrollRestoration />` *before* `<Scripts />`, and omit `<LiveReload />` under Vite (`@remix-run/dev/vite`). Root `ErrorBoundary` replaces the whole document—use `Layout` (Remix `>=2.4`) or return the complete `<html>` shell with `<Scripts />`.
+  - Under Classic Compiler (`remix.config.js`), `<LiveReload />` already no-ops in production—do not wrap it in `NODE_ENV === "development"`.
+  - Under Vite, remove `<LiveReload />` completely; Vite handles HMR natively.
 
-**Always load** (a non-trivial Remix v2 app exercises all six areas):
+### 2. Data Flow & Streaming (`loader`, `action`, `shouldRevalidate`)
+- **Pure loaders & throws**: Never mutate inside `loader`; move writes to `action`. Short-circuit 401/403/404 with `throw new Response(...)` or `throw json(...)`—returning `json(..., { status: 404 })` skips `ErrorBoundary`.
+- **Streaming (`defer()` / `<Await>`)**: Pre-`v3_singleFetch`, start slow unawaited promises *before* any `await` in `loader` so `defer()` streams immediately, and wrap every `<Await>` in `<Suspense>` with `errorElement` so rejections degrade locally:
+  ```tsx
+  const reviewsPromise = db.getReviews(params.id); // kick off BEFORE await
+  const product = await db.getProduct(params.id);
+  return defer({ product, reviews: reviewsPromise });
+  ```
+  Under `v3_singleFetch`, `json()`/`defer()` are deprecated in favor of raw object returns and `data()`.
+- **Navigation state & revalidation**: `nav.formMethod` / `fetcher.formMethod` are UPPERCASE (`"POST"`, `"GET"`); lowercase comparisons silently fail. `useNavigation()` skips `"submitting"` for GET navigations (`idle -> loading -> idle`), whereas `<fetcher.Form>` enters `"submitting"` even on GET (`fetcher.load()` skips it). Avoid blanket `shouldRevalidate = () => false` without checking `formAction`/`defaultShouldRevalidate`, and never call `useRevalidator().revalidate()` immediately after `<Form>`/`useFetcher` mutations.
 
-- [remix-v2-routing-review](../remix-v2-routing-review/SKILL.md)
-- [remix-v2-data-flow-review](../remix-v2-data-flow-review/SKILL.md)
-- [remix-v2-forms-review](../remix-v2-forms-review/SKILL.md)
-- [remix-v2-error-boundaries-review](../remix-v2-error-boundaries-review/SKILL.md)
-- [remix-v2-perf-ssr-review](../remix-v2-perf-ssr-review/SKILL.md)
-- [remix-v2-meta-sessions-review](../remix-v2-meta-sessions-review/SKILL.md)
+### 3. Forms & Uploads (`<Form>`, `useFetcher`, `FormData`)
+- **Primitive choice & pending state**: Use `<Form>` + `redirect()` (PRG) when URL/history changes; use `useFetcher()` for inline/per-row mutations. Derive pending and optimistic UI directly from `useNavigation()` (scoped with `navigation.formAction` when sibling nav exists) or per-row `fetcher.state`/`fetcher.formData`—never mirror into `useState`:
+  ```tsx
+  const optimistic = fetcher.formData
+    ? fetcher.formData.get("favorited") === "true"
+    : item.favorited;
+  ```
+- **Multi-action intent & uploads**: Prefer a single route `action` switching on `formData.get("intent")` over sprawling mutation-only sub-routes on the same resource. File-upload `<Form>` requires `encType="multipart/form-data"`. Cap `unstable_createMemoryUploadHandler({ maxPartSize })` on user-controlled uploads (or use disk/stream handlers for large files). Note that `<Form method="put|patch|delete">` is JS-only without progressive enhancement unless normalized as POST + `intent`.
 
-**Detection telemetry** (records what each area review will actually find; does not gate loading — all six skills always load, but record matches/non-matches for the final report's coverage section):
+### 4. Error Boundaries (`ErrorBoundary`, `entry.server.tsx`)
+- **Unified v2 signature**: Declare `export function ErrorBoundary()` with **no props** (`({ error })` leaves `error` undefined at runtime). Call `useRouteError()` and narrow `isRouteErrorResponse(error)` *before* `error instanceof Error`:
+  ```tsx
+  export function ErrorBoundary() {
+    const error = useRouteError();
+    if (isRouteErrorResponse(error)) return <p>{error.status} {error.statusText}</p>;
+    if (error instanceof Error) return <p>{error.message}</p>;
+    return <p>Unknown error</p>;
+  }
+  ```
+- **Root & server error boundary contracts**: Root `ErrorBoundary` must call `useRouteLoaderData("root")` defensively (never `useLoaderData()`, which fails if root `loader` threw). `entry.server.tsx` `handleError` fires only on uncaught runtime errors—not thrown `Response`s—and filtering `if (request.signal.aborted) return` is intentional.
 
-| Condition | Skill |
-|-----------|-------|
-| `app/routes/` present | `remix-v2-routing-review` |
-| `loader` / `action` exports found | `remix-v2-data-flow-review` |
-| `<Form>`, `useFetcher`, `useSubmit`, `useNavigation`, native `<form`, or manual `fetch(` found | `remix-v2-forms-review` |
-| `ErrorBoundary` / `useRouteError` found | `remix-v2-error-boundaries-review` |
-| `headers` export, `defer(`, or `.server.ts` / `.client.ts` files or `prefetch=`/`<PrefetchPageLinks` found | `remix-v2-perf-ssr-review` |
-| `meta` export or session/cookie helpers found | `remix-v2-meta-sessions-review` |
+### 5. Meta, Sessions & Auth (`meta`, `commitSession`, CSRF)
+- **Meta v2 array contract (CRITICAL)**: `meta` must return `MetaDescriptor[]` (`[...]`). A v1 object literal (`() => ({ title })`) or shorthand (`{ "og:title": "..." }` instead of `{ property: "og:title", content }`) often typechecks in loose configs but **silently drops tags at runtime**. `meta` does NOT auto-merge parent tags—use `matches.flatMap((m) => m.meta ?? [])` or plain JSX `<meta>` tags in `root.tsx`. Always null-guard `data` in `meta` (404/error renders pass `undefined`).
+  ```tsx
+  export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+    const parent = matches.flatMap((m) => m.meta ?? []).filter((t) => !("title" in t));
+    return [...parent, { title: data?.post?.title ?? "Not Found" }];
+  };
+  ```
+- **Sessions, flash & auth**: Gate auth in `loader`/`action` via `throw redirect(...)`, never component render (which leaks SSR loader data before client redirect). Implement logout as an `action` (POST), never a `loader` (GET CSRF). Call `commitSession(session)` and attach `Set-Cookie` after every `session.set`/`unset`/`flash` **and** in loaders that read a `flash` value (to clear it):
+  ```tsx
+  const error = session.get("error"); // flash read mutates session
+  return json({ error }, { headers: { "Set-Cookie": await commitSession(session) } });
+  ```
+- **CSRF cookie separation & cookie security**: With `remix-utils/csrf`, store tokens in a dedicated `createCookie("csrf", ...)` cookie—never share the session cookie. Ensure production session/CSRF cookies set `httpOnly: true` and `secure: process.env.NODE_ENV === "production"`, and keep `secrets` as a rotation-ready array from env (`[process.env.SESSION_SECRET!, ...]`, prepending new secrets ahead of old ones).
 
-If a detection row returns no matches, record that explicitly in the report's coverage section — the skill still loads, but the reviewer should note the area had no surface to review.
+### 6. SSR, Caching & Server/Client Split (`headers`, `*.server.ts`)
+- **`headers` inheritance & forwarding**: Only the **deepest** matched route's `headers` runs; a personalized child omitting `headers` inherits an ancestor's `Cache-Control: public, s-maxage=...` and leaks user HTML at the CDN. Resource routes ignore `headers` exports (set headers on the returned `Response`). Document `headers` must forward `loaderHeaders`:
+  ```tsx
+  export const headers: HeadersFunction = ({ loaderHeaders }) => ({
+    "Cache-Control": loaderHeaders.get("Cache-Control") ?? "no-store",
+  });
+  ```
+- **Server/client split, `clientLoader` & prefetch**: Server-only libs, secret `process.env.*`, and top-level side effects (`new PrismaClient()`, `withAuth(loader)` HOF wrappers pinning server imports) belong in `*.server.ts` or `app/.server/` (Vite)—`typeof window === "undefined"` does not stop static import hoisting. Whitelist `window.ENV` and escape `</script>` (`serialize-javascript`), never raw `JSON.stringify`:
+  ```tsx
+  <script dangerouslySetInnerHTML={{ __html: `window.ENV = ${serialize(data.ENV, { isJSON: true })}` }} />
+  ```
+  Check `clientLoader.hydrate` + `HydrateFallback` to avoid unintended client round-trips or hydration mismatches. `<PrefetchPageLinks page="/..." />` requires a leading `/` and `prefetch="render"` should not appear inside long lists; loaders with side effects must inspect `Purpose` / `Sec-Purpose: prefetch` headers.
 
-## Step 5: Review
+## Context-Sensitive Rules
 
-**If the agent supports subagents** (and `--parallel` is requested or appropriate), dispatch one subagent per area in parallel; **otherwise** run the same areas sequentially in a single context. Both paths produce identical output.
+| Issue | Flag ONLY IF |
+|---|---|
+| `index.tsx` or `__double` route | `@remix-run/v1-route-convention` is NOT wired in `remix.config.js` |
+| Child omitting `headers` | An ancestor route actually exports a broader cache policy (e.g. `public`) |
+| `Vary: Cookie` missing | Loader branches response on cookie/session AND response uses `public`/`s-maxage` |
+| `useNavigation()` missing `formAction` | Component contains sibling links/forms that could trigger false pending states |
+| Unbounded `unstable_createMemoryUploadHandler` | Endpoint accepts user-controlled uploads (not fixed-size internal artifacts) |
+| `<Form method="put\|patch\|delete">` | Surface requires progressive enhancement (no-JS support) |
+| Missing `csrf.validate(request)` | App uses `remix-utils/csrf` or public action lacks an `Origin` check |
+| `meta` returning `[]` | Route is documented as requiring page-specific tags (otherwise inheritance is valid) |
 
-Parallel path:
-1. Detect all areas upfront
-2. Dispatch one subagent per area, each loading its skill and reviewing its domain only
-3. Wait for all subagents to return
-4. Consolidate findings into a single output
+## Do NOT Flag (Valid Remix v2 Patterns)
 
-Sequential path:
-1. Load applicable skills
-2. Review routing + nested route structure first
-3. Review loader/action data flow
-4. Review forms and progressive enhancement
-5. Review error boundaries
-6. Review meta, sessions, and headers/SSR
-7. Consolidate findings
+- Resource routes with no `default` export; routes omitting `ErrorBoundary` to cascade to a parent boundary; nested `ErrorBoundary` returning a bare fragment without `<html>`.
+- `useLoaderData<typeof loader>()` / `useActionData<typeof action>()` (type annotations, not casts), bare `new Response(...)` returns, and `useEffect` for browser-only APIs (`localStorage`, `window`).
+- `unstable_parseMultipartFormData` / `unstable_create*UploadHandler` (`unstable_` is permanent in v2), `sameSite: "lax"` when CSRF/Origin protection is present, and `secrets: [process.env.X!, ...]` when guarded by a startup env check.
+- `meta` returning `[]`, `links` returning `[]`, `headers` returning `no-store`, `commitSession` in a loader reading flash state, or `handleError` returning early on `request.signal.aborted`.
+- GET `<Form>` for search/filters, `navigate={false}` on `<Form>`, `<Form>` without `action` (posts to current URL), or `useRevalidator()` for focus/polling/SSE.
 
-## Step 6: Verify Findings
+## Verification Gates & Output Format
 
-Before reporting any issue:
-1. Re-read the actual code (not just diff context)
-2. For "unused" claims — did you search all references, including route-file conventions?
-3. For "missing" claims — did you check parent routes, root.tsx, or framework defaults?
-4. For syntax issues — did you verify against Remix v2 docs (not v1, not React Router v7)?
-5. Remove findings that are style preferences, not actual issues
+1. **Scope & Protocol**: Record Step 1 target files, detect `@remix-run/*` + compiler config (`vite.config.*` vs `remix.config.js`), and load `review-verification-protocol`.
+2. **Evidence & Exemptions**: Every Critical/Major finding must cite an existing `FILE:LINE` with a verbatim quote, verify parent/root route context before claiming omissions, and clear all **Context-Sensitive Rules** and **Do NOT Flag** exemptions.
+3. **Single-Pass Convergence**: Report all issues across routing, data flow, forms, errors, meta/sessions, SSR/caching, types, and security in one pass. Requests for net-new modules, dependencies, or test suites are **Informational**, not blocking. Re-reviews verify prior fixes only.
 
-**Pass before promoting to Critical/Major:** For that item, (2)–(4) are satisfied with a concrete artifact — opened file at `FILE:LINE`, grep output for references, or cited parent/framework code — not only diff context.
-
-## Step 7: Review Convergence
-
-- **Single-pass:** report ALL issues across routing, data flow, forms, errors, SSR/perf, meta/sessions, types, and security in one pass. Before submitting, ask whether your recommended fixes would themselves trigger new findings — if yes, include those now.
-- **Scope:** review only code in the diff and directly related existing code. Missing test coverage is ONE Minor issue, no implementation prescriptions. No new dependencies.
-- **Fix complexity:** real severity for fixes to existing code. Requests for net-new code (new modules, dependencies, test suites, extracted abstractions) are **Informational**, not blocking.
-- **Re-review:** verify previous fixes only — no new discovery, no re-flagging unfixed Minor/Nice-to-Have items.
-
-## Output Format
+### Severity Defaults
+- **Critical**: v1 `meta` object literal in v2 route, root `ErrorBoundary` missing `<Scripts />`, `Cache-Control: public` on auth/session route, leaked secret env in client graph.
+- **Major**: `return json(..., { status: 404 })` instead of `throw`, `ErrorBoundary({ error })` prop signature, missing `commitSession` after `session.set`/`flash`, unbounded memory upload, `useNavigation` vs `useFetcher` mismatch.
+- **Minor / Informational**: `v3_*` future flags / React Router v7 upgrade readiness, missing test coverage (one Minor item), optional `<Await>` error-boundary defense-in-depth on Response-only routes.
 
 ```markdown
 ## Review Summary
@@ -134,53 +138,48 @@ Before reporting any issue:
 
 ### Critical (Blocking)
 1. [FILE:LINE] ISSUE_TITLE
-   - Issue / Why / Fix
+   - Issue: ...
+   - Why: ...
+   - Fix: ...
 
 ### Major (Should Fix)
 2. [FILE:LINE] ISSUE_TITLE
-   - Issue / Why / Fix
+   - Issue: ...
+   - Why: ...
+   - Fix: ...
 
 ### Minor (Nice to Have)
 N. [FILE:LINE] ISSUE_TITLE
-   - Issue / Why / Fix
+   - Issue: ...
+   - Why: ...
+   - Fix: ...
 
 ### Informational (For Awareness)
 N. [FILE:LINE] SUGGESTION_TITLE
-   - Suggestion / Rationale
+   - Suggestion: ...
+   - Rationale: ...
 
 ## Good Patterns
 - [FILE:LINE] Pattern description (preserve this)
 
 ## Verdict
-Ready: Yes | No | With fixes 1-N (Critical/Major only; Minor items are acceptable)
+Ready: Yes | No | With fixes 1-N (Critical/Major only; Minor/Informational ignored)
 Rationale: [1-2 sentences]
 ```
 
+## Upgrade Readiness (Informational Only)
+
+When maintaining an active Remix v2 app, note missing `v3_*` future flags (`v3_fetcherPersist`, `v3_relativeSplatPath`, `v3_lazyRouteDiscovery`, `v3_singleFetch`, `v3_throwAbortReason`) or deprecated `json()`/`defer()` usage under `v3_singleFetch` as **Informational** items pointing toward React Router v7 (`react-router-v7`)—never as blocking findings on legacy maintenance PRs.
+
 ## Post-Fix Verification
 
-After fixes are applied, run:
-
 ```bash
-npm run lint
-npm run typecheck
-npm run test
+npm run lint && npm run typecheck && npm run test
 ```
-
-All checks must pass before approval.
-
-## Gates
-
-Advance in order; do not skip a **pass condition** by restating it informally.
-
-1. **Scope recorded** — **Pass when:** You have the output of the Step 1 command (or an explicit substitute path list) naming what is in scope.
-2. **Protocol + always skills loaded** — **Pass when:** [review-verification-protocol](../../../beagle-core/skills/review-verification-protocol/SKILL.md) and all six `remix-v2-*-review` skills are loaded before the first severity judgment.
-3. **Conditional skills audited** — **Pass when:** For each Step 2 detection row you either confirmed a match or recorded that the command returned no results.
-4. **Critical/Major evidence** — **Pass when:** Each such finding cites a `FILE:LINE` that exists in the tree and meets the Step 6 pass rule for that finding type.
-5. **Single output** — **Pass when:** The Issues section uses one continuous numbering sequence and the deliverable satisfies Step 7 single-pass completeness.
 
 ## Rules
 
-- Load skills BEFORE reviewing — not after.
-- Number every issue sequentially with `FILE:LINE` and clear Issue / Why / Fix.
-- This is Remix v2 — do not apply React Router v7, Remix v1, or Next.js (`"use client"`, server components) conventions.
-- Run the Post-Fix Verification block after fixes; Verdict ignores Minor and Informational items.
+- Load `review-verification-protocol` before judging severity.
+- Cite `FILE:LINE` and verbatim code for every finding; check parent routes and `root.tsx` before claiming omissions.
+- Keep Remix v2 semantics distinct from React Router v7 (`@remix-run/*` vs `react-router`, `json()`/`defer()` vs `data()`/raw returns).
+- Re-reviews verify prior fixes only—never introduce unrelated findings or re-flag unfixed Minor/Informational items.

@@ -123,7 +123,7 @@ For each changed file, determine if it affects user-facing functionality:
 
 1. Direct entry point change - file contains route definitions
 2. Import chain analysis - find what imports the changed file and trace up to entry points
-3. Architecture-aware tracing - read CLAUDE.md, README, or architecture docs for module relationships
+3. Architecture-aware tracing - read AGENTS.md, CLAUDE.md, README, or architecture docs for module relationships
 4. Document the trace path in test context
 
 ### Import Chain Analysis by Ecosystem
@@ -147,7 +147,7 @@ grep -rn "alias.*<Module>\|import.*<Module>\|use.*<Module>" --include="*.ex" --i
 grep -rn "<package>\." --include="*.go"
 ```
 
-If the ecosystem is not covered above, or grep results are inconclusive, read the project's CLAUDE.md, README, or architecture docs to understand the module graph and trace the data flow from changed files to user-facing entry points.
+If the ecosystem is not covered above, or grep results are inconclusive, read the project's AGENTS.md, CLAUDE.md, README, or architecture docs to understand the module graph and trace the data flow from changed files to user-facing entry points.
 
 ### Classify Affected Entry Points
 

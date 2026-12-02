@@ -46,18 +46,21 @@ else:
 **Docstrings That Repeat the Name**:
 ```python
 # BAD - Docstring restates function name
-def get_user_by_id(id: int) -> User:
+def get_user_by_id(session: Session, user_id: int) -> User | None:
     """Get a user by their ID."""
-    return db.query(User).get(id)
+    return session.get(User, user_id)
 
 def validate_email(email: str) -> bool:
     """Validates the email."""
     return bool(re.match(EMAIL_REGEX, email))
 
 # GOOD - Add value or omit
-def get_user_by_id(id: int) -> User:
+def get_user_by_id(session: Session, user_id: int) -> User:
     """Raises UserNotFound if ID doesn't exist."""
-    return db.query(User).get(id)
+    user = session.get(User, user_id)
+    if user is None:
+        raise UserNotFound(user_id)
+    return user
 
 # Or just no docstring for trivial functions
 def validate_email(email: str) -> bool:

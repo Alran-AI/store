@@ -83,7 +83,7 @@ class UserService:
 
 class UserRepository:
     def find(self, id):
-        return db.query(User).get(id)
+        return session.get(User, id)
 
 # 3 layers when 1 would do
 ```

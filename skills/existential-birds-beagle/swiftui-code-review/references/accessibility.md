@@ -2,7 +2,7 @@
 
 ## Accessibility Labels
 
-All interactive elements need descriptive labels.
+All interactive icon-only elements need descriptive labels.
 
 ```swift
 // BAD - VoiceOver says "heart"
@@ -20,7 +20,7 @@ Button(action: { addToFavorites() }) {
 
 ## Decorative Images
 
-Hide non-informative images from VoiceOver.
+Hide non-informative images from VoiceOver. Note that `Image(decorative:)` loads **asset-catalog / bundle images only**—it does **not** load SF Symbols (there is no `Image(decorative:systemName:)`).
 
 ```swift
 // BAD - VoiceOver reads "star fill"
@@ -29,15 +29,21 @@ HStack {
     Text("Premium Feature")
 }
 
-// GOOD - decorative image hidden
+// BAD - Image(decorative:) looks in the asset catalog, NOT SF Symbols!
 HStack {
     Image(decorative: "star.fill")
     Text("Premium Feature")
 }
 
-// Alternative
-Image(systemName: "star.fill")
-    .accessibilityHidden(true)
+// GOOD - decorative SF Symbol hidden from VoiceOver
+HStack {
+    Image(systemName: "star.fill")
+        .accessibilityHidden(true)
+    Text("Premium Feature")
+}
+
+// GOOD - decorative asset-catalog image
+Image(decorative: "hero-banner")
 ```
 
 ## Custom Control Traits
@@ -127,6 +133,7 @@ Check accessibility settings.
 | Pattern | Issue |
 |---------|-------|
 | Interactive element without label | VoiceOver can't describe it |
+| Decorative SF Symbol with `Image(decorative:)` | Renders nothing (searches asset catalog instead of SF Symbols) |
 | Decorative image not hidden | Clutters VoiceOver reading |
 | Custom control without traits | VoiceOver doesn't indicate interactivity |
 | Fixed font sizes | Ignores Dynamic Type |
@@ -135,9 +142,9 @@ Check accessibility settings.
 
 ## Review Questions
 
-1. Do all interactive elements have accessibilityLabel?
-2. Are decorative images hidden from VoiceOver?
-3. Do custom controls have proper accessibility traits?
+1. Do all interactive icon-only elements have `.accessibilityLabel`?
+2. Are decorative SF Symbols hidden with `.accessibilityHidden(true)` (not `Image(decorative:)`)?
+3. Do custom controls have proper accessibility traits and values?
 4. Are related UI elements grouped for VoiceOver?
 5. Does the UI support Dynamic Type (no fixed font sizes)?
 6. Is color paired with other indicators (shape, text, icon)?

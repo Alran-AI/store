@@ -43,11 +43,11 @@ func transferFunds(ctx context.Context, db *sql.DB, from, to string, amount int6
 }
 ```
 
-This works but has problems: repetitive rollback handling, and forgetting `tx.Rollback()` on any error path causes a connection leak.
+This works but has problems: repetitive rollback handling, and forgetting `tx.Rollback()` on any error or panic path causes a connection leak.
 
 ## Transaction Helper Function
 
-Encapsulate the begin/commit/rollback lifecycle in a helper:
+Encapsulate the begin/commit/rollback lifecycle in a helper (with a deferred rollback for panic safety):
 
 ```go
 func WithTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
@@ -55,9 +55,13 @@ func WithTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
     if err != nil {
         return fmt.Errorf("beginning transaction: %w", err)
     }
+    defer func() {
+        // Safe no-op after Commit; ensures rollback if fn panics
+        _ = tx.Rollback()
+    }()
 
     if err := fn(tx); err != nil {
-        if rbErr := tx.Rollback(); rbErr != nil {
+        if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
             return fmt.Errorf("rollback failed: %v (original error: %w)", rbErr, err)
         }
         return err
@@ -75,9 +79,12 @@ func WithTxOptions(ctx context.Context, db *sql.DB, opts *sql.TxOptions, fn func
     if err != nil {
         return fmt.Errorf("beginning transaction: %w", err)
     }
+    defer func() {
+        _ = tx.Rollback()
+    }()
 
     if err := fn(tx); err != nil {
-        if rbErr := tx.Rollback(); rbErr != nil {
+        if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
             return fmt.Errorf("rollback failed: %v (original error: %w)", rbErr, err)
         }
         return err
@@ -292,9 +299,9 @@ The primary strategy for preventing deadlocks is to always acquire locks in the 
 // GOOD -- Always lock in the same order (e.g., alphabetical by table, ascending by ID)
 func (s *OrderService) PlaceOrder(ctx context.Context, order *Order) error {
     return WithTx(ctx, s.db, func(tx *sql.Tx) error {
-        // Sort items by ID to ensure consistent lock ordering
-        sort.Slice(order.Items, func(i, j int) bool {
-            return order.Items[i].ProductID < order.Items[j].ProductID
+        // Sort items by ID to ensure consistent lock ordering (Go 1.21+ slices.SortFunc)
+        slices.SortFunc(order.Items, func(a, b OrderItem) int {
+            return cmp.Compare(a.ProductID, b.ProductID)
         })
 
         for _, item := range order.Items {
@@ -376,10 +383,16 @@ WithTx(ctx, db, func(tx *sql.Tx) error {
     return err
 })
 
-// GOOD -- batch processing
+// GOOD -- batch processing (PostgreSQL requires a subquery/CTE rather than UPDATE ... LIMIT)
 for {
-    result, err := db.ExecContext(ctx,
-        "UPDATE users SET status = 'active' WHERE status = 'pending' LIMIT 1000",
+    result, err := db.ExecContext(ctx, `
+        UPDATE users
+        SET status = 'active'
+        WHERE id IN (
+            SELECT id FROM users
+            WHERE status = 'pending'
+            LIMIT 1000
+        )`,
     )
     if err != nil {
         return err

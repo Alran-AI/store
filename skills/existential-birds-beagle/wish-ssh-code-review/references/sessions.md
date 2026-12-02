@@ -24,6 +24,7 @@ func handler(s ssh.Session) {
     if isPty {
         width := pty.Window.Width
         height := pty.Window.Height
+        _ = winCh
     }
 }
 ```
@@ -32,41 +33,43 @@ func handler(s ssh.Session) {
 
 ```go
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
-    pty, winCh, _ := s.Pty()
+    pty, _, hasPty := s.Pty()
+    width, height := 80, 24
+    if hasPty {
+        width, height = pty.Window.Width, pty.Window.Height
+    }
 
-    model := NewModel(pty.Window.Width, pty.Window.Height)
+    model := NewModel(width, height)
 
-    // Window change channel is passed via activeterm middleware
-    // BubbleTea handles this automatically when using bubbletea.Middleware
-
+    // Window change channel is handled automatically by bubbletea.Middleware
+    // In Wish v2 / Bubble Tea v2, configure AltScreen declaratively on tea.View instead of tea.WithAltScreen()
     return model, []tea.ProgramOption{tea.WithAltScreen()}
 }
 ```
 
-### 3. Session Context for State
+### 3. Session State Store
 
 ```go
-// Store per-session state using context
-type contextKey string
-
-const sessionDataKey contextKey = "sessionData"
-
+// Store per-session state keyed by session ID and clean up on disconnect
 type SessionData struct {
     User      string
     ConnectAt time.Time
     PageViews int
 }
 
+var sessionStore sync.Map // map[string]*SessionData
+
 func sessionMiddleware() wish.Middleware {
     return func(next ssh.Handler) ssh.Handler {
         return func(s ssh.Session) {
+            id := s.Context().SessionID()
             data := &SessionData{
                 User:      s.User(),
                 ConnectAt: time.Now(),
             }
-            ctx := context.WithValue(s.Context(), sessionDataKey, data)
-            // Note: wish.Session doesn't expose SetContext
-            // Store in sync.Map keyed by session ID instead
+            sessionStore.Store(id, data)
+            defer sessionStore.Delete(id)
+
             next(s)
         }
     }
@@ -136,26 +139,49 @@ s, err := wish.NewServer(
 )
 ```
 
-## BubbleTea Integration
+## BubbleTea Integration (Wish v1 vs Wish v2)
+
+Check `go.mod` for `github.com/charmbracelet/wish` (v1) vs `charm.land/wish/v2` (v2):
+
+- **Wish v1 (`charmbracelet/wish`)**: Call `bubbletea.MakeRenderer(s)` and build per-session styles with `renderer.NewStyle()`.
+- **Wish v2 (`charm.land/wish/v2`)**: `bubbletea.MakeRenderer(s)` was **removed**. Return `bubbletea.MakeOptions(s)...` in `[]tea.ProgramOption` so client environment/color profile (`tea.EnvMsg`) is forwarded automatically to Bubble Tea v2.
 
 ### 1. Basic Handler
 
 ```go
+// Wish v1 (github.com/charmbracelet/wish/bubbletea)
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
-    pty, _, _ := s.Pty()
+    pty, _, hasPty := s.Pty()
+    width, height := 80, 24
+    if hasPty {
+        width, height = pty.Window.Width, pty.Window.Height
+    }
 
     renderer := bubbletea.MakeRenderer(s)
-    model := NewModel(renderer, pty.Window.Width, pty.Window.Height)
+    model := NewModel(renderer, width, height)
 
     return model, []tea.ProgramOption{
         tea.WithAltScreen(),
     }
 }
+
+// Wish v2 (charm.land/wish/v2/bubbletea)
+func teaHandlerV2(s ssh.Session) (tea.Model, []tea.ProgramOption) {
+    pty, _, hasPty := s.Pty()
+    width, height := 80, 24
+    if hasPty {
+        width, height = pty.Window.Width, pty.Window.Height
+    }
+
+    model := NewModel(width, height) // handles tea.BackgroundColorMsg for dark/light theme
+    return model, bubbletea.MakeOptions(s)
+}
 ```
 
-### 2. Passing Session to Model
+### 2. Passing Session Info to Model
 
 ```go
+// Wish v1
 type Model struct {
     renderer *lipgloss.Renderer
     user     string
@@ -164,24 +190,29 @@ type Model struct {
 }
 
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
-    pty, _, _ := s.Pty()
+    pty, _, hasPty := s.Pty()
+    width, height := 80, 24
+    if hasPty {
+        width, height = pty.Window.Width, pty.Window.Height
+    }
+
     renderer := bubbletea.MakeRenderer(s)
 
     model := Model{
         renderer: renderer,
         user:     s.User(),
-        width:    pty.Window.Width,
-        height:   pty.Window.Height,
+        width:    width,
+        height:   height,
     }
 
     return model, []tea.ProgramOption{tea.WithAltScreen()}
 }
 ```
 
-### 3. Per-Session Styles
+### 3. Per-Session Styles (Wish v1)
 
 ```go
-// Each session needs its own renderer for correct color detection
+// In Wish v1, each session needs its own renderer for correct color detection
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
     renderer := bubbletea.MakeRenderer(s)
 
@@ -208,6 +239,8 @@ func NewStyles(r *lipgloss.Renderer) Styles {
 }
 ```
 
+In Wish v2, `bubbletea.MakeOptions(s)` replaces `MakeRenderer` and Bubble Tea v2 automatically detects the remote terminal's color profile and background (`tea.RequestBackgroundColor` / `tea.BackgroundColorMsg`).
+
 ## Anti-Patterns
 
 ### 1. Ignoring PTY
@@ -215,8 +248,8 @@ func NewStyles(r *lipgloss.Renderer) Styles {
 ```go
 // BAD - assumes PTY always exists
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
-    pty, _, _ := s.Pty()  // may be nil!
-    model := NewModel(pty.Window.Width, pty.Window.Height)  // panic!
+    pty, _, _ := s.Pty()  // may be empty/zero!
+    model := NewModel(pty.Window.Width, pty.Window.Height)
 }
 
 // GOOD - handle non-PTY connections
@@ -234,24 +267,29 @@ func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
 }
 ```
 
-### 2. Global Lipgloss Styles
+### 2. Global Lipgloss Styles Without Session Context (Wish v1) / Missing `MakeOptions` (Wish v2)
 
 ```go
-// BAD - global styles don't detect terminal capabilities per-session
+// BAD (Wish v1) - global styles don't detect terminal capabilities per-session
 var titleStyle = lipgloss.NewStyle().Bold(true)
 
-// GOOD - per-session renderer
+// GOOD (Wish v1) - per-session renderer
 func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
     renderer := bubbletea.MakeRenderer(s)
     titleStyle := renderer.NewStyle().Bold(true)
     // ...
 }
+
+// GOOD (Wish v2) - forward SSH session env/options via bubbletea.MakeOptions(s)
+func teaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
+    return NewModel(), bubbletea.MakeOptions(s)
+}
 ```
 
 ## Review Questions
 
-1. Is PTY presence checked before accessing window size?
-2. Are per-session renderers used for Lipgloss?
+1. Is PTY presence (`hasPty`) checked before accessing window size?
+2. Is per-session rendering configured (`MakeRenderer` in Wish v1, `MakeOptions` in Wish v2)?
 3. Is authentication configured (public key preferred)?
 4. Are session timeouts set?
 5. Is logging middleware capturing connection info?

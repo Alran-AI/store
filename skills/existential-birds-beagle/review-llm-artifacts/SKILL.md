@@ -1,7 +1,6 @@
 ---
 name: review-llm-artifacts
 description: Detects common LLM coding agent artifacts across four categories (tests, dead code, abstraction, style) over the project or changed files — using parallel subagents when the agent supports them, otherwise four sequential passes. Scans files changed since main by default; use --all for full-project scan. Triggers on LLM cruft cleanup, agent-generated code review, dead code sweeps, test-quality passes, or when the user asks to scan the whole repo.
-disable-model-invocation: true
 ---
 
 # LLM Artifacts Review
@@ -10,7 +9,7 @@ Detect common artifacts left behind by LLM coding agents: over-abstraction, dead
 
 ## Hard gates (sequence)
 
-Advance only when each **pass condition** is objectively true (prevents “review complete” without artifacts):
+Advance only when each **pass condition** is objectively true (prevents "review complete" without artifacts):
 
 | Gate | Pass condition |
 |------|----------------|
@@ -21,7 +20,7 @@ Advance only when each **pass condition** is objectively true (prevents “revie
 
 ## Arguments
 
-Parse `$ARGUMENTS` for flags and optional path:
+Accept optional flags (`--all`, `--parallel`) and target path:
 
 | Flag | Effect |
 |------|--------|
@@ -177,7 +176,7 @@ Write findings to `.beagle/llm-artifacts-review.json`:
 {
   "version": "1.0.0",
   "created_at": "2024-01-15T10:30:00Z",
-  "git_head": "abc1234",
+  "git_head": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
   "scope": "all" | "changed",
   "target": ".",
   "files_scanned": 42,
@@ -245,7 +244,7 @@ Before completing, verify the review executed correctly:
 
 1. **JSON validity:** Confirm `.beagle/llm-artifacts-review.json` exists and is parseable
 2. **Category coverage:** All 4 category reviews completed without errors (parallel subagents or sequential passes)
-3. **Git HEAD captured:** The `git_head` field is non-empty in the report
+3. **Git HEAD captured:** The `git_head` field contains the full 40-char commit SHA from `git rev-parse HEAD`
 4. **Staleness check:** If a previous report exists, compare stored `git_head` to current HEAD and warn if different
 5. **ID + count integrity:** Finding ids are contiguous `1..N`; `summary.total == N`; `summary.by_category` sums to `N`. A mismatch means a finding was added, dropped, or duplicated — fix before completing.
 
@@ -263,7 +262,7 @@ print("✓ ids 1..N and counts consistent" if ok else f"✗ id/count mismatch: i
 PY
 
 STORED_HEAD=$(jq -r '.git_head' .beagle/llm-artifacts-review.json 2>/dev/null)
-CURRENT_HEAD=$(git rev-parse --short HEAD)
+CURRENT_HEAD=$(git rev-parse HEAD)
 if [ "$STORED_HEAD" != "$CURRENT_HEAD" ]; then
   echo "⚠️ Report was generated on $STORED_HEAD, current HEAD is $CURRENT_HEAD"
 fi

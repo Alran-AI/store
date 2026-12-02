@@ -195,7 +195,7 @@ func TestGetUser(t *testing.T) {
 }
 ```
 
-No mocking library needed. Go interfaces make manual test doubles straightforward.
+No mocking library needed. Go interfaces make manual test doubles straightforward. In Go 1.24+, pass `slog.New(slog.DiscardHandler)` (instead of `slog.Default()` or a custom no-op handler) when constructing services or servers under test to silence log output cleanly.
 
 ## Configuration as a Dependency
 
@@ -206,14 +206,14 @@ Business logic should never read environment variables or config files directly.
 package config
 
 type Config struct {
-    DatabaseURL    string        `env:"DATABASE_URL,required"`
-    Addr           string        `env:"ADDR" default:":8080"`
+    DatabaseURL     string        `env:"DATABASE_URL,required"`
+    Addr            string        `env:"ADDR" default:":8080"`
     ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" default:"10s"`
-    SendGrid       SendGridConfig
+    SendGrid        SendGridConfig
 }
 
 type SendGridConfig struct {
-    APIKey  string `env:"SENDGRID_API_KEY,required"`
+    APIKey   string `env:"SENDGRID_API_KEY,required"`
     FromAddr string `env:"SENDGRID_FROM" default:"noreply@example.com"`
 }
 ```
@@ -271,25 +271,7 @@ func NewServer(db *sql.DB, logger *slog.Logger, opts ...Option) *Server {
 }
 ```
 
-Usage:
-
-```go
-// Minimal -- uses defaults for cache and metrics
-srv := NewServer(db, logger)
-
-// With optional dependencies
-srv := NewServer(db, logger,
-    WithCache(redisCache),
-    WithMetrics(promMetrics),
-)
-```
-
-Use functional options when:
-- There are more than 3-4 optional parameters
-- You want sensible defaults that can be overridden
-- The constructor signature is growing unwieldy
-
-Do not use functional options for required dependencies. Those belong as regular constructor parameters.
+Use functional options when there are more than 3-4 optional parameters with sensible defaults; keep required dependencies as regular constructor parameters.
 
 ## Cross-Domain Dependencies
 
@@ -349,13 +331,7 @@ func init() {
 }
 ```
 
-Problems:
-- Impossible to test with a different database
-- Hidden dependency -- callers don't declare they need a DB
-- `init()` runs at import time, before `main()`, making startup order unpredictable
-- `log.Fatal` in `init()` prevents graceful error handling
-
-Fix: Pass `*sql.DB` through constructors.
+Problems: impossible to test with a different database, hidden dependency, `init()` runs at import time before `main()`, and `log.Fatal` prevents graceful error handling. Fix: pass `*sql.DB` through constructors.
 
 ### Reading Environment Variables in Handlers
 
@@ -366,16 +342,7 @@ func (s *Server) handleSendEmail(w http.ResponseWriter, r *http.Request) {
     client := sendgrid.NewClient(apiKey)
     // ...
 }
-```
 
-Problems:
-- Creates a new client on every request
-- Cannot test without setting env vars
-- Handler does infrastructure work
-
-Fix: Inject a pre-configured email client through the Server struct.
-
-```go
 // GOOD
 type Server struct {
     emailer EmailSender
@@ -394,17 +361,8 @@ func (s *Server) handleSendEmail(w http.ResponseWriter, r *http.Request) {
 func NewEmailer(cfg *config.Config) *Emailer {
     return &Emailer{apiKey: cfg.SendGrid.APIKey}
 }
-```
 
-Problems:
-- Component knows about the entire configuration shape
-- Cannot tell what the emailer actually needs without reading its code
-- Refactoring config structure breaks unrelated components
-
-Fix: Pass individual values or a small, focused config struct.
-
-```go
-// GOOD
+// GOOD -- pass only what the component needs
 func NewEmailer(apiKey string, fromAddr string) *Emailer {
     return &Emailer{apiKey: apiKey, fromAddr: fromAddr}
 }
@@ -423,10 +381,4 @@ func init() {
 }
 ```
 
-Problems:
-- Runs before `main()`, no error handling
-- Global state, untestable
-- Invisible side effects at import time
-- Order of `init()` across packages is hard to reason about
-
-Fix: Build the dependency graph explicitly in `main.go` or `run()`.
+Build the dependency graph explicitly in `main.go` or `run()` so errors are handled cleanly and tests stay isolated.

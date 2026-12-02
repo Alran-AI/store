@@ -1,7 +1,6 @@
 ---
 description: Analyze repo, detect stack, trace changes to user-facing entry points, generate E2E YAML test plan
 name: gen-test-plan
-disable-model-invocation: true
 ---
 
 # Generate Test Plan
@@ -80,70 +79,8 @@ See [references/stack-discovery.md](references/stack-discovery.md) for stack det
 
 A "user-facing entry point" is anything a human interacts with: CLI subcommands, HTTP endpoints, UI routes, TUI screens, gRPC services, database migrations, or configuration files that affect runtime behavior.
 
-### CLI Applications (Rust/clap, Python/argparse/click, Go/cobra)
-
-```bash
-# Rust (clap) — look for Subcommand derives and command enums
-grep -rn "Subcommand\|#\[command\]" --include="*.rs" | head -20
-
-# Python (click/typer/argparse)
-grep -rn "@click.command\|@app.command\|add_parser\|add_subparser" --include="*.py" | head -20
-
-# Go (cobra)
-grep -rn "cobra.Command\|AddCommand" --include="*.go" | head -20
-```
-
-Build a map of:
-- CLI subcommands: command name + description + file:line
-- Required arguments and flags per subcommand
-- Environment variables the binary reads (grep for `env`, `std::env::var`, `os.Getenv`, `os.environ`)
-
-### HTTP/API Services
-
-**Python (FastAPI/Flask):**
-```bash
-grep -rn "@app\.\(get\|post\|put\|delete\|patch\)" --include="*.py" | head -20
-grep -rn "@router\.\(get\|post\|put\|delete\|patch\)" --include="*.py" | head -20
-```
-
-**Node.js (Express/Fastify):**
-```bash
-grep -rn "app\.\(get\|post\|put\|delete\)" --include="*.ts" --include="*.js" | head -20
-grep -rn "router\.\(get\|post\|put\|delete\)" --include="*.ts" --include="*.js" | head -20
-```
-
-**Rust (axum/actix/rocket):**
-```bash
-grep -rn "Router::new\|\.route(\|#\[get\]\|#\[post\]\|HttpServer" --include="*.rs" | head -20
-```
-
-**Go (net/http, gin, chi):**
-```bash
-grep -rn "http.HandleFunc\|r.GET\|r.POST\|router.Get\|router.Post" --include="*.go" | head -20
-```
-
-**Elixir (Phoenix):**
-```bash
-grep -rn "get \"/\|post \"/\|pipe_through\|live \"/\|scope \"/\"" --include="*.ex" | head -20
-```
-
-### Browser UI Routes
-
-```bash
-grep -rn "createBrowserRouter\|<Route\|path=" --include="*.tsx" --include="*.jsx" | head -20
-```
-
-### Database and Migrations
-
-```bash
-# SQL migrations
-ls migrations/ db/migrate/ priv/repo/migrations/ 2>/dev/null
-# Schema files
-ls schema.sql schema.prisma 2>/dev/null
-```
-
-### Build a consolidated map of:
-- CLI subcommands: name + args + file:line
+Use the per-ecosystem entrypoint, route, and migration discovery commands in [references/stack-discovery.md](references/stack-discovery.md) (plus environment variable lookups such as `env`, `std::env::var`, `os.Getenv`, `os.environ`) to build a consolidated map of:
+- CLI subcommands: name + args/flags + env vars + file:line
 - API endpoints: method + path + file:line
 - UI routes: path + component + file:line
 - Database migrations: filename + what they create/alter
@@ -154,31 +91,9 @@ ls schema.sql schema.prisma 2>/dev/null
 For each changed file, determine if it affects user-facing functionality:
 
 1. **Direct entry point change** — File contains route definitions
-2. **Import chain analysis** — Find what imports the changed file and trace up to entry points
-3. **Architecture-aware tracing** — Read the project's CLAUDE.md, README, or architecture docs to understand data flow and module relationships, rather than relying solely on grep
+2. **Import chain analysis** — Trace imports/dependencies from changed files up to entry points using the per-ecosystem commands in [references/stack-discovery.md](references/stack-discovery.md)
+3. **Architecture-aware tracing** — Read the project's `AGENTS.md`, `CLAUDE.md`, README, or architecture docs to understand data flow and module relationships, rather than relying solely on grep (especially if the ecosystem isn't listed or grep results are inconclusive)
 4. **Document the trace path** in test context
-
-### Import Chain Analysis by Ecosystem
-
-```bash
-# Rust — use/mod/crate references and workspace deps
-grep -rn "use.*<crate>\|mod <module>" --include="*.rs"
-grep -rn "<crate-name>" --include="Cargo.toml"
-
-# Python — from/import
-grep -rn "from.*<module>\|import.*<module>" --include="*.py"
-
-# TypeScript/JavaScript — import/require
-grep -rn "from.*<module>\|require.*<module>" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx"
-
-# Elixir — alias/import/use
-grep -rn "alias.*<Module>\|import.*<Module>\|use.*<Module>" --include="*.ex" --include="*.exs"
-
-# Go — package references
-grep -rn "<package>\." --include="*.go"
-```
-
-If the ecosystem is not covered above, or grep results are inconclusive, read the project's CLAUDE.md, README, or architecture docs to understand the module graph and trace the data flow from changed files to user-facing entry points.
 
 ### Classify Affected Entry Points
 
@@ -293,11 +208,11 @@ tests:
       - run: agent-browser snapshot -i
       - run: agent-browser click @<ref>
       - run: agent-browser snapshot -i
-      - run: agent-browser screenshot evidence/tc-04.png
+      - run: agent-browser screenshot docs/testing/evidence/tc-04.png
     expected: |
       <Expected behavior in natural language>
     evidence:
-      screenshot: evidence/tc-04.png
+      screenshot: docs/testing/evidence/tc-04.png
 ```
 
 ## Step 7: Report Summary

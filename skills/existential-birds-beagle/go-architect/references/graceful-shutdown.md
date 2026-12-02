@@ -10,6 +10,7 @@ package main
 import (
     "context"
     "database/sql"
+    "errors"
     "fmt"
     "log/slog"
     "net/http"
@@ -39,7 +40,7 @@ func run(ctx context.Context) error {
     errCh := make(chan error, 1)
     go func() {
         slog.Info("server starting", "addr", httpServer.Addr)
-        if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+        if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
             errCh <- err
         }
     }()
@@ -191,7 +192,7 @@ func run(ctx context.Context) error {
     }
 
     go func() {
-        if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+        if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
             slog.Error("server error", "err", err)
         }
     }()
@@ -333,7 +334,7 @@ func run(ctx context.Context) error {
     errCh := make(chan error, 1)
     go func() {
         slog.Info("server starting", "addr", httpServer.Addr)
-        if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+        if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
             errCh <- fmt.Errorf("server listen: %w", err)
         }
     }()

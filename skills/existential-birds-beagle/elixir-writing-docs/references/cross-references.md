@@ -128,11 +128,11 @@ Returns a `t::erlang.reference/0`.
 
 ## Custom Text Links
 
-When you want link text that differs from the identifier, use markdown link syntax with a backtick-delimited destination:
+When you want link text that differs from the identifier, use markdown link syntax with a backtick-delimited destination (keeping `t:`/`c:`/`m:` prefixes where applicable):
 
 ```elixir
 @doc """
-Returns a [money amount](`MyApp.Money.amount/0`) in the given currency.
+Returns a [money amount](`t:MyApp.Money.amount/0`) in the given currency.
 
 See the [payment gateway behaviour](`MyApp.PaymentGateway`) for the
 full contract.

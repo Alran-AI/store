@@ -1,6 +1,6 @@
 # SwiftUI Animation Patterns
 
-## withAnimation Scope Issues
+## withAnimation Scope & Completion (iOS 17+)
 
 `withAnimation` should wrap only the state mutation that drives the animation, not unrelated logic.
 
@@ -18,6 +18,45 @@ withAnimation(.snappy) {
     selectedTab = .home
 }
 showBanner = false
+```
+
+### Completion Callbacks (`withAnimation(_:completionCriteria:_:completion:)`)
+
+On iOS 17+, flag `DispatchQueue.main.asyncAfter` hacks that guess animation duration — use `withAnimation`'s native completion closure (`completionCriteria: .logicallyComplete` or `.removed`):
+
+```swift
+// BAD — fragile timing hack instead of SwiftUI completion API
+withAnimation(.spring(duration: 0.3)) {
+    offset = 1000
+}
+DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+    dismiss()
+}
+
+// GOOD — iOS 17+ native completion handler
+withAnimation(.spring(duration: 0.3), completionCriteria: .logicallyComplete) {
+    offset = 1000
+} completion: {
+    dismiss()
+}
+```
+
+## Bridging SwiftUI Animations to UIKit (`context.animate`, iOS 18+)
+
+When a `UIViewRepresentable` (or `UIViewControllerRepresentable`) updates UIKit views inside `updateUIView(_:context:)`, ignoring `context.animate` drops the active SwiftUI transaction's spring/timing curve or snaps changes immediately:
+
+```swift
+// BAD — ignores active SwiftUI withAnimation / Transaction
+func updateUIView(_ uiView: CustomView, context: Context) {
+    uiView.transform = isCollapsed ? CGAffineTransform(scaleX: 0.9, y: 0.9) : .identity
+}
+
+// GOOD — iOS 18+ context.animate inherits the SwiftUI transaction animation
+func updateUIView(_ uiView: CustomView, context: Context) {
+    context.animate {
+        uiView.transform = isCollapsed ? CGAffineTransform(scaleX: 0.9, y: 0.9) : .identity
+    }
+}
 ```
 
 ## Deprecated .animation() Without Value
@@ -148,8 +187,10 @@ Text(name)
 | Pattern | Issue |
 |---------|-------|
 | `.animation()` without `value:` | Deprecated, animates all state changes unpredictably |
+| `DispatchQueue.main.asyncAfter` for animation completion | Fragile timing hack — use `withAnimation(_:completionCriteria:_:completion:)` (iOS 17+) |
+| `UIViewRepresentable` ignoring `context.animate` | Drops active SwiftUI transaction animation (iOS 18+) |
 | `withAnimation` wrapping `Task { }` | Async work doesn't need animation wrapping |
-| `PhaseAnimator` with 1 phase | Does nothing — needs ≥ 2 phases to transition |
+| `PhaseAnimator` with 1 phase | Does nothing — needs >= 2 phases to transition |
 | `.symbolEffect` on custom images | Silently fails — only works with SF Symbols |
 | Animating `.id()` modifier changes | Destroys view — use `transition` or `matchedGeometryEffect` |
 | `spring(bounce: > 0.5)` | Excessively bouncy — verify this is intentional |
@@ -157,7 +198,8 @@ Text(name)
 ## Review Questions
 
 1. Is `.animation()` always paired with a `value:` parameter?
-2. Does `withAnimation` scope include only the state mutation, not side effects?
-3. Are `PhaseAnimator` phase counts ≥ 2 and triggered appropriately (continuous vs. one-shot)?
-4. Are `KeyframeAnimator` track properties matching the `initialValue` struct?
-5. Is `.symbolEffect` only applied to SF Symbols?
+2. Does `withAnimation` scope include only the state mutation, and use `completion:` instead of `asyncAfter` on iOS 17+?
+3. Do `UIViewRepresentable` updates use `context.animate` when bridging animated SwiftUI state?
+4. Are `PhaseAnimator` phase counts >= 2 and triggered appropriately (continuous vs. one-shot)?
+5. Are `KeyframeAnimator` track properties matching the `initialValue` struct?
+6. Is `.symbolEffect` only applied to SF Symbols?

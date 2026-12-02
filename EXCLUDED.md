@@ -4548,10 +4548,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 
 - `converting-email-templates`: scripts/converter.py is not a plain text or image file (.py); tests/expected/brevo-test.html is not a plain text or image file (.html); tests/expected/mandrill-mergetags-test.html is not a plain text or image file (.html); tests/expected/postmark-test.html is not a plain text or image file (.html); tests/expected/sendgrid-test.html is not a plain text or image file (.html); tests/input/brevo-test.html is not a plain text or image file (.html); tests/input/mandrill-mergetags-test.html is not a plain text or image file (.html); tests/input/postmark-test.html is not a plain text or image file (.html); tests/input/sendgrid-test.html is not a plain text or image file (.html)
 
-## teable (1)
-
-- `teable-assistant-ops`: scripts/install.sh is not a plain text or image file (.sh)
-
 ## helius (20)
 
 - `build`: another copy of this Skill in this source (helius-plugin/skills/build) was left out; the store holds one copy
@@ -8887,7 +8883,7 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `xenodium-elisp`: another copy of this Skill in this source (ies/music-topos/.ruler/skills/xenodium-elisp) was left out; the store holds one copy
 - `yoneda-directed`: another copy of this Skill in this source (ies/music-topos/.ruler/skills/yoneda-directed) was left out; the store holds one copy
 
-## melodic-software-claude-code-plugins (404)
+## melodic-software-claude-code-plugins (403)
 
 - `absorb-upstream`: SKILL.md names another skill than its folder
 - `advise`: SKILL.md names another skill than its folder
@@ -9083,7 +9079,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `pick-for-the-problem`: SKILL.md names another skill than its folder
 - `plan`: SKILL.md names another skill than its folder; templates/plan-view.html is not a plain text or image file (.html)
 - `plan-user-research`: SKILL.md names another skill than its folder
-- `playground`: another copy of this Skill in this source (plugins/playgrounds/evals/use-installed-routes-to-upstream-skill/playground-stub/skills/playground) was left out; the store holds one copy
 - `playground`: another copy of this Skill in this source (plugins/playgrounds/evals/use-shadowed-name-is-not-invoked/playground-stub/skills/playground) was left out; the store holds one copy
 - `playground`: the name is already taken by clapoff
 - `plugin-eval`: SKILL.md names another skill than its folder; scripts/calibrate-judge.py is not a plain text or image file (.py); scripts/calibrate-judge.test.sh is not a plain text or image file (.sh); scripts/convert-evals-json.py is not a plain text or image file (.py); scripts/convert-evals-json.test.sh is not a plain text or image file (.sh); scripts/docker-links.py is not a plain text or image file (.py); scripts/docker-links.test.sh is not a plain text or image file (.sh); scripts/fixtures/calibrate-judge/traces/answered-itself.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/calibrate-judge/traces/reproduced.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/IF6xuu.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/LyFFkR.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/axyiOf.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/bash-absent.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/clean.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/d6Z5IW.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/network-denied.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-glob-escape.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-lookup-allowed.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-read-escape.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-read-unfinished.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-search-finished.jsonl is not a plain text or image file (.jsonl); scripts/fixtures/run-validity/traces/self-search-outside.jsonl is not a plain text or image file (.jsonl); scripts/noise-report.py is not a plain text or image file (.py); scripts/noise-report.test.sh is not a plain text or image file (.sh); scripts/run-validity.py is not a plain text or image file (.py); scripts/run-validity.test.sh is not a plain text or image file (.sh); scripts/test_calibrate_judge.py is not a plain text or image file (.py); scripts/test_convert_evals_json.py is not a plain text or image file (.py); scripts/test_docker_links.py is not a plain text or image file (.py); scripts/test_noise_report.py is not a plain text or image file (.py); scripts/test_run_validity.py is not a plain text or image file (.py); scripts/test_win_test.py is not a plain text or image file (.py); scripts/win-test.py is not a plain text or image file (.py); scripts/win-test.test.sh is not a plain text or image file (.sh)
@@ -10948,71 +10943,29 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `watch-pr`: scripts/watch-pr.sh is not a plain text or image file (.sh)
 - `work`: the name is already taken by outlinedriven-odin-claude-plugin
 
-## existential-birds-beagle (63)
+## existential-birds-beagle (21)
 
-- `adr-writing`: scripts/next_adr_number.py is not a plain text or image file (.py)
-- `create-pr`: the name is already taken by aas
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-elixir/skills/review-verification-protocol) was left out; the store holds one copy
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-go/skills/review-verification-protocol) was left out; the store holds one copy
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-ios/skills/review-verification-protocol) was left out; the store holds one copy
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-python/skills/review-verification-protocol) was left out; the store holds one copy
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-react/skills/review-verification-protocol) was left out; the store holds one copy
-- `review-verification-protocol`: another copy of this Skill in this source (plugins/beagle-rust/skills/review-verification-protocol) was left out; the store holds one copy
+- `refactor-repo`: scripts/repo_refactor.py is not a plain text or image file (.py); scripts/test_repo_refactor.py is not a plain text or image file (.py)
 - `rust-best-practices`: the name is already taken by apollo
-- `shadcn-ui`: the name is already taken by opendesign
 - `skill-builder`: the name is already taken by skillseekers
-- `vercel-ai-sdk`: references/messages.md embeds a data URI
 - `vitest-testing`: the name is already taken by secondsky-claude-skills
-- `app-intents-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `axum-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `bubbletea-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `cloudkit-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `elixir-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `elixir-docs-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `elixir-performance-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `elixir-security-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `explanation-docs`: links to /concepts/related-1, /concepts/related-2, /reference/detail, which is not in the store
-- `exunit-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `fastapi-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `ffi-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `go-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `go-testing-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `howto-docs`: links to /getting-started, /getting-started/auth, /reference/webhook-signatures, which is not in the store
-- `improve-doc`: links to ../howto-docs/SKILL.md, ../explanation-docs/SKILL.md, which is not in the store
-- `liveview-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `macros-code-review`: links to ../review-verification-protocol/SKILL.md, ../../rust-best-practices/references/generics-dispatch.md, which is not in the store
-- `phoenix-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `python-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `react-router-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `reference-docs`: links to /reference/related-symbol, /reference/another-symbol, /reference/create-user, which is not in the store
+- `write-adr`: scripts/next_adr_number.py is not a plain text or image file (.py)
+- `macros-code-review`: links to ../../rust-best-practices/references/generics-dispatch.md, which is not in the store
 - `review-ai-writing`: links to /guides/monitoring, /guides/alerts, which is not in the store
-- `review-elixir`: links to ../review-verification-protocol/SKILL.md, ../elixir-code-review/SKILL.md, ../phoenix-code-review/SKILL.md, which is not in the store
-- `review-frontend`: links to ../review-verification-protocol/SKILL.md, ../react-router-code-review/SKILL.md, ../vitest-testing/SKILL.md, which is not in the store
-- `review-go`: links to ../review-verification-protocol/SKILL.md, ../go-code-review/SKILL.md, ../go-testing-code-review/SKILL.md, which is not in the store
-- `review-ios`: links to ../review-verification-protocol/SKILL.md, ../cloudkit-code-review/SKILL.md, ../app-intents-code-review/SKILL.md, which is not in the store
-- `review-plan`: links to ../../../beagle-python/skills/python-code-review/SKILL.md, ../../../beagle-python/skills/fastapi-code-review/SKILL.md, ../../../beagle-react/skills/react-router-code-review/SKILL.md, which is not in the store
-- `review-python`: links to ../review-verification-protocol/SKILL.md, ../python-code-review/SKILL.md, ../fastapi-code-review/SKILL.md, which is not in the store
-- `review-rust`: links to ../review-verification-protocol/SKILL.md, ../macros-code-review/SKILL.md, ../axum-code-review/SKILL.md, which is not in the store
-- `review-tui`: links to ../review-verification-protocol/SKILL.md, ../go-code-review/SKILL.md, ../bubbletea-code-review/SKILL.md, which is not in the store
-- `rust-code-review`: links to ../review-verification-protocol/SKILL.md, ../rust-best-practices/SKILL.md, ../../rust-best-practices/SKILL.md, which is not in the store
-- `rust-project-setup`: links to ../rust-best-practices/SKILL.md, ../rust-code-review/SKILL.md, which is not in the store
-- `rust-testing-code-review`: links to ../review-verification-protocol/SKILL.md, ../../macros-code-review/references/procedural-macros.md, which is not in the store
-- `serde-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `shadcn-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `sqlalchemy-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `sqlx-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `swift-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `swift-testing-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `tokio-async-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `tutorial-docs`: links to /images/tutorial-dashboard.png, ../howto-docs/SKILL.md, ../reference-docs/SKILL.md, which is not in the store
-- `watchos-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `widgetkit-code-review`: links to ../review-verification-protocol/SKILL.md, which is not in the store
-- `write-adr`: links to ../adr-writing/SKILL.md, which is not in the store
-- `draft-docs`: links to ../tutorial-docs/SKILL.md, ../howto-docs/SKILL.md, ../reference-docs/SKILL.md, which is not in the store
-- `ensure-docs`: links to ../draft-docs/SKILL.md, ../improve-doc/SKILL.md, which is not in the store
+- `review-frontend`: links to ../vitest-testing/SKILL.md, which is not in the store
+- `review-plan`: links to ../vitest-testing/SKILL.md, which is not in the store
+- `review-rust`: links to ../macros-code-review/SKILL.md, which is not in the store
+- `rust-code-review`: links to ../rust-best-practices/SKILL.md, ../rust-best-practices/references/api-design.md, ../../rust-best-practices/SKILL.md, which is not in the store
+- `rust-testing-code-review`: links to ../../macros-code-review/references/procedural-macros.md, ../../rust-code-review/references/concurrency-primitives.md, ../../rust-code-review/references/memory-ordering.md, which is not in the store
+- `tokio-async-code-review`: links to ../../rust-code-review/references/memory-ordering.md, ../../rust-code-review/references/lock-free-patterns.md, ../../rust-code-review/references/concurrency-primitives.md, which is not in the store
+- `ffi-code-review`: links to ../../rust-code-review/references/concurrency-primitives.md, ../../rust-code-review/references/memory-ordering.md, ../../rust-code-review/references/lock-free-patterns.md, which is not in the store
 - `humanize-beagle`: links to ../review-ai-writing/SKILL.md, which is not in the store
-- `artifact-analysis`: links to ../../../beagle-docs/skills/humanize-beagle/SKILL.md, which is not in the store
+- `artifact-analysis`: links to ../humanize-beagle/SKILL.md, which is not in the store
+- `axum-code-review`: links to ../../ffi-code-review/SKILL.md, which is not in the store
+- `prfaq-beagle`: links to ../artifact-analysis/SKILL.md, ../../artifact-analysis/references/companion-contract.md, which is not in the store
 - `web-research`: links to ../artifact-analysis/SKILL.md, which is not in the store
+- `strategy-interview`: links to ../web-research/SKILL.md, which is not in the store
+- `strategy-review`: links to ../strategy-interview/SKILL.md, ../../strategy-interview/SKILL.md, which is not in the store
 
 ## ethanyoq-skill-hub (198)
 
@@ -60283,109 +60236,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `anti-slop`: scripts/clean_slop.py is not a plain text or image file (.py); scripts/detect_slop.py is not a plain text or image file (.py)
 - `typed-holes-refactor`: scripts/check_completeness.py is not a plain text or image file (.py); scripts/check_discovery.py is not a plain text or image file (.py); scripts/check_foundation.py is not a plain text or image file (.py); scripts/check_implementation.py is not a plain text or image file (.py); scripts/check_production.py is not a plain text or image file (.py); scripts/discover_holes.py is not a plain text or image file (.py); scripts/generate_report.py is not a plain text or image file (.py); scripts/holes_to_beads.py is not a plain text or image file (.py); scripts/next_hole.py is not a plain text or image file (.py); scripts/propagate.py is not a plain text or image file (.py); scripts/validate_resolution.py is not a plain text or image file (.py); scripts/visualize_graph.py is not a plain text or image file (.py)
 
-## vkirill-codex-starter-kit (100)
-
-- `agent-evaluation`: the name is already taken by templates-2
-- `api-patterns`: scripts/api_validator.py is not a plain text or image file (.py)
-- `auth-implementation-patterns`: the name is already taken by wshobson
-- `autonomous-agent-patterns`: the name is already taken by templates-2
-- `backend-security-coder`: the name is already taken by aas
-- `bash-pro`: the name is already taken by templates-2
-- `brainstorming`: scripts/frame-template.html is not a plain text or image file (.html); scripts/helper.js is not a plain text or image file (.js); scripts/server.cjs is not a plain text or image file (.cjs); scripts/start-server.sh is not a plain text or image file (.sh); scripts/stop-server.sh is not a plain text or image file (.sh)
-- `bug-hunter`: the name is already taken by aas-2
-- `bullmq-specialist`: the name is already taken by templates-2
-- `c-pro`: the name is already taken by templates-2
-- `chrome-extension-developer`: the name is already taken by templates-3
-- `clean-code`: the name is already taken by mr-nobody-anonymous-all-skills
-- `code-refactoring-tech-debt`: the name is already taken by aas-2
-- `code-review-checklist`: the name is already taken by aas
-- `copywriter`: the name is already taken by trompetilla-skills
-- `cpp-pro`: the name is already taken by aas
-- `csharp-pro`: the name is already taken by templates-2
-- `data-engineer`: the name is already taken by aas
-- `database-architect`: the name is already taken by aas
-- `database-design`: the name is already taken by lingxling-awesome-skills-cn
-- `database-migration`: the name is already taken by wshobson
-- `discord-bot-architect`: the name is already taken by templates-2
-- `dispatching-parallel-agents`: the name is already taken by babysitter
-- `docker-expert`: the name is already taken by aas
-- `drizzle-orm-expert`: the name is already taken by mr-nobody-anonymous-all-skills
-- `error-handling-patterns`: the name is already taken by wshobson
-- `executing-plans`: the name is already taken by pmskills
-- `expo-deployment`: the name is already taken by aas
-- `expo-dev-client`: the name is already taken by expo
-- `fastapi-pro`: the name is already taken by aas
-- `find-bugs`: the name is already taken by sentry
-- `finishing-a-development-branch`: the name is already taken by aas
-- `firebase`: the name is already taken by mr-nobody-anonymous-all-skills
-- `flutter-expert`: the name is already taken by aas
-- `frontend-developer`: the name is already taken by aas
-- `git-advanced-workflows`: the name is already taken by wshobson
-- `github-actions-templates`: the name is already taken by wshobson
-- `gitnexus-cli`: the name is already taken by tony363-superclaude
-- `gitnexus-debugging`: the name is already taken by tony363-superclaude
-- `gitnexus-exploring`: the name is already taken by tony363-superclaude
-- `gitnexus-guide`: the name is already taken by tony363-superclaude
-- `gitnexus-impact-analysis`: the name is already taken by tony363-superclaude
-- `gitnexus-refactoring`: the name is already taken by tony363-superclaude
-- `graphql`: the name is already taken by babysitter
-- `graphql-architect`: the name is already taken by templates-2
-- `hono`: the name is already taken by mr-nobody-anonymous-all-skills
-- `incident-responder`: the name is already taken by aas
-- `javascript-pro`: the name is already taken by aas
-- `karpathy-guidelines`: the name is already taken by yikart-aitoearn
-- `langchain-architecture`: the name is already taken by wshobson
-- `llm-app-patterns`: the name is already taken by aas
-- `microservices-patterns`: the name is already taken by wshobson
-- `ml-engineer`: the name is already taken by templates-2
-- `nestjs-expert`: the name is already taken by templates-2
-- `nextjs-app-router-patterns`: the name is already taken by wshobson
-- `nextjs-best-practices`: the name is already taken by aas
-- `nextjs-supabase-auth`: the name is already taken by templates-2
-- `nodejs-backend-patterns`: rules/assets/graceful-server.test.ts is not a plain text or image file (.ts); rules/assets/graceful-server.ts is not a plain text or image file (.ts)
-- `nodejs-expert`: the name is already taken by personamanagmentlayer-pcl
-- `nosql-expert`: the name is already taken by templates-2
-- `performance-engineer`: the name is already taken by aas
-- `php-pro`: the name is already taken by templates-2
-- `planner-output-format`: scripts/validate-plan.sh is not a plain text or image file (.sh)
-- `playwright-skill`: lib/helpers.js is not a plain text or image file (.js); run.js is not a plain text or image file (.js)
-- `postgresql`: the name is already taken by devsec
-- `postgresql-optimization`: the name is already taken by ghcopilot
-- `prisma-expert`: the name is already taken by mr-nobody-anonymous-all-skills
-- `production-code-audit`: the name is already taken by agentmaster
-- `python-pro`: the name is already taken by aas
-- `react-best-practices`: the name is already taken by aas
-- `react-native-architecture`: the name is already taken by wshobson
-- `react-patterns`: the name is already taken by aas
-- `receiving-code-review`: the name is already taken by aas
-- `redis-patterns`: the name is already taken by patricio0312rev-skillset
-- `remotion-best-practices`: rules/assets/charts-bar-chart.tsx is not a plain text or image file (.tsx); rules/assets/text-animations-typewriter.tsx is not a plain text or image file (.tsx); rules/assets/text-animations-word-highlight.tsx is not a plain text or image file (.tsx); rules/maps.md contains invisible characters
-- `requesting-code-review`: the name is already taken by aas
-- `security-audit`: the name is already taken by davepoon-buildwithclaude
-- `server-management`: the name is already taken by templates-2
-- `slack-bot-builder`: the name is already taken by mr-nobody-anonymous-all-skills
-- `software-architecture`: the name is already taken by templates-2
-- `sql-pro`: the name is already taken by aas
-- `subagent-driven-development`: the name is already taken by babysitter
-- `systematic-debugging`: condition-based-waiting-example.ts is not a plain text or image file (.ts); find-polluter.sh is not a plain text or image file (.sh)
-- `task-decomposition`: the name is already taken by skillkit
-- `telegram-bot-builder`: the name is already taken by mr-nobody-anonymous-all-skills
-- `terraform-specialist`: the name is already taken by aas
-- `test-driven-development`: the name is already taken by addyosmani
-- `testing-patterns`: assets/vitest.config.template.ts is not a plain text or image file (.ts)
-- `threejs-skills`: the name is already taken by mr-nobody-anonymous-all-skills
-- `typescript-expert`: references/utility-types.ts is not a plain text or image file (.ts); scripts/ts_diagnostic.py is not a plain text or image file (.py)
-- `typescript-pro`: the name is already taken by templates-2
-- `ui-designer`: scripts/core.py is not a plain text or image file (.py); scripts/design_system.py is not a plain text or image file (.py); scripts/search.py is not a plain text or image file (.py)
-- `using-git-worktrees`: the name is already taken by babysitter
-- `using-superpowers`: the name is already taken by babysitter
-- `verification-before-completion`: the name is already taken by aas
-- `vibe-code-auditor`: the name is already taken by mr-nobody-anonymous-all-skills
-- `whatsapp-bot-builder`: the name is already taken by terminalskills-skills
-- `writing-plans`: the name is already taken by pmskills
-- `writing-skills`: graphviz-conventions.dot is not a plain text or image file (.dot); render-graphs.js is not a plain text or image file (.js)
-- `web3-developer`: links to /tempo/actions/amm.burn, /tempo/actions/amm.getLiquidityBalance, /tempo/actions/amm.mint, which is not in the store
-
 ## catlog22-claude-code-workflow (48)
 
 - `brainstorm`: another copy of this Skill in this source (.claude/workflow-skills/brainstorm) was left out; the store holds one copy
@@ -80601,415 +80451,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `writing-irb-submissions`: the name is already taken by mr-nobody-anonymous-all-skills-5
 - `writing-operative-reports`: the name is already taken by mr-nobody-anonymous-all-skills-5
 
-## casemark-skills-3 (406)
-
-- `analyzing-add-on-acquisitions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-agency-mortgage-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-ai-in-financial-services`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-alternative-investments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-annuity-products`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-banking-system-health`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-biodiversity-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-blockchain-applications`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-bond-structures`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-business-cycle-positioning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-buy-now-pay-later`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-cap-rates`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-capital-allocation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-carbon-footprints`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-catastrophe-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-central-bank-balance-sheets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-commodity-derivatives`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-commodity-markets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-comparable-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-compensation-tax`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-competitive-dynamics`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-continuation-vehicles`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-convertible-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-corporate-restructuring`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-corporate-tax-structures`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-correlation-trading`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-covenant-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-credit-default-swaps`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-credit-ratings`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-cross-border-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-cryptocurrency-tax`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-currency-exposure`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-cyber-insurance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-deal-financing-alternatives`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-demographic-trends`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-development-feasibility`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-digital-lending-platforms`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-earnings-quality`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-economic-indicators`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-embedded-finance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-emerging-markets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-esg-integration`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-exit-strategies`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-exotic-options`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-factor-exposures`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-fairness-opinions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-financial-conditions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-financial-ratios`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-fiscal-policy`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-fx-derivatives`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-geopolitical-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-global-capital-flows`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-health-insurance-plans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-high-yield-credit`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-hospitality-investments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-housing-markets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-industrial-properties`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-industry-supply-chains`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-inflation-dynamics`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-inflation-linked-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-insider-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-insurance-financials`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-insurance-investments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-insurtech-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-international-tax-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-just-transition`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-labor-markets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-lease-structures`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-leveraged-loans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-life-insurance-products`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-liquidity-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-loss-reserves`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-m-and-a-tax-implications`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-management-commentary`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-manager-selection`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-monetary-policy`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-multi-asset-strategies`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-multifamily-investments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-municipal-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-neobank-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-nonprofit-tax-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-operating-leverage`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-partnership-tax-structures`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-payment-flows`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-premium-pricing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-private-market-allocations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-productivity-trends`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-property-casualty-lines`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-property-valuations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-real-estate-markets`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-real-estate-tax-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-reit-financials`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-retail-properties`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-revenue-trends`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-scenario-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-secondary-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-sector-theses`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-shareholder-activism`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-short-interest`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-social-impact`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-sovereign-debt`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-spin-off-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-state-income-tax`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-stranded-asset-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-structured-products`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-sustainable-supply-chains`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-synergy-cases`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-tail-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-tax-reform-impacts`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-tokenization-applications`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-total-return-swaps`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-trade-and-currency`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-unit-economics`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-variance-swaps`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-venture-deal-terms`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-volatility-surfaces`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-water-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-wealthtech-platforms`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `analyzing-yield-curves`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `assessing-credit-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `auditing-aml-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `benchmarking-portfolio-performance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-annual-operating-plans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-driver-based-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-equity-valuation-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-financial-projections`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-lbo-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-merger-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-monte-carlo-simulations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-quantitative-trading-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-real-estate-pro-formas`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `building-rolling-forecasts`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `calculating-net-asset-value`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `calculating-value-at-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-benchmarking-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-channel-checks`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-commercial-due-diligence`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-compliance-risk-assessments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-cost-of-capital-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-country-risk-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-management-assessments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-operational-due-diligence`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-profitability-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-risk-appetite-frameworks`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-risk-control-self-assessments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-scenario-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-stress-testing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-variance-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-wealth-transfer-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `conducting-working-capital-due-diligence`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `constructing-portfolio-allocations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `creating-financial-plans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `creating-management-dashboards`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `creating-pitch-books`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `drafting-credit-memos`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `drafting-investment-memos`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `drafting-offering-memoranda`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `drafting-transaction-opinions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-fintech-business-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-green-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-investment-opportunities`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-social-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-sustainability-linked-loans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `evaluating-transition-bonds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `executing-month-end-close`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `forecasting-economic-growth`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `generating-client-portfolio-reports`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `generating-client-reports-wealth`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-accounting-policy-changes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-advertising-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-agricultural-lending`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-algorithmic-trading-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-alternative-fund-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-alternative-investments-wealth`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-api-banking-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-audit-preparation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-bank-regulatory-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-board-financial-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-broker-dealer-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-business-case-development`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-business-combinations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-business-succession-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-capital-allocation-fpna`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-capital-expenditure-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-capital-structure`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cash-flow-forecasting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cash-flow-modeling`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-charitable-giving-strategies`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-claims-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-clearing-and-settlement`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-climate-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-climate-scenario-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cmbs-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-co-investment-processes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-code-of-ethics-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-collateral-and-margining`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-commercial-loan-underwriting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-commercial-real-estate-lending`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-community-reinvestment`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-compliance-testing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-concentrated-positions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-concentrated-stock-positions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-concentration-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-consolidation-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-consolidation-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-construction-lending`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-construction-loan-administration`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-corporate-actions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-corporate-budgeting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-corporate-credit-ratings`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-correspondent-banking`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cost-optimization`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-counterparty-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-credit-and-lending-wealth`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-credit-approval-packages`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-credit-facility-administration`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-credit-portfolio-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-credit-risk-models`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cross-border-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cross-border-payment-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-crypto-asset-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cyber-risk-financial`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-cybersecurity-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-data-room-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-deal-processes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-debt-and-equity-issuance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-debt-covenant-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-dei-metrics`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-deposit-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-derivatives-portfolio-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-digital-wallet-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-dividend-policy`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-divorce-financial-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-dodd-frank-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-due-diligence-processes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-duration-exposure`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-earnings-releases`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-economic-scenario-development`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-education-funding`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-emerging-risk-identification`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-equipment-financing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-equity-compensation-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-esg-data-quality`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-esg-in-private-equity`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-esg-reporting-standards`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-estate-and-gift-tax`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-estate-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-estimated-tax-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-eu-taxonomy-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-expatriate-financial-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fair-value-measurement`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-family-governance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fiduciary-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-financial-data-aggregation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fixed-income-attribution`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-foreign-currency-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-foreign-exchange-hedging`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fraud-operations-banking`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-audit-preparation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-board-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-compliance-monitoring`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-distributions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-expense-allocation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-formation-documents`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fund-tax-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-fundraising-processes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-headcount-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-hedge-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-impact-fund-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-impairment-testing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-income-tax-provisions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-indirect-tax-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-capital-modeling`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-distribution`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-fraud-detection`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-programs`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurance-regulatory-filings`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-insurtech-evaluations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-intercompany-transactions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-interest-rate-hedging`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-interest-rate-risk-banking`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-internal-audit`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-international-withholding-tax`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-investment-adviser-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-investment-policy-statements`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-investor-onboarding`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-investor-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-ipo-processes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-lease-accounting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-lease-accounting-asc842`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-lifestyle-advisory`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-liquidity-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-loan-documentation-review`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-loan-loss-provisioning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-loan-portfolio-monitoring`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-loan-underwriting-real-estate`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-long-range-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-management-commentary`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-market-risk-limits`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-middle-office-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-model-portfolio-governance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-model-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-next-generation-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-open-banking-integration`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-operational-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-payment-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-pension-fund-obligations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-performance-calculation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-philanthropy-strategy`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-portfolio-company-governance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-portfolio-company-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-portfolio-rebalancing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-portfolio-risk-budgeting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-portfolio-transitions`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-pricing-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-privacy-compliance-financial`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-private-banking-reviews`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-property-disposition`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-property-due-diligence`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-proxy-voting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-proxy-voting-esg`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-real-estate-debt-funds`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-real-estate-fund-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-real-estate-tax-considerations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-redemption-processing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-regtech-evaluations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-regulation-best-interest`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-regulatory-examinations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-reinsurance-programs`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-reit-portfolio-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-repo-and-funding`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-reputational-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-retirement-planning`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-revenue-recognition`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-risk-governance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-risk-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-risk-transfer-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-sales-tax-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-sanctions-screening`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-sba-lending`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-sec-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-securities-lending`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-segment-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-senior-investor-protection`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-separately-managed-accounts`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-share-repurchase-programs`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-sox-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-stablecoin-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-stewardship-and-engagement`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-structured-note-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-subsidiary-financing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-surplus-lines-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-syndicated-loan-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-tax-controversy`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-tax-credit-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-tax-information-reporting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-tax-loss-harvesting`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-tax-provision-preparation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-third-party-risk`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-trade-finance-instruments`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-trade-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-trade-surveillance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-transfer-agency`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-transfer-pricing-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-treasury-management-services`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-trust-administration`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-underwriting-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-value-creation-plans`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-vendor-due-diligence-compliance`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-whistleblower-programs`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-wire-transfer-operations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-working-capital`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `managing-xva-calculations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-bond-valuations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-cap-table-scenarios`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-margin-analysis`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-portfolio-company-returns`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-revenue-forecasts`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `modeling-sum-of-parts-valuations`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `ocr`: the name is already taken by mr-nobody-anonymous-all-skills-5
-- `preparing-board-materials`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `pricing-credit-derivatives`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `pricing-equity-options`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `pricing-interest-rate-derivatives`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `reconciling-accounts`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `redline`: the name is already taken by mr-nobody-anonymous-all-skills-5
-- `reviewing-kyc-documentation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `scoring-esg-factors`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `screening-equity-opportunities`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `search`: the name is already taken by tonydzi-second-brain-starter-kit
-- `setup`: SKILL.md pipes a download into a shell
-- `structuring-debt-financing`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `summarizing-earnings-calls`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `synthesizing-financial-statements`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `tracking-consensus-estimates`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `tracking-regulatory-changes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `tracking-sector-rotation`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `transcription`: the name is already taken by chatcut
-- `vaults`: the name is already taken by mr-nobody-anonymous-all-skills-5
-- `writing-engagement-letters`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `writing-equity-research-notes`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `writing-investment-committee-memos`: the name is already taken by mr-nobody-anonymous-all-skills-4
-- `writing-investment-theses`: the name is already taken by mr-nobody-anonymous-all-skills-4
-
 ## mr-nobody-anonymous-all-skills-4-2 (4)
 
 - `data-engineer`: the name is already taken by mr-nobody-anonymous-all-skills
@@ -82512,1569 +81953,7 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `vendor-check`: links to ../../CONNECTORS.md, which is not in the store
 - `vorfallbewertung-und-meldeentwurf`: links to ../../references/rechtsstand-und-quellen.md, ../../references/zitierweise.md, which is not in the store
 
-## thomasmoreai-legal-skills-open-3-x (1161)
-
-- `003-zwoelftafelrecht-familiengewalt-erbrecht-und-nachbar`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `004-zwoelftafelrecht-delikt-busse-talion-und-komposition`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `010-pompeji-inschriften-wahlaufrufe-geschaeftspraxis`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `016-mittelalterliches-roemisches`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `017-kommentatoren-mos-italicus-und-praktische-fallarbeit`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `021-roemisches-sachenrecht`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `022-roemische-obligationenlehre`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `025-roemisches-griechischer-sprache`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `027-archaisches-formularrecht-legis-actiones-vertiefen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `028-pontifikalrecht-kalender`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `abmahnung-97a-response`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-buchpreisbindung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-compliance-dokumentation-und-akte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-formular-portal-und-einreichung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-gebrauchsmuster-abzweigung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-markenrecht-euipo-beschwerdekammer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-patentverletzung-verteidigung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-pruefen-datenbankrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-sonderfall-edge-case`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-urheberrecht-erfindungsmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-uwg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-uwg-2`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abmahnung-vergleich-wipo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abogacia-argentina-bitcoindefi`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `absolute-schutzhindernisse-8-markeng-art7-umv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abwaegung-transparenz-rationalitaet`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `abzweigung-aus-patentanmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `academic-writer-br-ma-serra`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `academy-justinian-tutor-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `actio-exercitoria-reederhaftung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-institoria-prokuristenhaftung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-pauliana-glaeubigeranfechtung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-pauliana-voraussetzungen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-pauliana-voraussetzungen-und-beweisrecht`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-publiciana`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-publiciana-interdikte-besitzschutz`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `actio-tributoria-handelssklave-sondervermoegen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `action-items-from-client-alert`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `actiones-in-rem-in-personam`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `adressatenwuerde-und-rechtssteuerung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `adversarial-legal-review-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `agb-auskunft-rechnungslegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `agrar-logistik-cyberincident`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ai-act-quick`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `aktenaufnahme-in-pfarrei-ordinariat-und-offizialat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `alicante-schriftsatz-brief-und-memo-bausteine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `allgemeiner-einstieg-cic-katechismus-und-pastorale-lage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `analise-letradalei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `analyser-pieces-gauthier-huguenin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `anmeldung-spezial-compliance-euipo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `anpassen-7`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `anspruchsfassung-gebrauchsmuster`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `anti-ki-beweissicherung-testkauf-bildmarke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `api-nutzung-rate-limits-und-vertragsbruch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arabic-legal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbeitnehmer-urheber-architektur-angewandte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbeitnehmererfindung-und-inhaberschaft`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `architektur-angewandte-kunst`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `archive-register-und-datenschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `argentina-auditoria-citas-bitcoindefi`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `article-summary`: the name is already taken by casemark-skills
-- `assumption-flagger-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `auftrag-mandatum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `auskunft-rechnungslegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `auskunft-rechnungslegung-schadensschaetzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `auslandsrechte-rezensionsexemplar`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `authority-verification`: scripts/verify_authority.py is not a plain text or image file (.py); scripts/verify_authority.sh is not a plain text or image file (.sh); scripts/verify_authority.ts is not a plain text or image file (.ts)
-- `autor-herausgeber-mitwirkende-rechtekette`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `autorenkuendigung-verlagsagentur`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `b2b-kundendaten-datenbank-insolvenz-als`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `backup-export-und-vendor-lock`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bates-citation-verification`: the name is already taken by casemark-skills
-- `bearbeitung-umgestaltung-beweisforensik`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `beistand-im-kirchlichen-strafverfahren`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bentham-principles-of-morals-and-legislation-x8k`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `benutzungsschonfrist-und-rechtserhaltende-benutzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bereicherungsrecht-goa-deliktsrecht`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `bereicherungsrecht-vergleich`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `beschreibung-zeichnungen-einspruch-epa-epo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besichtigung-beschlagnahme-und-beweissicherung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitz-law-and-economics-transaktionskosten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitz-possessio-eigentum-dominium`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `besitz-rechtsrealismus-praktische`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitz-rechtsrealismus-und-praktische-beduerfnisse`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitzdogmatik-historische-schule`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitzdogmatik-historische-schule-und-systemdenken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `besitzschutz-vergleich-bgb`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `beweisforensik-versionen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `beweissicherung-durch-testabruf`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `beweissicherung-testkauf-screenshot-chain`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bezuege-zahlen-schwellen-und-berechnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bibliothekslizenz-autor`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bild-behoerden-gericht-und-registerweg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bildrechte-ki`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `billing-cycle-manager-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `boesglaeubige-anmeldung-und-sperrmarke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `boutique-tatbestand-beweis-und-belege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `box-legal-workflows`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `box-legal-workflows-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `box-legal-workflows-ma`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `brief`: the name is already taken by davepoon-buildwithclaude
-- `broadcast-streaming-social`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `buchhandelsvertrag-konditionen-und-remission`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `buchmesse-nachlassverwaltung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `buchpreisbindung-ladenpreis-festsetzen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `budget-and-fee-manager-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `buergschaftstypen-sponsio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `buergschaftstypen-sponsio-fidepromissio-fideiussio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `build-guide`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `build-guide-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bulk-document-extraction-review`: the name is already taken by casemark-skills
-- `carta`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-briefs`: the name is already taken by casemark-skills
-- `case-index`: case_index.py is not a plain text or image file (.py)
-- `caseblocks`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cease-and-abmahnung-pruefen-datenbankvergleich`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cic-canones-normenbibliothek`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `citation-extraction-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `citation-integrity-checker-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-advisory`: the name is already taken by casemark-skills
-- `client-alert-drafting`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-comms-log`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-comms-log-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-comms-log-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-communication`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-friendly-tone`: the name is already taken by casemark-skills
-- `client-intake-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-intake-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-intake-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-letter-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-letter-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `client-update-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `clio-manage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `clo-advisor-ricneves-ai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `closure-report-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `clt-pj-mei-ricneves-ai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `co-sign-opinion-summary`: scripts/t827_analysis.py is not a plain text or image file (.py)
-- `codicilli-und-nachtragliche-erbverfuegungen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `cold-start-interview-14`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-21`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-7`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-8`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-employment-legal-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-trabalhista-legal-br-ria-sistemas`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `collating-reviewer-feedback`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `comms-improver`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `comms-improver-legalquants`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `communication-summarization`: the name is already taken by casemark-skills
-- `compliance-mandantenkommunikation-entscheidungsvorlage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `computer-kunst-datenbank-dataset-einstweilige`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `conference-summary`: the name is already taken by casemark-skills
-- `conflict-checker-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `connector-legal-data-hunter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `consistency-checker-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `contract-qa-legalquants`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `conversation-disclaimer-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `conversation-intake-power-of-attorney-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `convert`: the name is already taken by marysatasselshaped667-skills-collection-1
-- `coquill`: templates/_examples/Bonterms_Mutual_NDA/Bonterms-Mutual-NDA.docx is not a plain text or image file (.docx); templates/_examples/invoice/invoice.html is not a plain text or image file (.html)
-- `costing-estimator-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `credo-und-glaubensbekenntnis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `culpa-dolus-custodia`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `customize-15`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-18`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-2`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-3`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-8`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customs-trade-law`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `daily-briefing`: the name is already taken by myl7-knowledge-work-plugins-for-codex
-- `daseinsvorsorge-verwaltungsrealismus`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `daseinsvorsorge-verwaltungsrealismus-rechtsstaatscheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `data-act-bei-backup-export`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbank-als-kreditsicherheit-due-diligence`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbank-dataset-rechte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbank-in-insolvenz-asset-deal-und-rechtekette`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankherstellerrecht-gegen-ex-mitarbeiter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankherstellerrecht-wesentliche-investition`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbanklizenz-entwurf-nutzungsumfang-und-audit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-abschlussmemo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-app-store-und-app-daten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-bei-finanzmarktdaten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-bei-saas-und-cloudmigration`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-im-logistik-tracking`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-im-verlag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-informationsfreiheit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-cyberincident`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-datenschutz-personenbezogene-datensae`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-geschaeftsgeheimnis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-informationsfreiheit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-machine-learning-features`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-text-and-data-mining-schranken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-und-urhebervertragsrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrecht-werk-herstellerrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankrechte-bei-schul-und-hochschuldaten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankvergleich-und-bereinigungsplan`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenbankwerk-schoepferische`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenqualitaet-haftung-und-gewaehrleistung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `datenschutz-dsgvo-im-lizenzvertrag`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `db-001-kaltstart-datenbankrecht-werk-oder-herstellerrech`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `db-018-datenbank-in-insolvenz-asset-deal-und-rechtekette`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `db-026-datenbankrecht-im-e-commerce-marktplatz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deadlines`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deadlines-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deadlines-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deepread-legal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deliktsrecht-vergleich`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `deliverable-fidelity-en-matematicsolutions`: scripts/fidelity-check.mjs is not a plain text or image file (.mjs)
-- `demokratie-gesetzgeber-gericht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `design-neuheit-offenbarung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `design-patent-urheberrecht`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `design-und-urheberrecht-angewandte-kunst`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `designg-behoerden-gericht-und-registerweg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designrecht-geschmacksmusterrech-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designrecht-geschmacksmusterrecht-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designrecht-praxis-grundlagen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designreform-eu-2024-check`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `designschutz-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designverletzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `designverletzung-fehlerkatalog`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dezisionismus-ausnahmezustand-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `digestenstelle-in-argumentation`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `discounter-graumarkt-dpma-bpatg-widerspruch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `document-drafting-judicialmind`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `document-summarization`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `documents`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `domainrecht-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `domainrecht-loeschung-und-uebertragung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `doppelschutz-patent-dpma-anmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpa-art28`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-anmeldung-formalien`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-bpatg-bgh-rechtsmittelroute`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-fristen-form-und-zustaendigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-mehrparteien-konflikt-und-interessen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-risikoampel-und-gegenargumente`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dpma-widerspruch-und-loeschung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-bilingual-ar-en-side-by-side-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-engagement-letter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-memo-of-law-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-power-of-attorney-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-schedule-annex-builder-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-will-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `drei-d-einstweilige-verfuegung`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `dreidimensionale-marke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `druckvertrag-buchhandelsvertrag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `due-diligence-urheberrechtliche`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `duftmarke-geschmacksmarke-einstweilige`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dworkin-law-as-integrity-hard-cases`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `e-book-preisbindung-und-plattformrabatte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `e-uebersetzungsrechte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `e-verletzung-dokumentieren`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `efirm-conflict-check-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ehe-konsens-ehenichtigkeit-kirchlichen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ehe-konsens-form-und-hindernisse`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ehe-mitgift-und-familienvermoegen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `eigenen-risikoampel-und-gegenargumente`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eingriffskondiktion-zuweisungsgehalt`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `einspruch-epa-und-nichtigkeit-bpatg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `einstweilige-mandantenkommunikation-entscheidungsvorlage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `einstweilige-verfuegung-datenbankrecht-dringlichkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `einstweilige-verfuegung-fto-schutzbereich`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `einstweilige-verfuegung-markenrecht-dringleichkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `einstweilige-verfuegung-urheber`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eligibility-screening`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `employment-creatives-fashion`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `en-us-legal-translation-wouter-van-den-berg`: scripts/apply_translations_textmatch.py is not a plain text or image file (.py); scripts/clean_conversion_artifacts.py is not a plain text or image file (.py); scripts/coalesce_fragmented_tcs.py is not a plain text or image file (.py); scripts/extract_paragraphs.py is not a plain text or image file (.py); scripts/lexicon_compliance.py is not a plain text or image file (.py); scripts/post_process.py is not a plain text or image file (.py); scripts/quality_check.py is not a plain text or image file (.py); scripts/reorder_definitions.py is not a plain text or image file (.py); scripts/repack_docx.py is not a plain text or image file (.py); scripts/source_language_markers.py is not a plain text or image file (.py); scripts/strip_noop_tracked_changes.py is not a plain text or image file (.py); scripts/translate_comments.py is not a plain text or image file (.py); scripts/translate_headers_footers.py is not a plain text or image file (.py); scripts/translate_numbering.py is not a plain text or image file (.py); scripts/validate_apply.py is not a plain text or image file (.py); scripts/validate_en_runs.py is not a plain text or image file (.py); scripts/validate_reject_all.py is not a plain text or image file (.py); scripts/validate_segment_shapes.py is not a plain text or image file (.py); scripts/validate_translations.py is not a plain text or image file (.py); scripts/verify_diligence.py is not a plain text or image file (.py); skill-docs/04-translate.md contains invisible characters
-- `engagement-letter-review`: the name is already taken by casemark-skills
-- `entrevista-inicial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `epo-epue-einspruch-beschwerde-beschraenkung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `epo-opposition-strategie`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `epo-quellenkarte`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `erfinderbenennung-arbeitnehmererfindung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `erfinderische-sonderfall-und-edge-case`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `erfinderische-taetigkeit-freedom-to-ki-patent`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `erfindungsaufnahme-tatbestand-beweis-und-belege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `erfindungsmeldung-aufnahme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `erfindungsmeldung-aufnahme-und-rueckfragen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `erschoepfung-parallelimport-graumarkt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `escrow-quellcode-verwahrer-vereinbarung`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `eucharistie-und-kommunionzulassung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-beschwerdekammer-eu-gerichte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-cooling-off-vergleich`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-dokumentenmatrix-und-lueckenliste`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-e-curia-versandmappe-endfertigen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-internationaler-bezug-und-schnittstellen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `euipo-korrespondenz-markenarten-markenrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-auslandszustellung-ev-abmahnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-001-einstweilige-verfuegung-vollziehung-fr`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-002-urteilsverfuegung-beschlussverfuegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-003-zustellung-durch-gv-ip-verfahren`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-004-bea-zustellung-einstweiliger-rechtssch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-005-ordnungsmittelantrag-vollstreckung-unt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-006-auslandszustellung-ev-und-uebersetzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-007-abmahnung-abschlussschreiben-und-haupt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-neu-008-schutzschrift-register-und-forumstrate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `evvollzug-zustellung-durch-bea-einstweiliger`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `executive-summaries`: the name is already taken by casemark-skills
-- `exkommunikation-apostasie-haresie-schisma`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `exportkontrolle-dual-use-eu-2021-821`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `fachanwalt-gewerblicher-re-fao-dokumentenmatrix-und-lueckenliste`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rec-workflow-chronologie-und-belegmatrix`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-recht-einstieg-schnelltriage-fallrouting`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtss-workflow-fristen-und-risikoampel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtssc-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtssc-schriftsatzkern-substantiierung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtssc-vergleichsverhandlung-strategie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtssc-workflow-mandantenkommunikation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtssch-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschut-erstgespraech-mandatsannahme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschut-erstpruefung-und-mandatsziel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschut-workflow-redteam-qualitygate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-abmahnung-uwg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-abmahnung-vergleich`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-anschluss-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-designverletzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-marken-widerspruch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-markenanmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-orientierung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-patent-nichtigkeits`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-quellen-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewerblicher-rechtsschutz-uwg-einstweilige-ve`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewrechts-geschgehg-kollisionen-nda-hinschg-u`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-gewrechts-ki-vo-50-genai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medie-kanzlei-formular-portal-und-einreichung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrech-einstieg-schnelltriage-fallrouting`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrech-mandat-einordnen-bearbeitungsroute`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-abmahnung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-anschluss-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-erstgespraech-mandatsannahme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-erstpruefung-und-mandatsziel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-filesharing-verteidigung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-gegendarstellung-presse`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-lizenzvertrag-verhandlung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-mod-erklaerung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-orientierung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-quellen-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-schiedsstelle-dpma-vgg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-schriftsatzkern-substantiierung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-tdm-44b-urhg-ki-training`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-vergleichsverhandlung-strategie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-workflow-fristen-und-risikoampel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachanwalt-urheber-medienrecht-workflow-redteam-qualitygate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachbuch-verlagsinsolvenz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fachzeitschrift-peer-review-und-haftung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-001-ev-vollziehungscheck-dringlichkeit-t`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-002-parteibetrieb-gv-unterlassungstiteln`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-002-parteibetrieb-und-gerichtsvollzieher`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-003-bea-elektronisch-rechtsverkehr-ev-zu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-003-bea-und-elektronischer-rechtsverkehr`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-004-vollstreckung-aus-unterlassungsverfu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-004-vollstreckung-unterlassungsverfuegun`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-005-gegnerische-schutzschrift-auswerten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-006-abschlussschreiben-kosten-und-frist`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-007-grenzueberschreitende-ip-eilverfuegu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `faevvollzug-neu-008-qualitaetsgate-vor-vollziehung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fallnarrativ-tatsachen-beweis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fashion-law-moderecht-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fashion-law-moderecht-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fashion-luxus-kaltstart-interview`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fenus-nauticum-seedarlehen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `fideicommissa-substitutionsformen-civitas`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `filesharing-abmahnung-paragraf-97a-urhg-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `filesharing-stoererhaftung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `filesharing-verteidigung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `filmrecht-paragraf-89-urhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `final-synthesis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `folio-6691-alea-institute`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `folio-alea-institute`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `folio-identify-forum-venue-alea-institute`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `foreign-law-research`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `formalismus-und-begriffszauber-kritik`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fotos-bilder-gema-gvl-gerichtlicher`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `freedom-gewerblicher-markenrecherche`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `freedom-to-operate-recherche`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `freedom-to-operate-und-schutzbereich`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `freiheit-privatautonomie-paternalismus`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `freilassung-freiheitsstatus`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `freund-feind-rhetorik-und-pluralismuscheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fristen-abschlussprodukt-und-uebergabe`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `fto-triage-gewerblicher-rechtsschutz-mandat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebet-liturgie-und-volksfrommigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebrauchsmuster-kaltstart-interview`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebrauchsmuster-patent-patentrechts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebrauchsmusterrecht-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebrauchsmusterrecht-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gebrmg-verhandlung-vergleich-und-eskalation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gegendarstellung-fehlerkatalog`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gema-gvl-verwertungsgesellschaften`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `general-counsel-advisor-aashutosh396`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `geografische-angaben-kollektiv-gewaehrleistungsmarke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gerechtigkeit-verteilung-effizienz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gerichtlicher-schriftsatz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gerichtsstand-anwendbares-api-nutzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `geschaeftsgeheimnis-schutzmassnahmen-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gesellschaft-societas`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `gewerblichen-tatbestand-beweis-und-belege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-compliance-dokumentation-und-akte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-erstpruefung-und-mandatsziel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-anschluss-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-quellen-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-start-chronologie-fristen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-versandmappe-endfertigen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-workflow-chronologie-und-belegmatrix`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-workflow-fristen-und-risikoampel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rechtsschutz-workflow-redteam-qualitygate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewerblicher-rs-mandantenkommunikation-redteam-qualityga`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewr-einstweilige-dpma-spezial-fristen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewr-geschaeftsgeheimnisgesetz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewr-markenanmeldung-bauleiter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewr-uwg-abmahnung-checkliste`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewrechts-geschgehg-kollisionen-nda-hinschg-urhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gewrechts-ki-vo-50-genai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gleichheit-und-praejudizien`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `goa-vergleich`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `gr-abmahnung-workflow`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gr-einfuehrung-saeulen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gr-mitbewerberabmahnung-aktivlegitimation-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gr-portfolio-pflege-workflow`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gr-uebersetzung-marke-osterreich-schweiz-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `green-claims-haptik-tastmarke-keyword`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `grenzueberschreitende-datenbank`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gw-einfuehrung-gw-einstweilige-mandat-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gw-einfuehrung-rechtsschutzwege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gw-einstweilige-verfuegung-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `haptik-und-tastmarke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `hashtagmarke-unterscheidungskraft-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `heuristic-governing-law-must-match-forum-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `heuristic-notarization-apostille-requirements-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `hiring-review-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `hoerbuch-fachzeitschrift`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `holle-gericht-umkehr-und-barmherzigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `honorar-vorschuss-absatzhonorar-und-abrechnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `hypothek-vergleich`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `immobiliendaten-portal-und-lead-datenbank`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `influencer-marketing-uwg-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `insolvenz-fortbestand-paragraf-103-inso-lizenz`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `inst-om-moj-integration-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `inst-tawqi3i-esignature-bridge-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `institutionenrhetorik-konkrete-ordnung-red-team-korrektu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `intake-sufficiency-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `intake-triage-stubbi`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `interdictum-fraudatorium-restitutio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `interdictum-fraudatorium-und-restitutio-in-integrum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `internal-investigation-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `internationaler-patentrechts-und-laendercheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `internationales-urheberrecht-ki-act-ki`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `interpretation-und-intention`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `investigation-add-zekaisuni`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `investigation-report-summary`: the name is already taken by casemark-skills
-- `ip-identifikation-und-bestandsaufnahme`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `ip-klausel-pruefung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ip-mandatsworkspace-kontexttrennung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `irac`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `irac-practice`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `is-this-a-problem`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `isbn-vg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `israel-patentrecht-ilpo-opposition-revocation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `italienische-kurienkommunikation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ius-suffragii-und-ius-honorum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `judicial-first-impression-larissa-meredith-flister`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `juristen-ulpian`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `juristischer-argumentationskern`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `kaltstart-interview-10`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kaltstart-triage`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `kanada-patentrecht-cipo-federal-court`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kanzlei-briefing-rechtstheorie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kanzlei-urheber-rechtsprechungs-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kanzlei-workflow-urheber`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kartellrecht-tt-gvo-eu-316-2014`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `kartendaten-geodaten-und-luftbilder`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `katechistenamt-und-laienbeauftragungen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kauf-emptio-venditio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `kelsen-demokratie-verfahren`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kelsen-demokratie-verfahren-minderheitenschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kelsen-normativismus-und-reine-rechtslehre`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kelsen-stufenbau-gueltigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kelsen-stufenbau-gueltigkeit-und-methodendisziplin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kelsen-stufenbau-kompetenz-und-grundnorm`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `keyword-advertising-hashtag-influencer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-act-gpai-copyright`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-generierte-inhalte-im-verlag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-generierte-marken-deepfake-counterfeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-output-menschlicher-beitrag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-training-mit-datenbankbestand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-training-tdm-optout`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-trainingsdaten-und-urheberrecht-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ki-vertragsklauseln-urhebervertragsrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kinderkleidung-und-besondere-sicherheitsrisiken`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `kirchenaustritt-deutschland-kirchenmusik`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchenaustritt-in-deutschland`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchensteuer-und-staatskirchenrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchliche-arbeitsverhaltnisse-und-loyalitat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchliche-hochschulen-und-mandatum`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchliche-vereine-und-verbande`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchlicher-verwaltungsakt-und-dekret`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kirchliches-strafrecht-nach-buch-vi`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `klageantraege-auskunft-madrid-protokoll`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `klassifikation-cpc-neuheit-patentfamilien`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `klausel-beweislast-und-darlegungslast`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `klausel-exklusivitaet-sole-non-exclusive`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-haftung-gewaehrleistung-indemnification`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-lizenzgegenstand-und-anlage-ip-liste`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-lizenzumfang-territorium-zeit-feld`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-mindestlizenzen-meldungen-audit`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-rechtswahl-gerichtsstand-schiedsklausel`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-unterlizenzen-sublicensing`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-verbesserungen-grant-back`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-verguetung-pauschale-royalty-tiered`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-vertragsdauer-kuendigung-rueckwirkung`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klausel-vertraulichkeit-und-nda-interimsphase`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `klerikerpflichten-und-disziplin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `koexistenz-abgrenzungsvereinbarung-vertikale`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kollektive-datensammlung-und-miturheberschaftsfallen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `konkurs-und-glaeubigerquoten-rangfolge`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `konkursrechtliche-stellung-des-magister-bonorum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `korrespondenz-zahlen-schwellen-und-berechnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kosten-streitwert-leistungsschutz-kuenstler`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `krankensalbung-und-viaticum`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `krisenverfassung-und-permanenter-notstand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kritisches-red-team-ideologie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `kuendigung-wegen-nichtausuebung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `laesio-preisgerechtigkeit-bona-fides-aequitas`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `laien-in-leitungsaufgaben`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lanham-quellenkarte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `law-clawic`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `learn-law-with-rohas-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-advisor-shahboura`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-article-summary`: the name is already taken by casemark-skills
-- `legal-assistant`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-billing-time-tracking`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-brief-mohitagw15856`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-clawic`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-counsel-review`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-design-assessment-mirza-chiragov`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-document-drafting-formatting-alessandro-dardano`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-document-producer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-exam-prep-with-rohas-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-explainer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-extract-ftchvs`: templates/parecer.typ is not a plain text or image file (.typ)
-- `legal-jnpiyush`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-matter-summarization`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-matter-tracker`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-memo-dhsustainer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-memorandum`: the name is already taken by casemark-skills
-- `legal-nlp-guide`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-process-parser-lucianum7`: scripts/__init__.py is not a plain text or image file (.py); scripts/build_index.py is not a plain text or image file (.py); scripts/build_markdown.py is not a plain text or image file (.py); scripts/compute_hash.py is not a plain text or image file (.py); scripts/detect_scanned_pages.py is not a plain text or image file (.py); scripts/extract_pdf_text.py is not a plain text or image file (.py); scripts/helpers.py is not a plain text or image file (.py); scripts/identify_documents.py is not a plain text or image file (.py); scripts/ingest_document.py is not a plain text or image file (.py); scripts/scope_questions.py is not a plain text or image file (.py); scripts/validate_extraction.py is not a plain text or image file (.py); scripts/validate_links.py is not a plain text or image file (.py); tests/__init__.py is not a plain text or image file (.py); tests/test_pipeline.py is not a plain text or image file (.py); tests/test_platform_adapters.py is not a plain text or image file (.py); tests/test_visual_correction.py is not a plain text or image file (.py)
-- `legal-qa`: scripts/t822_analysis.py is not a plain text or image file (.py)
-- `legal-qa-assistant`: scripts/legal_qa_triage.py is not a plain text or image file (.py)
-- `legal-request-router-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-request-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-research-dhsustainer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-research-guide`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-research-planner-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-risk-assessment-anthropic`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-risk-assessor-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-risk-summary`: scripts/t826_analysis.py is not a plain text or image file (.py)
-- `legal-risk-visualization`: scripts/render_mermaid.py is not a plain text or image file (.py); scripts/render_radar.py is not a plain text or image file (.py); scripts/render_risk_matrix.py is not a plain text or image file (.py)
-- `legal-syllogism-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-translation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-verified-research-memo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-writing-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-writing-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legalitaet-und-moral-minimum-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legalitaetsprinzipien-als-rechtsstaatsmotor`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legalquants`: scripts/evidence.py is not a plain text or image file (.py); scripts/onboarding.py is not a plain text or image file (.py)
-- `legislative-history-analyst-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legitimitaet-richterlicher-rechtsfortbildung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `leihe-commodatum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `leihe-commodatum-verwahrung-depositum-auftrag`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `leistungsschutz-kuenstler-label`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `liable-party-identification`: scripts/t811_analysis.py is not a plain text or image file (.py)
-- `license-comply`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `link-haftung-paragraf-7-tmg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `linking-embedding-framing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `liturgie-und-missbrauchsvermeidung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenz-gebrauchsmuster-gebrmg`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenz-geschaeftsgeheimnis-knowhow-geschgehg`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenz-geschmacksmuster-design-designg`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenz-marke-markeng`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenz-patent-patg`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenz-urheberrecht-und-software-urhg`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `lizenzanaloger-fristennotiz-und-naechster-schritt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzanalogie-musik-mandantenmemo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzanalogie-und-unterlassungsvertrag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzvertrag-fristennotiz-und-naechster-schritt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzvertrag-verhandlung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzvertragsersteller-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lizenzvertragsersteller-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `local-first-legal-workspace`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `loeschung-erwiderung-inhaber`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `loeschung-widerruf-nichtigkeit-global-route`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `loeschungsantrag-dpma-mandantenmemo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `log-leave-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lq-governance-playbook-benchmark`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `m-a-open-source-kollektive-datensammlung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `machtkritik-und-interessenanalyse`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `maengelexemplar-remittenden-und-preisbindung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mancipatio-und-in-iure-cessio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `mandantenmemo-urheberrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mandat-arbeitsbereich-6`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mandat-einordnen-bearbeitungsroute`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `mandat-intake-und-konfliktpruefung`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `mandat-triage-gewerblicher-rechtsschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mandat-triage-urheber-medienrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mandatum-pecuniae-credendae-bankvertrag`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `manuskriptablieferung-honorar`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `marken-widerspruch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenanmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenanmeldung-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenanmeldung-compliance-dokumentation-und-akte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenanmeldung-dpma-markenrecherche-open`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenarten-compliance-dokumentation-und-akte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenbewertung-asset-deal-insolvenz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markeng-risikoampel-und-gegenargumente`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenlizenz-und-qualitaetskontrolle`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenmonitoring-watchlist-markenuebertragung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecherche-risikoampel-und-gegenargumente`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-erstpruefung-und-mandatsziel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-workflow-fristen-und-risikoampel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-fashion-luxus-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrecht-verfallsantrag-paragraf-49-markeng`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenrechtsverletzung-abmahnung-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `markenuebertragung-chain-of-title`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `marketplace-notice-action-dsa`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `marketplace-titelschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `master-claude-for-legal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-intake-scoping-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-journal`: scripts/sync_index.py is not a plain text or image file (.py)
-- `matter-plan-builder-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-24`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-26`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-28`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-4`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-rbh227`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `medienrecht-fristen-form-und-zustaendigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `medienstaatsvertrag-quellenkarte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `medienverfuegung-beweislast-und-darlegungslast`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `meeting-briefing-anthropic`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mehrsprachiges-output-dossier`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `memo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `memo-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `memo-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `menschenwuerde-grundrechte-theoriekern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `messe-verletzung-und-gv-einsatz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `metadaten-katalog-machine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `methodenkritik-larenz-canaris-ordnung-system`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `methodenkritik-larenz-canaris-ordnung-und-system`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `miete-pacht-locatio-conductio`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `missio-in-bona-praetorische-vermoegensergreifung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `miturheber-band-splits`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mod-erklaerung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `modehaeuser-uspto-wort-interessen-ttab`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `moral-rights-musikwerk-melodie-nutzungsrechte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `musik-app-bei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `musikwerk-melodie-harmonie-rhythmus`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `muster-autorenvertrag-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `muster-buchpreisfreigabe-dokumentation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `muster-herausgebervertrag-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nachlassverwaltung-autorenerbe`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nachvertragliches-wettbewerbsverbot-paragraf-74-hgb`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nationale-widerklage-neuheit-eigenart`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `negotiorum-gestio-ungerechtfertigte`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `neuheit-erfinderische-patentprozess`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `neuheit-erfinderischer-patent-gebrauchsmuster`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `neuheit-pruefen`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `neuheitsschonfrist-eigene-offenbarung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nis2-navigator`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nist-ai-rmf-legalquants`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nutzungsrechte-lizenzkette`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `nyc-korrespondenz-plattform-piraterie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `objektivitaet-methodenpluralismus`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `oeffentliche-register-wissenschaftsdaten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `office-word-diff`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `onlineportal-paywall-datenbankrecht-schnittstelle`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-data-geschaeftsgeheimnis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-ladenpreis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-operate-reaktion`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-source-compliance-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-source-datenbank-und-open-data-commons`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-source-persoenlichkeitsrecht-stimme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `open-source-pruefung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `operate-verhandlung-vergleich-und-eskalation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `osint-collector-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-alltagssprache-de`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-bilingual-formatting-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-builder-urheberrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-creac-structure-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-inline-citations-with-pinpoints-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-irac-structure-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-partner-memo-style-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-scoring-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `output-vertrag-deutsch-fertigentwurf`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `output-vertrag-englisch-fertigentwurf`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `output-zweisprachig-bilingual-deutsch-englisch`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `outside-counsel-billing-and-performance-reviewer-carl-ditzler`: scripts/build_exec_pack.py is not a plain text or image file (.py); scripts/export_issue_log.py is not a plain text or image file (.py); scripts/normalize_billing_data.py is not a plain text or image file (.py); scripts/xlsx_utils.py is not a plain text or image file (.py)
-- `ouvrir-dossier-gauthier-huguenin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `parteienrolle-klaeren-lizenzgeber-nehmer-sicherheiten-ve`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pastorale-triage-sakrament-status-lehre-oder-recht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patent-nichtigkeitsklage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentanmeldung-anspruchsentwurf`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentlizenzvertrag-drafting-review`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentlizenzvertrag-review`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentportfolio-und-technikstrategie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-auskunft-patentportfolio`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-besichtigung-beweissicherung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-claim-construction-de-en`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-einstweilige-verfuegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-experten-und-sachverstaendige`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-kostensicherheit-und-budget`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-negative-schutzschrift`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentprozess-schutzschrift-und-caveat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-anschluss-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-erstpruefung-und-mandatsziel`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `patentrecherche-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-kaltstart-interview`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-quellen-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-start-chronologie-fristen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-workflow-chronologie-und-belegmatrix`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecherche-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-kaltstart-interview`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-redteam-qualitygate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrecht-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentrechts-tuerkei-turkpatent-uk-patents`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentscreening-quellenkarte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentsettlement-und-cross-license-litigation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentverletzung-claim-patr2`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentverletzung-pruefung-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patentverletzung-schadensberechnung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patg-schriftsatz-brief-und-memo-bausteine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patr-fto-bericht-patentfamilie-priodatum`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `patr-patentfamilie-priodatum-spezial`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `patr-recherchestrategie-bauleiter`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `patr-software-pr-einfuehrung`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `patr2-patentverletzungsklage-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patr2-zwangslizenz-pct-laenderstrategie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `patria-potestas-und-hausgewalt`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `paulianische-anfechtung-fortwirkung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `paulianische-anfechtung-fortwirkung-anfg-inso`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `pct-laenderstrategie-und-nationalphasen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `persoenlichkeitsrecht-im-sachbuch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `persoenlichkeitsrecht-medienverfuegung-und-abmahnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `persoenlichkeitsrecht-stimme-deepfake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `persoenlichkeitsrecht-vergleich-eskalation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `personae-status-und-familie`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `pfarrbrief-katechetisch-und-lehrtreu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pignus-conventum-hypotheca-praxisfaelle`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `plagiat-persoenlichkeitsrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plagiatsanalyse-musik-text`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plattform-notice-upload-art17`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plattform-piraterie-donauzon`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plattform-sperre-datenbankherstellerrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plattform-upload-art17-dsa`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pluralismus-mehrebenenordnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `podcast-onlineportal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `policy-application-checker-2`: scripts/checklist_builder.py is not a plain text or image file (.py); README.md pipes a download into a shell; SELF_CHECK.md pipes a download into a shell
-- `policy-db-abschlussmemo`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `policy-drafting-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `policy-manual`: the name is already taken by casemark-skills
-- `policy-monitor`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `policy-starter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `policy-summary`: the name is already taken by casemark-skills
-- `positionsmarke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `positivismus-normgeltung-ohne-moralautomat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `preisbindungsstreit-verlegerrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `preisvergleich-abrufwerkzeug-lizenzanalogie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presse-aeusserung-paragraf-823-bgb`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presse-gegendarstellung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presse-mandantenkommunikation-entscheidungsvorlage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presseleistungsschutz-snippets`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presserecht-gegendarstellung-und-unterlassung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `presserecht-schriftsatz-brief-und-memo-bausteine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prioritaet-ausstellung-pariser-verbandsuebereinkunft`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `privacy-notice-eu`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `privacy-scope-guard`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `produktdaten-pim-datenkatalog-hersteller`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `project-summary`: the name is already taken by casemark-skills
-- `prompt-pack-client-advisory-note-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-complex-law-simple-summary-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-convert-complex-document-into-key-points-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-convert-law-into-checklist-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-draft-legal-notice-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-draft-reply-to-department-notice-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-engagement-letter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-outside-counsel-guidelines-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pruefungsbescheid-dpma-epa-erwiderung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pruefungsbescheid-vorbereiten`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `qualitygate-fashion-law`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `qualitygate-gebrmg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `qualitygate-quellen-rechtsprechung`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `rabatte-maengelexemplar`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ramp`: the name is already taken by paperclip
-- `ramp-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ramp-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `reaktion-internationaler-bezug-und-schnittstellen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `receptum-nautarum-cauponum-stabulariorum`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `recherche-strategie-tools-marktuebersicht`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `recht-am-eigenen-bild-paragraf-22-kunsturhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `recht-und-moral-minimum`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `recht-und-politik-abgrenzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `recht-und-wissenschaft`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechte-an-rechteclearing-ki-sync`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechteclearing-ki-dataset-musik`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechteclearing-sync-film-game`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-employee-invention-frand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-frand-verteidigung-bei-sep-abmahnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-freedom-to-operate-vor-product-launch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-google-ads-und-keyword-kollision`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-grenzbeschlagnahme-gegen-faelschungen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-influencer-brand-use-und-erschoepfung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-lookalike-relative`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-plattformhaftung-nach-louboutin-amazon`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-produktpiraterie-zoll-google`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-proportionalitaet-schweiz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsabteilung-upc-eilverfahren-und-deutsche-parallelst`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsbegriff-und-geltung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsprechungs-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsrealismus-und-entscheidungsprognose`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsschutz-fristen-form-und-zustaendigkeit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsschutz-mehrparteien-konflikt-und-interessen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtsschutz-review-sonderfall-source-red-team-korrektur`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtssicherheit-vertrauen-rueckwirkung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtstheorie-rechtsphilosophie-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rechtstheorie-rechtsphilosophie-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `red-team-keine-sweat-brow-verwechslung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `red-team-modernisierung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `redaktionsvertrag-freelancer-und-arbeitnehmer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `redfern-schedule`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `redlines`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `redteam-halluzinationsschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `reg-feed-watcher-yachela`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `regeln-prinzipien-abwaegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `regeln-tacit-knowledge-kognitive-entlastung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `regeln-tacit-knowledge-und-kognitive-entlastung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `register-patentanmeldung-anspruchsentwurf`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `regulatory-compliance-guide`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `relative-schutzhindernisse-verwechslungsgefahr`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `religionsfreiheit-und-glaubensgehorsam`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `res-sachen-und-einteilungen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `research-court-procedure-lookup-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-deep-research-orchestrator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-recent-amendments-tracker-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-start`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-start-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-start-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-synthesiser-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `resource-planner-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `restitutio-integrum-seehandel-lex-fenus`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `review-learning-loop`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `review-opinion-generator`: scripts/t824_analysis.py is not a plain text or image file (.py)
-- `review-sonderfall-und-edge-case`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rezensionsexemplar-influencer-und-steuer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rezeptdaten-gesundheitsdaten-und-sozialdaten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `risk-analysis`: the name is already taken by casemark-skills
-- `risk-and-issues-manager-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `risk-assessment`: the name is already taken by aj-geddes-useful-ai-prompts
-- `roemisch-katholisches-kirchenrec-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-001-kaltstart-institutionensystem`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-100-zwoelftafelgesetz-quellenkritik`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-101-zwoelftafelgesetz-prozess-und-vollstreckung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-102-zwoelftafelgesetz-familie-erbe-nachbarschaft`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-103-zwoelftafelgesetz-delikte-und-sanktionen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-104-byzantinisches-recht-kaltstart`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-105-justinian-novellen-und-griechische-rechtskultur`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-106-basiliken-prochiron-ecloga`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-107-byzantinisches-kirchenrecht-und-familienrecht`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-108-byzantinische-rezeption-und-osteuropa`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-109-romanisch-byzantinische-synopse`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-neu-001-fruehformen-zwoelftafeln-sakrale-spruchform`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-neu-005-zwoelftafeln-schuldhaft-nexum-soziale-ordnun`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-007-faliskisch-spuren-sprache-siedlung-rechtskon`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-009-samnitisch-rechtskultur-bundesgenossen-milit`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-012-byzanz-recht-theodosianus-justinian-basilike`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-013-basiliken-prochiron-epanagoge-und-spaetere-r`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-014-novellen-justinians-verwaltung-ehe-erbrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-016-mittelalter-roemisches-recht-glossatoren-bol`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-018-kanonisch-recht-roemisches-recht-wechselwirk`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-019-ius-commune-lokale-statuten-und-gelehrtes-re`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-020-rezeption-deutschland-rkg-usus-modernus`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rom-neu-022-roemische-obligationen-handelsrecht-mittelal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-025-roemisches-recht-griechischer-sprache-termin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rom-neu-029-zwoelftafeln-heutiger-didaktik-ohne-scheinsi`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `roman-law-fallloesung-institutionensystem`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `rueckfragen-mandant`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `rueckfragen-mandant-depatisnet`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `rueckruf-muster`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `rule-by-law-vs-rechtsstaat`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sachverstaendigenbriefing-musik-sampling`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sampling-pastiche-remix`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schadensersatz-abschlussprodukt-und-uebergabe`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schadensersatz-auskunft-abmahnung-designrecht`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `schadensersatz-drei-methoden-auskunft`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schadensersatz-lizenzanalogie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schiedsstelle-dpma-vgg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schnittstellen-zahlen-schwellen-und-berechnung`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `schranken-zitat-unterricht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schulbuch-presserecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schutz-missbrauch-und-meldepflichten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schutzdauer-gemeinfreiheit-software-69a`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schutzdauer-paragraf-64-urhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schutzgegenstand-design-produkt-erscheinungsform`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `schutzrechts-fristennotiz-ip-klausel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `schutzrechts-portfolio-schutzschrift`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `scope-change-controller-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `self-improving-legal`: hooks/openclaw/handler.js is not a plain text or image file (.js); hooks/openclaw/handler.ts is not a plain text or image file (.ts); scripts/activator.sh is not a plain text or image file (.sh); scripts/error-detector.sh is not a plain text or image file (.sh); scripts/extract-skill.sh is not a plain text or image file (.sh)
-- `semester-handoff`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `semester-handoff-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `semester-handoff-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `servituten-und-dienstbarkeiten`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `session-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `settlement-verlagsrecht-buch-vg-bild`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sicherungslizenz-pfandrecht-an-immaterialguetern`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `size-fit-retouren-und-dark-patterns`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `skills-qa`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `skills-qa-bossmann007`: SKILL.md contains an instruction-override phrase
-- `slogan-marke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `socratico`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `software-69a-computerprogramm`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `softwarelizenz-agb-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `songtext-lyrics-sprachwerk`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sort-my-legal-inbox`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `soundaufnahme-tontraeger-titel-slogan`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `soundmarke-bewegungsmarke-alicante-boutique`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `source-red-team-und-qualitaetskontrolle`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spec-contract-broomva`: scripts/spec_check.py is not a plain text or image file (.py); tests/mutation.sh is not a plain text or image file (.sh); tests/test_spec_check.py is not a plain text or image file (.py)
-- `spezial-anmeldung-behoerden-gericht-und-registerweg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-designverletzung-red-team-und-qualitaetskontroll`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-epo-livequellen-und-rechtsprechungscheck`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `spezial-freedom-schriftsatz-brief-und-memo-bausteine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-gegendarstellung-red-team-und-qualitaetskontroll`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-lanham-livequellen-und-rechtsprechungscheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-open-formular-portal-und-einreichung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-rechtsschutz-tatbestand-beweis-und-belege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-schutzrechts-fristennotiz-und-naechster-schritt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-urheberrechts-zahlen-schwellen-und-berechnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-urhg-livequellen-und-rechtsprechungscheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spezial-verletzungsklage-sonderfall-und-edge-case`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `spontane-ordnung-gewohnheit-custom-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sportdaten-live-immobiliendaten-portal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sprache-begriffe-fiktionen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `staat-als-ordnungsmacht-anti-autoritaerer-check`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `staat-ordnungsmacht-anti-autoritaerer-check`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `stakeholder-comms-planner-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `stand-der-technik-recherche`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `stand-technik-patr2-anmeldeverfahren`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `startup-schnellschutz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `status-report-drafter-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `status-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `statute-analysis-rafal-fryc-hardened`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `statutory-interpreter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `stellenanzeigen-jobportal-und-datenabruf`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `stellio-und-schmuggel-roemische-zollordnung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `steuern-quellensteuer-und-dba-lizenz`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `streitwert-igr-berechnen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `study-plan-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `subskriptionspreis-e`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `summarize-files`: the name is already taken by casemark-skills
-- `superdoc-redlines`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `supervisor-review-queue`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `supervisor-review-queue-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `supervisor-review-queue-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `systemdenken-kohaerenz-widerspruch`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `takedown-anweisung-unterlassungsverlangen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `taufregister-korrektur-und-randvermerke`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tdm-44b-urhg-ki-training-opt-out`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tdm-opt-out-maschinenlesbar-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `technokratie-industriegesellschaft`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `technokratie-industriegesellschaft-und-grundrechte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `template-create`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `termination-review-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `testamentum-calatis-comitiis-und-in-procinctu`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `testamentum-per-aes-et-libram-mancipationstestament`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `testamentum-praetorium-tabulae-septies-signatae`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `theorie-memo-output`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ticketingdaten-veranstaltungsdaten`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `time-narrative-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `timeline-generator-scott-margetts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `timenarratives-legalquants`: scripts/anchor_map.py is not a plain text or image file (.py); scripts/assessment_contract.py is not a plain text or image file (.py); scripts/build_packet.py is not a plain text or image file (.py); scripts/canonical_json.py is not a plain text or image file (.py); scripts/conversation_state.py is not a plain text or image file (.py); scripts/conversation_units.py is not a plain text or image file (.py); scripts/deliverable_markdown.py is not a plain text or image file (.py); scripts/docx_package.py is not a plain text or image file (.py); scripts/docx_references.py is not a plain text or image file (.py); scripts/docx_text.py is not a plain text or image file (.py); scripts/docx_units.py is not a plain text or image file (.py); scripts/email_attachments.py is not a plain text or image file (.py); scripts/email_decode.py is not a plain text or image file (.py); scripts/email_units.py is not a plain text or image file (.py); scripts/exception_ledger.py is not a plain text or image file (.py); scripts/folder_selection.py is not a plain text or image file (.py); scripts/map_semantics.py is not a plain text or image file (.py); scripts/narrative_contract.py is not a plain text or image file (.py); scripts/no_replace.py is not a plain text or image file (.py); scripts/output_privacy.py is not a plain text or image file (.py); scripts/packet_contract.py is not a plain text or image file (.py); scripts/packet_core.py is not a plain text or image file (.py); scripts/packet_docx.py is not a plain text or image file (.py); scripts/packet_edges.py is not a plain text or image file (.py); scripts/packet_filters.py is not a plain text or image file (.py); scripts/packet_io.py is not a plain text or image file (.py); scripts/packet_records.py is not a plain text or image file (.py); scripts/packet_semantics.py is not a plain text or image file (.py); scripts/prohibited_output.py is not a plain text or image file (.py); scripts/receipt.py is not a plain text or image file (.py); scripts/render_deliverable.py is not a plain text or image file (.py); scripts/render_language.py is not a plain text or image file (.py); scripts/safe_output.py is not a plain text or image file (.py); scripts/schema_subset.py is not a plain text or image file (.py); scripts/source_paths.py is not a plain text or image file (.py); scripts/start_run.py is not a plain text or image file (.py); scripts/structural_contracts.py is not a plain text or image file (.py); scripts/text_units.py is not a plain text or image file (.py); scripts/validate_map.py is not a plain text or image file (.py)
-- `titel-slogan-kurzform`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `titelschutz-werktitel-und-reihenname`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tone-diplomatic`: the name is already taken by casemark-skills
-- `tone-modes`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tool-date-tool-deadline-calculator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tool-google-scholar-legal-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tool-legal-data-hunter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tool-lexisnexis-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `transaktionsstruktur-visualisieren-ascii`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `trusted-sources`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tuerkei-patentrecht-turkpatent-ip-courts`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tutela-fiduciaria-pflegevormundschaft`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `tutela-fiduciaria-und-pflegevormundschaft-vermoegen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `uebersetzungsrechte-auslandslizenz-und-co-edition`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `umweltwerbung-irrefuehrung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `ungerechtfertigte-bereicherung-condictiones`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `unionsmarken-anmeldung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `unionsrecht-autonomie-nationales-recht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `unrecht-und-grenzen-des-gehorsams`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `unterlassungsverlangen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `unternehmenskennzeichen-werktitel-domain`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `unwesentliche-teile-datenabruf-website-ki`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `upc-einstweilige-massnahmen-verletzung-rechtsbestand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `upc-verletzung-und-rechtsbestand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `upc-widerruf-und-widerklage-revocation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheber-abmahnung-pruefen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheber-medienprozess-versandmappe-endfertigen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheber-tatbestand-beweis-und-belege`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberpersoenlichkeitsrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberrecht-angewandte-kunst`: the name is already taken by vincentagwu-deutsches-recht-slim-8
-- `urheberrecht-bausteine`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberrecht-de-eu-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberrecht-de-eu-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberrechtliche-compliance`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberrechts-versand-interessen-streitwert`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urheberstrafrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhebervertragsrecht-verguetung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhg-dokumentenmatrix-und-lueckenliste`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhg-quellenkarte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-deepfake-persoenlichkeitsrecht-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-einfuehrung-rechtsfelder`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-ki-generierter-content-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-leistungsschutzrecht-presse-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-presserecht-gegendarstellung-spezial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-presserechtsbrief-leitfaden`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-urhebervertrag-bauleiter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `urhmr-verwertungsgesellschaften-praxis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `us-state-privacy-navigator`: scripts/applicability_check.py is not a plain text or image file (.py); scripts/citation_audit.py is not a plain text or image file (.py); scripts/conflict_resolver.py is not a plain text or image file (.py); scripts/generate_docx_memo.js is not a plain text or image file (.js); scripts/precedent_match.py is not a plain text or image file (.py); tests/run_all.py is not a plain text or image file (.py); tests/test_applicability_check.py is not a plain text or image file (.py); tests/test_citation_audit.py is not a plain text or image file (.py); tests/test_conflict_resolver.py is not a plain text or image file (.py); tests/test_corpus_integrity.py is not a plain text or image file (.py); tests/test_precedent_match.py is not a plain text or image file (.py)
-- `uspto-mehrparteien-konflikt-und-interessen`: the name is already taken by vincentagwu-deutsches-recht-slim-5
-- `uspto-verhandlung-vergleich-und-eskalation`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `uwg-einstweilige-verfuegung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `uwg-systematik-und-anwendung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `v392-lesefreude-rechtstheorie-rechtsphilosophie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `v392-lesefreude-roemisch-katholisches-kirchenrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `v392-lesefreude-roemisches-recht`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `verfall-nichtigkeit-und-loeschungsantrag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verfuegung-beweislast-und-darlegungslast`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verfuegungs-versandmappe-endfertigen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vergebung-vererbung-vergabe-begriffsklaerung`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `vergleich-statt-streit-strategie`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verjaehrung-fristen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verl-006-e-book-rechte-print-rechte-hoerbuch-und-audio`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verl-018-bildrechte-karten-tabellen-und-drittmaterial`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verl-047-muster-autorenvertrag-red-team`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verl-050-qualitaetsgate-verlagsakte`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsagentur-literaturagentur-und-provision`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsgesetz-kuendigung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsinsolvenz-rechte-rueckfall-und-lagerbestand`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsmandat-werk-vertrag-vertrieb`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsrecht-buch-ebook`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsrecht-buchpreisbindung-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsrecht-buchpreisbindung-kaltstart-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsredaktion-international-schnittstellen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsvertrag-paragraf-31-urhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlagsvertrag-redaktionsvertrag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verlegerrecht-historisch-und-heutige-grenzen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verletzung-dokumentieren-hashlog-screenshot-abrufprotoko`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verletzungs-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verletzungsklage-sonderfall-edge-case`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `versand-mehrparteien-konflikt-und-interessen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vertragsgenerator-musik-release`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vertrieb-verwertung-schadensersatz`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `verwaltungsaufgaben-versus-rechtsformen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vg-bild-vgwort-verlag`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vg-wort-meldung-beteiligung-und-ausschuettung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vollstreckungsrecht-personal-und-vermoegen`: the name is already taken by vincentagwu-deutsches-recht-slim
-- `vorbenutzungsrecht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vorbenutzungsrecht-paragraph-12-patg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `voruntersuchung-nach-can-1717`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wage-hour-qa-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `waren-dienstleistungen-ekdb-tmclass-nizza`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `webdaten-auslesen-datenbank-und-robots-txt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `werbung-abmahnung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `werkhoehe-schoepfungshoehe-wissenschaft-tdm`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wesentlicher-teil-qualitativ-quantitativ-bestimmen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `white-swan`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wiedergabe-ansichten-fotos-linien`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `wiki-blockchain-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wiki-legal-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wiki-legalquants`: scripts/wiki.py is not a plain text or image file (.py); scripts/wiki_retrieval.py is not a plain text or image file (.py); scripts/wiki_wording.py is not a plain text or image file (.py); references/gate_prompts.md contains an instruction-override phrase
-- `wiki-research-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wiki-space-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wirtschaftsprivatrecht-dogmatik`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wissenschaft-tdm-forschung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wissenschaftsdaten-forschungsdatenbank`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wissensproblem-dezentrale-information`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wissensproblem-dezentrale-information-und-recht`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `worker-classification-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wort-mehrparteien-konflikt-und-interessen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `wortmarke-anmeldung-dpma`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `xref`: tools/statutes/__init__.py is not a plain text or image file (.py); tools/statutes/cache.py is not a plain text or image file (.py); tools/statutes/cfr.py is not a plain text or image file (.py); tools/statutes/eu_regulations.py is not a plain text or image file (.py); tools/statutes/uk_legislation.py is not a plain text or image file (.py); tools/statutes/us_code.py is not a plain text or image file (.py); tools/templates/styles.css is not a plain text or image file (.css); tools/templates/viewer.html is not a plain text or image file (.html); tools/templates/viewer.js is not a plain text or image file (.js); tools/xref.py is not a plain text or image file (.py)
-- `youtube-uploader-paragraf-97-urhg-eugh-c-682-18`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `zitatrecht-paragraf-51-urhg`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `zoll-und-plattformdurchsetzung`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `zustandigkeit-pfarrei-bistum-offizialat-dikasterium`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `brief-bossmann007`: links to ../../CONNECTORS.md, which is not in the store
-- `check-relocation-documents-pjt222`: links to ../plan-eu-relocation/SKILL.md, ../navigate-dach-bureaucracy/SKILL.md, which is not in the store
-- `collaboration-platform-advisor-scott-margetts`: links to ../../LICENSE, which is not in the store
-- `continuous-improvement-engine-scott-margetts`: links to ../../LICENSE, which is not in the store
-- `design-verletzergewinn-kostenabgleich`: links to ../../references/zitierweise.md, which is not in the store
-- `document-approval-tracker-scott-margetts`: links to ../../LICENSE, which is not in the store
-- `dpma-marke-anmelden`: links to ../../references/zitierweise.md, which is not in the store
-- `ecm-draft-format-adjust`: links to ../../DISCLAIMER.md, ../../shared/templates/senior-lawyer-execution-standards.md, ../../shared/templates/work-report-format.md, which is not in the store
-- `euipo-unionsmarke-anmelden`: links to ../../references/zitierweise.md, which is not in the store
-- `fotolizenzen-nutzungsmatrix-schadensberechnung`: links to ../../references/zitierweise.md, which is not in the store
-- `freedom-to-operate`: links to ../../../references/zitierweise.md, which is not in the store
-- `legal-framework-brief-ur-grue`: links to ../claim-origin-tracer/SKILL.md, ../../background/debate-state-summary/SKILL.md, ../../background/legislative-history-brief/SKILL.md, which is not in the store
-- `legal-response`: links to ../../CONNECTORS.md, which is not in the store
-- `lizenzvertrag-urhg-borghei`: links to ../../../references/zitierweise.md, which is not in the store
-- `local-counsel-manager-scott-margetts`: links to ../billing-cycle-manager/, ../README.md, ../../LICENSE, which is not in the store
-- `marke-sichern-trotz-offener-rechte`: links to ../../references/zitierweise.md, which is not in the store
-- `markenauftrag-und-fristen-klaeren`: links to ../../references/zitierweise.md, which is not in the store
-- `markenbeanstandung-beantworten`: links to ../../references/zitierweise.md, which is not in the store
-- `markeninhaber-und-lizenzen-umschreiben`: links to ../../references/zitierweise.md, which is not in the store
-- `markenportal-und-bestand-nachhalten`: links to ../../references/zitierweise.md, which is not in the store
-- `markenrecherche-und-treffer-pruefen`: links to ../../references/zitierweise.md, which is not in the store
-- `markenverfall-und-nichtigkeit-pruefen`: links to ../../references/zitierweise.md, which is not in the store
-- `markenverzeichnis-und-klassen-formulieren`: links to ../../references/zitierweise.md, which is not in the store
-- `markenwiderspruch-fuehren`: links to ../../references/zitierweise.md, which is not in the store
-- `mstv-medienrechtspruefung-borghei`: links to ../../../references/zitierweise.md, which is not in the store
-- `patentanmeldung-vorpruefung`: links to ../../../references/zitierweise.md, which is not in the store
-- `patentverletzung-klage-borghei`: links to ../../../references/zitierweise.md, which is not in the store
-- `thomas-aquinas-sethmblack`: links to ../../skills/five-ways-analysis/PROMPT.md, ../../skills/natural-law-analysis/PROMPT.md, ../../skills/virtue-integration/PROMPT.md, which is not in the store
-- `tst-mcp-mcp-dir`: links to ../../README.md, which is not in the store
-- `urheberrechtsverletzung-abmahnung-borghei`: links to ../../../references/zitierweise.md, which is not in the store
-- `using-legal-toolkit`: links to ../../PRODUCT-SPEC.md, ../../TECH-SPEC.md, ../../ROADMAP.md, which is not in the store
-
-## thomasmoreai-legal-skills-open-4-x (395)
-
-- `academy-litigation-game-coach-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `accertamento-tecnico-preventivo-cpc-morellid`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `accommodation-request-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `accommodation-verify`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `accommodation-verify-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `account-internationaler-bezug-und-schnittstellen`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `account-sperre-soziales-netzwerk-rechtsbehelfe-art-20-23`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `acoes-de-massa-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `admission-question-design`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `adversarial-reviewer`: the name is already taken by agentmaster
-- `agent-ediscovery-specialist-ziri22`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `agu-defesa-geral-da-uniao-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `analisi-giurisprudenziale-capazme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `analisi-sinistro`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `appeal-grounds-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `appeal-summary`: the name is already taken by casemark-skills
-- `appointment-day`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `appointment-prep-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitral-award-analyst`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitration-clause-reviewer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitration-interim-relief-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitration-notice-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitration-pleading-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arbitrator-appointment-advisor`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `arsenal-do-fiscalizador-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `audit-application`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `audit-application-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `authority-validator`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `aviso-cp339-art19-e-ce326a-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `award-challenge-analyst`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bank-statement-check-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bank-statement-check-zh-cn-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `beneficial-ownership-data-stephenabbott`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `book-appointment`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `brief-section-drafter-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `brief-section-drafter-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `brief-to-counsel-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `build-document-index-l0cka`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `build-evidence-chronology-l0cka`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `build-privilege-log-l0cka`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `building-chronologies`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `bussgeldverteidigung`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `carf-contencioso-administrativo-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-file-analyzer`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-intake-issue-map`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-law-analyst-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-records`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-reference-research`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `case-summary`: the name is already taken by casemark-skills
-- `case-summary-report`: the name is already taken by casemark-skills
-- `casesim-client-q-and-a-prep-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-cross-examination-rehearsal-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-fact-pattern-builder-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-judge-bench-perspective-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-opposing-counsel-simulator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-outcome-probability-estimator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `casesim-settlement-vs-trial-ev-calculator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `catalogador-vicios-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `causa-civile-capazme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `causation-chain`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `chain-of-custody-documenter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `chronology-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `chronology-builder-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `chronology-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `claim-chart-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `claim-chart-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `clean-legal-db`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-19`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cold-start-interview-2`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `commercial-dispute-resolution-construct-ai-primary`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `compensi-ctu-dpr115-morellid`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `constructive-dismissal-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `construire-chronologie-gauthier-huguenin`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `contract-reviewer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `contradiction-analysis`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `conversation-intake-litigation-brief-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cost-estimate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `court-forms`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `court-order-compliance-checker`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cover-letter-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cross-exam-summary`: the name is already taken by casemark-skills
-- `cross-examination-planner`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `cross-examination-summaries`: the name is already taken by casemark-skills
-- `customize-14`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `customize-21`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `damages-quantifier-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `data-digitalregulierung-dora`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `decide-visa-type-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `decide-visa-type-zh-cn-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `decision-record-verification`: the name is already taken by casemark-skills
-- `delay-claim-letter-mohitagw15856`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-draft-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-intake-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-intake-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-letter-mohitagw15856`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-notice-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-received`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-received-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `demand-received-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deposition-prep-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deposition-prep-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `deposition-questioning-techniques`: the name is already taken by casemark-skills
-- `deposition-summarization`: the name is already taken by casemark-skills
-- `deposition-summary`: the name is already taken by casemark-skills
-- `deposition-summary-narrative`: the name is already taken by casemark-skills
-- `deposition-transcript-analyzer`: the name is already taken by casemark-skills
-- `desapropriacao-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dever-de-lastro-documental-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `digital-evidence-reviewer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `digitalregulierung-erstpruefung-und-mandatsziel`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `digitalregulierung-schnittstellen-dsgvo-p2b-19a-gwb`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `disclaimer-eleitoral-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `disclosure-request-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `discovery-summarization`: the name is already taken by casemark-skills
-- `discovery-summary`: the name is already taken by casemark-skills
-- `discrimination-assessment-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dma-fristen-form-und-zustaendigkeit`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dma-gatekeeper-pflichten-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dma-gatekeeper-schwellen-und-kernplattformdienste`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dma-pflichten-dsa-art-forschungsdatenzugang`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `document-checklist-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `document-checklist-zh-cn-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `document-drafting`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `document-review-protocol-builder-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dora-risikoampel-und-gegenargumente`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `draft-cease-and-desist-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-demand-letter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-lawdroidai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-litigation-complaint-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-mediation-agreement-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-settlement-agreement-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-statement-of-defense-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `draft-witness-statement-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-art-34-systemische-risikobewertung`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dsa-art-40-forschungsdatenzugang-algorithmen`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dsa-beschwerde-streitbeilegung-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulier-mandantenkommunikation-redteam-qualityga`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-anschluss-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-dokumente-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-einstieg-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-juristischer-argumentationskern`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-output-waehlen`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-quellen-livecheck`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-unterlagen-luecken`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-workflow-fristen-und-risikoampel`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-workflow-kaltstart-und-routing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-dma-digitalregulierung-workflow-redteam-qualitygate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-eidas-einordnung`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dsa-internes-beschwerdesystem-aufbau`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dsa-krisenreaktionsmechanismus-art-36`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `dsa-notice-action-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-platform-arttuan`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-statement-of-reasons-borghei`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `dsa-vlop-vlose-einordnung-und-pflichten`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `eidas-behoerden-gericht-und-registerweg`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `einordnung-zahlen-schwellen-und-berechnung`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `elements-burden-matrix`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `employment-contract-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `employment-letter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `er`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eu-ai-act-software`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eu-computer-programs-directive`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eu-cyber-resilience-act-software`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `eu-de-umsetzung-und-rechtsstand-livecheck`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `eu-eecc-router`: the name is already taken by vincentagwu-deutsches-recht-slim-2
-- `evidence-organizer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `extract-court-filing-data`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `financial-analysis-summary`: the name is already taken by casemark-skills
-- `financial-checklist`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `find-slot`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `forensic-accounting-report`: the name is already taken by casemark-skills
-- `forum-jurisdiction-analyst-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `france-visas-form-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `france-visas-form-zh-cn-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gatekeeper-schriftsatz-brief-und-memo-bausteine`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `genera-atto`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gerador-denuncia-camara-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `gerador-representacao-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `group-application`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `guard-para-apuracao-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `hearing-prep`: the name is already taken by casemark-skills
-- `hearing-prep-summary`: the name is already taken by casemark-skills
-- `heuristic-statute-of-limitations-flag-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `human-rights-case-summary`: the name is already taken by casemark-skills
-- `improbidade-defesa-e-autoria-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `insurance-check`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `interim-application-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `investigation-prep-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `issue-spotter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `itinerary-builder-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `judge-perspective`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `judicial-first-impression-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `klage-gegen-vlop-einordnung-art-263-aeuv`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `klagewege-mandantenkommunikation-entscheidungsvorlage`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `lawyer-accountability`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lbox-guide`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `learn-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-architecture`: assets/template.html is not a plain text or image file (.html)
-- `legal-claim-economics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-hold`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `legal-hold-planner-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-notice-analyser-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `legal-research`: the name is already taken by casemark-skills
-- `legal-strategy-summary`: the name is already taken by casemark-skills
-- `leitor-diario-oficial-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `limitation-checker`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `lindb-como-metodo-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `litigation`: the name is already taken by casemark-skills
-- `litigation-case-strategy`: the name is already taken by casemark-skills
-- `litigation-hold-mgmt`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `litigation-penalty-scan`: scripts/t781_analysis.py is not a plain text or image file (.py)
-- `litigation-strategy-planner-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `litigation-support-summary`: the name is already taken by casemark-skills
-- `mandado-de-seguranca-defesa-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `map-evidence-inconsistencies-l0cka`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-briefing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-briefing-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-briefing-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-close`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-close-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-close-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-intake`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-intake-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-intake-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-update`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-update-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-update-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-3`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `matter-workspace-litigation-legal-bossmann007`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mediation-statement`: the name is already taken by casemark-skills
-- `minor-application-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-birth-certificate`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-birth-certificate-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-parent-consent`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-parent-consent-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-parent-docs`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-school-letter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `minor-school-letter-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `mock-interview`: the name is already taken by reactive-resume-reactive-resume
-- `negotiation-support`: the name is already taken by casemark-skills
-- `notice-reply-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `oc-status`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `oc-status-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `oc-status-zekaisuni`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `oc-status-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `opositor-master-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `opponent-perspective`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `opposing-counsel-attack-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `opposing-counsel-review-larissa-meredith-flister`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `out-court-pflichten-pyramide-systemic-risk`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `pa-workflow-litigation-brief-cite-checker-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-case-theory-simulator-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-discovery-first-pass-tagging-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-expert-witness-prep-memo-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-motion-template-library-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-privilege-log-drafting-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-real-time-trial-assist-api-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-transcript-search-q-and-a-indexing`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pa-workflow-litigation-witness-contradiction-finder-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `parere-legale`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pgu-e-estrutura-da-agu-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `photo-check-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `plan-trip-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pleadings-analyst-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `portfolio-status-alexchlou`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `portfolio-status-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `post-settlement-correspondence`: the name is already taken by casemark-skills
-- `precedent-mapper-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pressuretest-legalquants`: assets/report-template.html is not a plain text or image file (.html); scripts/brief_sections.py is not a plain text or image file (.py); scripts/chat_result.py is not a plain text or image file (.py); scripts/compute_period.py is not a plain text or image file (.py); scripts/html_result.py is not a plain text or image file (.py); scripts/render_brief.py is not a plain text or image file (.py); scripts/result_contract.py is not a plain text or image file (.py); scripts/validate_deliverable.py is not a plain text or image file (.py)
-- `privilege-log-builder-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `privilege-log-review-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `privilege-preflight-en-matematicsolutions`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `procedural-order-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `procurador-master-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `procurador-onboarding-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `procure-quotazioni-capazme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `production-set-checker-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-case-assessment-memo-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-case-law-research-prompt-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-demand-letter-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-discovery-request-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-injunction-application-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-legal-hold-management-procedure-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-legal-opinion-on-dispute-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-litigation-hold-notice-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-motion-for-summary-judgment-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-post-hearing-brief-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-settlement-agreement-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-settlement-agreement-template-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-statement-of-claim-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-statement-of-defense-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `prompt-pack-witness-statement-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `proposition-checking`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `public-tool-case-summarizer-public-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `pyramide-check-dsgvo-p2b-anti-steering`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `recovery-strategy-planner`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `recupero-credito-capazme`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `redaction-reviewer-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `refusal-appeal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `refusal-appeal-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `regulierung-start-chronologie-fristen`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `research-case-law-search-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-precedent-finder-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `research-statute-of-limitations-lookup-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `restructuring-documenter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `review-dispute-resolution-mechanism-fit-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `safety-attorney-work-product-ai-handling-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `safety-compliance-attorney-work-product-ai-handling-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `servidores-estaduais-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `servidores-federais-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `settlement-documenter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `settlement-evaluator-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `settlement-proposals`: the name is already taken by casemark-skills
-- `settlement-strategy-planner-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `settlement-summarization`: the name is already taken by casemark-skills
-- `settlement-summary`: the name is already taken by casemark-skills
-- `severance-review-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sperre-formular-portal-und-einreichung`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `spezial-vlop-livequellen-und-rechtsprechungscheck`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `spezial-zustellung-red-team-und-qualitaetskontrolle`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `sponsored-application`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `sponsored-application-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `start-here-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `status`: the name is already taken by holguard
-- `status-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `strategy-risk-action`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `strategy-summary`: the name is already taken by casemark-skills
-- `subpoena-triage`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `subpoena-triage-anthropics`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `subpoena-triage-zhou210712`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `subsunzione-civile-pixari`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `summary-judgment`: the name is already taken by casemark-skills
-- `suprema-corte-fazendaria-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `suprema-corte-opositor-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tender-letter`: the name is already taken by casemark-skills
-- `tender-of-defense`: the name is already taken by casemark-skills
-- `timeline-planner-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tlscontact-form`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `tone-aggressive`: the name is already taken by casemark-skills
-- `tool-calculator-statutory-interest-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `track-application-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `translate-doc-torlyai`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `triagem-baixo-valor-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `validador-fazendario-vigente-sbroggioadv`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `vlop-quellenkarte`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `vollmacht-familienmitglieder`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `werbearchiv-aufbauen-klage-gegen-account`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `witness-statement-drafter-rohasnagpal`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `witness-summary`: the name is already taken by casemark-skills
-- `workflow-dispute-pre-litigation-pack-sboghossian`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `workplace-documentation-reggiechan74`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `written-submissions-drafter`: the name is already taken by thomasmoreai-legal-skills-open-2-x
-- `zustellung-fehlerkatalog`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `zustellung-und-vertreter-art-13-dsa-art-37-dma`: the name is already taken by vincentagwu-deutsches-recht-slim-4
-- `avoidance-transaction-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `bail-advisor-and-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `chargesheet-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `cheque-dishonour-complaint-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `cheque-dishonour-notice-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `cirp-timeline-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `claim-verification-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `decree-execution-and-enforcement-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `dpdp-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `encumbrance-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `fema-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `gst-compliance-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `india-counsel`: links to ../../agents/india-counsel.md, which is not in the store
-- `labour-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `liquidation-documenter`: links to ../../agents/india-counsel.md, which is not in the store
-- `listing-obligations-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `loan-agreement-reviewer`: links to ../../agents/india-counsel.md, which is not in the store
-- `matrimonial-petition-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `operational-creditor-application-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `pil-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `plaint-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `posh-compliance-advisor`: links to ../../agents/india-counsel.md, which is not in the store
-- `quashing-petition-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `related-party-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `rera-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `resolution-plan-reviewer`: links to ../../agents/india-counsel.md, which is not in the store
-- `rti-appeal-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `rti-application-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `sarfaesi-advisor`: links to ../../agents/india-counsel.md, which is not in the store
-- `secretarial-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `securities-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `stamp-duty-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `startup-compliance-checker`: links to ../../agents/india-counsel.md, which is not in the store
-- `succession-advisor`: links to ../../agents/india-counsel.md, which is not in the store
-- `tax-appeal-grounds-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `tax-assessment-reply-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `title-diligence-analyst`: links to ../../agents/india-counsel.md, which is not in the store
-- `trademark-opposition-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-- `uk-counsel`: links to ../../agents/uk-counsel.md, which is not in the store
-- `uk-employment-law-applicability-checker`: links to ../../agents/uk-counsel.md, which is not in the store
-- `written-statement-drafter`: links to ../../agents/india-counsel.md, which is not in the store
-
-## hashgraph-online-awesome-codex-plugins-2 (275)
+## hashgraph-online-awesome-codex-plugins-2 (274)
 
 - `adversarial-review`: another copy of this Skill in this source (plugins/s977043/river-review/skills/agent-skills/adversarial-review) was left out; the store holds one copy
 - `adversarial-review`: the name is already taken by babysitter
@@ -84245,7 +82124,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `review`: another copy of this Skill in this source (plugins/ouonet/praxis/skills/review) was left out; the store holds one copy
 - `review`: the name is already taken by davepoon-buildwithclaude
 - `review-pr`: the name is already taken by deno
-- `ru-text`: the name is already taken by vkirill-codex-starter-kit
 - `runtype`: references/persona-widget.md loads a remote script
 - `say-it-straight`: scripts/audit-output.mjs is not a plain text or image file (.mjs)
 - `schedule`: the name is already taken by fritzprix-libr-agent
@@ -84432,7 +82310,7 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `yt-research`: the name is already taken by comeonoliver-skillshub
 - `zai-cli`: the name is already taken by comeonoliver-skillshub
 
-## comeonoliver-skillshub-2 (2310)
+## comeonoliver-skillshub-2 (2309)
 
 - `-21risk-automation`: "-21risk-automation" is not a Skill name
 - `-2chat-automation`: "-2chat-automation" is not a Skill name
@@ -86001,7 +83879,6 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 - `project-planning`: scripts/validate-planning-docs.py is not a plain text or image file (.py)
 - `project-scaffolder`: the name is already taken by patricio0312rev-skillset
 - `prometheus-configuration`: the name is already taken by wshobson
-- `prompt-improver`: the name is already taken by existential-birds-beagle
 - `prompt-injection`: SKILL.md contains an instruction-override phrase; SKILL.md pipes a download into a shell
 - `prompt-optimizer`: the name is already taken by sentry
 - `promql-cli`: the name is already taken by outlinedriven-odin-claude-plugin
@@ -98572,6 +96449,243 @@ Skills of an "all clean" source that `scripts/vendor.mjs` did not take, and why.
 
 - `copy-editing`: the name is already taken by marketing
 - `copywriting`: the name is already taken by marketing
+
+## scrapecreators (5)
+
+- `audience-research`: the name is already taken by makifbaysal-tasktrooper
+- `comment-mining`: the name is already taken by goose
+- `content-repurposing`: the name is already taken by mr-nobody-anonymous-all-skills
+- `scrapecreators-api`: the name is already taken by goose
+- `transcript-intelligence`: the name is already taken by goose
+
+## makerskills (11)
+
+- `castmate`: references/gemini-readonly-policy.toml is not a plain text or image file (.toml); scripts/castmate.py is not a plain text or image file (.py); scripts/test_castmate.py is not a plain text or image file (.py); references/cli-setup.md pipes a download into a shell
+- `ci-audit`: scripts/ci_audit.py is not a plain text or image file (.py)
+- `decide`: the name is already taken by outlinedriven-odin-claude-plugin
+- `deep-research`: the name belongs to a Skill built in to Alran Code
+- `domain`: the name is already taken by notque-vexjoy-agent
+- `ingest`: references/people.yaml.example is not a plain text or image file (.example)
+- `product-manager`: the name is already taken by aas
+- `project-manager`: the name is already taken by agentmaster
+- `radar`: the name is already taken by mr-nobody-anonymous-all-skills
+- `second-brain`: the name is already taken by trompetilla-skills
+- `skillify`: the name is already taken by tekkiiiii-the-agency
+
+## jake-instagram (4)
+
+- `ig-caption`: caption.py is not a plain text or image file (.py)
+- `ig-human`: detect.py is not a plain text or image file (.py); humanize.py is not a plain text or image file (.py)
+- `ig-reel`: beats.py is not a plain text or image file (.py); hookscore.py is not a plain text or image file (.py)
+- `ig-viral`: swipe.py is not a plain text or image file (.py)
+
+## jake-youtube (6)
+
+- `yt-chapters`: chapters.py is not a plain text or image file (.py)
+- `yt-edit`: deadair.py is not a plain text or image file (.py)
+- `yt-package`: title.py is not a plain text or image file (.py)
+- `yt-retention`: retention.py is not a plain text or image file (.py)
+- `yt-script`: hookscore.py is not a plain text or image file (.py)
+- `yt-viral`: swipe.py is not a plain text or image file (.py)
+
+## jake-founder (4)
+
+- `founder-cfo`: unit_economics.py is not a plain text or image file (.py)
+- `founder-consumer`: panel.py is not a plain text or image file (.py)
+- `founder-plan`: compile.py is not a plain text or image file (.py)
+- `founder-pricing`: van_westendorp.py is not a plain text or image file (.py)
+
+## jake-replica (6)
+
+- `replica-brand`: sweep.py is not a plain text or image file (.py)
+- `replica-design`: contrast.py is not a plain text or image file (.py)
+- `replica-diff`: imgdiff.py is not a plain text or image file (.py); parity.py is not a plain text or image file (.py)
+- `replica-entrepreneur`: reviews.py is not a plain text or image file (.py)
+- `replica-launch`: listing.py is not a plain text or image file (.py)
+- `replica-test`: e2e.example.spec.ts is not a plain text or image file (.ts)
+
+## resumeskills (20)
+
+- `academic-cv-builder`: the name is already taken by templates-2
+- `career-changer-translator`: the name is already taken by templates-2
+- `cover-letter-generator`: the name is already taken by templates-2
+- `creative-portfolio-resume`: the name is already taken by templates-2
+- `executive-resume-writer`: the name is already taken by templates-2
+- `interview-prep-generator`: the name is already taken by templates-2
+- `job-description-analyzer`: the name is already taken by templates-2
+- `linkedin-profile-optimizer`: the name is already taken by linkedin
+- `offer-comparison-analyzer`: the name is already taken by templates-2
+- `portfolio-case-study-writer`: the name is already taken by templates-2
+- `reference-list-builder`: the name is already taken by templates-2
+- `resume-ats-optimizer`: the name is already taken by templates-2
+- `resume-bullet-writer`: the name is already taken by reactive-resume-reactive-resume
+- `resume-formatter`: the name is already taken by templates-2
+- `resume-quantifier`: the name is already taken by templates-2
+- `resume-section-builder`: the name is already taken by templates-2
+- `resume-tailor`: the name is already taken by reactive-resume-reactive-resume
+- `resume-version-manager`: the name is already taken by templates-2
+- `salary-negotiation-prep`: the name is already taken by templates-2
+- `tech-resume-optimizer`: the name is already taken by templates-2
+
+## rulesbooks (5)
+
+- `clean-architecture`: the name is already taken by giuseppe-trisciuoglio-developer-kit
+- `clean-code`: the name is already taken by mr-nobody-anonymous-all-skills
+- `domain-driven-design`: the name is already taken by aas
+- `refactoring`: the name is already taken by mr-nobody-anonymous-all-skills-6
+- `release-it`: the name is already taken by wondelai-skills
+
+## gamedev-studio (74)
+
+- `adopt`: the name is already taken by hashgraph-online-awesome-codex-plugins
+- `architecture-decision`: the name is already taken by hongyuanc-codex-game-studios
+- `architecture-review`: the name is already taken by athola-claude-night-market
+- `art-bible`: the name is already taken by hongyuanc-codex-game-studios
+- `asset-audit`: the name is already taken by hongyuanc-codex-game-studios
+- `asset-spec`: the name is already taken by hongyuanc-codex-game-studios
+- `balance-check`: the name is already taken by hongyuanc-codex-game-studios
+- `brainstorm`: the name is already taken by toolbox
+- `bug-report`: the name is already taken by pmskills
+- `bug-triage`: the name is already taken by hongyuanc-codex-game-studios
+- `changelog`: the name is already taken by aeon
+- `code-review`: the name belongs to a Skill built in to Alran Code
+- `consistency-check`: the name is already taken by hongyuanc-codex-game-studios
+- `content-audit`: the name is already taken by mr-nobody-anonymous-all-skills-2
+- `create-architecture`: the name is already taken by hongyuanc-codex-game-studios
+- `create-control-manifest`: the name is already taken by hongyuanc-codex-game-studios
+- `create-epics`: the name is already taken by hongyuanc-codex-game-studios
+- `create-stories`: the name is already taken by hongyuanc-codex-game-studios
+- `day-one-patch`: the name is already taken by hongyuanc-codex-game-studios
+- `design-review`: the name is already taken by opendesign
+- `design-system`: the name is already taken by bama
+- `dev-story`: the name is already taken by hongyuanc-codex-game-studios
+- `estimate`: the name is already taken by hongyuanc-codex-game-studios
+- `gate-check`: the name is already taken by secondbrainos
+- `help`: the name is already taken by davepoon-buildwithclaude
+- `hotfix`: the name is already taken by hongyuanc-codex-game-studios
+- `launch-checklist`: the name is already taken by hongyuanc-codex-game-studios
+- `localize`: the name is already taken by hongyuanc-codex-game-studios
+- `map-systems`: the name is already taken by hongyuanc-codex-game-studios
+- `milestone-review`: the name is already taken by hongyuanc-codex-game-studios
+- `onboard`: the name is already taken by davepoon-buildwithclaude
+- `patch-notes`: the name is already taken by hongyuanc-codex-game-studios
+- `perf-profile`: the name is already taken by hongyuanc-codex-game-studios
+- `playtest-report`: the name is already taken by hongyuanc-codex-game-studios
+- `project-stage-detect`: the name is already taken by hongyuanc-codex-game-studios
+- `propagate-design-change`: the name is already taken by hongyuanc-codex-game-studios
+- `prototype`: the name is already taken by mattpocock
+- `qa-plan`: the name is already taken by hongyuanc-codex-game-studios
+- `quick-design`: the name is already taken by hongyuanc-codex-game-studios
+- `regression-suite`: the name is already taken by hongyuanc-codex-game-studios
+- `release-checklist`: the name is already taken by hongyuanc-codex-game-studios
+- `retrospective`: the name is already taken by hashgraph-online-awesome-codex-plugins
+- `reverse-document`: the name is already taken by hongyuanc-codex-game-studios
+- `review-all-gdds`: the name is already taken by hongyuanc-codex-game-studios
+- `scope-check`: the name is already taken by hongyuanc-codex-game-studios
+- `security-audit`: the name is already taken by davepoon-buildwithclaude
+- `settings`: the name is already taken by bitwikiorg-skills-md
+- `setup-engine`: the name is already taken by hongyuanc-codex-game-studios
+- `skill-improve`: the name is already taken by hongyuanc-codex-game-studios
+- `skill-test`: the name is already taken by hongyuanc-codex-game-studios
+- `smoke-check`: the name is already taken by hongyuanc-codex-game-studios
+- `soak-test`: the name is already taken by hongyuanc-codex-game-studios
+- `sprint-plan`: the name is already taken by pm
+- `sprint-status`: the name is already taken by hongyuanc-codex-game-studios
+- `start`: the name is already taken by oliver-kriska-claude-elixir-phoenix
+- `story-done`: the name is already taken by hongyuanc-codex-game-studios
+- `story-readiness`: the name is already taken by hongyuanc-codex-game-studios
+- `team-audio`: the name is already taken by hongyuanc-codex-game-studios
+- `team-combat`: the name is already taken by hongyuanc-codex-game-studios
+- `team-level`: the name is already taken by hongyuanc-codex-game-studios
+- `team-live-ops`: the name is already taken by hongyuanc-codex-game-studios
+- `team-narrative`: the name is already taken by hongyuanc-codex-game-studios
+- `team-polish`: the name is already taken by hongyuanc-codex-game-studios
+- `team-qa`: the name is already taken by hongyuanc-codex-game-studios
+- `team-release`: the name is already taken by hongyuanc-codex-game-studios
+- `team-ui`: the name is already taken by hongyuanc-codex-game-studios
+- `tech-debt`: the name is already taken by agentmaster
+- `test-evidence-review`: the name is already taken by hongyuanc-codex-game-studios
+- `test-flakiness`: the name is already taken by hongyuanc-codex-game-studios
+- `test-helpers`: the name is already taken by hongyuanc-codex-game-studios
+- `test-setup`: the name is already taken by hongyuanc-codex-game-studios
+- `ux-design`: the name is already taken by bama
+- `ux-review`: the name is already taken by hongyuanc-codex-game-studios
+- `vertical-slice`: the name is already taken by hongyuanc-codex-game-studios
+
+## claude-seo (27)
+
+- `seo`: already has a LICENSE.txt or SOURCE.md
+- `seo-agentic`: already has a LICENSE.txt or SOURCE.md
+- `seo-audit`: already has a LICENSE.txt or SOURCE.md
+- `seo-backlinks`: already has a LICENSE.txt or SOURCE.md
+- `seo-cluster`: templates/cluster-map.html is not a plain text or image file (.html)
+- `seo-competitor-pages`: already has a LICENSE.txt or SOURCE.md
+- `seo-content`: already has a LICENSE.txt or SOURCE.md
+- `seo-content-brief`: already has a LICENSE.txt or SOURCE.md
+- `seo-dataforseo`: needs an MCP server that Alran Code does not set up; already has a LICENSE.txt or SOURCE.md
+- `seo-drift`: the name is already taken by aas-2
+- `seo-ecommerce`: the name is already taken by fusengine-agents
+- `seo-flow`: references/flow-prompts.lock is not a plain text or image file (.lock)
+- `seo-geo`: already has a LICENSE.txt or SOURCE.md
+- `seo-google`: already has a LICENSE.txt or SOURCE.md
+- `seo-hreflang`: already has a LICENSE.txt or SOURCE.md
+- `seo-image-gen`: needs an MCP server that Alran Code does not set up; already has a LICENSE.txt or SOURCE.md
+- `seo-images`: already has a LICENSE.txt or SOURCE.md
+- `seo-local`: already has a LICENSE.txt or SOURCE.md
+- `seo-maps`: needs an MCP server that Alran Code does not set up; already has a LICENSE.txt or SOURCE.md
+- `seo-page`: already has a LICENSE.txt or SOURCE.md
+- `seo-plan`: already has a LICENSE.txt or SOURCE.md
+- `seo-posthog`: needs an MCP server that Alran Code does not set up
+- `seo-programmatic`: already has a LICENSE.txt or SOURCE.md
+- `seo-schema`: already has a LICENSE.txt or SOURCE.md
+- `seo-sitemap`: already has a LICENSE.txt or SOURCE.md
+- `seo-sxo`: the name is already taken by fusengine-agents
+- `seo-technical`: already has a LICENSE.txt or SOURCE.md
+
+## alphagbm (21)
+
+- `alphagbm-causal-research`: scripts/calculate.py is not a plain text or image file (.py)
+- `alphagbm-dca-plan`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-dividend-strategy`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-etf-strategy`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-grid-plan`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-investment-review`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-iv-rank`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-momentum-following`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-news-impact`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-options-research`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-options-score`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-report-breakdown`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-research-reader`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-smart-money`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-stock-analysis`: scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-stock-research`: scripts/demo.py is not a plain text or image file (.py); scripts/review_engine.py is not a plain text or image file (.py); scripts/run.py is not a plain text or image file (.py)
+- `alphagbm-chokepoint`: links to ../../../stocks/alphagbm-stock-analysis/SKILL.md, which is not in the store
+- `alphagbm-earnings-crush`: links to ../../alphagbm-iv-rank/SKILL.md, which is not in the store
+- `alphagbm-market-sentiment`: links to ../../alphagbm-stock-analysis/SKILL.md, which is not in the store
+- `alphagbm-polymarket`: links to ../../../stocks/alphagbm-market-sentiment/SKILL.md, which is not in the store
+- `alphagbm-unusual-activity`: links to ../../alphagbm-options-score/SKILL.md, ../../../stocks/alphagbm-market-sentiment/SKILL.md, which is not in the store
+
+## sushegaad (18)
+
+- `ccpa`: the name is already taken by mr-nobody-anonymous-all-skills-6
+- `cmmc`: the name is already taken by thomasmoreai-legal-skills-open-4
+- `csrd`: the name is already taken by thomasmoreai-legal-skills-open-2-x-x
+- `dora`: the name is already taken by thomasmoreai-legal-skills-open-4-2
+- `dpdpa`: the name is already taken by thomasmoreai-legal-skills-open-4-2
+- `ear`: the name is already taken by thomasmoreai-legal-skills-open-4
+- `eu-ai-act`: the name is already taken by thomasmoreai-legal-skills-open-2-x-x
+- `gdpr-compliance`: the name is already taken by devsec
+- `hipaa-compliance`: the name is already taken by aas-2
+- `ism`: the name is already taken by thomasmoreai-legal-skills-open-3-2
+- `iso27701`: the name is already taken by thomasmoreai-legal-skills-open-2-x-x
+- `itar`: the name is already taken by thomasmoreai-legal-skills-open-4
+- `lgpd`: the name is already taken by thomasmoreai-legal-skills-open-3-3
+- `nis2`: the name is already taken by thomasmoreai-legal-skills-open-4-2
+- `nist-ai-rmf`: the name is already taken by thomasmoreai-legal-skills-open-3
+- `pci-compliance`: the name is already taken by wshobson
+- `swift-csp`: the name is already taken by thomasmoreai-legal-skills-open-3
+- `wcag`: the name is already taken by babysitter
 
 ## Left out of a vendored Skill
 

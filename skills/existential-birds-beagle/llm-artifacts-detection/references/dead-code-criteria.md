@@ -79,8 +79,8 @@ Comments indicating incomplete work, technical debt, or known issues.
 
 ```python
 # TODO: implement caching  <-- Incomplete feature
-def get_user(id):
-    return db.query(User).get(id)
+def get_user(session, user_id):
+    return session.get(User, user_id)
 
 # FIXME: this breaks with unicode  <-- Known bug
 def parse_name(name):
@@ -188,7 +188,7 @@ Tests that reference code that no longer exists.
 ### Detection Patterns
 
 **Test Files Without Source**:
-```
+```text
 tests/
   test_old_feature.py  # But old_feature.py doesn't exist!
   test_removed_module.py  # removed_module/ was deleted

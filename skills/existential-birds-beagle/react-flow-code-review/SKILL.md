@@ -1,238 +1,84 @@
 ---
 name: react-flow-code-review
-description: Reviews React Flow code for anti-patterns, performance issues, and best practices. Use when reviewing code that uses @xyflow/react, checking for common mistakes, or optimizing node-based UI implementations.
+description: Reviews React Flow (@xyflow/react v12/v13) code for anti-patterns, re-render traps, SSR/measurement bugs, layout coordinate errors, and API deprecations. Use when reviewing node-based UI code or auditing @xyflow/react implementations.
 ---
 
 # React Flow Code Review
 
-When reviewing React Flow code, complete the gates below in order. Each step has an objective pass condition before moving on.
+When reviewing React Flow (`@xyflow/react` v12/v13) code, complete the gates below in order. Each step has an objective pass condition before moving on.
 
-## Review gates (sequenced)
+## Review Gates (Sequenced)
 
-1. **Locate flow code** — Search the review scope for `ReactFlow`, `ReactFlowProvider`, `useReactFlow`, `@xyflow/react`, `nodeTypes`, and `edgeTypes`. **Pass:** a short list of file paths (or explicit “none in scope” after searching).
-
-2. **Provider boundary** — For each `useReactFlow()` (and other hooks that require the provider), trace the component tree to an enclosing `ReactFlowProvider`, or record a concrete mismatch with **file:line**.
-
-3. **Stable types and memo surfaces** — For each custom node or edge component, note whether it uses `memo` and typed props (`NodeProps<...>`, etc.). For each `nodeTypes` / `edgeTypes` value passed into `<ReactFlow>`, confirm a stable reference (module scope, or `useMemo` with deps you can point to) or flag unstable recreation with **file:line**.
-
-4. **Report with evidence** — For each finding you will deliver, record **file path and line number(s)** (or a minimal quoted snippet). **Pass:** no critical or high-severity issue is stated without that citation.
-
-5. **Close the checklists** — Use [Performance Checklist](#performance-checklist) and [Common Mistakes](#common-mistakes); each item is **satisfied**, **not applicable** (with reason), or **open** with evidence. **Pass:** no item left silently ambiguous.
+1. **Locate flow code** — Search the review scope for `@xyflow/react`, `ReactFlow`, `ReactFlowProvider`, `useReactFlow`, `nodeTypes`, `edgeTypes`, and `@dagrejs/dagre`. **Pass:** a list of file paths (or explicit "none in scope").
+2. **Provider & container boundary** — For each `useReactFlow()`, `useNodesData()`, `useNodeConnections()`, or store hook, trace the component tree to an enclosing `<ReactFlowProvider>` (or `<ReactFlow />`). Confirm the flow wrapper has explicit height/width and styles are imported. **Pass:** provider + container verified or concrete mismatch cited with **file:line**.
+3. **Stable types, memoization & subscriptions** — Confirm `nodeTypes`/`edgeTypes` are defined outside render or memoized, custom nodes/edges use `memo()` and typed `NodeProps<T>`/`EdgeProps<T>`, and components avoid subscribing to full `nodes`/`edges` arrays when targeted hooks suffice. **Pass:** stability and subscriptions verified or traps cited with **file:line**.
+4. **Report with evidence** — For each finding you deliver, record **file path and line number(s)** (plus a minimal quoted snippet). **Pass:** no critical or high-severity issue is stated without that citation.
+5. **Close the checklists** — Verify [Critical Anti-Patterns](#critical-anti-patterns), [v12 / v13, SSR & Layout Checks](#v12--v13-ssr--layout-checks), and [Performance Checklist](#performance-checklist); mark each area satisfied, not applicable (with reason), or open with evidence.
 
 ## Critical Anti-Patterns
 
-### 1. Defining nodeTypes/edgeTypes Inside Components
+### 1. Defining `nodeTypes` / `edgeTypes` Inside Components
 
-**Problem**: Causes all nodes to re-mount on every render.
+Recreates the object reference on every render, causing React Flow to unmount and remount every node/edge.
 
 ```tsx
 // BAD - recreates object every render
 function Flow() {
-  const nodeTypes = { custom: CustomNode };  // WRONG
+  const nodeTypes = { custom: CustomNode };
   return <ReactFlow nodeTypes={nodeTypes} />;
 }
 
-// GOOD - defined outside component
+// GOOD - module scope (or useMemo with stable deps)
 const nodeTypes = { custom: CustomNode };
 function Flow() {
   return <ReactFlow nodeTypes={nodeTypes} />;
 }
-
-// GOOD - useMemo if dynamic
-function Flow() {
-  const nodeTypes = useMemo(() => ({ custom: CustomNode }), []);
-  return <ReactFlow nodeTypes={nodeTypes} />;
-}
 ```
 
-### 2. Missing memo() on Custom Nodes/Edges
+### 2. Missing `memo()` on Custom Nodes / Edges
 
-**Problem**: Custom components re-render on every parent update.
+Without `memo()`, panning/selecting or updating one node triggers unnecessary re-renders across every custom node/edge.
 
-```tsx
-// BAD - no memoization
-function CustomNode({ data }: NodeProps) {
-  return <div>{data.label}</div>;
-}
+### 3. Subscribing to Full `nodes` / `edges` in Nodes, Edges, or Toolbars (`useNodes()` Trap)
 
-// GOOD - wrapped in memo
-import { memo } from 'react';
-const CustomNode = memo(function CustomNode({ data }: NodeProps) {
-  return <div>{data.label}</div>;
-});
-```
+Calling `useNodes()`, `useEdges()`, or subscribing to `state.nodes` inside a custom node/edge or status bar re-renders that component on every drag tick.
 
-### 3. Inline Callbacks Without useCallback
+- **Fix**: Use `useNodesData(id | ids)` for specific node data, `useNodeConnections(...)` for handle connections, or targeted store selectors (`useStore(selector, shallow)` in v12; split stores `useNodesStore`/`useEdgesStore` + `useShallow` in v13).
 
-**Problem**: Creates new function references, breaking memoization.
+### 4. Using `useReactFlow()` Outside `ReactFlowProvider`
 
-```tsx
-// BAD - inline callback
-<ReactFlow
-  onNodesChange={(changes) => setNodes(applyNodeChanges(changes, nodes))}
-/>
+Calling `useReactFlow()` in the same component that renders `<ReactFlow>` without an enclosing `<ReactFlowProvider>` throws a missing-provider runtime error. Wrap the parent in `<ReactFlowProvider>` or move the hook into a child component.
 
-// GOOD - memoized callback
-const onNodesChange = useCallback(
-  (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
-  []
-);
-<ReactFlow onNodesChange={onNodesChange} />
-```
+### 5. Full-Array Cloning vs `updateNodeData` & Direct Mutation
 
-### 4. Using useReactFlow Outside Provider
+- **Direct mutation** (`nodes[0].position = ...; setNodes(nodes)`) breaks React Flow's reference checks and fails to update.
+- **Full-array mapping for data updates** causes unnecessary churn; prefer `useReactFlow().updateNodeData(id, partialOrUpdater)` (or `updateEdgeData`) for data-only updates.
+- **Inline callbacks**: Wrap `onNodesChange`, `onEdgesChange`, `onConnect`, and `isValidConnection` in `useCallback` with functional `setNodes((nds) => ...)` / `setEdges((eds) => ...)`.
 
-```tsx
-// BAD - will throw error
-function App() {
-  const { getNodes } = useReactFlow();  // ERROR: No provider
-  return <ReactFlow ... />;
-}
+## v12 / v13, SSR & Layout Checks
 
-// GOOD - wrap in provider
-function FlowContent() {
-  const { getNodes } = useReactFlow();  // Works
-  return <ReactFlow ... />;
-}
+Flag these concrete bugs when present:
 
-function App() {
-  return (
-    <ReactFlowProvider>
-      <FlowContent />
-    </ReactFlowProvider>
-  );
-}
-```
-
-### 5. Storing Complex Objects in Node Data
-
-**Problem**: Reference equality checks fail, causing unnecessary updates.
-
-```tsx
-// BAD - new object reference every time
-setNodes(nodes.map(n => ({
-  ...n,
-  data: { ...n.data, config: { nested: 'value' } }  // New object each time
-})));
-
-// GOOD - use updateNodeData for targeted updates
-const { updateNodeData } = useReactFlow();
-updateNodeData(nodeId, { config: { nested: 'value' } });
-```
+| Issue | What to Look For | Correct Pattern |
+|---|---|---|
+| **Missing CSS or Tailwind v4 layer clash** | No `@xyflow/react/style.css` (v13) or `@xyflow/react/dist/style.css` (v12) import; unlayered CSS overriding Tailwind utilities | Import `@xyflow/react/style.css` (wrapped in `@layer xyflow` in v13) or `@xyflow/react/dist/style.css` (v12) |
+| **Missing container dimensions** | `<ReactFlow />` inside a `height: auto` or flex parent with no explicit height | Explicit `width` & `height` (e.g., `h-screen w-full` or `style={{ width: '100%', height: '100%' }}`) |
+| **SSR / SSG missing node dimensions** | Server-rendered flow relies on `fitView` or layout without static dimensions | Provide static `width`/`height` or `initialWidth`/`initialHeight` on nodes for SSR/SSG |
+| **Bare `node.width` for measured nodes** | Reading `node.width` / `node.height` after render instead of DOM-measured dimensions | Use `node.measured?.width ?? node.width ?? defaultWidth` |
+| **Dynamic handles + stale measurement** | Calling `updateNodeInternals(id)` synchronously inside `onClick` (before React commits), or passing args to `useUpdateNodeInternals(id)` | `const updateNodeInternals = useUpdateNodeInternals();` (no args), called inside `useEffect` after handle count/IDs change |
+| **Missing interaction classes** | `<input>`, `<button>`, `<select>`, or scrollable containers inside custom nodes or `EdgeLabelRenderer` lacking `nodrag` / `nopan` / `nowheel` / `nokey` | Add `nodrag` (and `nopan`/`nowheel`/`nokey` as appropriate); `EdgeLabelRenderer` overlays also need `pointerEvents: 'all'` |
+| **String literal handle positions** | `<Handle position="right" />` | Use `Position.Right` enum from `@xyflow/react` |
+| **Sub-flow ordering (v12)** | Child node with `parentId` placed before its parent node in `nodes[]` on `@xyflow/react` v12 | Place parent before children in v12 (relaxed in v13) |
+| **Dagre package & coordinate bug** | Importing unmaintained legacy `dagre` package instead of `@dagrejs/dagre`, missing `- width/2, - height/2` center-to-top-left offset, or not excluding `group` nodes | Use `@dagrejs/dagre`, subtract half-dimensions matching `g.setNode`, exclude `group` nodes, and defer `fitView` to `requestAnimationFrame` |
+| **v13 removed / changed APIs** | Calling removed `useHandleConnections` / `getHandleConnections` or v11 `updateEdge` utility; monolithic `useStore` on v13; `isValidConnection` typed without `Connection \| Edge` | Use `useNodeConnections` / `getNodeConnections`, `reconnectEdge`, v13 split stores (`useNodesStore`, etc. with `useShallow`), and `Connection \| Edge` |
+| **Wrong `CSSProperties` import** | Importing `CSSProperties` from `'@xyflow/react'` | Import `CSSProperties` from `'react'` |
 
 ## Performance Checklist
 
-### Node Rendering
-
-- [ ] Custom nodes wrapped in `memo()`
-- [ ] nodeTypes defined outside component or memoized
-- [ ] Heavy computations inside nodes use `useMemo`
-- [ ] Event handlers use `useCallback`
-
-### Edge Rendering
-
-- [ ] Custom edges wrapped in `memo()`
-- [ ] edgeTypes defined outside component or memoized
-- [ ] Edge path calculations are not duplicated
-
-### State Updates
-
-- [ ] Using functional form of setState: `setNodes((nds) => ...)`
-- [ ] Not spreading entire state for single property updates
-- [ ] Using `updateNodeData` for data-only changes
-- [ ] Batch updates when adding multiple nodes/edges
-
-### Viewport
-
-- [ ] Not calling `fitView()` on every render
-- [ ] Using `fitViewOptions` for initial fit only
-- [ ] Animation durations are reasonable (< 500ms)
-
-## Common Mistakes
-
-### Missing Container Height
-
-```tsx
-// BAD - no height, flow won't render
-<ReactFlow nodes={nodes} edges={edges} />
-
-// GOOD - explicit dimensions
-<div style={{ width: '100%', height: '100vh' }}>
-  <ReactFlow nodes={nodes} edges={edges} />
-</div>
-```
-
-### Missing CSS Import
-
-```tsx
-// Required for default styles
-import '@xyflow/react/dist/style.css';
-```
-
-### Forgetting nodrag on Interactive Elements
-
-```tsx
-// BAD - clicking button drags node
-<button onClick={handleClick}>Click</button>
-
-// GOOD - prevents drag
-<button className="nodrag" onClick={handleClick}>Click</button>
-```
-
-### Not Using Position Constants
-
-```tsx
-// BAD - string literals
-<Handle type="source" position="right" />
-
-// GOOD - type-safe constants
-import { Position } from '@xyflow/react';
-<Handle type="source" position={Position.Right} />
-```
-
-### Mutating Nodes/Edges Directly
-
-```tsx
-// BAD - direct mutation
-nodes[0].position = { x: 100, y: 100 };
-setNodes(nodes);
-
-// GOOD - immutable update
-setNodes(nodes.map(n =>
-  n.id === '1' ? { ...n, position: { x: 100, y: 100 } } : n
-));
-```
-
-## TypeScript Issues
-
-### Missing Generic Types
-
-```tsx
-// BAD - loses type safety
-const [nodes, setNodes] = useNodesState(initialNodes);
-
-// GOOD - explicit types
-type MyNode = Node<{ value: number }, 'custom'>;
-const [nodes, setNodes] = useNodesState<MyNode>(initialNodes);
-```
-
-### Wrong Props Type
-
-```tsx
-// BAD - using wrong type
-function CustomNode(props: any) { ... }
-
-// GOOD - correct props type
-function CustomNode(props: NodeProps<MyNode>) { ... }
-```
-
-## Review Questions
-
-1. Are all custom components memoized?
-2. Are nodeTypes/edgeTypes defined outside render?
-3. Are callbacks wrapped in useCallback?
-4. Is the container sized properly?
-5. Are styles imported?
-6. Is useReactFlow used inside a provider?
-7. Are interactive elements marked with nodrag?
-8. Are types used consistently throughout?
+- [ ] Custom nodes and custom edges wrapped in `memo()`
+- [ ] `nodeTypes` and `edgeTypes` defined at module scope or memoized with `useMemo`
+- [ ] No `useNodes()` / `useEdges()` inside custom nodes/edges (use `useNodesData` / `useNodeConnections` / targeted selectors)
+- [ ] Functional state updates (`setNodes((nds) => ...)`) and `updateNodeData` for data-only updates
+- [ ] `onlyRenderVisibleElements={true}` considered for graphs > 100 nodes
+- [ ] `fitView` not called on every render; post-layout `fitView` deferred via `requestAnimationFrame` / `useNodesInitialized`
+- [ ] TypeScript unions use `BuiltInNode | CustomNode`, `NodeProps<CustomNode>`, `EdgeProps<CustomEdge>`, and `useNodesState<AppNode>`

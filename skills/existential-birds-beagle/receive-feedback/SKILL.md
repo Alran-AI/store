@@ -1,7 +1,6 @@
 ---
 name: receive-feedback
-description: Process external code review feedback with technical rigor. Use when receiving feedback from another LLM, human reviewer, or CI tool. Verifies claims before implementing, tracks disposition.
-disable-model-invocation: false
+description: Processes external code review feedback with verification-first rigor, confirming claims against the codebase before applying isolated fixes and tracking disposition. Use when handling PR comments, LLM reviews, or CI feedback.
 ---
 
 # Receive Feedback
@@ -71,11 +70,11 @@ A valid bug raised by a code or security reviewer **must** be fixed. There is no
 
 ## Hard Gates
 
-Do not advance to the next gate until its **pass condition** is true. Details live in `VERIFICATION.md`, `EVALUATION.md`, and `RESPONSE.md`.
+Do not advance to the next gate until its **pass condition** is true. Details live in [references/verification.md](references/verification.md), [references/evaluation.md](references/evaluation.md), and [references/response.md](references/response.md).
 
 **Gate 1 — Verification evidence (per item)**
 
-1. Locate the referenced code or behavior (read the file, search the codebase, run the relevant test, or another check from `VERIFICATION.md`).
+1. Locate the referenced code or behavior (read the file, search the codebase, run the relevant test, or another check from [references/verification.md](references/verification.md)).
 2. Record the outcome: **VALID** (claim holds and is actionable) or **INVALID** (claim fails), with an artifact (file path and line range, command/test result, or short quoted tool output — not paraphrase alone).
 3. If unparseable, mark **NEEDS CLARIFICATION** with the specific question. Do not invent a disposition.
 
@@ -98,7 +97,7 @@ Do not advance to the next gate until its **pass condition** is true. Details li
 
 **Gate 4 — Response artifact (batch)**
 
-1. After subagents return, fill the structured template in `RESPONSE.md`.
+1. After subagents return, fill the structured template in [references/response.md](references/response.md).
 2. The response has exactly two sections: **Implemented** and **Rejected**. There is no Deferred section.
 3. Valid items the user explicitly excluded from this round get a single line under the table — `Not run this round: <numbers> (user-excluded)` — and nothing else. Do not label them deferred or out of scope.
 
@@ -108,12 +107,12 @@ Do not advance to the next gate until its **pass condition** is true. Details li
 
 Invoke the **receive-feedback** skill with a feedback file path as its argument.
 
-1. **Read** the feedback file at `$ARGUMENTS`
+1. **Read** the feedback file at the provided feedback file path
 2. **Parse** individual feedback items, whether numbered, bulleted, or freeform
-3. **Verify** each item per `VERIFICATION.md`
+3. **Verify** each item per [references/verification.md](references/verification.md)
 4. **Confirm** via single `launch fixes for <numbers>?` prompt
 5. **Apply** the fix for each valid item — one subagent each if subagents are supported, otherwise one sequential pass each
-6. **Produce** the response summary defined in `RESPONSE.md`
+6. **Produce** the response summary defined in [references/response.md](references/response.md)
 
 ## Expected Feedback File Format
 
@@ -173,7 +172,7 @@ When dispatching subagents, use a general-purpose subagent unless a domain-speci
 
 Invoke the **receive-feedback** skill with a feedback file path:
 
-```
+```text
 receive-feedback reviews/pr-123-feedback.md
 ```
 
@@ -181,7 +180,7 @@ Reads the file, verifies each item, prints invalid/valid summary, asks `launch f
 
 ## Files
 
-- `VERIFICATION.md` - Tool-based verification workflow
-- `EVALUATION.md` - Classification rules (VALID / INVALID / NEEDS CLARIFICATION)
-- `RESPONSE.md` - Structured output format
-- `references/skill-integration.md` - Using with code-review skills
+- [references/verification.md](references/verification.md) - Tool-based verification workflow
+- [references/evaluation.md](references/evaluation.md) - Classification rules (VALID / INVALID / NEEDS CLARIFICATION)
+- [references/response.md](references/response.md) - Structured output format
+- [references/skill-integration.md](references/skill-integration.md) - Using with code-review skills

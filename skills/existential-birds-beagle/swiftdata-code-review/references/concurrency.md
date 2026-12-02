@@ -4,14 +4,14 @@
 
 | Practice | Description |
 |----------|-------------|
-| @ModelActor for background work | Proper thread isolation for SwiftData |
-| PersistentIdentifier for cross-actor | Model objects are NOT Sendable |
-| Sendable DTOs for data exchange | Create separate types for transfer |
-| Task.detached for background | Ensures actor runs off main thread |
-| Explicit `save()` in Task | Autosave may not execute in time |
-| @Query for display, @ModelActor for mutations | Separate concerns |
+| `@ModelActor` for background work | Proper thread isolation for SwiftData |
+| `PersistentIdentifier` for cross-actor | Model objects are NOT `Sendable` |
+| `Sendable` DTOs for data exchange | Create separate types for transfer |
+| `Task.detached` for background | Ensures actor's `DefaultSerialModelExecutor` runs off main thread |
+| Explicit `save()` in `Task` | Autosave may not execute in time |
+| `@Query` for display, `@ModelActor` for mutations | Separate concerns |
 
-## @ModelActor Pattern
+## `@ModelActor` Pattern
 
 ```swift
 @ModelActor
@@ -31,7 +31,7 @@ actor DataHandler {
 }
 ```
 
-## Sendable DTO Pattern
+## `Sendable` DTO Pattern
 
 ```swift
 struct ItemDTO: Sendable, Identifiable {
@@ -87,7 +87,7 @@ func updateItem(id: PersistentIdentifier, name: String) throws { ... }
 ### Creating Actor on Main Thread
 
 ```swift
-// BAD: Actor runs on main thread
+// BAD: @ModelActor binds DefaultSerialModelExecutor to caller's thread at init time
 @MainActor
 func setup() {
     let handler = DataHandler(modelContainer: container)
@@ -97,6 +97,7 @@ func setup() {
 func setup() async {
     await Task.detached {
         let handler = DataHandler(modelContainer: container)
+        // ...
     }.value
 }
 ```
@@ -134,32 +135,34 @@ await MainActor.run {
 }
 ```
 
-### Missing @MainActor on Observable
+### Missing `@MainActor` on Observable ViewModel
 
 ```swift
-// BAD: UI updates may happen off main thread
+// BAD: UI updates may happen off main thread (or non-Sendable @Model crosses actor boundary)
 @Observable
 class ViewModel {
-    var items: [Item] = []
-    func load() async {
-        items = await dataService.fetchItems()  // May update from background
+    var items: [ItemDTO] = []
+    func load(using dataService: DataService) async throws {
+        items = try await dataService.fetchItems()  // May update from background
     }
 }
 
-// GOOD: Explicit main actor isolation
-@Observable @MainActor
-class ViewModel {
-    var items: [Item] = []
+// GOOD: Explicit @MainActor isolation + Sendable DTOs
+@Observable
+@MainActor
+final class ViewModel {
+    var items: [ItemDTO] = []
+    func load(using dataService: DataService) async throws {
+        items = try await dataService.fetchItems()
+    }
 }
 ```
 
 ## Review Questions
 
-- [ ] Is @ModelActor used for heavy data operations?
-- [ ] Are model objects passed between actors? (They shouldn't be)
-- [ ] Is Task.detached used for background actor creation?
-- [ ] Is explicit `save()` called in Task contexts?
-- [ ] Are ViewModels marked @Observable @MainActor?
-- [ ] Are Sendable DTOs used for cross-actor data?
-- [ ] Could a single actor become a bottleneck?
-- [ ] Are PersistentIdentifiers used for cross-context references?
+- [ ] Is `@ModelActor` used for heavy background data operations?
+- [ ] Are `@Model` objects passed between actors? (Use `PersistentIdentifier` or `Sendable` DTOs instead)
+- [ ] Is `Task.detached` (or a non-main background context) used for `@ModelActor` creation?
+- [ ] Is explicit `save()` called in background `Task` contexts?
+- [ ] Are UI-driving ViewModels marked `@Observable` `@MainActor` and storing DTOs rather than background `@Model` instances?
+- [ ] Could a single `@ModelActor` instance become a serialization bottleneck?

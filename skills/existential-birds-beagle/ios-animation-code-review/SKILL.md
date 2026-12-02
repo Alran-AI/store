@@ -9,9 +9,9 @@ description: Reviews iOS animation code for correctness, performance, accessibil
 
 | Issue Type | Reference |
 |------------|-----------|
-| Spring parameters, withAnimation misuse, phase/keyframe bugs | [references/swiftui-animation-patterns.md](references/swiftui-animation-patterns.md) |
+| Spring parameters, withAnimation completion/misuse, context.animate, phase/keyframe bugs | [references/swiftui-animation-patterns.md](references/swiftui-animation-patterns.md) |
 | Frame drops, offscreen rendering, main thread blocking | [references/performance.md](references/performance.md) |
-| Reduce Motion, VoiceOver, motion sensitivity | [references/accessibility.md](references/accessibility.md) |
+| Reduce Motion, VoiceOver, `@AccessibilityFocusState`, motion sensitivity | [references/accessibility.md](references/accessibility.md) |
 | Transition protocol, matchedGeometryEffect, navigation transitions | [references/transitions.md](references/transitions.md) |
 
 ## Hard gates (sequence)
@@ -22,7 +22,7 @@ Complete **in order** for the files in scope. If a step fails, **omit** the find
 |------|-------------|----------------------------|
 | **1. Inventory** | List each file under review and where animation APIs appear (line ranges or symbol names: `withAnimation`, `.animation`, `matchedGeometryEffect`, `PhaseAnimator`, UIKit/CA animators, etc.). | A written list exists; files with **no** animation APIs are explicitly marked out of scope. |
 | **2. Anchor** | Re-read the cited region in the current file or diff hunk before naming an issue. | Each `[FILE:LINE]` still shows the behavior; stale line numbers are fixed or the finding is dropped. |
-| **3. Evidence** | For framework-specific claims (spring curves, `Transition` conformance, Reduce Motion), cross-check the matching row in [Quick Reference](#quick-reference) against `references/*.md`. | The finding’s detail names the reference file used, or states **inline-only** (structural/readability with no framework rule). |
+| **3. Evidence** | For framework-specific claims (spring curves, `Transition` conformance, Reduce Motion), cross-check the matching row in [Quick Reference](#quick-reference) against `references/*.md` and apply `review-verification-protocol` ([../review-verification-protocol/SKILL.md](../review-verification-protocol/SKILL.md) if installed). | The finding’s detail names the reference file used, or states **inline-only** (structural/readability with no framework rule). |
 | **4. Report** | Emit findings using [Output Format](#output-format). | Headers match `[FILE:LINE] ISSUE_TITLE`; checklist items below are applied only where gates 1–2 covered that code. |
 
 ## Output Format
@@ -39,7 +39,7 @@ All details, code suggestions, and rationale follow after the header line.
 
 ## Review Checklist
 
-- [ ] `@Environment(\.accessibilityReduceMotion)` checked — animations have Reduce Motion fallback
+- [ ] `@Environment(\.accessibilityReduceMotion)` checked — animations have Reduce Motion fallback (note system-managed exceptions like `.symbolEffect`, `.contentTransition(.numericText())`, `.navigationTransition(.zoom)`)
 - [ ] Animation is not the sole feedback channel — important state changes pair with haptics (`.sensoryFeedback`) or audio
 - [ ] Custom animation isn't duplicating system-provided motion (standard nav transitions, sheet presentation, SF Symbol effects)
 - [ ] Animations on frequent interactions are brief and unobtrusive — or absent (system handles it)
@@ -47,10 +47,12 @@ All details, code suggestions, and rationale follow after the header line.
 - [ ] Spring animations use `duration`/`bounce` parameters (not raw mass/stiffness/damping unless UIKit/CA)
 - [ ] No deprecated `.animation()` without `value:` parameter
 - [ ] `withAnimation` wraps state changes, not view declarations
+- [ ] No `DispatchQueue.main.asyncAfter` animation-completion hacks on iOS 17+ — use `withAnimation(_:completionCriteria:_:completion:)`
+- [ ] `UIViewRepresentable` / `UIViewControllerRepresentable` updates use `context.animate` (iOS 18+) instead of ignoring SwiftUI transaction animations
 - [ ] `matchedGeometryEffect` IDs are stable and unique within the namespace
 - [ ] `geometryGroup()` used when parent geometry animates with child views appearing
 - [ ] Looping animations (`PhaseAnimator`, `symbolEffect`) have finite phases or appropriate trigger
-- [ ] No `CATransaction.setAnimationDuration()` in UIView-backed layers (use UIView.animate instead)
+- [ ] No `CATransaction.setAnimationDuration()` in UIView-backed layers (use `UIView.animate` instead)
 - [ ] Interactive animations handle interruption (re-trigger mid-flight doesn't break state)
 - [ ] Shadow animations provide explicit `shadowPath` (avoids per-frame recalculation)
 - [ ] Gesture-driven animations preserve velocity on release for natural completion
@@ -59,7 +61,7 @@ All details, code suggestions, and rationale follow after the header line.
 
 ## When to Load References
 
-- Incorrect spring setup or `withAnimation` scope issues → swiftui-animation-patterns.md
+- Incorrect spring setup, `withAnimation` completion/scope, or `UIViewRepresentable` bridging → swiftui-animation-patterns.md
 - Hitches, dropped frames, or expensive animations in scroll views → performance.md
 - Missing Reduce Motion handling or motion accessibility → accessibility.md
 - `matchedGeometryEffect` glitches or custom `Transition` bugs → transitions.md
@@ -70,5 +72,5 @@ All details, code suggestions, and rationale follow after the header line.
 2. Is this custom animation necessary, or does the system already provide it (standard transitions, SF Symbol effects, Liquid Glass)?
 3. Could this animation cause frame drops — is it animating expensive properties (blur, shadow without path, mask) in a list or scroll view?
 4. Are all animations interruptible? Can the user act without waiting for completion? Does gesture-driven feedback follow spatial expectations?
-5. Is `withAnimation` scoped to the minimal state change needed, or is it wrapping unrelated mutations?
+5. Is `withAnimation` scoped to the minimal state change needed, and using `completion:` instead of `asyncAfter` timing hacks?
 6. For `matchedGeometryEffect` — are source and destination using the same ID and namespace, and is only one visible at a time?

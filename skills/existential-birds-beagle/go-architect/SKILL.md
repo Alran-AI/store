@@ -24,7 +24,7 @@ description: Go application architecture with net/http 1.22+ routing, project st
 
 Use this sequence when implementing or reviewing work that claims to follow this skill. Do not skip ahead; each step has a **pass condition** you can answer with tooling or a concrete file path.
 
-1. **Toolchain vs APIs** — If the code uses Go 1.22+ `ServeMux` features (method+path patterns like `"GET /x/{id}"`, `r.PathValue`, or `{path...}`): run `go version` and **pass** only if the reported toolchain is **go1.22+**. If the project must stay on an older Go, **pass** only by not using those APIs (use a compatible router or older patterns) and say so in the review or PR.
+1. **Toolchain vs APIs** — If the code uses Go 1.22+ `ServeMux` features (method+path patterns like `"GET /x/{id}"`, `r.PathValue`, or `{path...}`), or Go 1.23+ `r.Pattern` / Go 1.24+ `slog.DiscardHandler`: run `go version` (or check `go.mod`) and **pass** only if the reported toolchain supports those APIs. If the project must stay on an older Go, **pass** only by not using those APIs and saying so in the review or PR.
 2. **Composition root** — **Pass** when `main.go` or `cmd/.../main.go` visibly constructs the server and injects shared dependencies (DB, logger, config). **Fail** if shared dependencies are wired in `init()` or package-level `var` instead of explicit construction in `main` (or a `run()` called from `main`).
 3. **Production HTTP shutdown** — For a long-lived HTTP service, **pass** only if shutdown uses `http.Server.Shutdown` with a **bounded** context (e.g. `context.WithTimeout`) after waiting on `signal.NotifyContext` (or equivalent). Cite the file path when reporting; see [references/graceful-shutdown.md](references/graceful-shutdown.md) for the full pattern.
 4. **No env/globals in handlers** — **Pass** when handlers and domain code take dependencies via structs/arguments. **Fail** if handlers read `os.Getenv` for secrets or use package-level `var` for DB/clients (loading env in `main` or a dedicated config package is fine).
@@ -115,30 +115,55 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-### Middleware Wrapping
+### Middleware Wrapping & Ordering
 
-Apply middleware at the `http.Server` level or per-route:
+Apply middleware at the `http.Server` level or per-route. Always place panic **recovery outermost** so panics inside outer middleware (request ID, logger, auth) are also caught:
 
 ```go
-// Wrap entire server
+// Wrap entire server (Recovery outermost)
 httpServer := &http.Server{
     Addr:    ":8080",
-    Handler: requestLogger(s),
+    Handler: recoveryMiddleware(requestLogger(s)),
 }
 
 // Or per-route
 s.router.Handle("GET /api/admin/", adminOnly(http.HandlerFunc(s.handleAdmin)))
 ```
 
-### Middleware Signature
+### Middleware `ResponseWriter` Wrapper & `r.Pattern`
+
+When wrapping `http.ResponseWriter` (e.g. to capture status codes), implement `Unwrap() http.ResponseWriter` so Go 1.20+ `http.ResponseController` (`Flush`, `Hijack`, deadlines) continues to work without manually forwarding optional interfaces. On Go 1.23+, log `r.Pattern` alongside `r.Method` for bounded route labels:
 
 ```go
-func requestLogger(next http.Handler) http.Handler {
-    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-        start := time.Now()
-        next.ServeHTTP(w, r)
-        slog.Info("request", "method", r.Method, "path", r.URL.Path, "dur", time.Since(start))
-    })
+type statusWriter struct {
+    http.ResponseWriter
+    status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+    w.status = code
+    w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *statusWriter) Unwrap() http.ResponseWriter {
+    return w.ResponseWriter
+}
+
+func requestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            start := time.Now()
+            sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+            next.ServeHTTP(sw, r)
+            logger.Info("request",
+                "method", r.Method,
+                "pattern", r.Pattern, // Go 1.23+: matched ServeMux pattern
+                "path", r.URL.Path,
+                "status", sw.status,
+                "dur", time.Since(start),
+            )
+        })
+    }
 }
 ```
 
