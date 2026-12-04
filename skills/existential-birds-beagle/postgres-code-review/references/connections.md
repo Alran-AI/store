@@ -4,292 +4,249 @@
 
 ### 1. Not Using Connection Pooling
 
-**Problem**: Creating new connection per request is slow and exhausts database connections.
+**Problem**: Opening a fresh TCP/TLS connection per request adds latency and exhausts PostgreSQL `max_connections`.
 
 ```python
 # BAD: New connection every time
+import psycopg
+
 def get_user(user_id: int):
-    conn = psycopg2.connect(
-        host='localhost',
-        database='mydb',
-        user='user',
-        password='password'
-    )
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-    result = cursor.fetchone()
-    conn.close()
-    return result
+    with psycopg.connect("postgresql://user:pass@localhost/mydb") as conn:
+        return conn.execute(
+            "SELECT * FROM users WHERE id = %s", (user_id,)
+        ).fetchone()
 
-# GOOD: Use connection pool
-from psycopg2.pool import ThreadedConnectionPool
+# GOOD: Use psycopg_pool ConnectionPool (psycopg 3)
+from psycopg_pool import ConnectionPool
 
-pool = ThreadedConnectionPool(
-    minconn=5,
-    maxconn=20,
-    host='localhost',
-    database='mydb',
-    user='user',
-    password='password'
+pool = ConnectionPool(
+    conninfo="postgresql://user:pass@localhost/mydb",
+    min_size=5,
+    max_size=20,
+    timeout=5.0,
 )
 
 def get_user(user_id: int):
-    conn = pool.getconn()
-    try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-        return cursor.fetchone()
-    finally:
-        pool.putconn(conn)
+    with pool.connection() as conn:
+        return conn.execute(
+            "SELECT * FROM users WHERE id = %s", (user_id,)
+        ).fetchone()
 ```
 
-### 2. Connection Leaks
+### 2. Connection Leaks (Manual Checkout Without Context Manager)
 
-**Problem**: Not releasing connections back to pool causes starvation.
+**Problem**: Manually checking out connections without `with` / `try`/`finally` leaks connections on exceptions.
 
 ```python
-# BAD: Connection leaked on error
-def get_user(user_id: int):
-    conn = pool.getconn()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-    result = cursor.fetchone()
-    pool.putconn(conn)  # Not called if error occurs!
-    return result
+# BAD: Connection leaked if query raises
+conn = pool.getconn()
+row = conn.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
+pool.putconn(conn)
 
-# GOOD: Always release in finally block
-def get_user(user_id: int):
-    conn = pool.getconn()
-    try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-        return cursor.fetchone()
-    finally:
-        pool.putconn(conn)
+# GOOD: Context manager guarantees return to pool (sync or async)
+from psycopg_pool import AsyncConnectionPool
 
-# BETTER: Use context manager
-from contextlib import contextmanager
+async_pool = AsyncConnectionPool(
+    conninfo="postgresql://user:pass@localhost/mydb",
+    min_size=5,
+    max_size=20,
+    open=False,  # Open explicitly in app lifespan
+)
 
-@contextmanager
-def get_db_connection():
-    conn = pool.getconn()
-    try:
-        yield conn
-    finally:
-        pool.putconn(conn)
-
-def get_user(user_id: int):
-    with get_db_connection() as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-        return cursor.fetchone()
+async def get_user(user_id: int):
+    async with async_pool.connection() as conn:
+        cur = await conn.execute(
+            "SELECT * FROM users WHERE id = %s", (user_id,)
+        )
+        return await cur.fetchone()
 ```
 
 ### 3. Wrong Pool Size
 
-**Problem**: Pool too small (connection starvation) or too large (resource waste).
+**Problem**: Oversized pools cause lock/CPU thrashing across app replicas; undersized pools starve requests.
 
 ```python
-# BAD: Pool size not based on workload
-pool = ThreadedConnectionPool(minconn=1, maxconn=100)
+# BAD: Arbitrary huge pool across many app replicas
+pool = ConnectionPool(conninfo=DSN, min_size=1, max_size=100)
 
-# GOOD: Size based on concurrent requests and database limits
-# Rule of thumb: (num_cores * 2) + effective_spindle_count
-# For web server: match number of worker threads/processes
-pool = ThreadedConnectionPool(
-    minconn=5,   # Keep warm connections
-    maxconn=20,  # Max concurrent requests
-    host='localhost',
-    database='mydb'
-)
-
-# Check PostgreSQL connection limit
-# SHOW max_connections;  -- Default 100
-# Ensure pool max < max_connections across all app instances
-```
-
-### 4. No Connection Timeout
-
-**Problem**: Application hangs waiting for connections.
-
-```python
-# BAD: No timeout, hangs indefinitely
-pool = ThreadedConnectionPool(minconn=5, maxconn=20)
-conn = pool.getconn()  # Blocks forever if pool exhausted
-
-# GOOD: Use timeout
-pool = ThreadedConnectionPool(minconn=5, maxconn=20)
-conn = pool.getconn(timeout=5)  # Raises error after 5 seconds
-if conn is None:
-    raise Exception("Could not get database connection")
-
-# BETTER: Use asyncpg with async/await
-import asyncpg
-
-pool = await asyncpg.create_pool(
-    host='localhost',
-    database='mydb',
+# GOOD: Size total connections across all app workers < PostgreSQL max_connections
+# Check PostgreSQL limit: SHOW max_connections;
+pool = ConnectionPool(
+    conninfo=DSN,
     min_size=5,
     max_size=20,
-    timeout=5,
-    command_timeout=30  # Query timeout
+    timeout=5.0,
+)
+```
+
+### 4. Missing Connection & Acquisition Timeouts
+
+**Problem**: Unbounded connection acquisition hangs request workers indefinitely under pool exhaustion.
+
+```python
+# BAD: Default or infinite wait on pool exhaustion / connect
+pool = await asyncpg.create_pool(dsn=DSN, min_size=5, max_size=20)
+conn = await pool.acquire()  # No timeout!
+
+# GOOD: Explicit acquire timeout and query command_timeout
+import asyncpg
+from psycopg_pool import PoolTimeout
+
+async_pg_pool = await asyncpg.create_pool(
+    dsn=DSN,
+    min_size=5,
+    max_size=20,
+    timeout=5.0,          # Connect / acquire timeout
+    command_timeout=30.0, # Per-query timeout
 )
 
 async def get_user(user_id: int):
-    async with pool.acquire() as conn:
-        return await conn.fetchrow(
-            "SELECT * FROM users WHERE id = $1",
-            user_id
-        )
+    async with async_pg_pool.acquire(timeout=5.0) as conn:
+        return await conn.fetchrow("SELECT * FROM users WHERE id = $1", user_id)
+
+# With psycopg_pool, catch PoolTimeout explicitly when pool is saturated
+def fetch_safe(user_id: int):
+    try:
+        with pool.connection(timeout=5.0) as conn:
+            return conn.execute("SELECT * FROM users WHERE id = %s", (user_id,)).fetchone()
+    except PoolTimeout as exc:
+        raise TimeoutError("Database connection pool exhausted") from exc
 ```
 
 ### 5. Not Setting Statement Timeout
 
-**Problem**: Long-running queries hold connections and locks.
+**Problem**: Runaway queries hold connections, CPU, and table locks for minutes or hours.
 
 ```python
-# BAD: No query timeout
-async def expensive_query():
-    async with pool.acquire() as conn:
-        # Could run for hours, holding connection
-        return await conn.fetch("SELECT * FROM huge_table")
+# BAD: Unbounded query execution
+async with async_pg_pool.acquire() as conn:
+    return await conn.fetch("SELECT * FROM huge_table")
 
-# GOOD: Set statement timeout
-async def expensive_query():
-    async with pool.acquire() as conn:
-        await conn.execute("SET statement_timeout = '30s'")
-        try:
-            return await conn.fetch("SELECT * FROM huge_table")
-        except asyncpg.QueryCanceledError:
-            raise TimeoutError("Query took too long")
-
-# BETTER: Set at connection level
-pool = await asyncpg.create_pool(
-    host='localhost',
-    database='mydb',
-    command_timeout=30,  # 30 second timeout for all queries
-    server_settings={'statement_timeout': '30000'}  # milliseconds
+# GOOD: Set statement_timeout at pool/connection level
+async_pg_pool = await asyncpg.create_pool(
+    dsn=DSN,
+    command_timeout=30.0,
+    server_settings={"statement_timeout": "30000"},  # milliseconds
 )
+
+# Or per transaction with SET LOCAL (safe with transaction pooling!)
+async with async_pg_pool.acquire() as conn:
+    async with conn.transaction():
+        await conn.execute("SET LOCAL statement_timeout = '30s'")
+        return await conn.fetch("SELECT * FROM huge_table")
 ```
 
-### 6. Not Using PgBouncer
+### 6. PgBouncer Configuration & Prepared Statement Conflicts
 
-**Problem**: Application connection pool doesn't reduce database connections.
+**Problem**: Direct per-instance pools exhaust PostgreSQL `max_connections` at scale; PgBouncer `pool_mode = transaction` breaks session-bound prepared statements unless disabled (or using PgBouncer 1.22+ protocol support) and `md5` auth is deprecated in favor of `scram-sha-256`.
 
-```yaml
-# BAD: Each app instance has its own pool
-# 3 app servers * 20 connections = 60 database connections
-
-# GOOD: Use PgBouncer for connection pooling
-# pgbouncer.ini
+```ini
+# GOOD: PgBouncer with scram-sha-256 and transaction pooling
 [databases]
 mydb = host=localhost port=5432 dbname=mydb
 
 [pgbouncer]
 listen_addr = *
 listen_port = 6432
-auth_type = md5
+auth_type = scram-sha-256
 auth_file = /etc/pgbouncer/userlist.txt
-pool_mode = transaction  # or session
-max_client_conn = 1000   # Application connections
-default_pool_size = 20   # Database connections
+pool_mode = transaction
+max_client_conn = 1000
+default_pool_size = 20
 reserve_pool_size = 5
 ```
 
 ```python
-# Application connects to PgBouncer instead of PostgreSQL
-pool = await asyncpg.create_pool(
-    host='localhost',
-    port=6432,  # PgBouncer port
-    database='mydb'
+# IMPORTANT for PgBouncer transaction pooling (especially PgBouncer < 1.22):
+# Disable client-side automatic prepared statements to avoid "prepared statement does not exist"
+
+# psycopg 3: set prepare_threshold=None (default is 5)
+pg_pool = AsyncConnectionPool(
+    conninfo="postgresql://user:pass@localhost:6432/mydb",
+    kwargs={"prepare_threshold": None},
+    min_size=5,
+    max_size=20,
+    open=False,
 )
-# Now 3 app servers * 20 connections = 60 app connections
-# But only 20 database connections via PgBouncer
+
+# asyncpg: set statement_cache_size=0
+asyncpg_pool = await asyncpg.create_pool(
+    host="localhost",
+    port=6432,
+    database="mydb",
+    statement_cache_size=0,
+)
 ```
 
-### 7. Holding Connections During I/O
+### 7. Holding Connections During External I/O
 
-**Problem**: Holding database connection while doing network/file I/O.
+**Problem**: Keeping a DB connection checked out across HTTP/file I/O starves the pool.
 
 ```python
-# BAD: Holding connection during API call
+# BAD: Holding connection during external HTTP call
 async def process_user(user_id: int):
-    async with pool.acquire() as conn:
+    async with asyncpg_pool.acquire() as conn:
         user = await conn.fetchrow("SELECT * FROM users WHERE id = $1", user_id)
-
-        # Holding connection during external API call!
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=5.0) as client:
             response = await client.get(f"https://api.example.com/users/{user_id}")
-
         await conn.execute(
             "UPDATE users SET api_data = $1 WHERE id = $2",
-            response.json(), user_id
+            response.json(),
+            user_id,
         )
 
-# GOOD: Release connection during I/O
+# GOOD: Release connection before external I/O, reacquire to persist
 async def process_user(user_id: int):
-    async with pool.acquire() as conn:
+    async with asyncpg_pool.acquire() as conn:
         user = await conn.fetchrow("SELECT * FROM users WHERE id = $1", user_id)
 
-    # Connection released during API call
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=5.0) as client:
         response = await client.get(f"https://api.example.com/users/{user_id}")
 
-    async with pool.acquire() as conn:
+    async with asyncpg_pool.acquire() as conn:
         await conn.execute(
             "UPDATE users SET api_data = $1 WHERE id = $2",
-            response.json(), user_id
+            response.json(),
+            user_id,
         )
 ```
 
-### 8. Not Monitoring Connection Pool
+### 8. Not Monitoring Connection Pool Health
 
-**Problem**: Can't diagnose connection starvation or leaks.
+**Problem**: Relying on private attributes (`_used`, `_maxconn`) or having zero pool visibility masks pool saturation.
 
 ```python
-# BAD: No visibility into pool state
-pool = ThreadedConnectionPool(minconn=5, maxconn=20)
+# BAD: Accessing private attributes on legacy pools
+# logger.info(f"{pool._used}/{pool._maxconn}")
 
-# GOOD: Monitor pool metrics
+# GOOD: Use psycopg_pool public get_stats() and ConnectionPool.check_connection
 import logging
+from psycopg_pool import ConnectionPool
 
 logger = logging.getLogger(__name__)
 
-@contextmanager
-def get_db_connection():
-    logger.info(f"Pool: {pool._used}/{pool._maxconn} connections used")
-    conn = pool.getconn()
-    try:
-        yield conn
-    finally:
-        pool.putconn(conn)
+pool = ConnectionPool(
+    conninfo=DSN,
+    min_size=5,
+    max_size=20,
+    check=ConnectionPool.check_connection,
+)
 
-# BETTER: Use metrics library
-from prometheus_client import Gauge
-
-db_connections_used = Gauge('db_connections_used', 'Database connections in use')
-db_connections_max = Gauge('db_connections_max', 'Max database connections')
-
-@contextmanager
-def get_db_connection():
-    conn = pool.getconn()
-    db_connections_used.inc()
-    try:
-        yield conn
-    finally:
-        pool.putconn(conn)
-        db_connections_used.dec()
-
-db_connections_max.set(pool._maxconn)
+def log_pool_stats() -> None:
+    stats = pool.get_stats()
+    logger.info(
+        "DB pool stats: size=%s available=%s waiting=%s",
+        stats.get("pool_size", 0),
+        stats.get("pool_available", 0),
+        stats.get("requests_waiting", 0),
+    )
 ```
 
 ## Review Questions
 
-1. Is connection pooling used?
-2. Are connections always released (try/finally or context manager)?
-3. Is pool size appropriate for workload?
-4. Are connection and statement timeouts configured?
-5. Would PgBouncer help reduce database connections?
-6. Are connections released during I/O operations?
-7. Is connection pool health monitored?
-8. Are connection errors handled and logged?
+1. Is connection pooling (`psycopg_pool` or `asyncpg.create_pool`) used instead of per-request connections?
+2. Are connections always released via `with` / `async with`?
+3. Are connection acquisition and statement timeouts configured (`timeout`, `command_timeout`, `SET LOCAL statement_timeout`)?
+4. When using PgBouncer in `transaction` mode, is `auth_type = scram-sha-256` used and are prepared statements handled (`prepare_threshold=None` / `statement_cache_size=0`)?
+5. Are connections released during external HTTP/file I/O?
+6. Is pool health monitored via public APIs (`pool.get_stats()`)?

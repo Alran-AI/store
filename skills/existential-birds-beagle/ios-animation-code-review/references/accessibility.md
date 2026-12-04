@@ -129,13 +129,27 @@ Animations that block touch interaction (e.g., a loading overlay that animates i
 
 ### Focus Management After Transition
 
-After animated navigation transitions, verify VoiceOver focus moves to the appropriate element in the new view.
+After animated transitions, verify VoiceOver focus moves to the appropriate element in the new view using `@AccessibilityFocusState` (do NOT confuse with `@FocusState` for keyboard focus, and trigger focus updates from `withAnimation(..., completion:)` or `.onChange` rather than hardcoded `asyncAfter` delays):
 
 ```swift
-.accessibilityFocused($isFocused)
-.onAppear {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-        isFocused = true
+struct DetailBanner: View {
+    @AccessibilityFocusState private var isHeaderFocused: Bool
+    @State private var showBanner = false
+
+    var body: some View {
+        VStack {
+            if showBanner {
+                Text("Saved")
+                    .accessibilityFocused($isHeaderFocused)
+            }
+            Button("Save") {
+                withAnimation(.snappy) {
+                    showBanner = true
+                } completion: {
+                    isHeaderFocused = true
+                }
+            }
+        }
     }
 }
 ```
@@ -163,12 +177,13 @@ When in doubt about what to use as a Reduce Motion replacement, a simple opacity
 | Reduce Motion check only at top level | Individual animated components also need checks |
 | Removing all animation with Reduce Motion | Over-correction — keep fades and instant transitions |
 | Animated state change with no VoiceOver announcement | VoiceOver users miss the state change |
+| Using `@FocusState` instead of `@AccessibilityFocusState` for VoiceOver focus | Does not move VoiceOver cursor |
 | Fixed offset values that don't scale with Dynamic Type | Animation looks wrong at accessibility sizes |
 
 ## Review Questions
 
 1. Does every spring/bounce/movement animation check `accessibilityReduceMotion`?
 2. Is the Reduce Motion fallback appropriate (crossfade, not just removal of all animation)?
-3. Are animated state changes communicated to VoiceOver via announcements?
+3. Are animated state changes communicated to VoiceOver via announcements or `@AccessibilityFocusState`?
 4. Do gesture-driven animations still work correctly with VoiceOver (or provide an accessible alternative)?
 5. Are fixed animation distances reasonable at larger Dynamic Type sizes?

@@ -2,56 +2,62 @@
 
 ## Query Types Overview
 
-| Query Type | Use Case | Long-Running | Returns Deletions |
-|------------|----------|--------------|-------------------|
-| `HKSampleQuery` | One-time snapshot | No | No |
-| `HKAnchoredObjectQuery` | Incremental sync, change tracking | Yes (with updateHandler) | Yes |
-| `HKStatisticsQuery` | Single aggregation (sum, avg, min, max) | No | N/A |
-| `HKStatisticsCollectionQuery` | Time-series aggregations | Yes | N/A |
-| `HKActivitySummaryQuery` | Activity rings data | Yes (optional) | No |
+Prefer **iOS 15.4+ Swift Concurrency Query Descriptors** (`HKSampleQueryDescriptor`, `HKAnchoredObjectQueryDescriptor`, `HKStatisticsQueryDescriptor`) over legacy callback-based `HKQuery` classes on modern targets:
 
-## HKSampleQuery
+| Descriptor (iOS 15.4+) | Legacy Equivalent | Use Case | Long-Running | Returns Deletions |
+|------------------------|-------------------|----------|--------------|-------------------|
+| `HKSampleQueryDescriptor` | `HKSampleQuery` | One-time snapshot | No | No |
+| `HKAnchoredObjectQueryDescriptor` | `HKAnchoredObjectQuery` | Incremental sync, change tracking | Yes (`results(for:)`) | Yes |
+| `HKStatisticsQueryDescriptor` | `HKStatisticsQuery` | Single aggregation (sum, avg, min, max) | No | N/A |
+| `HKStatisticsCollectionQueryDescriptor` | `HKStatisticsCollectionQuery` | Time-series aggregations | Yes (`results(for:)`) | N/A |
+| `HKActivitySummaryQuery` | `HKActivitySummaryQuery` | Activity rings data | Yes (optional) | No |
 
-Basic one-time fetch with sorting:
+## HKSampleQueryDescriptor (iOS 15.4+)
+
+Basic one-time async fetch with sorting:
 
 ```swift
-let query = HKSampleQuery(
-    sampleType: sampleType,
-    predicate: predicate,
-    limit: HKObjectQueryNoLimit,
-    sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
-) { (query, samples, error) in
-    DispatchQueue.main.async {
-        // Handle results - update UI
+let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
+let descriptor = HKSampleQueryDescriptor(
+    predicates: [.quantitySample(type: heartRateType, predicate: predicate)],
+    sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+    limit: 100
+)
+
+let samples = try await descriptor.result(for: healthStore)
+```
+
+*(Legacy `HKSampleQuery` completion handlers run on an arbitrary background queue — dispatch UI updates to `@MainActor` / `DispatchQueue.main.async`.)*
+
+## HKAnchoredObjectQueryDescriptor (iOS 15.4+)
+
+For incremental sync with deletion tracking (`result(for:)` for one-shot snapshot, `results(for:)` `AsyncSequence` for continuous updates):
+
+```swift
+let descriptor = HKAnchoredObjectQueryDescriptor(
+    predicates: [.quantitySample(type: stepType)],
+    anchor: savedAnchor  // nil for first fetch, persisted per sample type
+)
+
+// One-shot incremental snapshot
+let result = try await descriptor.result(for: healthStore)
+process(added: result.addedSamples, deleted: result.deletedObjects)
+saveAnchor(result.newAnchor, for: stepType)
+
+// Continuous AsyncSequence updates (cancel Task on teardown)
+let updateTask = Task {
+    for try await update in descriptor.results(for: healthStore) {
+        process(added: update.addedSamples, deleted: update.deletedObjects)
+        saveAnchor(update.newAnchor, for: stepType)
     }
 }
-healthStore.execute(query)
 ```
 
-## HKAnchoredObjectQuery
+**Important**: `HKQueryAnchor` cannot be reused across different sample types.
 
-For incremental sync with deletion tracking:
+## HKStatisticsQueryDescriptor (iOS 15.4+)
 
-```swift
-let query = HKAnchoredObjectQuery(
-    type: sampleType,
-    predicate: predicate,
-    anchor: savedAnchor,  // nil for first fetch, persisted for subsequent
-    limit: HKObjectQueryNoLimit
-) { (query, samples, deletedObjects, newAnchor, error) in
-    // Process samples AND deletedObjects
-    self.saveAnchor(newAnchor)  // Persist for next query
-}
-// Optional: continuous monitoring
-query.updateHandler = { (query, samples, deleted, newAnchor, error) in }
-healthStore.execute(query)
-```
-
-**Important**: HKQueryAnchor cannot be reused across different sample types.
-
-## HKStatisticsQuery
-
-For aggregations - use correct options per data type:
+For aggregations — use correct options per data type:
 
 | Data Type | Valid Options |
 |-----------|---------------|
@@ -59,13 +65,14 @@ For aggregations - use correct options per data type:
 | Discrete (weight, heart rate) | `.discreteAverage`, `.discreteMin`, `.discreteMax` |
 
 ```swift
-let query = HKStatisticsQuery(
-    quantityType: stepCountType,
-    quantitySamplePredicate: predicate,
+let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
+let descriptor = HKStatisticsQueryDescriptor(
+    predicate: .quantitySample(type: stepCountType, predicate: predicate),
     options: .cumulativeSum  // Use .discreteAverage for body mass
-) { (query, statistics, error) in
-    let sum = statistics?.sumQuantity()?.doubleValue(for: .count())
-}
+)
+
+let statistics = try await descriptor.result(for: healthStore)
+let sum = statistics?.sumQuantity()?.doubleValue(for: .count()) ?? 0
 ```
 
 ## Predicate Building
@@ -83,69 +90,59 @@ let predicate = HKQuery.predicateForSamples(
 
 ## Critical Anti-Patterns
 
-### 1. HKObjectQueryNoLimit Without Predicates
+### 1. Unbounded Queries Without Predicates
 
 ```swift
 // BAD: May fetch millions of samples - memory exhaustion
-let query = HKSampleQuery(
-    sampleType: stepCountType,
-    predicate: nil,
-    limit: HKObjectQueryNoLimit,
-    sortDescriptors: nil
-) { ... }
+let descriptor = HKSampleQueryDescriptor(
+    predicates: [.quantitySample(type: stepCountType)],
+    sortDescriptors: []
+)
 
-// GOOD: Always bound with predicates
+// GOOD: Always bound with date predicates and/or limit
 let predicate = HKQuery.predicateForSamples(withStart: startDate, end: endDate)
-let query = HKSampleQuery(
-    sampleType: stepCountType,
-    predicate: predicate,
-    limit: 1000,  // Safety net
-    sortDescriptors: [...]
-) { ... }
+let descriptor = HKSampleQueryDescriptor(
+    predicates: [.quantitySample(type: stepCountType, predicate: predicate)],
+    sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
+    limit: 1000
+)
 ```
 
 ### 2. Manual Summing Instead of Statistics Query
 
 ```swift
 // BAD: Inefficient for cumulative data
-let query = HKSampleQuery(...) { query, samples, error in
-    var total = 0.0
-    for sample in samples as? [HKQuantitySample] ?? [] {
-        total += sample.quantity.doubleValue(for: .count())
-    }
-}
+let samples = try await sampleDescriptor.result(for: healthStore)
+let total = samples.reduce(0.0) { $0 + $1.quantity.doubleValue(for: .count()) }
 
-// GOOD: Use HKStatisticsQuery
-let query = HKStatisticsQuery(
-    quantityType: stepCountType,
-    quantitySamplePredicate: predicate,
+// GOOD: Use HKStatisticsQueryDescriptor
+let descriptor = HKStatisticsQueryDescriptor(
+    predicate: .quantitySample(type: stepCountType, predicate: predicate),
     options: .cumulativeSum
-) { query, statistics, error in
-    let total = statistics?.sumQuantity()?.doubleValue(for: .count())
-}
+)
+let total = try await descriptor.result(for: healthStore)?
+    .sumQuantity()?.doubleValue(for: .count()) ?? 0
 ```
 
 ### 3. Not Handling Deleted Samples
 
 ```swift
 // BAD: Ignoring deletions in anchored query
-let query = HKAnchoredObjectQuery(...) { query, samples, deletedObjects, newAnchor, error in
-    for sample in samples ?? [] {
-        self.syncToServer(sample)
-    }
-    // Missing deletion handling!
+let result = try await descriptor.result(for: healthStore)
+for sample in result.addedSamples {
+    syncToServer(sample)
 }
+// Missing result.deletedObjects handling!
 
 // GOOD: Process both additions and deletions
-let query = HKAnchoredObjectQuery(...) { query, samples, deletedObjects, newAnchor, error in
-    for sample in samples ?? [] {
-        self.syncToServer(sample)
-    }
-    for deleted in deletedObjects ?? [] {
-        self.deleteFromServer(deleted.uuid)  // Critical for data integrity
-    }
-    self.saveAnchor(newAnchor)
+let result = try await descriptor.result(for: healthStore)
+for sample in result.addedSamples {
+    syncToServer(sample)
 }
+for deleted in result.deletedObjects {
+    deleteFromServer(deleted.uuid)  // Critical for data integrity
+}
+saveAnchor(result.newAnchor, for: sampleType)
 ```
 
 ### 4. Reusing Anchors Across Sample Types
@@ -153,39 +150,42 @@ let query = HKAnchoredObjectQuery(...) { query, samples, deletedObjects, newAnch
 ```swift
 // BAD: Single anchor for all types
 var anchor: HKQueryAnchor?
-func syncWorkouts() { HKAnchoredObjectQuery(type: workoutType, anchor: anchor, ...) }
-func syncSteps() { HKAnchoredObjectQuery(type: stepType, anchor: anchor, ...) }  // Wrong!
+func syncWorkouts() { /* uses anchor */ }
+func syncSteps() { /* reuses same anchor - Wrong! */ }
 
 // GOOD: Separate anchor per type
 var anchors: [String: HKQueryAnchor] = [:]
-func sync(type: HKSampleType) {
-    let query = HKAnchoredObjectQuery(type: type, anchor: anchors[type.identifier], ...) {
-        query, samples, deleted, newAnchor, error in
-        self.anchors[type.identifier] = newAnchor
-    }
+func sync(type: HKSampleType) async throws {
+    let descriptor = HKAnchoredObjectQueryDescriptor(
+        predicates: [.sample(type: type)],
+        anchor: anchors[type.identifier]
+    )
+    let result = try await descriptor.result(for: healthStore)
+    anchors[type.identifier] = result.newAnchor
 }
 ```
 
-### 5. UI Updates on Background Thread
+### 5. UI Updates Off MainActor
 
 ```swift
-// BAD: Query handler runs on background thread
+// BAD: Legacy query handler runs on background thread
 let query = HKSampleQuery(...) { query, samples, error in
-    self.tableView.reloadData()  // Crash or undefined behavior
+    self.tableView.reloadData()  // Crash or undefined behavior!
 }
 
-// GOOD: Dispatch to main thread
-let query = HKSampleQuery(...) { query, samples, error in
-    DispatchQueue.main.async {
-        self.tableView.reloadData()
-    }
+// GOOD: Isolate UI updates on @MainActor with async/await
+@MainActor
+func loadSamples() async throws {
+    let samples = try await descriptor.result(for: healthStore)
+    self.samples = samples
+    self.tableView.reloadData()
 }
 ```
 
-### 6. Not Stopping Long-Running Queries
+### 6. Not Stopping Long-Running Queries or Cancelling Tasks
 
 ```swift
-// BAD: Query never stopped - memory leak
+// BAD: Legacy observer query never stopped (or results(for:) Task leaked)
 class HealthVC: UIViewController {
     var query: HKObserverQuery?
     override func viewDidLoad() {
@@ -194,26 +194,24 @@ class HealthVC: UIViewController {
     }  // Query continues forever
 }
 
-// GOOD: Stop in deinit
+// GOOD: Stop legacy query in deinit / cancel continuous Task
 class HealthVC: UIViewController {
     var query: HKObserverQuery?
-    override func viewDidLoad() {
-        query = HKObserverQuery(...)
-        healthStore.execute(query!)
-    }
+    private var streamTask: Task<Void, Never>?
+
     deinit {
-        if let query = query { healthStore.stop(query) }
+        if let query { healthStore.stop(query) }
+        streamTask?.cancel()
     }
 }
 ```
 
 ## Review Questions
 
-1. Is the correct query type used for the use case?
-2. Are date predicates used to bound query results?
-3. Are UI updates dispatched to the main thread?
-4. Is `HKObjectQueryNoLimit` used with appropriate predicates?
-5. Are deleted objects handled in anchored queries?
-6. Are anchors persisted separately per sample type?
-7. Are long-running queries stopped when no longer needed?
-8. Are correct statistics options used for the data type?
+1. Are modern iOS 15.4+ query descriptors used where deployment target allows?
+2. Are date predicates used to bound query results (especially with `HKObjectQueryNoLimit` or omitted `limit`)?
+3. Are UI updates isolated on `@MainActor`?
+4. Are deleted objects handled in anchored queries?
+5. Are `HKQueryAnchor`s persisted separately per sample type?
+6. Are long-running queries stopped (`healthStore.stop(_:)`) or continuous `results(for:)` `Task`s cancelled when no longer needed?
+7. Are correct statistics options used for cumulative vs discrete data types?

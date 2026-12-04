@@ -2,7 +2,7 @@
 
 ## Lazy Stacks
 
-Use LazyVStack/LazyHStack for scrolling content with many items.
+Use `LazyVStack`/`LazyHStack` for scrolling content with many items.
 
 ```swift
 // BAD - all 1000 items rendered immediately
@@ -20,12 +20,12 @@ ScrollView {
 }
 ```
 
-## AnyView Avoidance
+## `AnyView` Avoidance
 
-AnyView defeats SwiftUI's type-based diffing.
+`AnyView` defeats SwiftUI's type-based structural diffing.
 
 ```swift
-// BAD - SwiftUI can't diff
+// BAD - SwiftUI can't diff across branches
 func makeView(type: ViewType) -> some View {
     switch type {
     case .a: return AnyView(ViewA())
@@ -43,9 +43,9 @@ func makeView(type: ViewType) -> some View {
 }
 ```
 
-## ForEach Identity
+## `ForEach` Identity
 
-Use stable Identifiable IDs, never array indices.
+Use stable `Identifiable` IDs, never array indices.
 
 ```swift
 // BAD - index changes when array changes
@@ -60,15 +60,15 @@ ForEach(items) { item in
 
 // BAD - dynamic range without id
 @State var count = 5
-List(0..<count) { i in Text("Row \(i)") }  // Crashes!
+List(0..<count) { i in Text("Row \(i)") }  // Invalid/breaks identity
 
 // GOOD - dynamic range with id
 List(0..<count, id: \.self) { i in Text("Row \(i)") }
 ```
 
-## Equatable Views
+## `Equatable` Views
 
-For complex views, implement Equatable to optimize diffing.
+For complex views, implement `Equatable` to optimize diffing.
 
 ```swift
 struct CalendarView: View, Equatable {
@@ -84,13 +84,13 @@ struct CalendarView: View, Equatable {
 }
 
 // Usage
-ParentView()
+CalendarView(events: events, selectedDate: selectedDate)
     .equatable()
 ```
 
 ## View Body Efficiency
 
-Avoid expensive operations in view body.
+Avoid expensive allocations/formatters in `body`.
 
 ```swift
 // BAD - formatter created on every rebuild
@@ -100,7 +100,7 @@ var body: some View {
     return Text(formatter.string(from: date))
 }
 
-// GOOD - cached formatter
+// GOOD - cached formatter (or modern Date.FormatStyle)
 private static let formatter: DateFormatter = {
     let f = DateFormatter()
     f.dateStyle = .long
@@ -110,7 +110,7 @@ private static let formatter: DateFormatter = {
 
 ## Expensive Visual Effects
 
-Blur, shadow, and mask cause offscreen rendering.
+Blur, shadow, and mask can trigger offscreen rendering passes inside scrolling lists.
 
 ```swift
 // CAUTION - expensive in lists
@@ -125,16 +125,16 @@ ForEach(items) { item in
 
 | Pattern | Issue |
 |---------|-------|
-| VStack in ScrollView with 100+ items | All items rendered at once |
-| AnyView | Defeats type-based diffing |
-| ForEach with array index as id | View recreation on array change |
-| .id() modifier inside List | Prevents List optimization |
-| DateFormatter in view body | Recreated on every rebuild |
+| `VStack` in `ScrollView` with 100+ items | All items rendered at once |
+| `AnyView` | Defeats type-based diffing |
+| `ForEach` with array index as id | View recreation on array change |
+| `.id()` modifier inside `List` | Prevents `List` cell reuse optimization |
+| `DateFormatter` in view `body` | Recreated on every rebuild |
 
 ## Review Questions
 
-1. Should this VStack/HStack be Lazy for scrolling performance?
-2. Is AnyView used? Can @ViewBuilder replace it?
-3. Does ForEach use stable Identifiable IDs?
-4. Are expensive computations cached outside view body?
-5. Are visual effects (blur, shadow) used sparingly in lists?
+1. Should this `VStack`/`HStack` be lazy for scrolling performance?
+2. Is `AnyView` used? Can `@ViewBuilder` or generics replace it?
+3. Does `ForEach` use stable `Identifiable` IDs?
+4. Are expensive computations cached outside view `body`?
+5. Are visual effects (`blur`, `shadow`) used sparingly in lists?

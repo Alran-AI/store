@@ -71,9 +71,9 @@ Continue with `>` on each line:
 """
 ```
 
-## Heading Levels
+## Heading Levels (`#` vs `##`)
 
-In `@moduledoc` and `@doc`, use **second-level headings** (`##`) as the highest level. First-level headings (`#`) are reserved for the module or function name in ExDoc output.
+In `@moduledoc` and `@doc`, use **second-level headings** (`##`) as the highest level. First-level headings (`#`) are reserved for the module or function name in ExDoc output:
 
 ```elixir
 # GOOD
@@ -89,7 +89,7 @@ Failed deliveries are retried with exponential backoff.
 Set the maximum retry count in your config.
 """
 
-# BAD - # will clash with ExDoc's page title
+# BAD - # clashes with ExDoc's page title
 @moduledoc """
 # Webhook Delivery
 
@@ -97,7 +97,7 @@ Handles webhook delivery and retry logic.
 """
 ```
 
-Within reference documentation and extra pages, `#` is acceptable as a page title.
+Within extra Markdown guides, `#` is used as the page title.
 
 ## Tabbed Content
 
@@ -163,46 +163,9 @@ Serializes a struct to a transport format.
 """
 ```
 
-## Code Blocks
+## Four-Space Doctests vs Fenced Code Blocks
 
-Use fenced code blocks with a language tag for syntax highlighting:
-
-````elixir
-@moduledoc """
-## Usage
-
-```elixir
-{:ok, conn} = MyApp.Connection.open("localhost", 5432)
-MyApp.Connection.query(conn, "SELECT 1")
-```
-
-Configuration in `config/runtime.exs`:
-
-```elixir
-config :my_app, MyApp.Connection,
-  hostname: System.get_env("DB_HOST", "localhost"),
-  port: String.to_integer(System.get_env("DB_PORT", "5432"))
-```
-"""
-````
-
-For shell commands:
-
-````elixir
-@moduledoc """
-## Getting Started
-
-```bash
-mix deps.get
-mix ecto.setup
-mix phx.server
-```
-"""
-````
-
-### Indented Code Blocks in Doctests
-
-Within `## Examples` sections, use four-space indentation (not fenced blocks) so that ExDoc can detect and run doctests:
+Within `## Examples` sections, use **four-space indentation** (not fenced ```` ```elixir ```` blocks) whenever you want ExDoc and ExUnit's `doctest` macro to detect and execute examples:
 
 ```elixir
 @doc """
@@ -213,79 +176,9 @@ Within `## Examples` sections, use four-space indentation (not fenced blocks) so
 """
 ```
 
-## Lists
+Use fenced blocks with language tags (```` ```elixir ````, ```` ```bash ````) only for non-executable snippets such as configuration files or CLI commands.
 
-### Unordered Lists
-
-```elixir
-@doc """
-Supported formats:
-
-* `:json` - JSON encoding via Jason
-* `:msgpack` - MessagePack via Msgpax
-* `:csv` - CSV encoding via NimbleCSV
-"""
-```
-
-### Ordered Lists
-
-```elixir
-@doc """
-Processing pipeline:
-
-1. Validate input against the schema
-2. Transform to internal representation
-3. Persist to the database
-4. Broadcast change event
-"""
-```
-
-### Nested Lists
-
-```elixir
-@doc """
-Options:
-
-* `:format` - Output format
-  * `:json` - Default
-  * `:csv` - Comma-separated
-* `:compress` - Whether to gzip the output
-  * `true` - Enable compression
-  * `false` - Default, no compression
-"""
-```
-
-## Tables
-
-```elixir
-@moduledoc """
-## HTTP Status Mapping
-
-| Status | Atom | Description |
-|--------|------|-------------|
-| 200 | `:ok` | Successful request |
-| 201 | `:created` | Resource created |
-| 400 | `:bad_request` | Invalid input |
-| 404 | `:not_found` | Resource missing |
-| 422 | `:unprocessable_entity` | Validation failed |
-"""
-```
-
-Tables must have a header row and a separator row. Alignment colons (`:---`, `:---:`, `---:`) are supported.
-
-## Inline Formatting
-
-| Syntax | Renders as | Use for |
-|--------|-----------|---------|
-| `` `code` `` | `code` | Module names, functions, atoms, options |
-| `**bold**` | **bold** | Emphasis on key terms |
-| `*italic*` | *italic* | Titles, introducing terms |
-| `[text](url)` | link | External URLs |
-| `` [`text`](`Module`) `` | code link | Cross-references (see cross-references.md) |
-
-## Combining Formatting Techniques
-
-A well-formatted `@moduledoc` uses several of these elements together:
+## Combining ExDoc Elements
 
 ```elixir
 defmodule MyApp.RateLimiter do
@@ -306,27 +199,17 @@ defmodule MyApp.RateLimiter do
       iex> MyApp.RateLimiter.check(limiter, "user:42", :search)
       :allow
 
-  ## Configuration
-
-  | Key | Type | Default | Description |
-  |-----|------|---------|-------------|
-  | `:window_ms` | `pos_integer()` | `60_000` | Window duration |
-  | `:max_requests` | `pos_integer()` | `100` | Requests per window |
-  | `:ban_duration_ms` | `pos_integer()` | `300_000` | Ban duration after exceeding limit |
-
   ## Architecture
 
   <!-- tabs-open -->
 
   ### Single Node
 
-  Uses a local ETS table. Suitable for development and single-instance
-  deployments.
+  Uses a local ETS table with `read_concurrency: true`.
 
   ### Distributed
 
-  Wraps the ETS table with `:pg`-based synchronization. Each node
-  maintains its own counter and periodically reconciles with peers.
+  Synchronizes buckets across nodes via `:pg`.
 
   <!-- tabs-close -->
   """

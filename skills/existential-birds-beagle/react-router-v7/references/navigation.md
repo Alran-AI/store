@@ -50,9 +50,10 @@ import { Link } from "react-router";
 ## Programmatic Navigation
 
 ```tsx
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 
-function Component() {
+function Component({ inactivityTimeout }: { inactivityTimeout: boolean }) {
   const navigate = useNavigate();
 
   // Use sparingly - only for non-user-initiated navigation
@@ -60,20 +61,21 @@ function Component() {
     if (inactivityTimeout) {
       navigate("/logout");
     }
-  }, [inactivityTimeout]);
+  }, [inactivityTimeout, navigate]);
 
-  // Or with options
-  navigate("/dashboard", { replace: true });
-  navigate(-1); // Go back
+  // Or in event handlers:
+  // navigate("/dashboard", { replace: true });
+  // navigate(-1); // Go back
+  return null;
 }
 ```
 
 ## Redirect in Loaders
 
 ```tsx
-import { redirect } from "react-router";
+import { redirect, type LoaderFunctionArgs } from "react-router";
 
-export async function loader({ request }) {
+export async function loader({ request }: LoaderFunctionArgs) {
   const user = await getUser(request);
   if (!user) {
     return redirect("/login");
@@ -85,7 +87,7 @@ export async function loader({ request }) {
 ## Pending UI (Navigation State)
 
 ```tsx
-import { useNavigation } from "react-router";
+import { Outlet, useNavigation } from "react-router";
 
 function Root() {
   const navigation = useNavigation();
@@ -103,6 +105,8 @@ function Root() {
 ## Form Submission State
 
 ```tsx
+import { Form, useNavigation } from "react-router";
+
 function Component() {
   const navigation = useNavigation();
   const isSubmitting = navigation.formAction === "/recipes/new";
@@ -149,9 +153,10 @@ createBrowserRouter([
 ## Navigate Component
 
 ```tsx
+import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
-function RequireAuth({ children }) {
+function RequireAuth({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const location = useLocation();
 

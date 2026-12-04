@@ -1,6 +1,6 @@
 # Spec Document Template
 
-Use this template when writing the final spec document. Save to `docs/specs/YYYY-MM-DD-<topic>.md`.
+Use this template when writing the final spec document. Save to `.beagle/concepts/<slug>/spec.md`.
 
 ## Template
 

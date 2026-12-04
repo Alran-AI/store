@@ -29,7 +29,7 @@ Add ExDoc to `mix.exs` deps:
 ```elixir
 defp deps do
   [
-    {:ex_doc, "~> 0.34", only: :dev, runtime: false}
+    {:ex_doc, "~> 0.34", only: :dev, runtime: false, warn_if_outdated: true}
   ]
 end
 ```
@@ -246,7 +246,7 @@ defp groups_for_extras do
 end
 ```
 
-Use glob patterns for convenience:
+Use regex patterns for convenience:
 
 ```elixir
 defp groups_for_extras do
@@ -357,7 +357,7 @@ defmodule WeatherStation.MixProject do
     [
       {:phoenix, "~> 1.7"},
       {:ecto_sql, "~> 3.12"},
-      {:ex_doc, "~> 0.34", only: :dev, runtime: false}
+      {:ex_doc, "~> 0.34", only: :dev, runtime: false, warn_if_outdated: true}
     ]
   end
 end
@@ -365,5 +365,5 @@ end
 
 ## When to Load References
 
-- Setting up cheatsheets or livebooks as extras -> extras-formats.md
-- Injecting custom CSS/JS, configuring syntax highlighting, or tuning module nesting -> advanced-config.md
+- Setting up cheatsheets or livebooks as extras -> [references/extras-formats.md](references/extras-formats.md)
+- Injecting custom CSS/JS, configuring syntax highlighting, or tuning module nesting -> [references/advanced-config.md](references/advanced-config.md)

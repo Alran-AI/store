@@ -14,29 +14,29 @@
 
 ## Persist (localStorage)
 
+Always prefer explicit `partialize` so transient UI flags or sensitive tokens are never serialized to `localStorage`:
+
 ```typescript
+import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
-const useStore = create<State>()(
+interface BearState {
+  bears: number
+  fish: number
+  increase: () => void
+}
+
+const useBearStore = create<BearState>()(
   persist(
     (set) => ({
       bears: 0,
+      fish: 0,
       increase: () => set((s) => ({ bears: s.bears + 1 })),
     }),
     {
       name: 'bear-storage',
       storage: createJSONStorage(() => localStorage),
-    }
-  )
-)
-
-// Partial persistence
-const useStore = create(
-  persist(
-    (set) => ({ bears: 0, fish: 0 }),
-    {
-      name: 'storage',
-      partialize: (state) => ({ bears: state.bears }), // only persist bears
+      partialize: (state) => ({ bears: state.bears }), // Only persist explicit keys
     }
   )
 )
@@ -44,20 +44,25 @@ const useStore = create(
 
 ## DevTools
 
+Gate DevTools to development environments unless production debugging is explicitly intended:
+
 ```typescript
+import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 
-const useStore = create<State>()(
+const useBearStore = create<BearState>()(
   devtools(
     (set) => ({
       bears: 0,
-      increase: () => set(
-        (s) => ({ bears: s.bears + 1 }),
-        undefined,
-        'bear/increase'  // Action name for DevTools
-      ),
+      fish: 0,
+      increase: () =>
+        set(
+          (s) => ({ bears: s.bears + 1 }),
+          undefined,
+          'bear/increase' // Action name for DevTools
+        ),
     }),
-    { name: 'BearStore' }
+    { name: 'BearStore', enabled: import.meta.env.DEV }
   )
 )
 ```
@@ -65,14 +70,20 @@ const useStore = create<State>()(
 ## Immer (Mutable Updates)
 
 ```typescript
+import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 
-const useStore = create<State>()(
+interface NestedState {
+  nested: { count: number }
+  increment: () => void
+}
+
+const useNestedStore = create<NestedState>()(
   immer((set) => ({
     nested: { count: 0 },
     increment: () =>
       set((state) => {
-        state.nested.count += 1  // mutate directly with immer
+        state.nested.count += 1 // Safe direct mutation via Immer
       }),
   }))
 )
@@ -80,20 +91,26 @@ const useStore = create<State>()(
 
 ## Combine Middleware
 
+Apply `devtools` outside `persist` and `immer` inside:
+
 ```typescript
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { immer } from 'zustand/middleware/immer'
 
-const useStore = create<State>()(
+const useStore = create<NestedState>()(
   devtools(
     persist(
       immer((set) => ({
-        // store implementation
+        nested: { count: 0 },
+        increment: () =>
+          set((state) => {
+            state.nested.count += 1
+          }),
       })),
-      { name: 'storage' }
+      { name: 'storage', partialize: (s) => ({ nested: s.nested }) }
     ),
-    { name: 'DevToolsName' }
+    { name: 'AppStore', enabled: import.meta.env.DEV }
   )
 )
 ```
@@ -101,14 +118,20 @@ const useStore = create<State>()(
 ## SubscribeWithSelector
 
 ```typescript
+import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 
-const useStore = create(
-  subscribeWithSelector((set) => ({ bears: 0, fish: 0 }))
+interface CountState {
+  bears: number
+  fish: number
+}
+
+const useCountStore = create<CountState>()(
+  subscribeWithSelector(() => ({ bears: 0, fish: 0 }))
 )
 
-// Subscribe to specific field changes
-const unsub = useStore.subscribe(
+// Subscribe to specific field changes outside React
+const unsub = useCountStore.subscribe(
   (state) => state.bears,
   (bears, prevBears) => console.log(bears, prevBears),
   { fireImmediately: true }
@@ -116,6 +139,8 @@ const unsub = useStore.subscribe(
 ```
 
 ## Next.js / SSR Hydration
+
+Wait for client storage rehydration before rendering persisted values that would otherwise mismatch SSR markup:
 
 ```typescript
 import { useEffect, useState } from 'react'
@@ -143,22 +168,19 @@ function Component() {
 ## Async Persistence
 
 ```typescript
-const useStore = create(
+interface AsyncDataState {
+  data: string | null
+}
+
+const useAsyncStore = create<AsyncDataState>()(
   persist(
-    (set) => ({ data: null }),
+    () => ({ data: null }),
     {
       name: 'async-storage',
       storage: createJSONStorage(() => ({
-        getItem: async (name) => {
-          const value = await asyncStorage.getItem(name)
-          return value
-        },
-        setItem: async (name, value) => {
-          await asyncStorage.setItem(name, value)
-        },
-        removeItem: async (name) => {
-          await asyncStorage.removeItem(name)
-        },
+        getItem: async (name) => asyncStorage.getItem(name),
+        setItem: async (name, value) => asyncStorage.setItem(name, value),
+        removeItem: async (name) => asyncStorage.removeItem(name),
       })),
     }
   )

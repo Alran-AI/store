@@ -1,43 +1,12 @@
 # Extras Formats
 
-ExDoc supports three formats for extra pages: Markdown, Cheatsheets, and Livebooks.
+ExDoc supports three formats for extra pages: Markdown (`.md`), Cheatsheets (`.cheatmd`), and Livebooks (`.livemd`).
 
 ## Markdown (.md)
 
-Standard Markdown files for long-form documentation. Use for conceptual guides, architecture overviews, getting started guides, and changelogs.
-
-### Structure
-
-```markdown
-# Getting Started with WeatherStation
-
-## Prerequisites
-
-- Elixir 1.17+
-- PostgreSQL 15+
-
-## Installation
-
-Add `weather_station` to your dependencies:
-
-    {:weather_station, "~> 1.3"}
-
-## Configuration
-
-Configure your sensor endpoints in `config/config.exs`:
-
-    config :weather_station,
-      sensors: ["temp_01", "humidity_01"],
-      poll_interval: :timer.seconds(30)
-```
-
-### Tips
-
-- Use the first `h1` heading as the page title (ExDoc picks it up automatically)
-- Fenced code blocks with language tags get syntax highlighting
-- Relative links between extras work: `[Configuration](configuration.md)`
-- Link to modules with backticks: `` `WeatherStation.Sensor` ``
-- Link to functions: `` `WeatherStation.Sensor.read/1` ``
+- ExDoc picks the first `h1` (`#`) heading as the page title unless overridden in `extras` (`{"README.md", [title: "Overview"]}`).
+- Relative links between extras resolve by filename (e.g. `[Configuration](configuration.md)`).
+- Backticked identifiers (`` `WeatherStation.Sensor` ``, `` `WeatherStation.Sensor.read/1` ``) auto-link to module/function docs.
 
 ## Cheatsheets (.cheatmd)
 
@@ -54,7 +23,7 @@ A cheatsheet uses specific heading levels to create the card layout:
 
 ### Example Cheatsheet
 
-```markdown
+````markdown
 # Ecto Query Syntax
 
 ## Basic Queries
@@ -73,14 +42,6 @@ from u in User,
   select: u
 ```
 
-### Limit and offset
-
-```elixir
-from u in User,
-  limit: 10,
-  offset: 20
-```
-
 ## Associations
 
 ### Preload associations
@@ -91,16 +52,7 @@ Repo.all(User) |> Repo.preload(:posts)
 # Or in the query
 from u in User, preload: [:posts]
 ```
-
-### Join and select
-
-```elixir
-from u in User,
-  join: p in assoc(u, :posts),
-  where: p.published == true,
-  select: {u.name, p.title}
-```
-```
+````
 
 ### Card Layout Rules
 
@@ -152,7 +104,7 @@ ExDoc provides inline attributes on `h2` and `h3` headers to control card layout
 
 ## Livebooks (.livemd)
 
-Interactive Livebook notebooks that render as rich documentation pages. Use for tutorials, data exploration walkthroughs, and interactive examples.
+Interactive Livebook notebooks that render as static documentation pages. Use for tutorials, data exploration walkthroughs, and interactive examples.
 
 ### How They Render in ExDoc
 
@@ -161,12 +113,12 @@ ExDoc renders `.livemd` files as static documentation pages with:
 - Code cells displayed as syntax-highlighted code blocks
 - Markdown cells rendered normally
 - A "Run in Livebook" badge linking to the raw `.livemd` file so readers can open it interactively
-- Mermaid diagrams rendered if present
+- Mermaid diagrams are **not** rendered natively by ExDoc out of the box — if your notebooks or guides include ```` ```mermaid ```` blocks, inject Mermaid JS via `before_closing_body_tag/1` (see [advanced-config.md](advanced-config.md)) or use a Markdown preprocessor such as `mdex_mermaid`
 - Output cells are **not** included -- only source and markdown cells render
 
 ### Example Livebook Structure
 
-```markdown
+````markdown
 # Data Pipeline Tutorial
 
 ## Setup
@@ -196,7 +148,7 @@ Poll the sensors and inspect the results:
 readings = WeatherStation.Sensor.read_all()
 Kino.DataTable.new(readings)
 ```
-```
+````
 
 ### Best Practices for Livebooks in ExDoc
 

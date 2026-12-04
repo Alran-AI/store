@@ -1,6 +1,6 @@
 ---
 name: quick-plan
-description: "Use when you need a bite-sized, TDD-driven implementation plan but do NOT have a brainstorm-beagle spec to plan against. quick-plan reconstructs intent from the current conversation, fans out domain-expert exploration subagents across the codebase, and synthesizes the same plan format write-plan produces — without requiring `.beagle/concepts/<slug>/spec.md`. Triggers on: \"quick plan\", \"plan this out\", \"plan what we just discussed\", \"turn this into an implementation plan\", \"plan this without a spec\", \"I don't have a spec, just plan it\", \"write-plan but no spec\". Make sure to use this skill whenever the user wants an implementation or TDD plan and there is no spec to plan against — even if they just say \"plan it\" after discussing a feature. Writes to `.beagle/plans/<slug>/plan.md`. If a finalized spec already exists at `.beagle/concepts/<slug>/spec.md`, prefer write-plan. Does NOT brainstorm specs, write code, or execute the plan — produces the plan document (and an optional handoff prompt) only."
+description: "Use when you need a bite-sized, TDD-driven implementation plan but do NOT have a brainstorm-beagle spec to plan against. quick-plan reconstructs intent from the current conversation, fans out domain-expert exploration subagents across the codebase, and synthesizes the same plan format write-plan produces — without requiring `.beagle/concepts/<slug>/spec.md`. Triggers on: \"quick plan\", \"plan this out\", \"plan what we just discussed\", \"turn this into an implementation plan\", \"plan this without a spec\", \"I don't have a spec, just plan it\", \"write-plan but no spec\". Make sure to use this skill whenever the user wants an implementation or TDD plan and there is no spec to plan against — even if they just say \"plan it\" after discussing a feature. Writes to `.beagle/plans/<slug>/plan.md`. If a finalized spec already exists at `.beagle/concepts/<slug>/spec.md`, prefer write-plan. Does NOT brainstorm specs, write code, or execute the plan — produces the plan document only."
 ---
 
 # Quick Plan: Conversation Into Implementation Plan
@@ -34,7 +34,7 @@ Complete these steps in order:
 6. **Decompose into tasks** — bite-sized (2-5 min) TDD steps with exact paths, tests, and commands — using write-plan's format exactly. See *Plan Format*.
 7. **Self-review** — run the checklist (intent coverage, placeholders, discriminating assertions, spike/parallel gates). See *Self-Review*.
 8. **Present draft to user** — show the full draft in chat; iterate on request.
-9. **Write to disk** — save to `.beagle/plans/<slug>/plan.md` only after explicit approval, then offer the execution handoff.
+9. **Write to disk** — save to `.beagle/plans/<slug>/plan.md` only after explicit approval.
 
 ```text
 Reconstruct Intent Brief from conversation
@@ -54,7 +54,7 @@ Present draft → User review
                └─ Approved? → Write to .beagle/plans/<slug>/plan.md
 ```
 
-**The terminal state is a written plan.** quick-plan does not execute the plan, run tests, or modify production code. After writing it asks whether to generate an execution handoff prompt via the **subagent-prompt** skill ([../../../beagle-core/skills/subagent-prompt/SKILL.md](../../../beagle-core/skills/subagent-prompt/SKILL.md)).
+**The terminal state is a written plan.** quick-plan does not execute the plan, run tests, or modify production code.
 
 ## Reconstructing Intent
 
@@ -101,7 +101,7 @@ Each subagent is briefed as a senior expert in that area's stack and returns a c
 
 ## Plan Format
 
-The plan document — header, file structure, task blocks, TDD steps, self-review outcome — uses **write-plan's template exactly**: [../write-plan/references/plan-template.md](../write-plan/references/plan-template.md). Read it; it is the single source of truth for the output shape, so the two skills never drift apart.
+The plan document — header, file structure, task blocks, TDD steps, self-review outcome — uses **write-plan's template exactly**: [../write-plan/references/plan-template.md](../write-plan/references/plan-template.md) (from the **write-plan** skill). Read it; it is the single source of truth for the output shape, so the two skills never drift apart.
 
 **One override:** quick-plan has no spec to link, so replace the template's `> **Source spec:** …` header line with the synthesized **Intent** block:
 
@@ -193,14 +193,10 @@ If the user requests changes, revise inline and present again. Do not write to d
 - **Slug source (in order):** user-supplied slug/path → a short kebab-case slug inferred from the dominant topic of the conversation → ask the user to name it if ambiguous.
 - If the user explicitly asks to commit: `docs: add <slug> implementation plan`.
 - After writing, tell the user:
-  > "Plan written to `.beagle/plans/<slug>/plan.md`. Review it on disk and let me know if you want changes."
-- Then ask exactly: **"Do you want a prompt to execute this plan in a new session?"**
-  - **If yes:** load the **subagent-prompt** skill ([../../../beagle-core/skills/subagent-prompt/SKILL.md](../../../beagle-core/skills/subagent-prompt/SKILL.md)), naming the just-written `plan.md` as the source material so its task-decomposition gates resolve from the plan without re-interrogating the user.
-  - **If no:** tell the user the plan is ready and they can hand it off later via the **subagent-prompt** skill in a fresh session.
-  - **If subagent-prompt is unavailable** (e.g. `beagle-core` not installed): instruct the user to invoke it themselves.
+  > "Plan written to `.beagle/plans/<slug>/plan.md`. Review it on disk and let me know if you want changes, or execute it task-by-task in a fresh session."
 - Wait for the next instruction before considering work complete.
 
-**Do not start executing.** quick-plan produces the plan (and optionally the handoff prompt); execution is a separate decision and a separate skill.
+**Do not start executing.** quick-plan produces the plan only; execution is a separate decision (typically in a fresh session).
 
 ## Key Principles
 

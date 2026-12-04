@@ -1,4 +1,4 @@
-# TypeScript Patterns
+# TypeScript Patterns (Zustand v5)
 
 ## Contents
 
@@ -8,25 +8,29 @@
 - [Async Actions](#async-actions)
 - [Typed Slices with StateCreator](#typed-slices-with-statecreator)
 - [Middleware Type Parameters](#middleware-type-parameters)
-- [Typed Selectors](#typed-selectors)
-- [Custom Equality Functions](#custom-equality-functions)
+- [Typed Selectors & `useShallow`](#typed-selectors--useshallow)
+- [Legacy Custom Equality (`zustand/traditional`)](#legacy-custom-equality-zustandtraditional)
 - [Vanilla Store with Types](#vanilla-store-with-types)
 
 ---
 
 ## Curried Create Syntax
 
+Always use the curried double-parentheses form `create<State>()(...)` so middleware mutators (`devtools`, `persist`, `immer`) infer types properly:
+
 ```typescript
-// Required for TypeScript - note the double parentheses
-const useStore = create<State>()((set) => ({
-  // implementation
+import { create } from 'zustand'
+
+interface CounterState {
+  count: number
+  inc: () => void
+}
+
+// Correct - curried double parentheses
+const useStore = create<CounterState>()((set) => ({
+  count: 0,
+  inc: () => set((s) => ({ count: s.count + 1 })),
 }))
-
-// Wrong - type inference fails with middleware
-create<State>((set) => ({ ... }))
-
-// Correct
-create<State>()((set) => ({ ... }))
 ```
 
 ## Separate State and Actions
@@ -42,7 +46,7 @@ interface Actions {
   reset: () => void
 }
 
-const useStore = create<State & Actions>()((set, get, store) => ({
+const useStore = create<State & Actions>()((set, _get, store) => ({
   bears: 0,
   fish: 0,
   increase: () => set((state) => ({ bears: state.bears + 1 })),
@@ -53,20 +57,25 @@ const useStore = create<State & Actions>()((set, get, store) => ({
 ## Extract Store Type
 
 ```typescript
-import { type ExtractState } from 'zustand'
+import { create, type ExtractState } from 'zustand'
+import { combine } from 'zustand/middleware'
 
-const useBearStore = create((set) => ({
-  bears: 3,
-  increase: (by: number) => set((s) => ({ bears: s.bears + by })),
-}))
+const useBearStore = create(
+  combine({ bears: 3 }, (set) => ({
+    increase: (by: number) => set((s) => ({ bears: s.bears + by })),
+  }))
+)
 
-// Extract type for reuse
 export type BearState = ExtractState<typeof useBearStore>
 ```
 
 ## Async Actions
 
 ```typescript
+interface Data {
+  id: string
+}
+
 interface State {
   data: Data | null
   loading: boolean
@@ -76,7 +85,7 @@ interface Actions {
   fetchData: () => Promise<void>
 }
 
-const useStore = create<State & Actions>((set) => ({
+const useStore = create<State & Actions>()((set) => ({
   data: null,
   loading: false,
 
@@ -84,19 +93,19 @@ const useStore = create<State & Actions>((set) => ({
     set({ loading: true })
     try {
       const response = await fetch('/api/data')
-      const data = await response.json()
+      const data = (await response.json()) as Data
       set({ data, loading: false })
-    } catch (error) {
+    } catch {
       set({ loading: false })
     }
   },
 }))
 ```
 
-## Typed Slices with StateCreator
+## Typed Slices with `StateCreator`
 
 ```typescript
-import { StateCreator } from 'zustand'
+import { create, type StateCreator } from 'zustand'
 
 interface BearSlice {
   bears: number
@@ -110,22 +119,12 @@ interface FishSlice {
 
 type BoundStore = BearSlice & FishSlice
 
-const createBearSlice: StateCreator<
-  BoundStore,  // Full store type
-  [],          // Middleware applied before
-  [],          // Middleware applied after
-  BearSlice    // This slice's type
-> = (set) => ({
+const createBearSlice: StateCreator<BoundStore, [], [], BearSlice> = (set) => ({
   bears: 0,
   addBear: () => set((state) => ({ bears: state.bears + 1 })),
 })
 
-const createFishSlice: StateCreator<
-  BoundStore,
-  [],
-  [],
-  FishSlice
-> = (set) => ({
+const createFishSlice: StateCreator<BoundStore, [], [], FishSlice> = (set) => ({
   fish: 0,
   addFish: () => set((state) => ({ fish: state.fish + 1 })),
 })
@@ -154,32 +153,29 @@ const useStore = create<State>()(
         count: 0,
         increment: () => set((state) => ({ count: state.count + 1 })),
       }),
-      { name: 'count-storage' }
+      { name: 'count-storage', partialize: (s) => ({ count: s.count }) }
     ),
     { name: 'CountStore' }
   )
 )
 ```
 
-## Typed Selectors
+## Typed Selectors & `useShallow`
 
 ```typescript
-interface BearState {
-  bears: number
-  increase: (by: number) => void
-}
+import { useShallow } from 'zustand/react/shallow'
 
-const useBearStore = create<BearState>()((set) => ({
-  bears: 0,
-  increase: (by) => set((state) => ({ bears: state.bears + by })),
-}))
+const bears = useBearStore((state) => state.bears) // number
 
-// Selector is automatically typed
-const bears = useBearStore((state) => state.bears)        // number
-const increase = useBearStore((state) => state.increase)  // (by: number) => void
+// Object/array selectors in Zustand v5 MUST wrap with useShallow
+const { bears: count, increase } = useBearStore(
+  useShallow((state) => ({ bears: state.bears, increase: state.increase }))
+)
 ```
 
-## Custom Equality Functions
+## Legacy Custom Equality (`zustand/traditional`)
+
+In Zustand v5, `create` no longer accepts an equality function as a second argument. If migrating a codebase that relies on a store-wide custom equality function (like `shallow`), use `createWithEqualityFn` from `zustand/traditional` and ensure `use-sync-external-store` is installed (required peer dependency in v5):
 
 ```typescript
 import { createWithEqualityFn } from 'zustand/traditional'
@@ -189,13 +185,11 @@ const useStore = createWithEqualityFn<State>()(
   (set) => ({
     // store implementation
   }),
-  shallow  // Use shallow comparison by default
+  shallow
 )
-
-// Note: For most cases, use useShallow instead
-// useShallow is imported from 'zustand/react/shallow' or 'zustand/shallow'
-// The former is React-specific, the latter includes both shallow and useShallow
 ```
+
+For new code, prefer `create<State>()(...)` paired with `useShallow` from `'zustand/react/shallow'`.
 
 ## Vanilla Store with Types
 
@@ -208,12 +202,11 @@ interface CounterState {
   decrement: () => void
 }
 
-const counterStore = createStore<CounterState>((set) => ({
+const counterStore = createStore<CounterState>()((set) => ({
   count: 0,
   increment: () => set((state) => ({ count: state.count + 1 })),
   decrement: () => set((state) => ({ count: state.count - 1 })),
 }))
 
-// Typed access
 const count: number = counterStore.getState().count
 ```

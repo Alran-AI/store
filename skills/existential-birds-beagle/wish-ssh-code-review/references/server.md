@@ -42,23 +42,30 @@ s, err := wish.NewServer(
 
 ## Middleware Configuration
 
-### 1. Correct Middleware Order
+### 1. Correct Server Options and Middleware Order
+
+`wish.WithIdleTimeout` and `wish.WithMaxTimeout` return `ssh.Option` and must be passed directly to `wish.NewServer(...)` — passing them to `wish.WithMiddleware(...)` is a compile error.
 
 ```go
-// Middleware executes in order - first added runs first
-wish.WithMiddleware(
-    // 1. Logging - see all connections
-    logging.Middleware(),
+s, err := wish.NewServer(
+    wish.WithAddress(":2222"),
+    wish.WithHostKeyPath(".ssh/id_ed25519"),
 
-    // 2. Timeout - prevent hung connections
+    // Timeouts are ssh.Option args to wish.NewServer, NOT wish.WithMiddleware
     wish.WithIdleTimeout(10*time.Minute),
     wish.WithMaxTimeout(30*time.Minute),
 
-    // 3. Active terminal - handle PTY/window sizing
-    activeterm.Middleware(),
+    // Middleware executes in order - first added runs first
+    wish.WithMiddleware(
+        // 1. Logging - see all connections
+        logging.Middleware(),
 
-    // 4. Your app handler - BubbleTea or custom
-    bubbletea.Middleware(teaHandler),
+        // 2. Active terminal - handle PTY/window sizing
+        activeterm.Middleware(),
+
+        // 3. Your app handler - BubbleTea or custom
+        bubbletea.Middleware(teaHandler),
+    ),
 )
 ```
 
@@ -139,13 +146,24 @@ func run() error {
 ### 2. Health Checks
 
 ```go
-// Run HTTP health endpoint alongside SSH
-http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+// Run HTTP health endpoint on an isolated mux with timeouts and error handling
+healthMux := http.NewServeMux()
+healthMux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
     w.WriteHeader(http.StatusOK)
-    w.Write([]byte("ok"))
+    _, _ = w.Write([]byte("ok"))
 })
 
-go http.ListenAndServe(":8080", nil)
+healthSrv := &http.Server{
+    Addr:              ":8080",
+    Handler:           healthMux,
+    ReadHeaderTimeout: 5 * time.Second,
+}
+
+go func() {
+    if err := healthSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+        log.Error("health server error", "error", err)
+    }
+}()
 ```
 
 ## Connection Handling

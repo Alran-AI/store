@@ -2,114 +2,123 @@
 
 ## Critical Anti-Patterns
 
-### 1. Using Mock Instead of AsyncMock
+### 1. Using `Mock` Instead of `AsyncMock`
 
-**Problem**: Mock returns a regular Mock object, not a coroutine. Tests pass but don't actually test async behavior.
+**Problem**: Regular `Mock` is not awaitable and fails with `TypeError` (or masks unawaited calls).
 
 ```python
-# BAD - Mock doesn't work with async
+# BAD - Mock isn't awaitable
 from unittest.mock import Mock
 
-@pytest.mark.asyncio
 async def test_fetch_data():
     mock_client = Mock()
     mock_client.get.return_value = {"data": "test"}
-
-    # This won't work! mock_client.get() is not awaitable
     result = await fetch_data(mock_client)  # TypeError!
 
-# GOOD - AsyncMock for async functions
+# GOOD - AsyncMock for async methods
 from unittest.mock import AsyncMock
 
-@pytest.mark.asyncio
 async def test_fetch_data():
     mock_client = AsyncMock()
     mock_client.get.return_value = {"data": "test"}
-
     result = await fetch_data(mock_client)
     assert result == {"data": "test"}
 ```
 
-### 2. Forgetting @pytest.mark.asyncio
+### 2. `pytest-asyncio` `strict` vs `auto` Mode Mismatches
 
-**Problem**: Test function is not run as coroutine, async code never executes.
+**Problem**: `pytest-asyncio` defaults to `strict` mode, where unmarked `async def test_*` functions are skipped/ignored and `@pytest.fixture async def` fails unless `@pytest_asyncio.fixture` is used. Conversely, configuring `asyncio_mode = "auto"` makes `@pytest.mark.asyncio` and `@pytest_asyncio.fixture` redundant. Also, `pytest-asyncio` 0.24+/1.x warns unless `asyncio_default_fixture_loop_scope` is set explicitly.
 
-```python
-# BAD - missing decorator
-async def test_process_data():
-    result = await process_data()  # Never actually awaited!
-    assert result == expected
-
-# GOOD - proper async test
-@pytest.mark.asyncio
-async def test_process_data():
-    result = await process_data()
-    assert result == expected
+```toml
+# OPTION A (Recommended for async-heavy repos): explicit auto mode in pyproject.toml
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 ```
 
-### 3. Not Awaiting Async Mocks
+```python
+# Under asyncio_mode = "auto": no markers needed on tests or fixtures
+@pytest.fixture
+async def client():
+    async with httpx.AsyncClient(base_url="http://test") as c:
+        yield c
 
-**Problem**: Mock returns coroutine object instead of actual value.
+async def test_feature(client):
+    resp = await client.get("/health")
+    assert resp.status_code == 200
+```
 
 ```python
-# BAD - not awaiting AsyncMock
+# OPTION B (strict mode, the default when asyncio_mode is unset or "strict"):
+# Both @pytest_asyncio.fixture and @pytest.mark.asyncio are REQUIRED!
+import pytest
+import pytest_asyncio
+
+@pytest_asyncio.fixture
+async def client():
+    async with httpx.AsyncClient(base_url="http://test") as c:
+        yield c
+
 @pytest.mark.asyncio
+async def test_feature(client):
+    resp = await client.get("/health")
+    assert resp.status_code == 200
+```
+
+### 3. Not Awaiting Async Mocks / Coroutines
+
+**Problem**: Calling an async method or `AsyncMock` without `await` returns a coroutine object instead of executing it.
+
+```python
+# BAD - missing await
 async def test_service():
     mock_db = AsyncMock()
     mock_db.query.return_value = [{"id": 1}]
-
     service = UserService(mock_db)
-    result = service.get_users()  # Returns coroutine, not list!
-    assert len(result) == 1  # TypeError!
+    result = service.get_users()  # Returns coroutine object!
+    assert len(result) == 1       # TypeError!
 
-# GOOD - await AsyncMock
-@pytest.mark.asyncio
+# GOOD
 async def test_service():
     mock_db = AsyncMock()
     mock_db.query.return_value = [{"id": 1}]
-
     service = UserService(mock_db)
     result = await service.get_users()
     assert len(result) == 1
 ```
 
-### 4. Mixing Sync and Async in Tests
+### 4. Blocking Calls Inside Async Tests
 
-**Problem**: Calling sync blocking code in async test defeats purpose.
+**Problem**: Calling `time.sleep()` or sync blocking I/O inside an async test stalls the test event loop and masks concurrency bugs.
 
 ```python
-# BAD - mixing sync and async
-@pytest.mark.asyncio
+# BAD
 async def test_user_flow():
-    user = create_user_sync()  # Blocking call!
+    user = create_user_sync()
     time.sleep(1)  # Blocks event loop!
     result = await process_user(user)
     assert result.processed
 
-# GOOD - fully async
-@pytest.mark.asyncio
+# GOOD
 async def test_user_flow():
     user = await create_user_async()
-    await asyncio.sleep(1)
+    await asyncio.sleep(0.05)
     result = await process_user(user)
     assert result.processed
 ```
 
-### 5. Not Cleaning Up Async Resources
+### 5. Not Cleaning Up Background Tasks / Async Resources
 
-**Problem**: Background tasks, connections, or coroutines left running after test.
+**Problem**: Uncancelled `asyncio.create_task(...)` tasks keep running past test teardown and trigger warnings or cross-test interference.
 
 ```python
-# BAD - no cleanup
-@pytest.mark.asyncio
+# BAD - task left running
 async def test_background_task():
     task = asyncio.create_task(long_running_operation())
-    # Task still running after test ends!
     result = await some_other_operation()
     assert result
 
-# GOOD - proper cleanup
-@pytest.mark.asyncio
+# GOOD - cancel and await in finally
 async def test_background_task():
     task = asyncio.create_task(long_running_operation())
     try:
@@ -123,70 +132,32 @@ async def test_background_task():
             pass
 ```
 
-### 6. Not Testing Concurrent Behavior
+### 6. Testing Concurrent Code Sequentially
 
-**Problem**: Tests run sequentially, missing race conditions and timing issues.
+**Problem**: Sequential `await` calls never exercise race conditions or locking.
 
 ```python
-# BAD - sequential testing of concurrent code
-@pytest.mark.asyncio
+# BAD - sequential
 async def test_concurrent_updates():
     await update_counter()
     await update_counter()
-    # Doesn't test actual concurrent access!
     assert get_counter() == 2
 
-# GOOD - actually test concurrency
-@pytest.mark.asyncio
+# GOOD - concurrent execution via asyncio.gather
 async def test_concurrent_updates():
-    results = await asyncio.gather(
+    await asyncio.gather(
         update_counter(),
         update_counter(),
-        update_counter()
+        update_counter(),
     )
-    # Tests actual concurrent behavior
     assert get_counter() == 3
 ```
 
-### 7. Using pytest-asyncio Without Configuration
+### 7. Not Testing Async Exception Paths
 
-**Problem**: Tests may not run in correct mode or fail silently.
-
-```python
-# BAD - no configuration, ambiguous mode
-# test_something.py
-async def test_feature():  # Might not run as async!
-    result = await process()
-    assert result
-
-# GOOD - explicit configuration
-# pyproject.toml or pytest.ini
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-
-# test_something.py
-import pytest
-
-@pytest.mark.asyncio
-async def test_feature():
-    result = await process()
-    assert result
-```
-
-### 8. Not Testing Exception Paths in Async Code
-
-**Problem**: Async exceptions behave differently, need explicit testing.
+**Problem**: Failing to test timeouts or rejected awaits leaves error-handling branches unverified.
 
 ```python
-# BAD - not testing async exceptions
-@pytest.mark.asyncio
-async def test_error_handling():
-    # Doesn't verify exception is properly raised
-    result = await fetch_data_with_retry()
-    assert result
-
-# GOOD - test async exception handling
-@pytest.mark.asyncio
 async def test_error_handling():
     mock_client = AsyncMock()
     mock_client.get.side_effect = asyncio.TimeoutError()
@@ -197,9 +168,8 @@ async def test_error_handling():
 
 ## Review Questions
 
-1. Are all async test functions marked with `@pytest.mark.asyncio`?
+1. Does `pyproject.toml` / `pytest.ini` configure `asyncio_mode` (`"auto"` or `"strict"`) and `asyncio_default_fixture_loop_scope`, and do test/fixture decorators match that mode?
 2. Are `AsyncMock` objects used instead of `Mock` for async dependencies?
 3. Are all coroutines and async mocks properly awaited?
-4. Are async resources (tasks, connections) cleaned up after tests?
-5. Do concurrent code tests actually run operations concurrently?
-6. Is pytest-asyncio configured correctly in pyproject.toml or pytest.ini?
+4. Are spawned `asyncio.Task`s and async clients cleaned up in `finally` blocks?
+5. Do concurrency tests actually run operations concurrently (`asyncio.gather`)?

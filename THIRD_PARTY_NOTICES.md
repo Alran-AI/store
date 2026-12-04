@@ -144,7 +144,7 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | courier | https://github.com/trycourier/courier-skills | 7b0e656 (2026-11-17) | MIT | 1 |
 | notioncookbook | https://github.com/makenotion/notion-cookbook | 7e5e928 (2026-11-13) | MIT | 11 |
 | mailtrap | https://github.com/mailtrap/mailtrap-skills | 13969f6 (2026-11-12) | MIT | 7 |
-| teable | https://github.com/teableio/agent-skills | 78a6ec6 (2026-11-12) | MIT | 1 |
+| teable | https://github.com/teableio/agent-skills | ab2edbf (2026-11-26) | MIT | 2 |
 | helius | https://github.com/helius-labs/core-ai | fdd6311 (2026-11-15) | MIT | 5 |
 | videodb | https://github.com/video-db/skills | 2695099 (2026-11-19) | MIT | 6 |
 | rork | https://github.com/rorkai/app-store-connect-cli-skills | 6d1c3c5 (2026-11-16) | MIT | 26 |
@@ -230,7 +230,7 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | SuperClaude | https://github.com/Tony363/SuperClaude | 6634f8e (2026-04-04) | MIT | 6 |
 | Claude Skills | https://github.com/jezweb/claude-skills | 1260fa7 (2026-10-09) | MIT | 40 |
 | Claude Elixir Phoenix | https://github.com/oliver-kriska/claude-elixir-phoenix | 4621ae4 (2026-11-02) | MIT | 71 |
-| Beagle | https://github.com/existential-birds/beagle | d1a7489 (2026-08-09) | Apache-2.0 | 82 |
+| Beagle | https://github.com/existential-birds/beagle | a0c65b6 (2026-11-25) | Apache-2.0 | 63 |
 | Skill Hub | https://github.com/EthanYoQ/Skill-hub | 1e73907 (2026-11-07) | MIT | 52 |
 | Claude Plugin Marketplace | https://github.com/JosiahSiegel/claude-plugin-marketplace | 5a1b112 (2026-06-18) | MIT | 207 |
 | Claude Configs | https://github.com/djankies/claude-configs | a82763a (2025-11-25) | MIT | 96 |
@@ -391,18 +391,15 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Try Skills 4 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 598 |
 | Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 1206 |
 | Skills 2 | https://github.com/CaseMark/skills | f644627 (2026-11-05) | Apache-2.0 | 107 |
-| Skills 3 | https://github.com/CaseMark/skills | f644627 (2026-11-05) | Apache-2.0 | 0 |
 | All Skills 4 2 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 499 |
 | All Skills 4 3 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 633 |
 | Skills 2 | https://github.com/Trompetilla/Skills | a427797 (2026-02-11) | MIT | 28 |
 | Deutsches Recht Slim 2 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1211 |
 | Deutsches Recht Slim 3 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 249 |
 | Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 674 |
-| Legal Skills Open 3 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 0 |
-| Legal Skills Open 4 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 0 |
-| Awesome Codex Plugins 2 | https://github.com/hashgraph-online/awesome-codex-plugins | e4c7b90 (2026-11-19) | Apache-2.0 | 738 |
+| Awesome Codex Plugins 2 | https://github.com/hashgraph-online/awesome-codex-plugins | e4c7b90 (2026-11-19) | Apache-2.0 | 739 |
 | Skill Forge 2 | https://github.com/flight505/skill-forge | a8d8ca2 (2026-05-11) | MIT | 849 |
-| Skillshub 2 | https://github.com/ComeOnOliver/skillshub | def8531 (2026-06-24) | MIT | 569 |
+| Skillshub 2 | https://github.com/ComeOnOliver/skillshub | def8531 (2026-06-24) | MIT | 570 |
 | Try Skills 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 2168 |
 | Try Skills 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 711 |
 | Deutsches Recht Slim 2 2 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1324 |
@@ -424,6 +421,18 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Try Skills 2 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1707 |
 | Try Skills 3 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1847 |
 | Try Skills 3 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1715 |
+| Social Media Research | https://github.com/ScrapeCreators/social-media-research-skills | 64ba7b4 (2026-08-26) | MIT | 8 |
+| Makerskills | https://github.com/coreyhaines31/makerskills | 402942c (2026-11-19) | MIT | 15 |
+| Jake's Instagram Agent | https://github.com/Jakeschincariol/instagram-agent-skill | d03c56b (2026-09-13) | MIT | 9 |
+| Jake's YouTube Agent | https://github.com/Jakeschincariol/youtube-agent-skill | a2feb21 (2026-09-16) | MIT | 5 |
+| Jake's Founder | https://github.com/Jakeschincariol/founder-skill | fd9385b (2026-10-06) | MIT | 7 |
+| Jake's Replica | https://github.com/Jakeschincariol/replica-skill | 77c9436 (2026-10-03) | MIT | 5 |
+| Resume Skills | https://github.com/Paramchoudhary/ResumeSkills | 74ae19e (2026-06-19) | MIT | 2 |
+| Agent Rules Books | https://github.com/ciembor/agent-rules-books | 893a88a (2026-09-10) | MIT | 9 |
+| Claude Code Game Studios | https://github.com/Donchitos/Claude-Code-Game-Studios | abc0de7 (2026-11-09) | MIT | 4 |
+| Claude SEO | https://github.com/AgriciDaniel/claude-seo | b209a09 (2026-12-01) | MIT | 2 |
+| AlphaGBM | https://github.com/AlphaGBM/skills | 0aabeb5 (2026-11-28) | MIT | 7 |
+| Sushegaad GRC | https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance | c4289cb (2026-11-15) | MIT | 18 |
 
 ## Licence texts
 
@@ -15170,7 +15179,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT: hongyuanc/codex-game-studios
+### MIT: hongyuanc/codex-game-studios, Donchitos/Claude-Code-Game-Studios
 
 Copyright (c) 2026 Donchitos
 
@@ -18071,6 +18080,230 @@ The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: ScrapeCreators/social-media-research-skills
+
+Copyright (c) 2026 ScrapeCreators
+
+```text
+MIT License
+
+Copyright (c) 2026 ScrapeCreators
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: coreyhaines31/makerskills
+
+Copyright (c) 2026 Corey Haines
+
+```text
+MIT License
+
+Copyright (c) 2026 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: Jakeschincariol/instagram-agent-skill, Jakeschincariol/youtube-agent-skill, Jakeschincariol/founder-skill, Jakeschincariol/replica-skill
+
+Copyright (c) 2026 Jake Schincariol
+
+```text
+MIT License
+
+Copyright (c) 2026 Jake Schincariol
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: Paramchoudhary/ResumeSkills
+
+Copyright (c) 2026 Resume Skills
+
+```text
+MIT License
+
+Copyright (c) 2026 Resume Skills
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: ciembor/agent-rules-books
+
+Copyright (c) 2026 Maciej Ciemborowicz
+
+```text
+MIT License
+
+Copyright (c) 2026 Maciej Ciemborowicz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: AgriciDaniel/claude-seo
+
+Copyright (c) 2026 agricidaniel
+
+```text
+MIT License
+
+Copyright (c) 2026 agricidaniel
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: AlphaGBM/skills
+
+Copyright (c) 2026 AlphaGBM
+
+```text
+MIT License
+
+Copyright (c) 2026 AlphaGBM
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: Sushegaad/Claude-Skills-Governance-Risk-and-Compliance
+
+Copyright (c) 2026 Hemant Naik
+
+```text
+MIT License
+
+Copyright (c) 2026 Hemant Naik
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER

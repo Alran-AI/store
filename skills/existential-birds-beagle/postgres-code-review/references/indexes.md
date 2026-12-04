@@ -15,32 +15,30 @@ CREATE INDEX idx_users_email ON users(email);
 SELECT * FROM users WHERE email = 'user@example.com';
 ```
 
-```python
-# Check query plan
-EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'user@example.com';
-# Look for "Seq Scan" (bad) vs "Index Scan" (good)
+```sql
+-- Check query plan
+EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM users WHERE email = 'user@example.com';
+-- Look for "Seq Scan" (bad on large tables) vs "Index Scan" / "Index Only Scan" (good)
 ```
 
 ### 2. Wrong Column Order in Composite Index
 
-**Problem**: Index not used if query doesn't match leftmost columns.
+**Problem**: B-tree index cannot be used efficiently if query omits the leftmost columns.
 
 ```sql
 -- BAD: Index doesn't match query pattern
 CREATE INDEX idx_orders_wrong ON orders(status, user_id);
-SELECT * FROM orders WHERE user_id = 123;  -- Won't use index!
+SELECT * FROM orders WHERE user_id = 123;  -- Cannot use leftmost prefix!
 
--- GOOD: Match query pattern
+-- GOOD: Match query pattern (equality columns first, range/sort columns after)
 CREATE INDEX idx_orders_user_status ON orders(user_id, status);
-SELECT * FROM orders WHERE user_id = 123;  -- Uses index
-SELECT * FROM orders WHERE user_id = 123 AND status = 'pending';  -- Uses index
+SELECT * FROM orders WHERE user_id = 123;
+SELECT * FROM orders WHERE user_id = 123 AND status = 'pending';
 ```
-
-**Rule**: Put high-selectivity columns first, match WHERE clause order.
 
 ### 3. Not Using Partial Indexes
 
-**Problem**: Indexing entire table when only subset is queried.
+**Problem**: Indexing entire table when only a small filtered subset is queried.
 
 ```sql
 -- BAD: Index includes all rows
@@ -57,7 +55,7 @@ ORDER BY created_at DESC;  -- Uses partial index
 
 ### 4. Missing Index on Foreign Keys
 
-**Problem**: Slow JOINs and cascading deletes.
+**Problem**: Slow JOINs and full table scans on parent deletes/updates (`ON DELETE CASCADE`).
 
 ```sql
 -- BAD: No index on foreign key
@@ -68,78 +66,62 @@ CREATE TABLE order_items (
 );
 
 -- GOOD: Index foreign keys
-CREATE TABLE order_items (
-    id SERIAL PRIMARY KEY,
-    order_id INTEGER REFERENCES orders(id),
-    product_id INTEGER REFERENCES products(id)
-);
 CREATE INDEX idx_order_items_order_id ON order_items(order_id);
 CREATE INDEX idx_order_items_product_id ON order_items(product_id);
 ```
 
-### 5. Not Using EXPLAIN ANALYZE
+### 5. Guessing Instead of Checking `EXPLAIN (ANALYZE, BUFFERS)`
 
-**Problem**: Guessing instead of measuring query performance.
+**Problem**: Assuming an index is used when planner chooses a sequential scan due to selectivity, casts, or stale stats.
 
 ```python
-# BAD: Assuming query is fast
-cursor.execute("SELECT * FROM orders WHERE user_id = %s", (user_id,))
-
-# GOOD: Verify with EXPLAIN
-cursor.execute("""
-    EXPLAIN ANALYZE
-    SELECT * FROM orders WHERE user_id = %s
-""", (user_id,))
-print(cursor.fetchall())
-# Check: Index Scan vs Seq Scan, actual time, rows
-
-# Then run actual query
-cursor.execute("SELECT * FROM orders WHERE user_id = %s", (user_id,))
+# GOOD: Verify query plan in tests/diagnostics
+cur = conn.execute(
+    "EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM orders WHERE user_id = %s",
+    (user_id,),
+)
+plan = "\n".join(row[0] for row in cur.fetchall())
 ```
 
 ### 6. Over-Indexing
 
-**Problem**: Slows down writes, wastes space.
+**Problem**: Redundant indexes slow down `INSERT`/`UPDATE`/`DELETE` writes and bloat storage/WAL.
 
 ```sql
--- BAD: Too many indexes on rarely-queried columns
+-- BAD: Indexing columns that are never queried
 CREATE INDEX idx_users_created_at ON users(created_at);
 CREATE INDEX idx_users_updated_at ON users(updated_at);
 CREATE INDEX idx_users_last_login ON users(last_login);
+
+-- GOOD: Index only columns driven by actual query patterns
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_username ON users(username);
-
--- GOOD: Only index frequently-queried columns
-CREATE INDEX idx_users_email ON users(email);  -- Used for login
-CREATE INDEX idx_users_username ON users(username);  -- Used for lookup
--- Skip indexes on created_at, updated_at, last_login if rarely queried
 ```
 
-### 7. Not Using Covering Indexes
+### 7. Not Using Covering Indexes (`INCLUDE`)
 
-**Problem**: Index scan followed by table lookup (heap fetch).
+**Problem**: Index scan followed by heap fetches when selecting extra non-indexed columns.
 
 ```sql
--- BAD: Index on id only, must fetch name from table
+-- BAD: Must visit heap table to fetch name
 CREATE INDEX idx_users_email ON users(email);
 SELECT id, name FROM users WHERE email = 'user@example.com';
 
--- GOOD: Include name in index (covering index)
+-- GOOD: Covering index enables Index Only Scan
 CREATE INDEX idx_users_email_covering ON users(email) INCLUDE (name);
 SELECT id, name FROM users WHERE email = 'user@example.com';
--- "Index Only Scan" - no heap fetch needed
 ```
 
-### 8. String Pattern Matching Without Index
+### 8. Leading-Wildcard `LIKE` Without Trigram Index
 
-**Problem**: LIKE with leading wildcard can't use B-tree index.
+**Problem**: `LIKE '%...%'` cannot use a standard B-tree index.
 
 ```sql
--- BAD: Can't use standard index
+-- BAD: Standard B-tree index unused for leading wildcard
 CREATE INDEX idx_users_email ON users(email);
 SELECT * FROM users WHERE email LIKE '%@example.com';  -- Seq Scan
 
--- GOOD: Use trigram index for pattern matching
+-- GOOD: pg_trgm GIN index
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE INDEX idx_users_email_trgm ON users USING gin(email gin_trgm_ops);
 SELECT * FROM users WHERE email LIKE '%@example.com';  -- Uses GIN index
@@ -147,11 +129,8 @@ SELECT * FROM users WHERE email LIKE '%@example.com';  -- Uses GIN index
 
 ## Review Questions
 
-1. Do all WHERE and JOIN columns have indexes?
-2. Are composite index column orders optimized for queries?
-3. Would partial indexes reduce index size and improve performance?
-4. Are foreign keys indexed?
-5. Has EXPLAIN ANALYZE been used to verify query plans?
-6. Are there redundant or unused indexes?
-7. Would covering indexes eliminate heap fetches?
-8. Are pattern matching queries using appropriate index types (GIN, trigram)?
+1. Do WHERE and JOIN columns have indexes matching query selectivity and column order?
+2. Are foreign key columns indexed?
+3. Would partial indexes or `INCLUDE` covering indexes reduce index size or heap fetches?
+4. Are there redundant or unused indexes hurting write throughput?
+5. Do leading-wildcard `LIKE` / `ILIKE` queries have `pg_trgm` GIN indexes?

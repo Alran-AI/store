@@ -1,7 +1,6 @@
 ---
 name: llm-judge
 description: "Use when comparing two or more code implementations against a spec or requirements doc. Triggers on \"which repo is better\", \"compare these implementations\", \"evaluate both solutions\", \"rank these codebases\", or \"judge which approach wins\". Also covers choosing between competing PRs or vendor submissions solving the same problem. Does NOT review a single codebase for quality \u2014 use code review skills instead. Does NOT evaluate strategy docs \u2014 use strategy-review. Requires a spec file and 2+ repo paths."
-disable-model-invocation: true
 ---
 
 # LLM Judge
@@ -26,7 +25,7 @@ llm-judge <spec> <repo1> <repo2> [repo3...] [--labels=...] [--weights=...] [--br
 
 ## Workflow
 
-1. Parse `$ARGUMENTS` into `spec_path`, `repo_paths`, `labels`, `weights`, and `branch`.
+1. Parse the provided inputs into `spec_path`, `repo_paths`, `labels`, `weights`, and `branch`.
 2. Validate the spec file, each repo path, and the minimum repo count.
 3. Read the spec document into memory.
 4. Load this skill and the supporting reference files.
@@ -50,14 +49,14 @@ Sequenced workflow: **do not start the next phase until the current gate passes.
 
 Parallelism is allowed **within** a phase (all Phase 1 tasks together; all Phase 2 tasks together), but Phase 2 must not start until Gate B passes, and the user-visible summary must not precede Gate D.
 
-## Command Workflow
+## Detailed Workflow
 
-### Step 1: Parse Arguments
+### Step 1: Parse Inputs
 
-Parse `$ARGUMENTS` to extract:
+Parse the provided inputs to extract:
 - `spec_path`: first positional argument
 - `repo_paths`: remaining positional arguments (must be 2+)
-- `labels`: from `--labels` or derived from directory names
+- `labels`: from `--labels` or derived from directory names (`$REPO_LABEL`)
 - `weights`: from `--weights` or defaults
 - `branch`: from `--branch` or `main`
 
@@ -103,7 +102,7 @@ Load this **llm-judge** skill and its reference files into context.
 ```text
 You are a Phase 1 Repo Agent for the LLM Judge evaluation.
 
-**Your Repo:** $LABEL at $REPO_PATH
+**Your Repo:** $REPO_LABEL at $REPO_PATH
 
 **Spec Document:**
 $SPEC_CONTENT
@@ -111,9 +110,9 @@ $SPEC_CONTENT
 **Instructions:**
 1. Load the **llm-judge** skill's references/repo-agent.md for detailed instructions
 2. Follow references/fact-schema.md for the output format
-3. Load the **llm-artifacts-detection** skill ([../../../beagle-core/skills/llm-artifacts-detection/SKILL.md](../../../beagle-core/skills/llm-artifacts-detection/SKILL.md), if available) for dead-code/overengineering analysis
+3. Load the **llm-artifacts-detection** skill ([../llm-artifacts-detection/SKILL.md](../llm-artifacts-detection/SKILL.md), if available) for dead-code/overengineering analysis
 
-Explore the repository and gather facts. Return ONLY valid JSON following the fact schema.
+Explore the repository and gather facts. Return ONLY valid JSON following the fact schema (no markdown or explanations).
 
 Do NOT score or judge. Only gather facts.
 ```
@@ -123,7 +122,7 @@ Collect all repo outputs into `ALL_FACTS`.
 ### Step 6: Validate Phase 1 Results
 
 ```bash
-echo "$FACTS" | python3 -c "import json,sys; json.load(sys.stdin)" 2>/dev/null || { echo "Error: Invalid JSON from $LABEL"; exit 1; }
+echo "$FACTS" | python3 -c "import json,sys; json.load(sys.stdin)" 2>/dev/null || { echo "Error: Invalid JSON from $REPO_LABEL"; exit 1; }
 ```
 
 ### Step 7: Phase 2 - Score Per Dimension
@@ -181,9 +180,13 @@ Render a markdown summary with the scores table, ranking, verdict, and detailed 
 
 ### Step 12: Verification
 
-```bash
-python3 -c "import json; json.load(open('.beagle/llm-judge-report.json'))" && echo "Valid report"
-```
+Before completing (maps to **Hard gates** D and E):
+
+1. **Gate D:** Confirm `.beagle/llm-judge-report.json` exists and parses:
+   ```bash
+   python3 -c "import json; json.load(open('.beagle/llm-judge-report.json'))" && echo "Valid report"
+   ```
+2. **Gate E / completeness:** Verify every repo label has scores for every dimension, each `weighted_total` equals the sum over dimensions of `(score × weight / 100)` using the configured weights, and the markdown summary matches the JSON report.
 
 ### Output Shape
 
@@ -222,67 +225,6 @@ The generated report should include:
 | 3 | Average - Functional but notable gaps |
 | 2 | Below Average - Significant issues |
 | 1 | Poor - Fails basic requirements |
-
-## Phase 1: Gathering Facts Per Repo
-
-For each repository (in parallel via subagents if supported, otherwise sequentially), run a fact-gathering unit with:
-
-```text
-You are a Phase 1 Repo Agent for the LLM Judge evaluation.
-
-**Your Repo:** $REPO_LABEL at $REPO_PATH
-**Spec Document:**
-$SPEC_CONTENT
-
-**Instructions:** Follow the **llm-judge** skill's references/repo-agent.md
-
-Gather facts and return a JSON object following the schema in references/fact-schema.md.
-
-Load the **llm-artifacts-detection** skill ([../../../beagle-core/skills/llm-artifacts-detection/SKILL.md](../../../beagle-core/skills/llm-artifacts-detection/SKILL.md), if available) for dead code and overengineering analysis.
-
-Return ONLY valid JSON, no markdown or explanations.
-```
-
-Collect all repo-agent outputs into `ALL_FACTS`.
-
-## Phase 2: Scoring Per Dimension
-
-After all Phase 1 facts are collected, score the five dimensions (in parallel via subagents if supported, otherwise sequentially), one unit per dimension:
-
-```text
-You are the $DIMENSION Judge for the LLM Judge evaluation.
-
-**Spec Document:**
-$SPEC_CONTENT
-
-**Facts from all repos:**
-$ALL_FACTS_JSON
-
-**Instructions:** Follow the **llm-judge** skill's references/judge-agents.md
-
-Score each repo on $DIMENSION using the rubric in references/scoring-rubrics.md.
-
-Return ONLY valid JSON following the judge output schema.
-```
-
-## Aggregation
-
-1. Collect the five judge outputs.
-2. Compute each repo's weighted total with the configured weights.
-3. Rank repos by weighted total in descending order.
-4. Generate a verdict that explains the result and any close calls.
-5. Write `.beagle/llm-judge-report.json`.
-
-## Output
-
-Display a markdown summary with scores, ranking, verdict, and detailed justifications.
-
-## Verification
-
-Before completing (maps to **Hard gates** D and E):
-
-1. **Gate D:** `.beagle/llm-judge-report.json` exists and `json.load` succeeds.
-2. **Gate E / completeness:** Every repo label has scores for every dimension; each `weighted_total` equals the sum over dimensions of `(score × weight / 100)` using the configured weights; markdown summary matches the JSON report.
 
 ## Rules
 

@@ -37,11 +37,16 @@ let metadata: [String: Any] = [
     HKMetadataKeyTimeZone: TimeZone.current.identifier,
     HKMetadataKeyWasUserEntered: false
 ]
-let sample = HKQuantitySample(type: stepType, quantity: quantity,
-                               start: startDate, end: endDate, metadata: metadata)
+let sample = HKQuantitySample(
+    type: stepType,
+    quantity: quantity,
+    start: startDate,
+    end: endDate,
+    metadata: metadata
+)
 
 // 4. Save
-healthStore.save(sample) { success, error in }
+try await healthStore.save(sample)
 ```
 
 ## HKCategoryType - Enumerated Data
@@ -62,7 +67,7 @@ let asleepSample = HKCategorySample(
     value: HKCategoryValueSleepAnalysis.asleepCore.rawValue,  // iOS 16+
     start: fallAsleepTime, end: actualWakeTime
 )
-healthStore.save([inBedSample, asleepSample]) { _, _ in }
+try await healthStore.save([inBedSample, asleepSample])
 ```
 
 ## HKCorrelation - Blood Pressure
@@ -104,9 +109,12 @@ Read-only characteristics set by user in Health app:
 do {
     let biologicalSex = try healthStore.biologicalSex().biologicalSex
     switch biologicalSex {
-    case .female, .male, .other: // handle
-    case .notSet: // user hasn't set
-    @unknown default: break
+    case .female, .male, .other:
+        break // handle
+    case .notSet:
+        break // user hasn't set
+    @unknown default:
+        break
     }
 } catch {
     // Permission denied or not set
@@ -114,6 +122,8 @@ do {
 ```
 
 ## HKWorkoutBuilder Pattern
+
+Use `HKWorkoutBuilder.add(_:)` (not nonexistent `addSamples(_:)`):
 
 ```swift
 let config = HKWorkoutConfiguration()
@@ -124,7 +134,7 @@ let builder = HKWorkoutBuilder(healthStore: healthStore, configuration: config, 
 try await builder.beginCollection(at: startDate)
 
 // Add samples during workout
-try await builder.addSamples([heartRateSample, distanceSample])
+try await builder.add([heartRateSample, distanceSample])
 
 // Finish
 try await builder.endCollection(at: endDate)
@@ -179,8 +189,13 @@ let sample = HKQuantitySample(type: type, quantity: quantity, start: start, end:
 
 // GOOD: Include time zone
 let metadata: [String: Any] = [HKMetadataKeyTimeZone: TimeZone.current.identifier]
-let sample = HKQuantitySample(type: type, quantity: quantity,
-                               start: start, end: end, metadata: metadata)
+let sample = HKQuantitySample(
+    type: type,
+    quantity: quantity,
+    start: start,
+    end: end,
+    metadata: metadata
+)
 ```
 
 ### 5. Reading Characteristics Without Error Handling
@@ -202,18 +217,25 @@ do {
 
 ```swift
 // BAD: Missing actual sleep sample
-let inBedSample = HKCategorySample(type: sleepType,
-    value: HKCategoryValueSleepAnalysis.inBed.rawValue, ...)
+let inBedSample = HKCategorySample(
+    type: sleepType,
+    value: HKCategoryValueSleepAnalysis.inBed.rawValue,
+    start: bedTime, end: wakeTime
+)
 // No asleep sample!
 
 // GOOD: Create both
-let inBedSample = HKCategorySample(type: sleepType,
+let inBedSample = HKCategorySample(
+    type: sleepType,
     value: HKCategoryValueSleepAnalysis.inBed.rawValue,
-    start: bedTime, end: wakeTime)
-let asleepSample = HKCategorySample(type: sleepType,
+    start: bedTime, end: wakeTime
+)
+let asleepSample = HKCategorySample(
+    type: sleepType,
     value: HKCategoryValueSleepAnalysis.asleepCore.rawValue,
-    start: sleepTime, end: wakeTime)
-healthStore.save([inBedSample, asleepSample]) { _, _ in }
+    start: sleepTime, end: wakeTime
+)
+try await healthStore.save([inBedSample, asleepSample])
 ```
 
 ## Unit Conversion
@@ -224,18 +246,17 @@ let distanceInMeters = sample.quantity.doubleValue(for: .meter())
 let distanceInMiles = sample.quantity.doubleValue(for: .mile())
 
 // User preferred units
-healthStore.preferredUnits(for: [stepType]) { units, error in
-    let preferredUnit = units[stepType]
-}
+let units = try await healthStore.preferredUnits(for: [stepType])
+let preferredUnit = units[stepType]
 ```
 
 ## Review Questions
 
-1. Is `isHealthDataAvailable()` checked before creating HKHealthStore?
+1. Is `isHealthDataAvailable()` checked before creating `HKHealthStore`?
 2. Are quantity types used with compatible units?
 3. Are correlation types (blood pressure) created with all required sub-samples?
 4. Are permissions requested on underlying types, not correlation types?
 5. Are characteristics read with proper error handling for `.notSet`?
 6. Is metadata included (time zone, sync identifier)?
-7. Are sleep samples created correctly (both inBed and asleep)?
-8. Is `HKWorkoutBuilder` used instead of deprecated HKWorkout init?
+7. Are sleep samples created correctly (both `inBed` and asleep)?
+8. Is `HKWorkoutBuilder` (with `add(_:)`) used instead of deprecated `HKWorkout` initializers?

@@ -31,7 +31,7 @@ defp before_closing_head_tag(:epub), do: ""
 
 ### before_closing_body_tag
 
-Inject JavaScript before the closing `</body>` tag. Useful for analytics, custom interactions, or additional syntax highlighting:
+Inject JavaScript before the closing `</body>` tag (e.g. Mermaid diagram rendering, analytics, or copy buttons):
 
 ```elixir
 defp docs do
@@ -87,7 +87,7 @@ Add Makeup lexer packages to your deps for additional languages:
 ```elixir
 defp deps do
   [
-    {:ex_doc, "~> 0.34", only: :dev, runtime: false},
+    {:ex_doc, "~> 0.34", only: :dev, runtime: false, warn_if_outdated: true},
     {:makeup_html, ">= 0.0.0", only: :dev, runtime: false},
     {:makeup_json, ">= 0.0.0", only: :dev, runtime: false},
     {:makeup_diff, ">= 0.0.0", only: :dev, runtime: false},
@@ -199,17 +199,16 @@ Use this when you reference external modules that are not in your deps, or when 
 
 ## Annotations
 
-Add version or status annotations that appear next to module names in the sidebar:
+Add version or status badges next to functions/callbacks/types in the docs using `:annotations_for_docs`. The callback **must return a list of strings (`[String.t()]`)** — returning a bare string or `nil` raises during `mix docs`:
 
 ```elixir
 defp docs do
   [
     annotations_for_docs: fn metadata ->
-      cond do
-        metadata[:since] -> "since #{metadata[:since]}"
-        metadata[:deprecated] -> "deprecated"
-        true -> nil
-      end
+      annotations = []
+      annotations = if metadata[:since], do: ["since #{metadata[:since]}" | annotations], else: annotations
+      annotations = if metadata[:deprecated], do: ["deprecated" | annotations], else: annotations
+      Enum.reverse(annotations)
     end
   ]
 end

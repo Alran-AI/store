@@ -2,140 +2,70 @@
 
 ## Critical Anti-Patterns
 
-### 1. Duplicated Setup Across Tests
+### 1. Hardcoded `/tmp` Paths or Missing Teardown in Yield Fixtures
 
-**Problem**: Same setup repeated in every test function instead of using fixtures.
-
-```python
-# BAD - duplicated setup
-@pytest.mark.asyncio
-async def test_create_user():
-    db = await create_db_connection()
-    await db.setup_schema()
-    result = await create_user(db, "Alice")
-    await db.close()
-    assert result.name == "Alice"
-
-@pytest.mark.asyncio
-async def test_delete_user():
-    db = await create_db_connection()
-    await db.setup_schema()
-    result = await delete_user(db, 1)
-    await db.close()
-    assert result.success
-
-# GOOD - fixture handles setup/teardown
-@pytest.fixture
-async def db():
-    connection = await create_db_connection()
-    await connection.setup_schema()
-    yield connection
-    await connection.close()
-
-@pytest.mark.asyncio
-async def test_create_user(db):
-    result = await create_user(db, "Alice")
-    assert result.name == "Alice"
-
-@pytest.mark.asyncio
-async def test_delete_user(db):
-    result = await delete_user(db, 1)
-    assert result.success
-```
-
-### 2. Missing Cleanup in Fixtures
-
-**Problem**: Resources leak when tests fail or fixtures don't clean up.
+**Problem**: Hardcoded paths like `/tmp/shared_fixture.txt` collide across parallel `pytest -n auto` workers and leak files; missing `try`/`finally` in async/sync yield fixtures skips cleanup when a test raises or fails during setup/assertion.
 
 ```python
-# BAD - no cleanup
+# BAD - hardcoded /tmp path and no cleanup on failure
 @pytest.fixture
 async def temp_file():
-    file_path = "/tmp/test_file.txt"
+    file_path = "/tmp/shared_fixture.txt"
     async with aiofiles.open(file_path, "w") as f:
         await f.write("test data")
     return file_path
-    # File never deleted!
 
-# GOOD - cleanup with yield
+# GOOD - use pytest built-in tmp_path (unique per test, auto-cleaned)
 @pytest.fixture
-async def temp_file():
-    file_path = "/tmp/test_file.txt"
+async def temp_file(tmp_path):
+    file_path = tmp_path / "test_file.txt"
     async with aiofiles.open(file_path, "w") as f:
         await f.write("test data")
-    yield file_path
-    # Cleanup always runs
-    if os.path.exists(file_path):
-        os.remove(file_path)
+    return file_path
+
+# GOOD - async yield fixture with try/finally cleanup
+# (Use @pytest_asyncio.fixture in strict mode, or @pytest.fixture in asyncio_mode="auto")
+@pytest.fixture
+async def api_client():
+    client = AsyncClient(base_url="http://test")
+    try:
+        yield client
+    finally:
+        await client.aclose()
 ```
 
-### 3. Wrong Fixture Scope
+### 2. Wrong Fixture Scope (Shared Mutable State vs Expensive Read-Only Setup)
 
-**Problem**: Expensive setup repeated unnecessarily or shared state causes test coupling.
+**Problem**: Sharing mutable state in `module`/`session` scope couples tests together; putting slow read-only DB seeding in `function` scope slows the whole suite.
 
 ```python
-# BAD - function scope for expensive operation
-@pytest.fixture(scope="function")  # Runs for EVERY test!
-def database_with_seed_data():
-    db = create_database()
-    seed_large_dataset(db)  # Takes 10 seconds!
-    return db
-
-# GOOD - module scope for expensive, read-only setup
-@pytest.fixture(scope="module")
-def database_with_seed_data():
-    db = create_database()
-    seed_large_dataset(db)
-    yield db
-    db.cleanup()
-
-# BAD - session scope for mutable state
+# BAD - session scope returning mutable dict causes cross-test state leaks
 @pytest.fixture(scope="session")
 def user_cache():
-    return {}  # Shared across ALL tests - race conditions!
+    return {}
 
-# GOOD - function scope for mutable state
-@pytest.fixture(scope="function")
+# GOOD - function scope (default) for mutable state
+@pytest.fixture
 def user_cache():
-    return {}  # Fresh cache per test
+    return {}
+
+# GOOD - module/session scope only for expensive, read-only or transaction-rolled-back setup
+@pytest.fixture(scope="module")
+def seeded_lookup_db():
+    db = create_database()
+    seed_readonly_reference_data(db)
+    try:
+        yield db
+    finally:
+        db.cleanup()
 ```
 
-### 4. Not Using conftest.py
+### 3. Proliferating Near-Identical Fixtures Instead of Factory Fixtures
 
-**Problem**: Fixtures duplicated across test files.
-
-```python
-# BAD - fixture in test_users.py
-@pytest.fixture
-def db_session():
-    session = create_session()
-    yield session
-    session.close()
-
-# BAD - same fixture duplicated in test_posts.py
-@pytest.fixture
-def db_session():
-    session = create_session()
-    yield session
-    session.close()
-
-# GOOD - shared fixture in conftest.py
-# conftest.py
-@pytest.fixture
-def db_session():
-    session = create_session()
-    yield session
-    session.close()
-
-# test_users.py and test_posts.py can both use db_session
-```
-
-### 5. Factory Fixtures Not Used for Variations
-
-**Problem**: Creating multiple similar fixtures instead of one factory.
+**Problem**: Maintaining separate fixtures (`user_alice`, `user_bob`, `user_charlie`) obscures test intent and scales poorly.
 
 ```python
-# BAD - separate fixture for each variation
+# BAD - separate fixture per variant
 @pytest.fixture
 def user_alice():
     return User(name="Alice", role="admin")
@@ -144,151 +74,44 @@ def user_alice():
 def user_bob():
     return User(name="Bob", role="user")
 
-@pytest.fixture
-def user_charlie():
-    return User(name="Charlie", role="guest")
-
-# GOOD - factory fixture
+# GOOD - factory fixture (can also track created objects for teardown)
 @pytest.fixture
 def make_user():
-    def _make_user(name: str, role: str = "user"):
+    def _make_user(name: str, role: str = "user") -> User:
         return User(name=name, role=role)
     return _make_user
-
-def test_admin_access(make_user):
-    admin = make_user("Alice", role="admin")
-    assert admin.can_delete()
-
-def test_user_access(make_user):
-    user = make_user("Bob")
-    assert not user.can_delete()
 ```
 
-### 6. Fixture Dependencies Not Leveraged
+### 4. Overusing `autouse=True` Fixtures
 
-**Problem**: Manually composing dependencies instead of using fixture chaining.
-
-```python
-# BAD - manual composition
-@pytest.fixture
-def authenticated_client():
-    app = create_app()
-    client = TestClient(app)
-    user = create_user()
-    token = generate_token(user)
-    client.headers["Authorization"] = f"Bearer {token}"
-    return client
-
-# GOOD - fixture chaining
-@pytest.fixture
-def app():
-    return create_app()
-
-@pytest.fixture
-def client(app):
-    return TestClient(app)
-
-@pytest.fixture
-def user():
-    return create_user()
-
-@pytest.fixture
-def auth_token(user):
-    return generate_token(user)
-
-@pytest.fixture
-def authenticated_client(client, auth_token):
-    client.headers["Authorization"] = f"Bearer {auth_token}"
-    return client
-```
-
-### 7. Autouse Fixtures Overused
-
-**Problem**: Autouse fixtures run even when not needed, slowing tests.
+**Problem**: `autouse=True` fixtures run for every test in scope (even pure unit tests that don't use the resource) and hide test dependencies.
 
 ```python
-# BAD - autouse for specific setup
+# BAD - runs heavy DB setup even for unit tests
 @pytest.fixture(autouse=True)
 def setup_database():
-    # Runs for EVERY test, even ones that don't use database
     db = setup_test_db()
     yield
     db.teardown()
 
-# GOOD - explicit fixture dependency
+# GOOD - explicit fixture parameter where needed
 @pytest.fixture
 def database():
     db = setup_test_db()
-    yield db
-    db.teardown()
-
-def test_with_db(database):
-    # Only runs when explicitly requested
-    assert database.is_connected()
-
-def test_without_db():
-    # Doesn't pay database setup cost
-    assert 1 + 1 == 2
-```
-
-### 8. Async Fixtures Without Proper Cleanup
-
-**Problem**: Async cleanup not wrapped in try/finally.
-
-```python
-# BAD - no try/finally in async fixture
-@pytest.fixture
-async def api_client():
-    client = AsyncClient(base_url="http://test")
-    yield client
-    await client.close()  # Skipped if test fails!
-
-# GOOD - try/finally ensures cleanup
-@pytest.fixture
-async def api_client():
-    client = AsyncClient(base_url="http://test")
     try:
-        yield client
+        yield db
     finally:
-        await client.close()
+        db.teardown()
 ```
 
-### 9. Using Fixtures as Data Instead of Setup
+### 5. Duplicated Fixtures Across Test Files
 
-**Problem**: Fixtures return data instead of managing resources.
-
-```python
-# BAD - fixture just returns data
-@pytest.fixture
-def sample_users():
-    return [
-        {"name": "Alice", "role": "admin"},
-        {"name": "Bob", "role": "user"}
-    ]
-
-# GOOD - use module-level constant
-SAMPLE_USERS = [
-    {"name": "Alice", "role": "admin"},
-    {"name": "Bob", "role": "user"}
-]
-
-# ACCEPTABLE - fixture when setup/teardown needed
-@pytest.fixture
-async def sample_users(db):
-    users = await db.create_users([
-        {"name": "Alice", "role": "admin"},
-        {"name": "Bob", "role": "user"}
-    ])
-    yield users
-    await db.delete_users([u.id for u in users])
-```
+**Problem**: Copy-pasting the same `db_session` or `client` fixture across multiple `test_*.py` files leads to drift; place shared fixtures in the nearest `conftest.py` and compose them via fixture chaining rather than rebuilding setup manually.
 
 ## Review Questions
 
-1. Are fixtures in conftest.py for cross-file reuse?
-2. Do all fixtures with resources have proper yield + cleanup?
-3. Is fixture scope appropriate (function/module/session)?
-4. Are factory fixtures used for creating test data variations?
-5. Are fixture dependencies chained instead of manually composed?
-6. Are autouse fixtures limited to truly universal setup?
-7. Do async fixtures wrap cleanup in try/finally blocks?
+1. Do file-creating fixtures use `tmp_path` instead of hardcoded `/tmp` paths?
+2. Do yield fixtures (especially async ones) wrap cleanup in `try`/`finally` and use `@pytest_asyncio.fixture` when in `strict` mode?
+3. Is fixture scope appropriate (`function` for mutable state, `module`/`session` only for read-only/isolated expensive setup)?
+4. Are `autouse=True` fixtures restricted to truly universal hygiene (e.g., resetting global caches)?
+5. Are cross-file fixtures centralized in `conftest.py`?

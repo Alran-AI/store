@@ -4,24 +4,28 @@
 
 - [Package Installation](#package-installation)
 - [Vite Plugin Configuration](#vite-plugin-configuration)
-- [TypeScript Configuration](#typescript-configuration)
-- [CSS Entry Point](#css-entry-point)
+- [PostCSS Configuration (Next.js / Non-Vite)](#postcss-configuration-nextjs--non-vite)
+- [CSS Entry Point & Custom Utilities](#css-entry-point--custom-utilities)
 - [Why No Config Files](#why-no-config-files)
 
 ---
 
 ## Package Installation
 
-Install Tailwind CSS v4 with the Vite plugin:
-
+**With Vite** (recommended for Vite apps):
 ```bash
-pnpm add -D tailwindcss@next @tailwindcss/vite@next
+pnpm add -D tailwindcss @tailwindcss/vite
 ```
 
-**Complete package.json example**:
+**With PostCSS** (Next.js, Webpack, Parcel, or other bundlers):
+```bash
+pnpm add -D tailwindcss @tailwindcss/postcss postcss
+```
+
+**Complete `package.json` example (Vite)**:
 ```json
 {
-  "name": "amelia-dashboard",
+  "name": "react-tailwind-app",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,7 +38,6 @@ pnpm add -D tailwindcss@next @tailwindcss/vite@next
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
-    "@types/node": "^22.0.0",
     "@vitejs/plugin-react": "^5.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.6.0",
@@ -45,7 +48,7 @@ pnpm add -D tailwindcss@next @tailwindcss/vite@next
 
 ## Vite Plugin Configuration
 
-Use the `@tailwindcss/vite` plugin (NOT the PostCSS plugin):
+Use `@tailwindcss/vite` directly in `vite.config.ts` (no `postcss.config.js` needed):
 
 ```ts
 // vite.config.ts
@@ -61,204 +64,87 @@ export default defineConfig({
 });
 ```
 
-**Plugin options**:
-```ts
-export type PluginOptions = {
-  /**
-   * Optimize and minify the output CSS.
-   * Default: true in build mode, false in dev mode
-   */
-  optimize?: boolean | { minify?: boolean };
+## PostCSS Configuration (Next.js / Non-Vite)
+
+When not using Vite, configure `@tailwindcss/postcss` (autoprefixer is built into v4's Lightning CSS pipeline and no longer needs to be listed separately):
+
+```js
+// postcss.config.mjs
+export default {
+  plugins: {
+    '@tailwindcss/postcss': {},
+  },
 };
-
-// Example with options
-tailwindcss({
-  optimize: {
-    minify: true,
-  },
-});
 ```
 
-**How it works**:
-- Scans source files for Tailwind class candidates
-- Intercepts CSS files containing `@import 'tailwindcss'`
-- Generates utilities based on detected classes
-- Watches for file changes in dev mode
-- Optimizes and minifies in build mode
+## CSS Entry Point & Custom Utilities
 
-## TypeScript Configuration
-
-Add `@types/node` for path resolution in Vite config:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2020",
-    "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "skipLibCheck": true,
-
-    /* Bundler mode */
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
-    "isolatedModules": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-    "jsx": "react-jsx",
-
-    /* Linting */
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-
-    /* Path resolution */
-    "types": ["node"],
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  },
-  "include": ["src"]
-}
-```
-
-**Why `@types/node` is needed**:
-- Vite uses Node.js path resolution APIs
-- Required for `import.meta.env` types
-- Enables `path.resolve()` in config files
-
-## CSS Entry Point
-
-Create a single CSS file that imports Tailwind:
+Create a single CSS entry point importing Tailwind:
 
 ```css
 /* src/index.css */
-@import 'tailwindcss';
+@import "tailwindcss";
 ```
 
-**That's it.** No other imports or configuration needed.
+Import it in your app entry (e.g., `src/main.tsx` or `app/layout.tsx`).
 
-**Import in your app**:
-```tsx
-// src/main.tsx
-import './index.css';
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
+### Custom Utilities with `@utility` (Replaces `@layer utilities`)
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
-```
+In Tailwind v4, define custom utilities with `@utility` instead of `@layer utilities` so they automatically work with all variants (`hover:`, `md:`, `dark:`):
 
-**Advanced: Multiple entry points**:
 ```css
 /* src/index.css */
-@import 'tailwindcss';
+@import "tailwindcss";
 
-/* Custom theme for this entry point */
 @theme {
   --color-primary: oklch(60% 0.24 262);
 }
 
-/* Custom utilities */
-@layer utilities {
-  .content-auto {
-    content-visibility: auto;
-  }
+@utility content-auto {
+  content-visibility: auto;
+}
+
+/* Supports hover:content-auto, md:content-auto, etc. */
+```
+
+### shadcn/ui Tailwind v4 Entry
+
+When using shadcn/ui with Tailwind v4, import `tw-animate-css` and `shadcn/tailwind.css` alongside `@theme inline`:
+
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
 }
 ```
 
 ## Why No Config Files
 
-Tailwind v4 eliminates separate configuration files in favor of CSS-first configuration.
+Tailwind v4 eliminates `tailwind.config.js` in favor of CSS-first configuration.
 
-### No `tailwind.config.js`
+### Theme Tokens: `@theme` Instead of `tailwind.config.js`
 
-**v3 approach** (separate JS config):
-```js
-// tailwind.config.js
-module.exports = {
-  theme: {
-    extend: {
-      colors: {
-        primary: '#3b82f6',
-      },
-    },
-  },
-};
-```
-
-**v4 approach** (CSS-first):
 ```css
+/* v4 CSS-first */
 @theme {
   --color-primary: oklch(60% 0.24 262);
 }
 ```
 
-**Benefits**:
-- Configuration lives with styles
-- No build-time JS evaluation
-- Better CSS tooling support (syntax highlighting, autocomplete)
-- Easier to understand what CSS gets generated
-- No context switching between files
+### Content Detection: Automatic + `@source`
 
-### No `postcss.config.js`
+Tailwind v4 automatically scans source files (ignoring `.gitignore`, `node_modules`, and binary files). Add `@source` only for files outside standard paths or ignored directories:
 
-**v3 approach** (PostCSS plugin):
-```js
-// postcss.config.js
-module.exports = {
-  plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
-  },
-};
-```
-
-**v4 approach** (Vite plugin):
-```ts
-// vite.config.ts
-import tailwindcss from '@tailwindcss/vite';
-
-export default defineConfig({
-  plugins: [tailwindcss()],
-});
-```
-
-**Benefits**:
-- Faster builds (no PostCSS overhead)
-- Integrated with Vite's dev server
-- Better HMR (Hot Module Replacement)
-- Automatic source map generation
-- Native ES modules support
-
-### Content Detection
-
-**v3 approach** (manual content paths):
-```js
-// tailwind.config.js
-module.exports = {
-  content: ['./src/**/*.{js,ts,jsx,tsx}'],
-};
-```
-
-**v4 approach** (automatic scanning):
 ```css
-/* Auto-scans all files by default */
-@import 'tailwindcss';
+@import "tailwindcss";
 
-/* Optional: Custom source patterns */
-@source "src/**/*.{js,ts,jsx,tsx}";
-@source "components/**/*.vue";
+/* Optional: scan external package or explicit paths */
+@source "../node_modules/@my-org/ui";
 ```
-
-**Benefits**:
-- Zero configuration by default
-- Explicit control when needed
-- CSS-based configuration
-- Easier to understand and debug

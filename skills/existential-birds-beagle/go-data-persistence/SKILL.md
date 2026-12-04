@@ -182,7 +182,12 @@ migrations/
 Run migrations at application startup:
 
 ```go
-import "github.com/golang-migrate/migrate/v4"
+import (
+    "errors"
+    "fmt"
+
+    "github.com/golang-migrate/migrate/v4"
+)
 
 func runMigrations(dbURL string) error {
     m, err := migrate.New("file://migrations", dbURL)
@@ -190,7 +195,7 @@ func runMigrations(dbURL string) error {
         return fmt.Errorf("creating migrator: %w", err)
     }
 
-    if err := m.Up(); err != nil && err != migrate.ErrNoChange {
+    if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
         return fmt.Errorf("running migrations: %w", err)
     }
 
@@ -202,7 +207,7 @@ Key rules: always write both up and down migrations, use `IF NOT EXISTS` / `IF E
 
 ## Transactions
 
-Use a transaction helper to ensure consistent commit/rollback handling. Transactions should be managed at the **service layer**, not the store layer, so that multiple store operations can be composed into a single atomic unit.
+Use a transaction helper to ensure consistent commit/rollback handling (including panic safety via `defer`). Transactions should be managed at the **service layer**, not the store layer, so that multiple store operations can be composed into a single atomic unit.
 
 ```go
 func WithTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
@@ -210,9 +215,13 @@ func WithTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
     if err != nil {
         return fmt.Errorf("beginning transaction: %w", err)
     }
+    defer func() {
+        // Safe no-op after Commit; guarantees rollback on panic
+        _ = tx.Rollback()
+    }()
 
     if err := fn(tx); err != nil {
-        if rbErr := tx.Rollback(); rbErr != nil {
+        if rbErr := tx.Rollback(); rbErr != nil && !errors.Is(rbErr, sql.ErrTxDone) {
             return fmt.Errorf("rollback failed: %v (original error: %w)", rbErr, err)
         }
         return err
@@ -222,7 +231,7 @@ func WithTx(ctx context.Context, db *sql.DB, fn func(tx *sql.Tx) error) error {
 }
 ```
 
-Store methods accept a `*sql.Tx` parameter so they can participate in a caller-controlled transaction:
+Store methods accept a `*sql.Tx` parameter so they can participate in caller-controlled transactions:
 
 ```go
 func (s *OrderService) PlaceOrder(ctx context.Context, order *Order) error {

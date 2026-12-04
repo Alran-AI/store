@@ -2479,7 +2479,7 @@
       "label": "teable",
       "repo": "https://github.com/teableio/agent-skills",
       "clone": "teableio_agent-skills",
-      "commit": "78a6ec60c61751bce1aaaf73991b4a33eb4e36e6",
+      "commit": "ab2edbf77d3e18525dd7ba33bbf3a99eeafbc885",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/teable/skills"
@@ -12726,7 +12726,12 @@
         "plugins/superpowers/skills",
         "skills"
       ],
-      "include": "clean"
+      "include": "clean",
+      "frozen": {
+        "date": "2026-05-15",
+        "copyright": "Copyright (c) 2026 Codex Starter Kit contributors",
+        "reason": "The upstream repository was deleted (GitHub returns 404 as of December 2026). The Skills in the store are the unmodified copies taken at the pinned commit and stay as they are; the source cannot be checked or refreshed until the project publishes them elsewhere."
+      }
     },
     {
       "id": "catlog22-claude-code-workflow",
@@ -15865,6 +15870,189 @@
         "skills/creative-media-design/writing-publishing",
         "skills/ai-agent-systems/agent-self-improvement-and-governance",
         "skills/music-audio/sound-design-and-effects"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "scrapecreators",
+      "label": "Social Media Research",
+      "repo": "https://github.com/ScrapeCreators/social-media-research-skills",
+      "clone": "ScrapeCreators_social-media-research-skills",
+      "commit": "64ba7b4dea71e130d2712ffb6c1c1024b3b7c4b2",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "makerskills",
+      "label": "Makerskills",
+      "repo": "https://github.com/coreyhaines31/makerskills",
+      "clone": "coreyhaines31_makerskills",
+      "commit": "402942cc80d7cf8d51b500e431f9177e4b7160bc",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "jake-instagram",
+      "label": "Jake's Instagram Agent",
+      "repo": "https://github.com/Jakeschincariol/instagram-agent-skill",
+      "clone": "Jakeschincariol_instagram-agent-skill",
+      "commit": "d03c56bb598be770c60b201f94237e5d1a4268a6",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "jake-youtube",
+      "label": "Jake's YouTube Agent",
+      "repo": "https://github.com/Jakeschincariol/youtube-agent-skill",
+      "clone": "Jakeschincariol_youtube-agent-skill",
+      "commit": "a2feb2104981a375ffd4f87ee04f4f5344ac43c6",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "jake-founder",
+      "label": "Jake's Founder",
+      "repo": "https://github.com/Jakeschincariol/founder-skill",
+      "clone": "Jakeschincariol_founder-skill",
+      "commit": "fd9385b0cfe1b96bebce3898fbd506d73eff5a9d",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "jake-replica",
+      "label": "Jake's Replica",
+      "repo": "https://github.com/Jakeschincariol/replica-skill",
+      "clone": "Jakeschincariol_replica-skill",
+      "commit": "77c9436fb3d18c3d58169efb8caf4fe906b0dc51",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "."
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "resumeskills",
+      "label": "Resume Skills",
+      "repo": "https://github.com/Paramchoudhary/ResumeSkills",
+      "clone": "Paramchoudhary_ResumeSkills",
+      "commit": "74ae19e7c62b0516d1c298328e5544976c12da5d",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "rulesbooks",
+      "label": "Agent Rules Books",
+      "repo": "https://github.com/ciembor/agent-rules-books",
+      "clone": "ciembor_agent-rules-books",
+      "commit": "893a88a6fce3a80c565bf39ac65021b43a8b2990",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "."
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "gamedev-studio",
+      "label": "Claude Code Game Studios",
+      "repo": "https://github.com/Donchitos/Claude-Code-Game-Studios",
+      "clone": "Donchitos_Claude-Code-Game-Studios",
+      "commit": "abc0de79d6ceb0b5d7aa693945849b3937afbe6a",
+      "spdx": "MIT",
+      "skillsDirs": [
+        ".claude/skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "claude-seo",
+      "label": "Claude SEO",
+      "repo": "https://github.com/AgriciDaniel/claude-seo",
+      "clone": "AgriciDaniel_claude-seo",
+      "commit": "b209a0976b2bf5b1363c537c2505a53c2680316f",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "alphagbm",
+      "label": "AlphaGBM",
+      "repo": "https://github.com/AlphaGBM/skills",
+      "clone": "AlphaGBM_skills",
+      "commit": "0aabeb58c41e6ad6f47186f245796e955dfc2e30",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills/core",
+        "skills/stocks",
+        "skills/options",
+        "skills/digital-assets",
+        "skills/commodities"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "sushegaad",
+      "label": "Sushegaad GRC",
+      "repo": "https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance",
+      "clone": "Sushegaad_Claude-Skills-Governance-Risk-and-Compliance",
+      "commit": "c4289cbb9c33b3536ae86a9701c6723f5090863d",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "plugins/ccpa/skills",
+        "plugins/cis-controls/skills",
+        "plugins/cmmc/skills",
+        "plugins/csrd/skills",
+        "plugins/cyber-essentials/skills",
+        "plugins/dora/skills",
+        "plugins/dpdpa/skills",
+        "plugins/ear/skills",
+        "plugins/eu-ai-act/skills",
+        "plugins/eu-cra/skills",
+        "plugins/fedramp/skills",
+        "plugins/gdpr-compliance/skills",
+        "plugins/hipaa-compliance/skills",
+        "plugins/ism/skills",
+        "plugins/iso27001/skills",
+        "plugins/iso27701/skills",
+        "plugins/iso42001/skills",
+        "plugins/itar/skills",
+        "plugins/lgpd/skills",
+        "plugins/nis2/skills",
+        "plugins/nist-800-53/skills",
+        "plugins/nist-ai-rmf/skills",
+        "plugins/nist-csf/skills",
+        "plugins/nzism/skills",
+        "plugins/pci-compliance/skills",
+        "plugins/saudi-arabia-grc/skills",
+        "plugins/section-508/skills",
+        "plugins/soc2/skills",
+        "plugins/sox-itgc/skills",
+        "plugins/swift-csp/skills",
+        "plugins/tisax/skills",
+        "plugins/tprm/skills",
+        "plugins/tsa-compliance/skills",
+        "plugins/uae-grc/skills",
+        "plugins/vn-pdpl/skills",
+        "plugins/wcag/skills"
       ],
       "include": "clean"
     }

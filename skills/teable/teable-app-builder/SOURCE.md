@@ -1,7 +1,7 @@
 # Source
 
-Unmodified copy of `skills/teable-app-builder` from https://github.com/teableio/agent-skills
-at commit 78a6ec60c61751bce1aaaf73991b4a33eb4e36e6 (2026-11-12), under the MIT licence.
+Unmodified copy of `plugins/teable/skills/teable-app-builder` from https://github.com/teableio/agent-skills
+at commit ab2edbf77d3e18525dd7ba33bbf3a99eeafbc885 (2026-11-26), under the MIT licence.
 
 Copyright (c) 2026
 

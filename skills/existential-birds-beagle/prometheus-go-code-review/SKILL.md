@@ -8,12 +8,12 @@ description: Reviews Prometheus instrumentation in Go code for proper metric typ
 ## Review Checklist
 
 - [ ] Metric types match measurement semantics (Counter/Gauge/Histogram)
-- [ ] Labels have low cardinality (no user IDs, timestamps, paths)
+- [ ] Labels have low cardinality (no user IDs, timestamps, raw URL paths)
 - [ ] Metric names follow conventions (snake_case, unit suffix)
 - [ ] Histograms use appropriate bucket boundaries
-- [ ] Metrics registered once, not per-request
+- [ ] Metrics registered once, not per-request (prefer explicit registries with `promauto.With(reg)` for testable libraries/services)
 - [ ] Collectors don't panic on race conditions
-- [ ] /metrics endpoint exposed and accessible
+- [ ] `/metrics` endpoint exposed and accessible
 
 ## Hard gates (sequenced)
 
@@ -21,9 +21,9 @@ Complete in order before recording a **finding**. Skip gates that clearly do not
 
 1. **Evidence scope** — Enumerate the files you are reviewing that touch Prometheus (`prometheus/client_golang`, `promauto`, `promhttp`, or `MustRegister`). **Pass:** you have a concrete path list (from the diff or an explicit file set); no repo-wide claim without at least one path.
 
-2. **Label cardinality** — For each `*Vec` or labeled metric in scope, list label names and where values come from (constants, bounded codes, vs request-derived strings). **Pass:** no label uses unbounded values (e.g. raw `user_id`, full URL path, timestamps) unless the code uses a bounded mapping and you cite it.
+2. **Label cardinality** — For each `*Vec` or labeled metric in scope, list label names and where values come from (constants, bounded codes, `r.Pattern`, vs request-derived strings). **Pass:** no label uses unbounded values (e.g. raw `user_id`, raw `r.URL.Path`, timestamps) unless the code uses a bounded mapping and you cite it.
 
-3. **Registration lifecycle** — For metric definitions in scope, confirm constructors run once (package-level `var`, `init`, or `sync.Once`), not inside per-request handlers. **Pass:** no pattern that allocates/registers a new `Counter`/`Histogram`/`*Vec` on every request for the same logical metric.
+3. **Registration lifecycle** — For metric definitions in scope, confirm constructors run once (package-level `var`, `init`, constructor with custom `prometheus.Registry`, or `sync.Once`), not inside per-request handlers. **Pass:** no pattern that allocates/registers a new `Counter`/`Histogram`/`*Vec` on every request for the same logical metric.
 
 4. **Finding shape** — Each finding names a file (and line or symbol where possible), states which gate (2 or 3) would fail if the issue is real, and ties to observed code. **Pass:** no standalone style nit when gates 2–3 are satisfied for that code.
 
@@ -48,15 +48,21 @@ counter := promauto.NewCounterVec(
     prometheus.CounterOpts{Name: "requests_total"},
     []string{"user_id", "path"},  // millions of series!
 )
-counter.WithLabelValues(userID, request.URL.Path).Inc()
+counter.WithLabelValues(userID, r.URL.Path).Inc()
 
-// GOOD - bounded label values
+// GOOD - bounded label values (Go 1.23+: r.Pattern returns the matched ServeMux route pattern)
 counter := promauto.NewCounterVec(
     prometheus.CounterOpts{Name: "requests_total"},
-    []string{"method", "status_code"},  // <100 series
+    []string{"method", "route", "status_code"},  // bounded series
 )
-counter.WithLabelValues(r.Method, statusCode).Inc()
+route := r.Pattern // e.g. "GET /users/{id}" (Go 1.23+); guard empty string for unmatched 404s
+if route == "" {
+    route = "unmatched"
+}
+counter.WithLabelValues(r.Method, route, statusCode).Inc()
 ```
+
+Note: In Go 1.23+, `net/http.Request.Pattern` holds the matched `http.ServeMux` pattern (e.g. `"GET /users/{id}"`), preventing cardinality explosion from path IDs. Always fall back to a constant (e.g. `"unmatched"`) when `r.Pattern == ""` or when using a custom handler outside `ServeMux`.
 
 ### 2. Wrong Metric Type
 
@@ -83,7 +89,7 @@ func handler(w http.ResponseWriter, r *http.Request) {
     prometheus.MustRegister(counter)       // panics on duplicate!
 }
 
-// GOOD - register once
+// GOOD - register once (package var or constructor with promauto.With(reg))
 var requestCounter = promauto.NewCounter(prometheus.CounterOpts{
     Name: "http_requests_total",
 })
@@ -109,31 +115,40 @@ duration := promauto.NewHistogram(prometheus.HistogramOpts{
 
 ## Good Patterns
 
-### Metric Definition
+### Metric Definition (Global vs Testable Custom Registry)
+
+For production services and testable packages, prefer creating an explicit `*prometheus.Registry` with `promauto.With(reg)` instead of mutating `prometheus.DefaultRegisterer` globally:
 
 ```go
-var (
-    httpRequests = promauto.NewCounterVec(
-        prometheus.CounterOpts{
-            Namespace: "myapp",
-            Subsystem: "http",
-            Name:      "requests_total",
-            Help:      "Total HTTP requests processed",
-        },
-        []string{"method", "status"},
-    )
+type Metrics struct {
+    httpRequests *prometheus.CounterVec
+    httpDuration *prometheus.HistogramVec
+}
 
-    httpDuration = promauto.NewHistogramVec(
-        prometheus.HistogramOpts{
-            Namespace: "myapp",
-            Subsystem: "http",
-            Name:      "request_duration_seconds",
-            Help:      "HTTP request latencies",
-            Buckets:   []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10},
-        },
-        []string{"method"},
-    )
-)
+func NewMetrics(reg prometheus.Registerer) *Metrics {
+    f := promauto.With(reg)
+    return &Metrics{
+        httpRequests: f.NewCounterVec(
+            prometheus.CounterOpts{
+                Namespace: "myapp",
+                Subsystem: "http",
+                Name:      "requests_total",
+                Help:      "Total HTTP requests processed",
+            },
+            []string{"method", "status"},
+        ),
+        httpDuration: f.NewHistogramVec(
+            prometheus.HistogramOpts{
+                Namespace: "myapp",
+                Subsystem: "http",
+                Name:      "request_duration_seconds",
+                Help:      "HTTP request latencies",
+                Buckets:   []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10},
+            },
+            []string{"method"},
+        ),
+    }
+}
 ```
 
 ### Middleware Pattern
@@ -144,7 +159,7 @@ func metricsMiddleware(next http.Handler) http.Handler {
         timer := prometheus.NewTimer(httpDuration.WithLabelValues(r.Method))
         defer timer.ObserveDuration()
 
-        wrapped := &responseWriter{ResponseWriter: w, status: 200}
+        wrapped := &responseWriter{ResponseWriter: w, status: http.StatusOK}
         next.ServeHTTP(wrapped, r)
 
         httpRequests.WithLabelValues(r.Method, strconv.Itoa(wrapped.status)).Inc()
@@ -157,16 +172,19 @@ func metricsMiddleware(next http.Handler) http.Handler {
 ```go
 import "github.com/prometheus/client_golang/prometheus/promhttp"
 
-func main() {
-    http.Handle("/metrics", promhttp.Handler())
-    http.ListenAndServe(":9090", nil)
-}
+// Default global registry
+mux.Handle("GET /metrics", promhttp.Handler())
+
+// Or custom registry (recommended for isolated tests and explicit wiring)
+reg := prometheus.NewRegistry()
+metrics := NewMetrics(reg)
+mux.Handle("GET /metrics", promhttp.HandlerFor(reg, promhttp.HandlerOpts{}))
 ```
 
 ## Review Questions
 
 1. Are metric types correct (Counter vs Gauge vs Histogram)?
-2. Are label values bounded (no UUIDs, timestamps, paths)?
-3. Do metric names include units (_seconds, _bytes)?
-4. Are metrics registered once (not per-request)?
-5. Is /metrics endpoint properly exposed?
+2. Are label values bounded (no UUIDs, timestamps, raw `r.URL.Path`; uses `r.Pattern` or fixed route names)?
+3. Do metric names include units (`_seconds`, `_bytes`)?
+4. Are metrics registered once (not per-request; custom registries isolated via `promauto.With(reg)` where testability matters)?
+5. Is `/metrics` endpoint properly exposed (preferably on an isolated/internal mux or port in production)?

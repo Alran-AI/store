@@ -1,6 +1,6 @@
 ---
 name: write-plan
-description: "Use when you have a finalized brainstorm-beagle spec at `.beagle/concepts/<slug>/spec.md` and need a bite-sized, TDD-driven implementation plan before any code is written. Triggers on: \"write a plan\", \"plan this spec\", \"turn the spec into a plan\", \"now plan the implementation\", \"write-plan\". Reads the spec, designs the file structure, decomposes work into 2-5 minute TDD steps with exact paths and commands, self-reviews against the spec, gets user approval, then writes to `.beagle/concepts/<slug>/plan.md` and offers to generate an execution handoff prompt via the subagent-prompt skill. Does NOT brainstorm specs, write code, or execute the plan — produces the plan document (and an optional handoff prompt) only."
+description: "Use when you have a finalized brainstorm-beagle spec at `.beagle/concepts/<slug>/spec.md` and need a bite-sized, TDD-driven implementation plan before any code is written. Triggers on: \"write a plan\", \"plan this spec\", \"turn the spec into a plan\", \"now plan the implementation\", \"write-plan\". Reads the spec, designs the file structure, decomposes work into 2-5 minute TDD steps with exact paths and commands, self-reviews against the spec, gets user approval, then writes to `.beagle/concepts/<slug>/plan.md`. Does NOT brainstorm specs, write code, or execute the plan — produces the plan document only."
 ---
 
 # Write Plan: Spec Into Implementation Plan
@@ -45,7 +45,7 @@ Spec at .beagle/concepts/<slug>/spec.md? ── No  → STOP, route to brainstor
                                                                   └─ Approved? → Write to plan.md
 ```
 
-**The terminal state is a written plan.** This skill does not execute the plan, run tests, or modify production code. After writing, it asks whether to generate an execution handoff prompt and, on yes, loads the **subagent-prompt** skill ([../../../beagle-core/skills/subagent-prompt/SKILL.md](../../../beagle-core/skills/subagent-prompt/SKILL.md)) to produce one in this session; otherwise it tells the user the plan is ready.
+**The terminal state is a written plan.** This skill does not execute the plan, run tests, or modify production code. After writing, it informs the user that the plan is ready for task-by-task execution in a fresh session.
 
 ## Locating the Spec
 
@@ -414,22 +414,14 @@ If the user requests changes, revise inline and present again. Do not write to d
 - **Slug source:** inherit from the spec's parent folder (the `<slug>` segment under `.beagle/concepts/`). User preferences override the default path.
 - If the user explicitly asks to commit, use: `docs: add <slug> implementation plan`
 - After writing, tell the user:
-  > "Plan written to `<path>`. Review it on disk and let me know if you want changes."
-- Then ask exactly: **"Do you want a prompt to execute this plan in a new session?"**
-  - **If yes:** load the **subagent-prompt** skill ([../../../beagle-core/skills/subagent-prompt/SKILL.md](../../../beagle-core/skills/subagent-prompt/SKILL.md)), naming the just-written `plan.md` path as the source material so its source-material and task-decomposition gates resolve from the plan without re-interrogating the user.
-  - **If no:** tell the user the plan is ready and they can hand it off later by invoking the **subagent-prompt** skill in a fresh session, then stop.
-  - **If subagent-prompt is unavailable** (e.g. `beagle-core` not installed): instruct the user to invoke the **subagent-prompt** skill themselves.
+  > "Plan written to `<path>` (default `.beagle/concepts/<slug>/plan.md`). Review it on disk and let me know if you want changes, or execute it task-by-task in a fresh session."
 - Wait for the next instruction before considering work complete.
 
 ## Execution Handoff
 
-The plan is a handoff document, not an instruction to execute. After writing, write-plan asks whether to generate the handoff prompt now:
+The plan is a standalone handoff document, not an instruction to execute. After writing `plan.md`, inform the user that the plan at `.beagle/concepts/<slug>/plan.md` is ready for task-by-task execution in a fresh session (or via any downstream executor workflow the project provides).
 
-- **On yes:** load the **subagent-prompt** skill ([../../../beagle-core/skills/subagent-prompt/SKILL.md](../../../beagle-core/skills/subagent-prompt/SKILL.md)) to produce the orchestration prompt in this session, grounded in the just-written `plan.md`. subagent-prompt owns the prompt's contract — do not restate it here.
-- **On no, or if `beagle-core` is unavailable:** point the user at the **subagent-prompt** skill to run in a fresh session themselves, or at any other downstream executor skill the project provides.
-- Otherwise, tell the user the plan is ready and they can drive execution themselves task-by-task.
-
-**Do not start executing.** This skill produces the plan (and optionally the handoff prompt); execution is a separate decision and (often) a separate skill with its own discipline.
+**Do not start executing.** This skill produces the plan only; execution is a separate decision (typically in a fresh session).
 
 ## Key Principles
 

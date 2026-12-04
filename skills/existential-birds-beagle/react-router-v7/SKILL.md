@@ -29,13 +29,22 @@ ReactDOM.createRoot(root).render(<RouterProvider router={router} />);
 
 **Framework Mode (Vite plugin)**:
 ```ts
-// routes.ts
-import { index, route } from "@react-router/dev/routes";
+// react-router.config.ts
+import type { Config } from "@react-router/dev/config";
+
+export default {
+  ssr: true,
+} satisfies Config;
+```
+
+```ts
+// app/routes.ts
+import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
 export default [
-  index("./home.tsx"),
-  route("products/:pid", "./product.tsx"),
-];
+  index("./routes/home.tsx"),
+  route("products/:pid", "./routes/product.tsx"),
+] satisfies RouteConfig;
 ```
 
 ## Route Configuration
@@ -81,8 +90,8 @@ function Dashboard() {
 
 ### Loader vs useEffect
 
-**Use loader**: Data before render, server-side fetch, automatic revalidation
-**Use useEffect**: Client-only data, user-interaction dependent, subscriptions
+**Use loader**: Data before render, server-side fetch, automatic revalidation (in Framework Mode, use `clientLoader` + `HydrateFallback` for client-only route data needed before render)
+**Use useEffect**: Post-mount user-interaction fetches, timers, or subscriptions
 
 ## Gates (decision sequencing)
 
@@ -100,7 +109,7 @@ Answer **in order**. **Pass** means the condition is true; pick the API on the s
 ### `loader` vs `useEffect`
 
 1. **Is data needed for correct first render** (or your intended `<Suspense>` boundary) for this route?  
-   - **Pass →** `loader` (Framework: `clientLoader` when appropriate). **Stop.**  
+   - **Pass →** `loader` (Framework: `clientLoader` + `HydrateFallback` when data must load in the browser before render). **Stop.**  
    - **Fail →** Step 2.
 2. **Fetch only after mount** from user action, timer, or subscription (not route entry)?  
    - **Pass →** `useEffect` / event handlers. **Stop.**  
@@ -108,16 +117,16 @@ Answer **in order**. **Pass** means the condition is true; pick the API on the s
 
 ## Additional Documentation
 
-- **Data Loading**: See [references/loaders.md](references/loaders.md) for loader patterns, parallel loading, search params
-- **Mutations**: See [references/actions.md](references/actions.md) for actions, Form, fetchers, validation
-- **Navigation**: See [references/navigation.md](references/navigation.md) for Link, NavLink, programmatic nav
-- **Advanced**: See [references/advanced.md](references/advanced.md) for error boundaries, protected routes, lazy loading
+- **Data Loading**: See [references/loaders.md](references/loaders.md) for loader patterns, streaming promises, `clientLoader`, search params, and revalidation
+- **Mutations**: See [references/actions.md](references/actions.md) for actions, `clientAction`, `Form`, fetchers, and validation
+- **Navigation**: See [references/navigation.md](references/navigation.md) for `Link`, `NavLink`, programmatic nav, and layouts
+- **Advanced**: See [references/advanced.md](references/advanced.md) for error boundaries, protected routes, middleware (`v8_middleware`), and lazy loading
 
 ## Mode Comparison
 
 | Feature | Framework Mode | Data Mode | Declarative Mode |
 |---------|---------------|-----------|------------------|
-| Setup | Vite plugin | `createBrowserRouter` | `<BrowserRouter>` |
-| Type Safety | Auto-generated types | Manual | Manual |
+| Setup | Vite plugin (`react-router.config.ts`) | `createBrowserRouter` | `<BrowserRouter>` |
+| Type Safety | Auto-generated (`./+types/<route>`) | Manual / `LoaderFunctionArgs` | Manual |
 | SSR Support | Built-in | Manual | Limited |
 | Use Case | Full-stack apps | SPAs with control | Simple/legacy |

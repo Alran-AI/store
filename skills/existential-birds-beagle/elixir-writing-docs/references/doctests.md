@@ -243,21 +243,23 @@ The expected output must match **exactly**, including whitespace. Trailing space
 """
 ```
 
-### Map Key Ordering
+### Map Key Ordering (OTP 26+)
 
-Maps with atom keys are printed in alphabetical order by `inspect/1`. Match that order:
+Note that ExUnit compares evaluated Elixir terms (`==`) when the doctest output is valid Elixir term syntax (like a map literal `%{...}`), **unless** the output is compared as an inspected string (for example via `inspect(map)` or mixed text/nested unparseable output).
+
+Since **OTP 26+**, Erlang/Elixir small maps (`<= 32` keys) no longer print in alphabetical key order by default — `inspect/1` uses hash-based key ordering, which can vary across OTP versions or key additions. When comparing inspected strings in doctests, sort keys explicitly with `custom_options: [sort_maps: true]`:
 
 ```elixir
-# GOOD - keys in alphabetical order
+# GOOD - map literal is parsed and compared structurally by ExUnit
 @doc """
     iex> MyApp.Config.defaults()
     %{host: "localhost", port: 4000, scheme: :https}
 """
 
-# BAD - keys in insertion order (will fail)
+# GOOD - deterministic string output on OTP 26+ when inspecting
 @doc """
-    iex> MyApp.Config.defaults()
-    %{scheme: :https, host: "localhost", port: 4000}
+    iex> inspect(MyApp.Config.defaults(), custom_options: [sort_maps: true])
+    "%{host: \\"localhost\\", port: 4000, scheme: :https}"
 """
 ```
 

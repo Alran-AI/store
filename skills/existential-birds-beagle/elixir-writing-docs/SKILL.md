@@ -1,6 +1,6 @@
 ---
 name: elixir-writing-docs
-description: Guides writing Elixir documentation with @moduledoc, @doc, @typedoc, doctests, cross-references, and metadata. Use when adding or improving documentation in .ex files.
+description: Guides writing Elixir documentation with @moduledoc, @doc, @typedoc, @spec, doctests, cross-references, and metadata. Use when adding or improving documentation in .ex files.
 ---
 
 # Elixir Writing Docs
@@ -156,7 +156,7 @@ end
 - Place `@spec` between `@doc` and `def`. This is the conventional ordering.
 - Include doctests for pure functions. Skip them for side-effecting functions (see [references/doctests.md](references/doctests.md)).
 
-## @typedoc
+## @typedoc, @spec, and Dialyzer Precision
 
 Document custom types defined with `@type` or `@opaque`:
 
@@ -181,7 +181,11 @@ Opaque handle returned by `connect/1`. Do not pattern-match on this value.
 @opaque connection :: %__MODULE__{socket: port(), buffer: binary()}
 ```
 
-For `@opaque` types, the `@typedoc` is especially important because callers cannot inspect the structure.
+**`@spec` & Dialyzer vs Elixir 1.17–1.18 gradual types:**
+- Note that Elixir 1.17–1.18's gradual set-theoretic type system checks patterns, guards, structs, and calls from inferred types and does **not** consume `@spec` attributes, whereas **Dialyzer** and ExDoc rely on `@spec`/`@type`/`@opaque`.
+- Avoid overly broad `term()`, `any()`, or untyped `list()` when concrete domain types (`User.t()`, `[User.t()]`, `{:ok, t()} | {:error, reason()}`) are known, and include all union return branches (e.g. `| nil` or `{:error, :not_found}`).
+- Use `String.t()` instead of `binary()` for UTF-8 text to communicate intent in ExDoc.
+- Declare `@opaque` when internal struct/tuple fields must not leak into caller pattern matches, and pair `@opaque` with a `@typedoc` explaining intended usage.
 
 ## Metadata
 
@@ -249,7 +253,8 @@ end
 def do_format(value), do: # ...
 ```
 
-**Do NOT use `@doc false` on genuinely public functions.** If a function is exported and callers depend on it, document it. If it should not be called externally, make it private with `defp`.
+- **Avoid `@moduledoc ""` (empty string) to hide modules** — ExDoc still generates a blank page entry in the sidebar and search results; always use `@moduledoc false`.
+- **Do NOT use `@doc false` on genuinely public functions.** If a function is exported and callers depend on it, document it. If it should not be called externally, make it private with `defp`.
 
 ## Documentation vs Code Comments
 
@@ -282,7 +287,7 @@ Finish with these **sequenced** checks. Skip a step when it does not apply.
 
 1. **Doctests added or changed?** Run the project’s doctest verification (usually `mix test` for affected modules or the full suite). **Pass:** no doctest failures.
 2. **Cross-references, backticks, or `m:` links added or edited?** Run `mix docs`. **Pass:** the command completes; resolve ExDoc warnings about missing modules, callbacks, or bad links.
-3. **New or changed public API?** **Pass:** every exported `def` / `defmacro` has an intentional `@doc` or `@doc false`, and every public module has `@moduledoc` or `@moduledoc false`, consistent with your project’s policy.
+3. **New or changed public API?** **Pass:** every exported `def` / `defmacro` has an intentional `@doc` or `@doc false`, and every public module has `@moduledoc` or `@moduledoc false` (never `@moduledoc ""`), consistent with your project’s policy.
 
 ## When to Load References
 

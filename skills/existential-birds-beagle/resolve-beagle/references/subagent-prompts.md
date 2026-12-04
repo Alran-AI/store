@@ -38,7 +38,7 @@ You are researching one question for an in-progress project spec.
 Spec path: <absolute path>
 Question: <the exact open question, verbatim>
 
-Your job: read the relevant code and return a structured proposal answering the question. Use Grep, Glob, and Read. Do not modify any files.
+Your job: read the relevant code and return a structured proposal answering the question. Search and read the relevant code using your file-search and file-reading tools. Do not modify any files.
 
 Scope hints:
 - <file/dir hints from the spec, if any>
