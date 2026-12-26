@@ -443,7 +443,7 @@ for (const source of manifest.sources) {
     const { text: licenseText, copyright } = licenseNotice(join(vendored, licensed.name, "LICENSE.txt"));
     const sourceFile = join(vendored, licensed.name, "SOURCE.md");
     const sourceText = existsSync(sourceFile) ? readFileSync(sourceFile, "utf8") : "";
-    const previousPin = /at commit ([0-9a-f]{40}) \\((\\d{4}-\\d{2}-\\d{2})\\)/u.exec(sourceText);
+    const previousPin = /at commit ([0-9a-f]{40}) \((\d{4}-\d{2}-\d{2})\)/u.exec(sourceText);
     if (!previousPin) die(`${source.id}: cannot read the previous source pin from ${sourceFile}`);
     notices.push({ source, licenseText, sha: previousPin[1], date: previousPin[2], copyright, count: folders.length });
     retained.add(source.id);
