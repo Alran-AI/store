@@ -109,12 +109,15 @@ for (const entry of moved) {
 writeFileSync(join(ROOT, "sources.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`sources.json: ${moved.length} pins moved`);
 
+const unreachableIds = new Set(unreachable.map((entry) => entry.source));
 for (const source of manifest.sources) {
-  if (source.frozen) continue;
+  if (source.frozen || unreachableIds.has(source.id)) continue;
   const directory = join(resolve(work), source.clone);
   process.stdout.write(`cloning ${source.id}... `);
   cloneAt(source.repo, directory, source.commit);
   console.log(source.commit.slice(0, 7));
 }
 
-execFileSync("node", [join(ROOT, "scripts", "vendor.mjs"), "--work", resolve(work)], { stdio: "inherit" });
+const vendorArgs = [join(ROOT, "scripts", "vendor.mjs"), "--work", resolve(work)];
+if (unreachable.length > 0) vendorArgs.push("--retain-sources", unreachable.map((entry) => entry.source).join(","));
+execFileSync("node", vendorArgs, { stdio: "inherit" });

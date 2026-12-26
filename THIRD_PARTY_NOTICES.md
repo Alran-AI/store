@@ -83,7 +83,6 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | posthog | https://github.com/PostHog/posthog | 2749c2a (2026-11-18) | MIT | 190 |
 | streamlit | https://github.com/streamlit/streamlit | 46e35d3 (2026-11-18) | Apache-2.0 | 22 |
 | gradio | https://github.com/gradio-app/gradio | ec06278 (2026-11-13) | Apache-2.0 | 3 |
-| astronomer | https://github.com/astronomer/astronomer | b0c6481 (2026-11-18) | Apache-2.0 | 3 |
 | temporalui | https://github.com/temporalio/ui | cbd2aba (2026-11-17) | MIT | 8 |
 | litellm | https://github.com/BerriAI/litellm | 0e62b06 (2026-11-18) | MIT | 7 |
 | e2b | https://github.com/e2b-dev/E2B | 08c4eeb (2026-11-18) | Apache-2.0 | 1 |
@@ -433,6 +432,7 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Claude SEO | https://github.com/AgriciDaniel/claude-seo | b209a09 (2026-12-01) | MIT | 2 |
 | AlphaGBM | https://github.com/AlphaGBM/skills | 0aabeb5 (2026-11-28) | MIT | 7 |
 | Sushegaad GRC | https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance | c4289cb (2026-11-15) | MIT | 18 |
+| Vercel Skills CLI | https://github.com/vercel-labs/skills | cf40f6e (2026-12-23) | MIT | 1 |
 
 ## Licence texts
 
@@ -4667,42 +4667,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-```
-
-### Apache-2.0: astronomer/astronomer
-
-```text
-Licensed under the Apache License, Version 2.0 (the "License") modified with
-Commons Clause Restriction; you may not use this code except in compliance with
-the License. You may obtain a copy of the License at:
-
-http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software distributed
-under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
-CONDITIONS OF ANY KIND, either express or implied. See the License for the
-specific language governing permissions and limitations under the License.
-
-"Commons Clause" License Condition v1.0
-
-The Software is provided to you by the Licensor under the License, as defined
-below, subject to the following condition.
-
-Without limiting other conditions in the License, the grant of rights under the
-License will not include, and the License does not grant to you, the right to
-Sell the Software.
-
-For purposes of the foregoing, "Sell" means practicing any or all of the rights
-granted to you under the License to provide to third parties, for a fee or other
-consideration (including without limitation fees for hosting or
-consulting/support services related to the Software), a product or service whose
-value derives, entirely or substantially, from the functionality of the
-Software. Any license notice or attribution required by the License must also
-include this Commons Clause License Condition notice.
-
-Software: Astronomer Platform Helm Charts
-License: Apache 2.0
-Licensor: Astronomer, Inc.
 ```
 
 ### MIT: temporalio/ui
@@ -18292,6 +18256,34 @@ Copyright (c) 2026 Hemant Naik
 MIT License
 
 Copyright (c) 2026 Hemant Naik
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### MIT: vercel-labs/skills
+
+Copyright (c) 2026 Vercel, Inc.
+
+```text
+MIT License
+
+Copyright (c) 2026 Vercel, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
