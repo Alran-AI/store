@@ -140,3 +140,50 @@ test("temporarily unreachable sources retain their previous Skills without a clo
   assert.equal(versions.counts.fixture, 1);
   assert.match(readFileSync(join(f.root, "THIRD_PARTY_NOTICES.md"), "utf8"), /example\.invalid\/fixture/);
 });
+
+
+test("retained source Skills still reserve names against later sources", (t) => {
+  const f = fixture({ skillsDirs: ["skills"] });
+  t.after(f.cleanup);
+  const manifestPath = join(f.root, "sources.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  manifest.sources.push({
+    id: "retained",
+    label: "Retained",
+    repo: "https://example.invalid/retained",
+    clone: "retained",
+    commit: f.commit,
+    spdx: "MIT",
+    skillsDirs: ["skills"],
+    include: "clean",
+  });
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+
+  const oldSkill = join(f.root, "skills", "retained", "fixture-skill");
+  mkdirSync(oldSkill, { recursive: true });
+  writeFileSync(join(oldSkill, "SKILL.md"), [
+    "---",
+    "name: fixture-skill",
+    "description: Previously vendored duplicate skill.",
+    "---",
+    "",
+    "# Retained duplicate",
+    "",
+  ].join("\\n"));
+  writeFileSync(join(oldSkill, "LICENSE.txt"), "MIT License\\n\\nCopyright (c) 2026 Fixture Authors\\n");
+  writeFileSync(join(oldSkill, "SOURCE.md"), [
+    "# Source",
+    "",
+    "Unmodified copy of `skills/fixture-skill` from https://example.invalid/retained",
+    `at commit ${f.commit} (2026-01-02), under the MIT licence.`,
+    "",
+    "The licence text is in LICENSE.txt. Nothing in this folder was edited.",
+    "",
+  ].join("\\n"));
+
+  const result = spawnSync(process.execPath, [
+    join(f.root, "scripts", "vendor.mjs"), "--work", f.work, "--retain-sources", "retained"
+  ], { cwd: f.root, encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr + result.stdout, /cannot retain duplicate name; it is already taken by fixture/);
+});
