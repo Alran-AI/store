@@ -4298,7 +4298,7 @@
       "displayName": "Vercel Skills CLI",
       "author": "Vercel",
       "category": "Code",
-      "description": "{N} skills for discovering installable agent skills across the open skills ecosystem, checking source quality, and choosing a safe install path.",
+      "description": "Official Vercel skill for discovering and installing reusable agent skills, checking source quality, and choosing a safe install path.",
       "exampleQueries": [
         "Find an installable skill for this task",
         "Check whether an agent skill already exists for this capability",
