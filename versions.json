@@ -77,7 +77,6 @@
     "posthog": "2026.11.18+2749c2a",
     "streamlit": "2026.11.18+46e35d3",
     "gradio": "2026.11.13+ec06278",
-    "astronomer": "2026.11.18+b0c6481",
     "temporalui": "2026.11.17+cbd2aba",
     "litellm": "2026.11.18+0e62b06",
     "e2b": "2026.11.18+08c4eeb",
@@ -426,7 +425,8 @@
     "gamedev-studio": "2026.11.9+abc0de7",
     "claude-seo": "2026.12.1+b209a09",
     "alphagbm": "2026.11.28+0aabeb5",
-    "sushegaad": "2026.11.15+c4289cb"
+    "sushegaad": "2026.11.15+c4289cb",
+    "vercel-skills-cli": "2026.12.23+cf40f6e"
   },
   "counts": {
     "addyosmani": 21,
@@ -506,7 +506,6 @@
     "posthog": 190,
     "streamlit": 22,
     "gradio": 3,
-    "astronomer": 3,
     "temporalui": 8,
     "litellm": 7,
     "e2b": 1,
@@ -855,6 +854,7 @@
     "gamedev-studio": 4,
     "claude-seo": 2,
     "alphagbm": 7,
-    "sushegaad": 18
+    "sushegaad": 18,
+    "vercel-skills-cli": 1
   }
 }
