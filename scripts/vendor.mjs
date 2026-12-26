@@ -438,6 +438,11 @@ for (const source of manifest.sources) {
     if (!existsSync(vendored)) die(`${source.id}: cannot retain an unreachable source without previously vendored Skills`);
     const folders = readdirSync(vendored, { withFileTypes: true }).filter((entry) => entry.isDirectory());
     if (folders.length === 0) die(`${source.id}: no previously vendored Skills to retain`);
+    for (const folder of folders) {
+      if (!existsSync(join(vendored, folder.name, "SKILL.md"))) die(`${source.id}/${folder.name}: retained directory has no SKILL.md`);
+      if (taken.has(folder.name)) die(`${source.id}/${folder.name}: cannot retain duplicate name; it is already taken by ${taken.get(folder.name)}`);
+      taken.set(folder.name, source.id);
+    }
     const licensed = folders.find((entry) => existsSync(join(vendored, entry.name, "LICENSE.txt")));
     if (!licensed) die(`${source.id}: no previously vendored Skill carries a LICENSE.txt`);
     const { text: licenseText, copyright } = licenseNotice(join(vendored, licensed.name, "LICENSE.txt"));
