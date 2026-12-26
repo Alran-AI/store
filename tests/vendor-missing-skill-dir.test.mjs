@@ -169,8 +169,8 @@ test("retained source Skills still reserve names against later sources", (t) => 
     "",
     "# Retained duplicate",
     "",
-  ].join("\\n"));
-  writeFileSync(join(oldSkill, "LICENSE.txt"), "MIT License\\n\\nCopyright (c) 2026 Fixture Authors\\n");
+  ].join("\n"));
+  writeFileSync(join(oldSkill, "LICENSE.txt"), "MIT License\n\nCopyright (c) 2026 Fixture Authors\n");
   writeFileSync(join(oldSkill, "SOURCE.md"), [
     "# Source",
     "",
@@ -179,7 +179,7 @@ test("retained source Skills still reserve names against later sources", (t) => 
     "",
     "The licence text is in LICENSE.txt. Nothing in this folder was edited.",
     "",
-  ].join("\\n"));
+  ].join("\n"));
 
   const result = spawnSync(process.execPath, [
     join(f.root, "scripts", "vendor.mjs"), "--work", f.work, "--retain-sources", "retained"
