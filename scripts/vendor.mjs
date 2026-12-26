@@ -5,7 +5,7 @@
 // the run, for a source that takes "all clean" Skills it is left out and listed in EXCLUDED.md with the
 // reason, so nothing disappears quietly.
 //
-//   node scripts/vendor.mjs --work <dir with the clones>
+//   node scripts/vendor.mjs --work <dir with the clones> [--retain-sources <comma-separated ids>]
 //
 // Clones are made by hand (git clone <repo> <dir>/<clone>) and checked out at the pinned commit. This
 // script only reads them; it never runs anything from them.
@@ -414,6 +414,9 @@ const taken = new Map();
 const staged = [];
 const trimmed = [];
 const frozen = new Set();
+const retained = new Set();
+const retainIndex = args.indexOf("--retain-sources");
+const retainedSources = new Set(retainIndex < 0 ? [] : (args[retainIndex + 1] ?? "").split(",").filter(Boolean));
 
 for (const source of manifest.sources) {
   // A frozen source is one whose upstream repository is gone: the Skills that were taken from it
@@ -428,6 +431,23 @@ for (const source of manifest.sources) {
     const licenseText = readFileSync(join(vendored, licensed.name, "LICENSE.txt"), "utf8");
     notices.push({ source, licenseText, sha: source.commit, date: source.frozen.date, copyright: source.frozen.copyright, count: folders.length });
     frozen.add(source.id);
+    continue;
+  }
+  if (retainedSources.has(source.id)) {
+    const vendored = join(ROOT, "skills", source.id);
+    if (!existsSync(vendored)) die(`${source.id}: cannot retain an unreachable source without previously vendored Skills`);
+    const folders = readdirSync(vendored, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    if (folders.length === 0) die(`${source.id}: no previously vendored Skills to retain`);
+    const licensed = folders.find((entry) => existsSync(join(vendored, entry.name, "LICENSE.txt")));
+    if (!licensed) die(`${source.id}: no previously vendored Skill carries a LICENSE.txt`);
+    const { text: licenseText, copyright } = licenseNotice(join(vendored, licensed.name, "LICENSE.txt"));
+    const sourceFile = join(vendored, licensed.name, "SOURCE.md");
+    const sourceText = existsSync(sourceFile) ? readFileSync(sourceFile, "utf8") : "";
+    const previousPin = /at commit ([0-9a-f]{40}) \\((\\d{4}-\\d{2}-\\d{2})\\)/u.exec(sourceText);
+    if (!previousPin) die(`${source.id}: cannot read the previous source pin from ${sourceFile}`);
+    notices.push({ source, licenseText, sha: previousPin[1], date: previousPin[2], copyright, count: folders.length });
+    retained.add(source.id);
+    console.warn(`vendor: ${source.id}: upstream unreachable; retaining ${folders.length} previously vendored Skill(s)`);
     continue;
   }
   const clone = join(work, source.clone);
@@ -562,7 +582,7 @@ for (const source of manifest.sources) {
 if (fatal.length > 0) die(`refused:\n${fatal.map((line) => `  ${line}`).join("\n")}`);
 
 for (const id of new Set(manifest.sources.map((source) => source.id))) {
-  if (frozen.has(id)) continue; // the vendored Skills of a frozen source stay as they are
+  if (frozen.has(id) || retained.has(id)) continue; // frozen or temporarily unreachable sources keep their existing files
   rmSync(join(ROOT, "skills", id), { recursive: true, force: true });
   rmSync(join(ROOT, "shared", id), { recursive: true, force: true });
 }
@@ -645,4 +665,5 @@ const counts = Object.fromEntries(notices.map(({ source, count }) => [source.id,
 writeFileSync(join(ROOT, "versions.json"), `${JSON.stringify({ versions, counts }, null, 2)}\n`);
 console.log(`vendored ${staged.filter((item) => item.kind === "skill").length} skills from ${manifest.sources.length} sources; left out ${excluded.length} (EXCLUDED.md)`);
 console.log(`frozen sources (upstream gone): ${[...frozen].join(", ") || "none"}`);
+console.log(`temporarily retained sources (upstream unreachable): ${[...retained].join(", ") || "none"}`);
 console.log("versions and counts written to versions.json (scripts/gen-config.mjs reads them)");

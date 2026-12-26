@@ -969,18 +969,6 @@
       ]
     },
     {
-      "source": "astronomer",
-      "name": "astronomer-skills",
-      "displayName": "Astronomer",
-      "author": "Astronomer",
-      "category": "Code",
-      "description": "{N} skills for Astronomer: Airflow on Astronomer, deploying and running DAGs, and the platform around them.",
-      "exampleQueries": [
-        "Deploy this DAG to Astronomer",
-        "Fix this Airflow DAG"
-      ]
-    },
-    {
       "source": "temporalui",
       "name": "temporal-ui-skills",
       "displayName": "Temporal",
@@ -4302,6 +4290,19 @@
       "exampleQueries": [
         "Check our SOC 2 readiness",
         "Map our controls to ISO 27001"
+      ]
+    },
+    {
+      "source": "vercel-skills-cli",
+      "name": "vercel-skills-cli",
+      "displayName": "Vercel Skills CLI",
+      "author": "Vercel",
+      "category": "Code",
+      "description": "{N} skills for discovering installable agent skills across the open skills ecosystem, checking source quality, and choosing a safe install path.",
+      "exampleQueries": [
+        "Find an installable skill for this task",
+        "Check whether an agent skill already exists for this capability",
+        "Discover useful skills for this workflow"
       ]
     }
   ]

@@ -1328,18 +1328,6 @@
       "include": "clean"
     },
     {
-      "id": "astronomer",
-      "label": "astronomer",
-      "repo": "https://github.com/astronomer/astronomer",
-      "clone": "astronomer_astronomer",
-      "commit": "b0c6481bb3dea3225bd2cca00915f4a351c605d0",
-      "spdx": "Apache-2.0",
-      "skillsDirs": [
-        ".agents/skills"
-      ],
-      "include": "clean"
-    },
-    {
       "id": "temporalui",
       "label": "temporalui",
       "repo": "https://github.com/temporalio/ui",
@@ -16053,6 +16041,18 @@
         "plugins/uae-grc/skills",
         "plugins/vn-pdpl/skills",
         "plugins/wcag/skills"
+      ],
+      "include": "clean"
+    },
+    {
+      "id": "vercel-skills-cli",
+      "label": "Vercel Skills CLI",
+      "repo": "https://github.com/vercel-labs/skills",
+      "clone": "vercel-labs_skills",
+      "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+      "spdx": "MIT",
+      "skillsDirs": [
+        "skills"
       ],
       "include": "clean"
     }

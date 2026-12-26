@@ -12,6 +12,7 @@ on:
       - "store/plugins.json"
       - "tools/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/release-store.yml"
   push:
@@ -26,6 +27,7 @@ on:
       - "store/plugins.json"
       - "tools/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/ci.yml"
       - ".github/workflows/release-store.yml"
 
@@ -47,6 +49,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+
+      - name: Test store tooling
+        run: node --test tests/*.test.mjs
 
       - name: Generate the store configuration
         run: |

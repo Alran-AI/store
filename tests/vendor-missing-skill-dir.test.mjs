@@ -54,7 +54,7 @@ function fixture({ skillsDirs, include = "clean", skills } = {}) {
       ...(skills ? { skills } : {}),
     }],
   }, null, 2));
-  return { root, work, clone, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+  return { root, work, clone, commit, cleanup: () => rmSync(root, { recursive: true, force: true }) };
 }
 
 test("clean sources skip a missing optional Skills directory when another directory remains", (t) => {
@@ -100,4 +100,43 @@ test("explicitly named Skills keep missing directories as hard errors", (t) => {
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr + result.stdout, /configured Skills directory missing does not exist/);
+});
+
+
+test("temporarily unreachable sources retain their previous Skills without a clone", (t) => {
+  const f = fixture({ skillsDirs: ["skills"] });
+  t.after(f.cleanup);
+  const oldSkill = join(f.root, "skills", "fixture", "retained-skill");
+  mkdirSync(oldSkill, { recursive: true });
+  const originalSkill = [
+    "---",
+    "name: retained-skill",
+    "description: Previously vendored skill retained during an upstream outage.",
+    "---",
+    "",
+    "# Retained skill",
+    "",
+  ].join("\n");
+  writeFileSync(join(oldSkill, "SKILL.md"), originalSkill);
+  writeFileSync(join(oldSkill, "LICENSE.txt"), "MIT License\n\nCopyright (c) 2026 Fixture Authors\n");
+  writeFileSync(join(oldSkill, "SOURCE.md"), [
+    "# Source",
+    "",
+    "Unmodified copy of `skills/retained-skill` from https://example.invalid/fixture",
+    `at commit ${f.commit} (2026-01-02), under the MIT licence.`,
+    "",
+    "The licence text is in LICENSE.txt. Nothing in this folder was edited.",
+    "",
+  ].join("\n"));
+  rmSync(f.clone, { recursive: true, force: true });
+
+  const result = spawnSync(process.execPath, [
+    join(f.root, "scripts", "vendor.mjs"), "--work", f.work, "--retain-sources", "fixture"
+  ], { cwd: f.root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(readFileSync(join(oldSkill, "SKILL.md"), "utf8"), originalSkill);
+  const versions = JSON.parse(readFileSync(join(f.root, "versions.json"), "utf8"));
+  assert.equal(versions.versions.fixture, `2026.1.2+${f.commit.slice(0, 7)}`);
+  assert.equal(versions.counts.fixture, 1);
+  assert.match(readFileSync(join(f.root, "THIRD_PARTY_NOTICES.md"), "utf8"), /example\.invalid\/fixture/);
 });
