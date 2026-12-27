@@ -118,6 +118,37 @@ for (const source of manifest.sources) {
   console.log(source.commit.slice(0, 7));
 }
 
+// A source whose upstream no longer holds any of its configured Skills directories cannot be
+// vendored at the new pin: scripts/vendor.mjs keeps the strict "a source with no remaining
+// Skills directory still fails" behaviour when run in isolation, but the daily update skips
+// such a source here instead of aborting the whole run. Its pin is kept at the old commit so
+// its already vendored Skills stay in the store.
+const reverted = [];
+for (const entry of moved) {
+  const source = manifest.sources.find((candidate) => candidate.id === entry.source);
+  if (unreachableIds.has(source.id)) continue;
+  const directory = join(resolve(work), source.clone);
+  const configuredDirs = source.skillsDirs ?? [source.skillsDir];
+  const hasDirectory = configuredDirs.some((dir) => dir && existsSync(join(directory, dir)));
+  if (!hasDirectory) {
+    source.commit = entry.from;
+    reverted.push(source.id);
+  }
+}
+if (reverted.length > 0) {
+  writeFileSync(join(ROOT, "sources.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`sources.json: ${reverted.length} pin(s) kept because the source has no Skills directory upstream: ${reverted.join(", ")}`);
+  // Re-clone the reverted sources at their old (still valid) commit so scripts/vendor.mjs
+  // finds the clone matching the restored pin.
+  for (const id of reverted) {
+    const source = manifest.sources.find((candidate) => candidate.id === id);
+    const directory = join(resolve(work), source.clone);
+    process.stdout.write(`re-cloning ${source.id} at old pin... `);
+    cloneAt(source.repo, directory, source.commit);
+    console.log(source.commit.slice(0, 7));
+  }
+}
+
 const vendorArgs = [join(ROOT, "scripts", "vendor.mjs"), "--work", resolve(work)];
 if (unreachable.length > 0) vendorArgs.push("--retain-sources", unreachable.map((entry) => entry.source).join(","));
 execFileSync("node", vendorArgs, { stdio: "inherit" });
