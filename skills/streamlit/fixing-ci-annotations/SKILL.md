@@ -1,11 +1,13 @@
 ---
 name: fixing-ci-annotations
-description: Investigates the check-run annotations (deprecation warnings, resource warnings, logged errors, tool notices) from the latest successful py-unit-tests (max) and js-unit-tests jobs on develop, separates real problems from informational notices, and fixes the causes of the real ones. Use when asked to clean up CI warnings or annotations from passing unit-test jobs, or when the ai-fix-ci-annotations workflow runs.
+description: Investigates the check-run annotations (deprecation warnings, resource warnings, logged errors, tool notices) from the latest successful py-unit-tests (max) and js-static-checks jobs on develop, separates real problems from informational notices, and fixes the causes of the real ones. Use when asked to clean up CI warnings or annotations from passing jobs, or when the ai-fix-ci-annotations workflow runs.
+metadata:
+  internal: "true"
 ---
 
 # Fixing CI annotations
 
-Passing unit-test jobs still leave annotations on their check runs: deprecation warnings, `ResourceWarning`s, warnings that pandas, pyarrow, or other libraries raise, errors logged by background threads, and tool notices such as Knip. They don't fail the job, so they pile up and hide new problems. On the Python side, `pytest-github-actions-annotate-failures` turns each entry of the pytest warnings summary into an annotation. GitHub keeps at most 10 warning annotations per step, so the warnings summary in the job log is the complete list.
+Passing CI jobs still leave annotations on their check runs: deprecation warnings, `ResourceWarning`s, warnings that pandas, pyarrow, or other libraries raise, errors logged by background threads, and tool notices such as Knip. They don't fail the job, so they pile up and hide new problems. On the Python side, `pytest-github-actions-annotate-failures` turns each entry of the pytest warnings summary into an annotation. GitHub keeps at most 10 warning annotations per step, so the warnings summary in the job log is the complete list.
 
 The goal is a cleaner next run, by fixing what causes each annotation instead of hiding it. Not every annotation is worth a change: some are informational. Decide per annotation whether it points to a real problem before touching code.
 
@@ -16,7 +18,7 @@ Job URLs or IDs. Without them, use the latest successful `push` run on `develop`
 | Workflow | Job | Why this job |
 |----------|-----|--------------|
 | `python-tests.yml` | `py-unit-tests (max)` | Newest supported Python, so deprecations from new Python versions and the dependencies tied to them show up here first |
-| `js-tests.yml` | `js-unit-tests` | Knip configuration hints. Vitest console output, such as React `act()` warnings, shows up only in the job log, not as annotations |
+| `js-tests.yml` | `js-static-checks` | Knip configuration hints. Vitest console output, such as React `act()` warnings, does not create annotations. The `js-unit-tests` job log in the same run contains the output from all test shards |
 
 GitHub's REST run filters (`--branch`, `--status`) can return stale results. Check the run's branch, event, and conclusion yourself.
 
@@ -35,11 +37,11 @@ GitHub's REST run filters (`--branch`, `--status`) can return stale results. Che
 - List the annotations with `gh api repos/streamlit/streamlit/check-runs/<job-id>/annotations --paginate`. GitHub caps the annotations per step, so use the warnings summary in the job log for the complete set and counts.
 - Group the duplicates. The same warning often repeats with different object IDs, memory addresses, or temp paths in its message.
 - Annotations on paths under `.github` come from the runner or the workflow, such as runner image migrations or deprecated actions, not from the tests. List them in the summary and leave them alone.
-- The annotation points to where the warning was raised. That is often library code or a file under `.venv/`, not the test that caused it. The job log (`gh run view --job <job-id> --log`) shows the pytest warnings summary with test IDs and, for Vitest, the test file around the console output.
+- The annotation points to where the warning was raised. That is often library code or a file under `.venv/`, not the test that caused it. The job log (`gh run view --job <job-id> --log`) shows the pytest warnings summary with test IDs. For Vitest, use the log of the `js-unit-tests` job in the same run. It shows the test file around the console output.
 
 ### 2. Find the trigger
 
-- Reproduce locally. For Python, turn the warning into an error and run the suite: `uv run pytest lib/tests -W "error:<start of message>:<Category>"`. Run it serially like CI: some warnings come from process-wide state, and `-n auto` can hide them or the test that triggers them. The failing tests are the triggers. Warnings logged through `logging` don't respond to `-W`; search the log for the test that ran when they appeared.
+- Reproduce locally. For Python, turn the warning into an error and run the suite: `uv run pytest lib/tests -W "error:<start of message>:<Category>"`. Run it serially first: some warnings come from process-wide state, and parallel runs can hide them or the test that triggers them. If a warning only shows up in CI, retry with CI's `-n logical --dist worksteal`. The failing tests are the triggers. Warnings logged through `logging` don't respond to `-W`; search the log for the test that ran when they appeared.
 - For JavaScript, run the affected test files with Vitest and check the console output, or `make frontend-knip` for Knip notices.
 - Some warnings only show up on Linux, on the newest Python, or with the newest dependency versions. The CI runner is Linux. If a warning doesn't reproduce, reason from the message, the code, and the dependency version in `uv.lock`.
 
@@ -72,7 +74,7 @@ Keep it short and factual:
 
 ## Running in CI
 
-The `ai-fix-ci-annotations` workflow (`.github/workflows/ai-fix-ci-annotations.yml`) runs this skill weekly with a read-only token, and a later job opens the PR. In that mode, do not commit, push, or create PRs. Leave the fixes as uncommitted changes and write the decision and summary files the workflow prompt asks for. Choose **fix** when at least one group is fixed and verified, otherwise **report**, including when every group is informational. `GITHUB_TOKEN` lacks the `workflows` permission, so the later job cannot push changes under `.github/workflows/`. Leave those to the summary.
+The `ai-fix-ci-annotations` workflow (`.github/workflows/ai-fix-ci-annotations.yml`) runs this skill weekly with a read-only token, and a later job opens the PR. In that mode, do not commit, push, or create PRs. Leave the fixes as uncommitted changes and write the decision and summary files the workflow prompt asks for. Choose **fix** when at least one group is fixed and verified, otherwise **report**, including when every group is informational. The bot that opens the PR lacks the `workflows` permission, so the PR cannot include changes under `.github/workflows/`. Leave those to the summary.
 
 ## Rules
 

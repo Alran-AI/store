@@ -40,7 +40,7 @@ If you're experiencing ANY of these, add debug deep links:
 - ❌ "Automated tests can't reach the error state without complex setup"
 
 **Debugging inefficiency**:
-- ❌ "I make a fix, rebuild, manually navigate, check — takes 3 minutes per iteration"
+- ❌ "I make a fix, rebuild, manually navigate, check — every single time"
 - ❌ "Can't visually verify fixes because Claude Code can't navigate there"
 
 **Solution**: Add debug deep links that let you (and Claude Code) jump directly to any screen with any state configuration.
@@ -133,7 +133,7 @@ xcrun simctl openurl $UDID "debug://reset"
 
 ---
 
-### Pattern 2: NavigationPath Integration (iOS 16+)
+### Pattern 2: NavigationPath Integration
 
 Integrate debug deep links with NavigationStack for robust navigation.
 
@@ -286,15 +286,25 @@ xcrun simctl openurl $UDID "debug://recipe-error"
 
 ---
 
-### Pattern 4: Info.plist Configuration (DEBUG only)
+### Pattern 4: Register the Scheme in Debug Configurations Only
 
-Register the debug URL scheme ONLY in debug builds.
+Keep `debug` out of the Info.plist file that release builds use, and give each Debug configuration a copy that adds it. A release build then cannot carry the scheme, whatever its configuration is called.
 
-**Step 1**: Add scheme to Info.plist
+**Step 1**: The base file is whatever **Info.plist File** (`INFOPLIST_FILE`) the target already uses; create one (`URLTypes.plist`) if it has none. It lists only your production schemes, or has no `CFBundleURLTypes`.
+
+**Step 2**: Copy it to a Debug file (`Info-Debug.plist`) and add the `debug` entry: append its `<dict>` to the copy's existing `CFBundleURLTypes` array, or add the whole key inside the top-level `<dict>` if there is none. The copy's key then reads:
 
 ```xml
 <key>CFBundleURLTypes</key>
 <array>
+    <dict>
+        <key>CFBundleURLSchemes</key>
+        <array>
+            <string>myapp</string>
+        </array>
+        <key>CFBundleURLName</key>
+        <string>com.example.myapp</string>
+    </dict>
     <dict>
         <key>CFBundleURLSchemes</key>
         <array>
@@ -306,20 +316,13 @@ Register the debug URL scheme ONLY in debug builds.
 </array>
 ```
 
-**Step 2**: Strip from release builds
+**Step 3**: In the target's build settings, override **Info.plist File** to the Debug file for Debug and every other Debug configuration (Debug-Staging, …); the other configurations keep the base file. Keep both files out of Copy Bundle Resources.
 
-Add a Run Script phase to your target's Build Phases (runs BEFORE "Copy Bundle Resources"):
+With `GENERATE_INFOPLIST_FILE = YES` (the default for new targets), Xcode merges the file into the generated Info.plist, so it holds only the keys Xcode doesn't generate. With `GENERATE_INFOPLIST_FILE = NO` the Debug file is a full copy; keep everything but the debug entry identical in both.
 
-```bash
-# Strip debug URL scheme from Release builds
-if [ "${CONFIGURATION}" = "Release" ]; then
-    echo "Removing debug URL scheme from Info.plist"
+**Verify** a Release build: `plutil -extract CFBundleURLTypes json -o - "<built .app>/Info.plist"` must not list `debug` ("No value at that key path" also passes: the app has no URL types).
 
-    /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes:0" "${BUILT_PRODUCTS_DIR}/${INFOPLIST_PATH}" 2>/dev/null || true
-fi
-```
-
-**Alternative**: Use separate Info.plist files for Debug vs Release configurations in Build Settings.
+**Don't strip the scheme with a Run Script phase.** With user script sandboxing on (the default for new targets), `PlistBuddy` is denied writing the built Info.plist; `2>/dev/null || true` hides the denial, so the scheme ships. With sandboxing off, `Delete :CFBundleURLTypes:0` removes whichever entry is first, which can be your production scheme. Avoid `INFOPLIST_PREPROCESS` with `#ifdef` too: the preprocessor cuts any unquoted `//`, so a value such as `<string>https://example.com</string>` becomes `<string>https:` and the build fails (the DOCTYPE URL survives because it is quoted).
 
 ---
 
@@ -399,7 +402,7 @@ Use `#if DEBUG` to ensure code is stripped from release builds.
 # Boot by UDID (pick one from `xcrun simctl list devices available`)
 xcrun simctl boot $UDID
 
-# Install a Debug build (Release strips the scheme and #if DEBUG removes the handler; `simctl launch` does not install)
+# Install a Debug build (Release has no scheme and #if DEBUG removes the handler; `simctl launch` does not install)
 xcrun simctl install $UDID path/to/YourApp.app
 
 # First run on this simulator: pre-approve the debug scheme here, before launching,
@@ -503,7 +506,7 @@ Before using debug deep links in automated workflows:
 - [ ] All deep links tested manually in simulator
 - [ ] Parameters validated (don't force unwrap)
 - [ ] Deep links integrate with existing navigation (don't duplicate logic)
-- [ ] URL scheme stripped from Release builds (script or separate Info.plist)
+- [ ] Scheme registered only in Debug configurations (per-configuration Info.plist File); a Release build's Info.plist has no `debug`
 - [ ] Documented in README or comments for other developers
 - [ ] Works with `/axiom:screenshot` command
 - [ ] Works with `simulator-tester` agent
@@ -515,7 +518,7 @@ Before using debug deep links in automated workflows:
 **Scenario**: You're debugging a recipe app layout issue in the editor screen.
 
 **Before** (manual testing):
-1. Build app → 30 seconds
+1. Build app
 2. Launch simulator
 3. Tap "Recipes" → wait for load
 4. Scroll to recipe #42
@@ -523,17 +526,14 @@ Before using debug deep links in automated workflows:
 6. Tap "Edit"
 7. Check if layout is fixed
 8. Make change, rebuild → repeat from step 1
-**Total**: 2-3 minutes per iteration
 
 **After** (with debug deep links):
-1. Build app → 30 seconds
+1. Build app
 2. Run: `xcrun simctl openurl $UDID "debug://recipe-edit?id=42"`
 3. Run: `/axiom:screenshot`
 4. Claude analyzes screenshot and confirms layout fix
 5. Make change if needed, rebuild → repeat from step 2
-**Total**: 45 seconds per iteration
-
-**Time savings**: 60-75% faster iteration with visual verification
+The rebuild costs the same either way. The taps and waits between the build and the check are gone, and the check no longer needs a person.
 
 ---
 
@@ -656,13 +656,13 @@ xcrun simctl io $UDID screenshot login-error.png
 
 Debug deep links enable:
 - **Closed-loop debugging** with visual verification
-- **60-75% faster iteration** on visual fixes
+- **Faster iteration** on visual fixes, with no manual navigation
 - **Automated testing** without manual navigation
 - **Screenshot automation** for any app state
 
 **Remember**:
 1. Wrap ALL debug code in `#if DEBUG`
-2. Strip URL scheme from release builds
+2. Register the URL scheme in Debug configurations only
 3. Integrate with existing navigation, don't duplicate
 4. Validate all parameters (no force unwraps)
 5. Document for team members

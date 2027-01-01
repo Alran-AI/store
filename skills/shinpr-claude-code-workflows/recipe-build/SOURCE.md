@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `dev-workflows-fullstack/skills/recipe-build` from https://github.com/shinpr/claude-code-workflows
-at commit e9118a0d7cc741abfce9e9f010d23ae739e18ecf (2026-11-11), under the MIT licence.
+at commit 55ebf949aeec91334645f25777e90a738d5e7412 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 Shinsuke Kagawa
 

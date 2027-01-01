@@ -17,17 +17,20 @@ estimated_tokens: 800
 
 ## Overview
 
-Model escalation (haiku→sonnet→opus) trades speed/cost for reasoning capability. This trade-off must be justified.
+Model escalation moves a task from the small, fast tier to the mid tier
+or the large, frontier tier. Every provider has these tiers (with Claude
+models: Haiku, Sonnet, Opus; with OpenAI: a mini model, a standard model,
+a frontier model). Escalation trades speed and cost for reasoning
+capability, and that trade must be justified.
 
 **Core principle:** Escalation is for tasks that genuinely require deeper reasoning, not for "maybe a smarter model will figure it out."
 
-## The Iron Law
+## Investigate Before Escalating
 
-```
-NO ESCALATION WITHOUT INVESTIGATION FIRST
-```
-
-Escalation is never a shortcut. If you haven't understood why the current model is insufficient, escalation is premature.
+Escalate only after you can say why the current model is insufficient.
+A stronger model given the same unexamined failure tends to repeat it at
+a higher price, and the investigation usually finds a missing fact, not
+a missing capability.
 
 ## When to Escalate
 
@@ -126,7 +129,9 @@ the four steps above, and the constraint behind each says why:
 
 ## Agent Schema
 
-Agents can declare escalation hints in frontmatter:
+Agents can declare escalation hints in frontmatter. In Claude Code the
+`model` and `to` fields take Claude aliases, so `haiku` stands for the
+small tier and `sonnet` for the mid tier:
 
 ```yaml
 model: haiku
@@ -147,25 +152,27 @@ escalation:
 
 ## Orchestrator Authority
 
-The orchestrator (typically Opus) makes final escalation decisions:
+The orchestrator (usually on the large tier) makes final escalation
+decisions:
 
 **Can follow hints:** When hint matches observed conditions
 **Can override to escalate:** When context demands it (even without hints)
 **Can override to stay:** When task is simpler than hints suggest
-**Can escalate beyond hint:** Go to opus even if hint says sonnet
+**Can escalate beyond hint:** Go to the large tier even if the hint
+names the mid tier
 
 The orchestrator's judgment, informed by conversation context, supersedes static hints.
 
-## Red Flags - STOP and Investigate
+## Signs the Gap Is Knowledge, Not Capability
 
-If you catch yourself thinking:
+These thoughts usually mean the cause is still unknown:
 - "Let me try with a better model"
 - "This should be simple but isn't working"
 - "I've tried everything" (but haven't investigated why)
 - "The smarter model will know what to do"
 - "I don't understand why this isn't working"
 
-**ALL of these mean: STOP. Investigate first.**
+Each one is a reason to investigate the failure before escalating.
 
 ## Integration with Agent Workflow
 
@@ -194,11 +201,14 @@ Agent starts task at assigned model
 
 ## Model Capability Notes
 
+These notes cover Claude models in Claude Code. Other agents and model
+families have their own limits, so check them before applying a note.
+
 **MCP Tool Search (Claude Code 2.1.7+)**: Haiku models do not support MCP tool search. If a workflow uses many MCP tools (descriptions exceeding 10% of context), those tools load upfront on haiku instead of being deferred. This can consume significant context. Consider escalating to sonnet for MCP-heavy workflows or ensure haiku agents use only native tools (Read, Write, Bash, etc.).
 
 **Claude.ai MCP Connectors (Claude Code 2.1.46+)**: Users with claude.ai connectors configured may have additional MCP tools auto-loaded, increasing the total tool description footprint. This makes it more likely that haiku agents will exceed the 10% tool search threshold. When escalation decisions involve MCP-heavy workflows, factor in claude.ai connector tool count via `/mcp`.
 
-**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only; on other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
+**Effort Controls as Escalation Alternative (Opus 4.6 / Claude Code 2.1.32+)**: Opus 4.6 introduces adaptive thinking with effort levels (`low`, `medium`, `high`). The `max` level was removed in 2.1.72 for Opus 4.6, and `high` became the ceiling on that model. Claude Code 2.1.111 reintroduced `max` and added `xhigh` (between `high` and `max`) for Opus 4.7 only. On other models `xhigh` falls back to `high`. Symbols: ○ (low) ◐ (medium) ● (high) ◉ (xhigh) ★ (max). Use `/effort` (interactive slider since 2.1.111) or `/effort auto` to reset. Before escalating between models, consider whether adjusting effort on the current model would suffice:
 
 | Instead of... | Consider... | When |
 |--------------|-------------|------|
@@ -219,7 +229,7 @@ these models pinned are automatically migrated to
 Opus 4.6. No action needed for agents using `model`
 frontmatter, as the migration is transparent.
 
-**Sonnet 4.5 → 4.6 migration (2.1.69+)**: Sonnet 4.5
+**Sonnet 4.5 to 4.6 migration (2.1.69+)**: Sonnet 4.5
 users on Pro/Max/Team Premium are automatically migrated
 to Sonnet 4.6. Agent model frontmatter referencing
 Sonnet resolves transparently. The `--model` flags for
@@ -259,17 +269,17 @@ better prompt caching.
 ignored. Agents now accept the same values as `--model`.
 
 Effort controls do NOT replace the escalation governance
-framework: they provide an additional axis. The Iron Law
-still applies: investigate before changing either model
-or effort level.
+framework: they provide an additional axis. Investigate
+before changing either the model or the effort level.
 
 ## Exit Criteria
 
 - [ ] A decision (escalate / stay) is stated with a named trigger from the "When to Escalate" or
   "When NOT to Escalate" tables, not a vague claim of complexity.
-- [ ] If escalation is recommended, the specific target model and the subtask scope are documented
+- [ ] If escalation is recommended, the target tier or model and the subtask
+  scope are documented
   before the escalation occurs.
-- [ ] Any instance of escalation triggered by "maybe a smarter model will figure it out" is flagged
-  as an Iron Law violation and blocked.
+- [ ] Any escalation whose only reason is "maybe a smarter model will figure it out" is flagged
+  and not carried out.
 - [ ] If the task is decomposable into smaller pieces that each fit the current model, that
   decomposition is proposed instead of escalation.

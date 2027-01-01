@@ -3,11 +3,11 @@
 
 ## Overview
 
-**Core principle**: Core Data is a mature object graph and persistence framework. Use it when needing features SwiftData doesn't support, or when targeting older iOS versions.
+**Core principle**: Core Data is a mature object graph and persistence framework. Use it when needing features SwiftData doesn't support.
 
 **When to use Core Data vs SwiftData**:
-- **SwiftData** (iOS 17+) — New apps, simpler API, Swift-native
-- **Core Data** — Features SwiftData lacks (public CloudKit database, custom migration logic), existing codebases
+- **SwiftData** — New apps, simpler API, Swift-native
+- **Core Data** — Features SwiftData lacks (public CloudKit database, mapping models), existing codebases
 
 ## Quick Decision Tree
 
@@ -16,7 +16,8 @@ Which persistence framework?
 
 ├─ Simple data model? → SwiftData (recommended)
 ├─ Need public CloudKit database? → Core Data (SwiftData is private-only)
-├─ Need custom migration logic? → Core Data (more control)
+├─ Need custom migration logic? → Either (SwiftData `MigrationStage.custom`, Core Data staged migration)
+├─ Need mapping models or entity migration policies? → Core Data
 ├─ Existing Core Data app? → Keep Core Data or migrate gradually
 └─ Need both? → Use Core Data with SwiftData wrapper (advanced)
 ```
@@ -26,14 +27,14 @@ Which persistence framework?
 If ANY of these appear, STOP:
 
 - ❌ "Access managed objects on any thread" — Thread-confinement violation
-- ❌ "Skip migration testing on real device" — Simulator hides schema issues
+- ❌ "Skip the upgrade test" — A migration runs only when the app opens a store the old version wrote. A fresh install never runs it, on Simulator or device
 - ❌ "Use a singleton context everywhere" — Leads to concurrency crashes
-- ❌ "Force lightweight migration always" — Complex changes need mapping models
+- ❌ "Force lightweight migration always" — Complex changes need staged migration or a mapping model
 - ❌ "Fetch in view body" — Use @FetchRequest or observe in view model
 
 ## Core Data Stack Setup
 
-### Modern Stack (iOS 10+)
+### Modern Stack
 
 ```swift
 import CoreData
@@ -41,26 +42,31 @@ import CoreData
 final class CoreDataStack: Sendable {
     static let shared = CoreDataStack()
 
-    let persistentContainer: NSPersistentContainer = {
+    let persistentContainer: NSPersistentContainer
+
+    // Non-nil when the store didn't open. Check it at launch: report it and show a
+    // recovery screen instead of UI that fetches or saves. A fatalError here would
+    // crash every launch for as long as the store fails to load.
+    let loadError: (any Error)?
+
+    private init() {
         let container = NSPersistentContainer(name: "Model")
 
-        // Configure for CloudKit if needed
-        // container.persistentStoreDescriptions.first?.cloudKitContainerOptions =
-        //     NSPersistentCloudKitContainerOptions(containerIdentifier: "iCloud.com.app")
+        // For CloudKit sync, use NSPersistentCloudKitContainer instead (below)
 
-        container.loadPersistentStores { description, error in
-            if let error = error {
-                // Handle appropriately for production
-                fatalError("Failed to load store: \(error)")
-            }
+        // By default stores load synchronously, so the handler runs before this call returns
+        var loadError: (any Error)?
+        container.loadPersistentStores { _, error in
+            if let error { loadError = error }
         }
 
         // Enable automatic merging
         container.viewContext.automaticallyMergesChangesFromParent = true
         container.viewContext.mergePolicy = NSMergePolicy.mergeByPropertyObjectTrump
 
-        return container
-    }()
+        persistentContainer = container
+        self.loadError = loadError
+    }
 
     var viewContext: NSManagedObjectContext {
         persistentContainer.viewContext
@@ -78,7 +84,10 @@ final class CoreDataStack: Sendable {
 import CoreData
 
 class CloudKitStack {
-    lazy var container: NSPersistentCloudKitContainer = {
+    let container: NSPersistentCloudKitContainer
+    let loadError: (any Error)?  // Check at launch, as in CoreDataStack above
+
+    init() {
         let container = NSPersistentCloudKitContainer(name: "Model")
 
         guard let description = container.persistentStoreDescriptions.first else {
@@ -96,22 +105,22 @@ class CloudKitStack {
         description.setOption(true as NSNumber,
                              forKey: NSPersistentStoreRemoteChangeNotificationPostOptionKey)
 
+        var loadError: (any Error)?
         container.loadPersistentStores { _, error in
-            if let error = error {
-                fatalError("CloudKit store failed: \(error)")
-            }
+            if let error { loadError = error }
         }
 
         container.viewContext.automaticallyMergesChangesFromParent = true
 
-        return container
-    }()
+        self.container = container
+        self.loadError = loadError
+    }
 }
 ```
 
 ## Concurrency Patterns
 
-> **Threading errors are isolation bugs.** If you're seeing `Illegal attempt to establish a relationship between objects in different contexts`, or a trap in `_PFAssertSafeMultiThreadedAccess_`, this is a Swift 6 isolation problem expressed through Core Data's threading rules. Read this section AND axiom-concurrency (skills/isolation-inheritance-diag.md) for the runtime-crash catalog. Core Data's own trap: `perform` closures are `@Sendable`, so they never inherit `@MainActor` — touching main-actor state inside one is diagnosed (`#ActorIsolatedCall`) and runs off the main actor. Hop with `Task { @MainActor in }`, or use the context's own queue.
+> **Threading errors.** A trap in `_PFAssertSafeMultiThreadedAccess_` means a managed object was touched off its context's queue. `Illegal attempt to establish a relationship 'posts' between objects in different contexts` (your relationship's name in the quotes) means two objects from different contexts were related; pass the `objectID` and re-fetch with `context.object(with:)` in the context doing the write. Core Data's own trap: `perform` closures are `@Sendable`, so they never inherit `@MainActor` — touching main-actor state inside one runs off the main actor, and even Swift 6 mode only warns (`#ActorIsolatedCall` on a synchronous call). Hop with `Task { @MainActor in }`, or use the context's own queue.
 
 ### The Golden Rule
 
@@ -126,12 +135,11 @@ Task.detached {
     print(user.name)  // Silent by default — a race, not a crash
 }
 
-// ✅ CORRECT: Pass objectID, fetch on target context
-// `Task.detached` here illustrates a real off-main hop; in production code
-// `newBackgroundContext().perform { ... }` is the canonical Core Data form
-// (it implicitly runs the closure on the context's private queue).
-Task.detached {
-    let bgContext = CoreDataStack.shared.newBackgroundContext()
+// ✅ CORRECT: Pass objectID, fetch on the target context inside its `perform`,
+// which runs the closure on that context's private queue. Using a background
+// context from `Task.detached` without `perform` is the same violation.
+let bgContext = CoreDataStack.shared.newBackgroundContext()
+bgContext.perform {
     let user = bgContext.object(with: userID) as! User
     print(user.name)  // Safe
 }
@@ -159,7 +167,7 @@ func importData(_ items: [ImportItem]) async throws {
 // Changes automatically merge to viewContext if configured
 ```
 
-### Async/Await (iOS 15+)
+### Async/Await
 
 ```swift
 // Modern async context operations
@@ -247,6 +255,12 @@ struct FilteredList: View {
             predicate: NSPredicate(format: "category == %@", category)
         )
     }
+
+    var body: some View {
+        List(items) { item in
+            Text(item.category ?? "Uncategorized")
+        }
+    }
 }
 ```
 
@@ -281,10 +295,10 @@ request.returnsObjectsAsFaults = true  // Default, memory efficient
 ### Lightweight Migration (Automatic)
 
 Handled automatically for:
-- Adding optional attributes
+- Adding attributes that are optional or have a default value
 - Removing attributes
-- Renaming (with renaming identifier)
-- Adding relationships with optional or default value
+- Renaming entities, attributes, or relationships (with renaming identifier)
+- Adding or removing relationships, or changing to-one to to-many
 
 ```swift
 let description = NSPersistentStoreDescription()
@@ -292,24 +306,20 @@ description.shouldMigrateStoreAutomatically = true
 description.shouldInferMappingModelAutomatically = true
 ```
 
-### When Mapping Model Is Needed
+### When Lightweight Migration Isn't Enough
 
 - Changing attribute types
 - Splitting/merging entities
 - Complex relationship changes
 - Data transformation during migration
 
-```swift
-// Create mapping model in Xcode:
-// File → New → Mapping Model
-// Select source and destination models
-```
+Try `NSStagedMigrationManager` first: it breaks the change into lightweight stages, with your code running before and after each one (`skills/core-data-diag.md` has a worked example). Use a mapping model only for changes staged migration can't express. In Xcode, create a new Mapping Model file and select the source and destination models.
 
 ### Migration Testing Checklist
 
 **MANDATORY before shipping**:
 
-1. ✓ Test on REAL DEVICE with a copy of production data (a reset simulator starts from an empty store, so the upgrade path never runs)
+1. ✓ Use a copy of production data, and finish on a REAL DEVICE (steps 2–3 run the migration on a simulator too, but a reset simulator starts from an empty store, so the upgrade path never runs)
 2. ✓ Install old version, create data
 3. ✓ Install new version over it
 4. ✓ Verify all data accessible
@@ -384,7 +394,7 @@ context.automaticallyMergesChangesFromParent = true
 
 ### Scenario 1: "SwiftData is simpler, let's migrate now"
 
-**Situation**: New iOS 17 features available, temptation to migrate mid-project.
+**Situation**: SwiftData looks simpler, temptation to migrate mid-project.
 
 **Risk**: Migration is complex. Mixed Core Data + SwiftData has sharp edges.
 
@@ -394,19 +404,19 @@ context.automaticallyMergesChangesFromParent = true
 
 **Situation**: Schema change tested only in simulator.
 
-**Risk**: A reset simulator starts from an empty store, so the old→new migration never runs. Real devices keep the existing store and crash on the mismatch.
+**Risk**: A reset simulator starts from an empty store, so the old→new migration never runs. Real devices keep the existing store, and it fails to load on a mismatch the migration can't bridge.
 
-**Response**: "MANDATORY: Test on real device with real data. 15 minutes now prevents production crash."
+**Response**: "MANDATORY: Install the old version, add data, install the new version over it, then repeat on a real device with a copy of real data. An empty store never runs the migration, so it can't show us this crash."
 
 ## tvOS
 
-**CoreData + CloudKit is dangerous on tvOS.** CloudKit metadata causes significant space inflation in the local store, and no tvOS directory is dependable once your app is not running — the system can delete Application Support, Caches and tmp alike. The inflated store plus purgeable storage is a worst-case combination.
+**A local-only Core Data store loses data on tvOS.** No tvOS directory is dependable once your app is not running — the system can delete Application Support, Caches and tmp alike. With `NSPersistentCloudKitContainer`, records already uploaded survive in iCloud and a deleted store re-syncs in full on the next launch, so show a loading state and don't treat an empty store as a new user. Changes not yet uploaded, or saved with no iCloud account signed in, are lost with the store. Sync metadata (the `ANSCKRECORDMETADATA` table) can also make the store many times larger: one developer reported 4.5 MB growing to 67 MB for 15,000 records.
 
-**Recommendation**: Use SQLiteData with CloudKit SyncEngine instead for tvOS data persistence. See axiom-swift (skills/tvos.md) for full tvOS storage constraints.
+**Recommendation**: For a new tvOS app, use SQLiteData with CloudKit SyncEngine. An app already on Core Data can stay there with CloudKit sync on. See axiom-swift (skills/tvos.md) for full tvOS storage constraints.
 
 ## Related Skills
 
 - `skills/core-data-diag.md` — Debugging migrations, thread errors, N+1 queries
-- `skills/swiftdata.md` — Modern alternative for iOS 17+
+- `skills/swiftdata.md` — Modern alternative
 - `skills/database-migration.md` — Safe schema evolution patterns
 - `axiom-concurrency` — Async/await patterns for Core Data

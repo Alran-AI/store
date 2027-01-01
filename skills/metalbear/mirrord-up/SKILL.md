@@ -1,10 +1,14 @@
 ---
 name: mirrord-up
 description: >
-  Helps users run multiple concurrent mirrord sessions from a single mirrord-up.yaml
-  (compose-style multi-service local debugging). Use when the user mentions mirrord up,
-  mirrord-up.yaml, mirrord up init, debugging several related microservices together,
-  or managing multiple mirrord sessions' lifecycle in one command.
+  Helps users write and run a mirrord-up.yaml, the config `mirrord up` reads to run one
+  or more local services against a Kubernetes cluster. This is the default for any new
+  mirrord config, for one service or several. Use when the user wants to run or debug a
+  local process against the cluster from the CLI, set up mirrord for a project, or mentions
+  mirrord up, mirrord-up.yaml, mirrord up init, debugging several related microservices
+  together, or managing multiple mirrord sessions' lifecycle in one command. When the user
+  runs mirrord from the VS Code or IntelliJ extension or with `mirrord exec`, or already has
+  a mirrord.json, use mirrord-config instead.
 metadata:
   author: MetalBear
   version: "1.13"
@@ -14,15 +18,17 @@ metadata:
 
 ## Purpose
 
-Help users create and run **multiple concurrent mirrord sessions** from one config file — think docker compose, but for mirrord — as documented in [Multiple concurrent sessions (mirrord up)](https://metalbear.com/mirrord/docs/using-mirrord/multiple-concurrent-sessions).
+Help users create and run mirrord sessions from one config file, one session per service (think docker compose, but for mirrord), as documented in [Multiple concurrent sessions (mirrord up)](https://metalbear.com/mirrord/docs/using-mirrord/multiple-concurrent-sessions).
 
-Useful when they need to debug **several related microservices** and manage those sessions' lifecycle together.
+Use it for **any new mirrord config**, for one service or several: a single service is a `mirrord-up.yaml` with one `services` entry. Write a `mirrord.json` with the **mirrord-config** skill instead only when the user runs mirrord from the VS Code or IntelliJ extension, which don't run `mirrord up`, runs `mirrord exec`, or already has a `mirrord.json`.
 
 Each `services` entry is typically a **different** application with its own target, command, and configuration — `mirrord up` is for running several distinct applications together, not for targeting multiple pods of the *same* application. For that (label-based targeting), point users to the **mirrord-operator** or **mirrord-config** skill instead of trying to model it with `mirrord-up.yaml`.
 
 ## When to Use This Skill
 
 Trigger on questions like:
+- "Run my service against the cluster with mirrord"
+- "Set up mirrord for this project"
 - "How do I run multiple mirrord sessions at once?"
 - "What is mirrord up / mirrord-up.yaml?"
 - "Debug two microservices together with mirrord"
@@ -48,7 +54,7 @@ Trigger on questions like:
 - One **`mirrord-up.yaml`** defines all sessions under `services`.
 - Each `services` entry is a mirrord process started as part of the `mirrord up` session.
 - Services run **in parallel**. The overall session stops on interrupt (`ctrl-c`) or when **any** child mirrord session shuts down.
-- Each service has a **mode**: `split` (default) steals incoming traffic matching an `http_filter`. If no filter is set, mirrord generates one from the session key: `baggage: .*mirrord-session={key}.*`. `replace` hands the local process the whole service instead, and `mirror` copies matching traffic to the local process while the deployed service keeps serving it — see [Service modes](#service-modes) below. For a request to reach every service in the session, not just the first one it hits, each service must forward `baggage` to the next — see the `mirrord-header-propagation` skill, which sets this up across a codebase.
+- Each service has a **mode**: `split` (default) steals incoming traffic matching an `http_filter`. If no filter is set, mirrord generates one from the session key that matches requests whose `baggage` header has the entry `mirrord-session={key}`. `replace` hands the local process the whole service instead, and `mirror` copies matching traffic to the local process while the deployed service keeps serving it — see [Service modes](#service-modes) below. For a request to reach every service in the session, not just the first one it hits, each service must forward `baggage` to the next — see the `mirrord-header-propagation` skill, which sets this up across a codebase.
 - The whole `mirrord-up.yaml` file is rendered through Tera templating before it's parsed, so it can reference the session key or environment variables — see [Templating](#templating) below.
 
 ## Critical first steps
@@ -63,7 +69,15 @@ mirrord up init -o path/to/mirrord-up.yaml
 
 **Step 2:** Or write / edit `mirrord-up.yaml` by hand using only fields from the official docs (below).
 
-**Step 3:** Run from the directory that contains the file (or pass `-f`):
+**Step 3:** Validate every `mirrord-up.yaml` you generate or change before you present it. If the mirrord MCP server is connected, call `validate_config` on the complete file, with the absolute path of the directory the user runs `mirrord up` from as `directory`. Otherwise, if the mirrord CLI (3.282.0 or later) is installed, save the file and list its services, which parses and checks the file without contacting the cluster or starting anything:
+
+```bash
+mirrord up list -f path/to/mirrord-up.yaml
+```
+
+Fix every issue reported and validate again until it passes. `mirrord up list` doesn't check what is inside a `config_patch`: an unknown key or a bad value in a patch fails only when `mirrord up` starts the service. When you validated with the CLI and the file has a `config_patch`, tell the user the patches weren't validated.
+
+**Step 4:** Run from the directory that contains the file (or pass `-f`):
 
 ```bash
 mirrord up
@@ -108,7 +122,7 @@ services:
       command: ["node", "app.js"]
 ```
 
-- **`split`** (default) — local process and the deployed service both keep serving traffic; only requests matching the service's `http_filter` are stolen to your machine. No filter set → mirrord generates one from the session key: `baggage: .*mirrord-session={key}.*`.
+- **`split`** (default) — local process and the deployed service both keep serving traffic; only requests matching the service's `http_filter` are stolen to your machine. No filter set → mirrord generates one from the session key that matches requests whose `baggage` header has the entry `mirrord-session={key}`.
 - **`replace`** — local process takes over the service entirely. mirrord creates a copy of the target workload and scales the original down to zero for the duration of the session (restored when the session ends). Requires the target to be a **deployment, statefulset, or replicaset**. Any `http_filter` set on a `replace`-mode service is ignored.
 - **`mirror`** — traffic matching the service's `http_filter` is mirrored to the local process while the deployed service keeps serving it unmodified. No filter set → the same session-key-derived filter as `split`. Requires mirrord **3.258.0+**.
 
@@ -134,7 +148,7 @@ services:
       command: ["node", "app.js"]
 ```
 
-Precedence — `--context` (if passed) wins over every config-file setting, then the service's own `context`, then `common.context`, then the current kube context:
+Precedence: a `kube_context` in the service's `config_patch` wins over everything, then `--context` (if passed), then the service's own `context`, then `common.context`, then the current kube context:
 
 | common context | service context | `--context` | context used |
 |-----------------|-----------------|-------------|---------------------------|
@@ -160,7 +174,7 @@ Map from service id → `ServiceConfig`. Each entry is one mirrord process.
 
 Fields: `path`, `namespace` (same meaning as in `mirrord.json`).
 
-When **`path` is omitted**, `mirrord up` infers it from the service id by searching the cluster for a deployment, statefulset, rollout, or pod with that name. If found, it is used; otherwise the CLI prompts for namespace and workload and can save the choice back into `mirrord-up.yaml`.
+When **`path` is omitted**, `mirrord up` infers it from the service id by searching the cluster for a deployment, statefulset, rollout, or pod with that name. If found, it is used; otherwise the CLI prompts for namespace and workload and can save the choice back into `mirrord-up.yaml`. Without a terminal to prompt in, such as an IDE or an AI coding tool's shell, `mirrord up` fails instead and names the service, so set `target.path` there.
 
 To run **without a target** (outgoing only): `target: none`.
 
@@ -339,7 +353,7 @@ Workload inference and cluster prompts happen later when running `mirrord up`, n
 2. Stay within documented fields only — do not invent keys beyond the official page.
 3. Default to **`split`** mode in examples; only suggest `replace` (or `--mode replace`) when the user explicitly wants full local takeover of a service, and pair it with the shared-cluster warning. Suggest `mirror` when they want to observe traffic without affecting the deployed service.
 4. Queue splitting (including RabbitMQ) works automatically for supported brokers in `split`/`mirror` mode, no `mirrord-up.yaml` field required — note that RabbitMQ splitting needs an operator version that supports it, and that `replace` mode doesn't use queue splitting at all.
-5. For single-process or `mirrord.json`-only work, point them to **mirrord-config** / **mirrord-quickstart**; this skill is multi-service compose via `mirrord up`.
+5. Write a `mirrord-up.yaml` for a single service too. Point them to **mirrord-config** only when they run mirrord from the VS Code or IntelliJ extension or with `mirrord exec`, or already have a `mirrord.json`.
 6. For operator / Teams concurrent use on the cluster side, use **mirrord-operator** when relevant (`common.operator`).
 
 ## Example Interaction
@@ -355,5 +369,5 @@ Workload inference and cluster prompts happen later when running `mirrord up`, n
 ## Learn More
 
 - [Multiple concurrent sessions (mirrord up)](https://metalbear.com/mirrord/docs/using-mirrord/multiple-concurrent-sessions)
-- For single-session `mirrord.json`: **mirrord-config** skill
+- For a `mirrord.json` (IDE extensions, `mirrord exec`): **mirrord-config** skill
 - For first-time install: **mirrord-quickstart** skill

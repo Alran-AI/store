@@ -8,18 +8,18 @@ Use when:
 - Adding full-color backgrounds that flow through navigation and tab transitions
 - Designing for Always On — privacy, cadence, luminance, preview
 - Reviewing a screen for glance-ability and vertical-scroll appropriateness
-- Auditing a watchOS 10+ app for watchOS 26 Liquid Glass material consistency
+- Auditing an app for Liquid Glass material consistency
 
 #### Related Skills
 
 - Use `platform-basics.md` for app structure, `@main`, and delegate adoption (the `WKSupportsAlwaysOnDisplay` opt-out is under Always On, below)
 - Use `smart-stack-and-complications.md` for widget layouts on the watch face and Smart Stack
-- Use `axiom-accessibility` for general VoiceOver / Dynamic Type guidance; watchOS-specific a11y (rotor, AssistiveTouch, Double Tap) lives in `axiom-accessibility/skills/watchos-a11y.md`
+- Use `axiom-accessibility` for general VoiceOver / Dynamic Type guidance; watchOS-specific a11y (VoiceOver, AssistiveTouch, Double Tap) lives in `axiom-accessibility/skills/watchos-a11y.md`
 - Use `axiom-swiftui` for cross-platform SwiftUI state, layout, and animation primitives
 
 ## Core Principle
 
-**Glanceable first, vertical by default, fewest taps to the destination.** watchOS 10 redesigned the OS around vertical scrolling with the Digital Crown and single-screen views. watchOS 26 layers Liquid Glass materials on top. Design for two seconds of attention — anything that needs a third tap probably belongs on iPhone.
+**Glanceable first, vertical by default, fewest taps to the destination.** The OS is built around vertical scrolling with the Digital Crown and single-screen views, with Liquid Glass materials on top. Design for two seconds of attention — anything that needs a third tap probably belongs on iPhone.
 
 ## Pick the Right Navigation Primitive
 
@@ -30,15 +30,15 @@ digraph nav {
     split [label="NavigationSplitView" shape=box];
     stack [label="NavigationStack" shape=box];
 
-    start -> tabs [label="2-5 sibling views, crown scrolls between"];
+    start -> tabs [label="A few sibling views, crown scrolls between"];
     start -> split [label="Source list → detail (one at a time)"];
-    start -> stack [label="Hierarchical drill-down\nor more than 5 tabs"];
+    start -> stack [label="Hierarchical drill-down\nor too many peers to page"];
 }
 ```
 
 | Primitive | Use when | Avoid when |
 |---|---|---|
-| `TabView(.verticalPage)` | 2–5 peer views, mostly single-screen, Digital Crown is primary nav | More than 5 peers; deep hierarchy |
+| `TabView(.verticalPage)` | A few peer views, mostly single-screen, Digital Crown is primary nav | Too many peers to count at a glance; deep hierarchy |
 | `NavigationSplitView` | Source list → detail pattern (weather locations, chat threads, world clock) | One-off detail; no natural list pivot |
 | `NavigationStack` | Arbitrary hierarchy with drill-down; richer than "list → detail" | Flat peer views (`TabView` is better) |
 
@@ -81,7 +81,7 @@ var body: some View {
 }
 ```
 
-**API rule that catches everyone once.** `List` unwraps `selected` and matches its `id`. `TabView` doesn't — it compares the raw value to each child's `tag`. When a `NavigationSplitView`'s detail is itself a `TabView`, wrap tags in `Optional(item)` so the types line up.
+**Optional selection needs no tag wrapping.** When a `NavigationSplitView`'s detail is itself a `TabView` bound to the same `Item?` selection, plain `.tag(item)` matches: `tag(_:includeOptional:)` defaults `includeOptional` to `true` and writes both `item` and `Optional(item)`. Pass `includeOptional: false` only to opt out.
 
 ### NavigationStack — hierarchy
 
@@ -114,7 +114,7 @@ The toolbar is the only durable place to put buttons that survive scrolling. Pla
 | Placement | Capacity | Behavior |
 |---|---|---|
 | `.topBarLeading` | 1 button | System may auto-insert back/list icon; place your own only when that slot is free |
-| `.topBarTrailing` | 1 button | Most common placement for a single action |
+| `.topBarTrailing` | 1 button | Use it for a single action |
 | `.bottomBar` | Up to 3 buttons | Make the center button prominent with `.controlSize(.large)` + a capsule tint for a primary action |
 | `.primaryAction` | 1 button | Inline in scrolling view; hidden until user scrolls up; re-discovery is free |
 
@@ -149,7 +149,7 @@ Use color to communicate, not decorate:
 
 - **Branding** — instantly recognizable first frame
 - **Emotion** — calming blue (Sleep), urgent orange (Timer complete)
-- **Spatial sense** — Fitness uses black for the home, then red/green/blue for Move/Exercise/Stand
+- **Spatial sense** — Activity uses the Move/Exercise/Stand accent colors to tell three similar tabs apart
 - **Information at a glance** — World Clock's solar gradients convey time of day without reading a number
 - **State transitions** — Timer flips black → orange when done
 
@@ -209,11 +209,11 @@ Text(item.subtitle)
 
 For prominent buttons, use `.buttonStyle(.borderedProminent)`. That handles tint, material, and sizing correctly on Liquid Glass.
 
-**watchOS 26 specific.** Toolbar and control styles were refreshed. Apps built for watchOS 10 and later pick up the new look automatically. Custom styles need an audit — verify legibility on the new materials. See `modernization.md` for the migration pattern.
+**Liquid Glass.** System toolbar and control styles pick up the Liquid Glass look automatically. Custom styles need an audit — verify legibility on the new materials. See `modernization.md` for the migration pattern.
 
 ## Always On — Design for Two Brightness Levels
 
-Always On is enabled by default for apps compiled on watchOS 8+. The system dims the display, updates at a reduced cadence, and keeps controls tappable so a tap wakes the app.
+Always On is enabled by default. The system dims the display, updates at a reduced cadence, and keeps controls tappable so a tap wakes the app.
 
 ### Frontmost vs background rules
 
@@ -222,7 +222,7 @@ Always On is enabled by default for apps compiled on watchOS 8+. The system dims
 | Active (interacting) | Full brightness, full update rate | User |
 | Frontmost-inactive (wrist down, app still shown) | Dimmed; default cadence reduced | User: Settings → General → Wake Screen → Return to Clock (max 1 hour custom per app) |
 | Background with session (workout, audio) | Dimmed; reduced update frequency; app continues running | App (while session active) |
-| Background suspended | Screen off unless another app is frontmost | — |
+| Background suspended | Your UI is no longer shown | — |
 
 ### Respond to the two environments you care about
 
@@ -294,26 +294,25 @@ Xcode previews do not auto-dim. To see the actual dim effect, run on a device or
 
 ### Opt-out — rare and usually wrong
 
-Set `WKSupportsAlwaysOnDisplay = false` in the Watch target's `Info.plist` only when the app has a legal or contractual reason to never display in the Always On state. The key defaults to on for apps built with the watchOS 8 SDK or later, and users can still turn Always On off per app in Settings > Display & Brightness. Watches without an Always On display never enter the state.
+Set `WKSupportsAlwaysOnDisplay = false` in the Watch target's `Info.plist` only when the app has a legal or contractual reason to never display in the Always On state. The key defaults to on, and users can still turn Always On off per app in Settings > Display & Brightness. Watches without an Always On display never enter the state.
 
 ## Common Mistakes
 
 | Mistake | Symptom | Fix |
 |---|---|---|
-| Using `NavigationView` in new code | Deprecation warnings; broken path binding; missing toolbar placements | Use `NavigationStack` with a `path: Binding<[T]>` — see `platform-basics.md` |
-| More than 5 tabs in a `TabView(.verticalPage)` | Users lose orientation; page dots become unreadable | Use `NavigationStack` or `NavigationSplitView` for more than 5 peer views |
+| Using `NavigationView` in new code | Broken path binding; missing toolbar placements (soft-deprecated, so the compiler stays silent) | Use `NavigationStack` with a `path: Binding<[T]>` — see `platform-basics.md` |
+| Too many tabs in a `TabView(.verticalPage)` | Users lose orientation; the HIG notes that more than about 10 page dots are hard to count at a glance | Use `NavigationStack` or `NavigationSplitView` when the peers outgrow paging |
 | Adding a title to the detail view inside a `NavigationSplitView` | Back button loses space; detail feels boxed in | Omit the title; make the detail unmistakable at a glance |
 | Using `.background(_:)` for color inside a `NavigationStack` | Color stops at content bounds; nav bar stays system-default | Use `containerBackground(_:for: .navigation)` on the content view |
-| `TabView` and `List` both binding to the same selection without Optional wrapping | Tabs never activate on selection | `List` unwraps `Optional<Selection>`; `TabView` doesn't — wrap tags with `Optional(item)` |
 | Leaving subsecond animations running during Always On | Battery drain; bouncing between cadences | Gate subsecond content on `scenePhase == .active` or `TimelineView` cadence `.live` |
 | Showing raw balances or health readings during Always On | Information visible to casual observers; privacy complaint | `.privacySensitive()` on the specific text, or gate on `redactionReasons.contains(.privacy)` |
-| Hand-rolled blur behind a custom nav bar | Looks right on watchOS 10 and breaks on watchOS 26 Liquid Glass | Use system toolbar; let the system provide the blur |
-| Custom button styles that assume the old watchOS 9 material | Low-contrast buttons on watchOS 26 | Adopt `.buttonStyle(.borderedProminent)` or audit the style against Liquid Glass materials |
+| Hand-rolled blur behind a custom nav bar | Clashes with the system's Liquid Glass materials | Use system toolbar; let the system provide the blur |
+| Custom button styles that assume pre-Liquid Glass materials | Low-contrast buttons | Adopt `.buttonStyle(.borderedProminent)` or audit the style against Liquid Glass materials |
 
 ## Resources
 
 **WWDC**: 2023-10138, 2023-10031, 2022-10133, 2022-10051
 
-**Docs**: /watchos-apps/creating-an-intuitive-and-effective-ui-in-watchos-10, /watchos-apps/designing-your-app-for-the-always-on-state, /swiftui/tabview, /swiftui/navigationsplitview, /swiftui/navigationstack, /swiftui/containerbackground, /swiftui/privacysensitive, /swiftui/matchedgeometryeffect, /swiftui/timelineview, /swiftui/scenephase, developer.apple.com/design/human-interface-guidelines/designing-for-watchos
+**Docs**: /watchos-apps/creating-an-intuitive-and-effective-ui-in-watchos-10, /watchos-apps/designing-your-app-for-the-always-on-state, /swiftui/tabview, /swiftui/navigationsplitview, /swiftui/navigationstack, /swiftui/view/containerbackground(_:for:), /swiftui/view/privacysensitive(_:), /swiftui/view/matchedgeometryeffect(id:in:properties:anchor:issource:), /swiftui/timelineview, /swiftui/scenephase, /design/human-interface-guidelines/designing-for-watchos
 
 **Skills**: axiom-watchos (platform-basics, smart-stack-and-complications, modernization), axiom-swiftui, axiom-accessibility

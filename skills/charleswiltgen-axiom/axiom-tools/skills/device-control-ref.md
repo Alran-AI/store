@@ -1,47 +1,50 @@
 # Device Control Reference — Device Hub, devicectl, simctl
 
-The Xcode-independent surface for driving simulators and physical devices: which tool owns
+The Xcode-independent surface for controlling simulators and physical devices: which tool owns
 what, and what each one costs to run. Device Hub (the Xcode 27 GUI) is a front-end over
-`devicectl`/`simctl` — every operation has a scriptable, headless counterpart, so a full
-dev/CI loop needs no running Xcode.
+`devicectl`/`simctl` — most operations have a scriptable, headless counterpart, so a full
+dev/CI loop needs no running Xcode. Device Hub-only: CarPlay Simulator, Capture keyboard, and touch input on a
+physical device's canvas.
+devicectl and simctl can't rotate or fold an iPhone Duo: use Device Hub, or for fold/unfold
+`XCUIDevice.shared.hinge` in a UI test.
 
 ## Tool map — what each owns, and what it needs
 
 | Tool | Owns | Needs Xcode running? |
 |------|------|----------------------|
-| `devicectl` (CLI) | configure + interact with a booted sim OR physical device through one `-d <udid>` selector; install/launch/inspect; capture screenshots + screen recordings; status-bar overrides incl. a `screenshot` preset; drive free resize (`appResize`) `OS27`; stable `--json-output` | No |
+| `devicectl` (CLI) | configure a booted sim OR physical device and manage its apps and processes through one `-d <udid>` selector, with no UI input (no tap, type or swipe); install/launch/inspect; capture screenshots + screen recordings; status-bar overrides incl. a `screenshot` preset; drive free resize (`appResize`) `OS27`; stable `--json-output` | No |
 | `simctl` (CLI) | simulator lifecycle (create/boot/shutdown/erase) + sim-only state: push, privacy permissions, media, `openurl`, `ui appearance`; shares the `status_bar` override store with devicectl and solely owns `--operatorName` | No |
-| `xcui` (Axiom) | drive in-app UI + accessibility tree (tap/assert, VoiceOver order); toggle a11y settings | No |
-| `xclog` (Axiom) | capture simulator/device console | No |
-| `xcsym` (Axiom) | symbolicate crashes (`.ips`, MetricKit, `.crash`) | No |
+| `axui` (Axiom) | scoped UI inspection, input, assertions on a simulator or Mac window, never a physical device; simulator native audit, actual speech and computed traversal | No IDE window |
+| `xclog` (Axiom) | capture simulator console; recent physical-device logs via `show --device-udid` | No |
+| `axsym` (Axiom) | symbolicate crashes (`.ips`, MetricKit, `.crash`) | No |
 | `xcprof` (Axiom) | record/analyze xctrace CPU & network profiles | No |
 | Device Hub (GUI) | visual front-end over devicectl/simctl — canvas, inspector; auto-launches on build-and-run | No (Xcode 27 installed, but needn't be open) |
-| `mcpbridge` (Xcode MCP) | IDE tools — build, test, render previews, project read | 26.x: **yes**. 27: no, via headless `mcp-server` (needs a `sudo` opt-in) `OS27` |
+| `mcpbridge` (Xcode MCP) | IDE tools — build, test, render previews, project read | No, via headless `mcp-server` (needs a `sudo` opt-in) `OS27` |
 
-**Answer to "control the device without Xcode running":** all of it.
-`devicectl` + `simctl` + Axiom's `xcui`/`xclog`/`xcsym`/`xcprof` cover the full scriptable
-surface headlessly with no privilege escalation. On Xcode 27 the MCP bridge joins them —
+**Answer to "control the device without Xcode running":** all of it on a simulator.
+`devicectl` + `simctl` + Axiom's `axui`/`xclog`/`axsym`/`xcprof` cover the full scriptable
+surface headlessly with no privilege escalation. None of these CLI tools sends UI input to a physical
+device: devicectl has no tap, type or swipe command and axui does not target devices. Xcode MCP's
+`DeviceInteractionStartSession` refuses a physical device too (axiom-xcode-mcp (skills/xcode-mcp-ref.md)).
+Drive a device's UI from an XCUITest run on it (axiom-testing (skills/ui-testing.md)). On Xcode 27 the
+MCP bridge joins those CLI tools —
 `sudo xcrun mcp-server enable` runs the tool service with Xcode.app closed
 (`axiom-xcode-mcp`) — so uptime is no longer what separates them `OS27`.
 
-Pick on **capability and privilege** instead. `xcui` asserts, waits, toggles accessibility
-settings, and computes VoiceOver announcements, and the whole CLI set runs unprivileged —
-decisive in CI, where `sudo` is often unavailable. MCP owns what only the IDE knows: build
-state and rendered previews. On Xcode 26.x the old rule still holds — `mcpbridge` alone
-needs a running Xcode with a project open.
+Pick on **capability and privilege** instead. `axui` waits and asserts in a pinned app session, restores temporary accessibility settings
+when cleanup is verified, and distinguishes computed traversal, actual speech and native audit.
+The CLI workflow does not require opening the Xcode IDE or opting in to the headless MCP service. MCP owns what only the IDE knows: build
+state and rendered previews.
 
 ## devicectl — the Core Device CLI
 
-`devicectl` (Xcode 15+, replaces the legacy `idevice*` tools) installs, launches, inspects, and
+`devicectl` (replaces the legacy `idevice*` tools) installs, launches, inspects, and
 configures devices from the command line. `xcrun devicectl list devices` returns a **unified
 inventory of physical devices *and* simulators**, distinguished by a `Reality` column
 (`physical` / `simulated`).
 
-The pre-existing surface is materially identical across the 26 and 27 toolchains — same
-subcommands and flags, verified against both (the exact binary build advances between beta seeds,
-so don't pin one). Xcode 27 adds: the `appResize` family (below), `devicectl device settings
-voiceover`, and a service-side change letting `simctl` and `devicectl` reboot a simulator via
-`reboot`.
+Xcode 27.3's devicectl includes the `appResize` family (below) and `devicectl device settings
+voiceover`; `xcrun devicectl device reboot` and `xcrun simctl reboot` both reboot a simulator.
 
 ```bash
 # Unified inventory: physical + simulated (--json-output for CI)
@@ -88,34 +91,34 @@ silent type change to catch when migrating.
 For reading these states on an Apple Watch that will not appear or will not run, see
 axiom-watchos (`skills/watch-device-diag.md`).
 
-### Interaction vs lifecycle — devicectl does NOT replace simctl
+### Configuration vs lifecycle — devicectl does NOT replace simctl
 
-devicectl **configures and interacts** with a booted device/sim; it has no `create`/`boot`/`erase`.
+devicectl **configures** a booted device/sim and manages its apps and processes; it has no `create`/`boot`/`erase` and no UI input.
 simctl still owns the simulator lifecycle and the sim-only features.
 
 | Need | Tool |
 |------|------|
 | create / boot / shutdown / erase a sim | `xcrun simctl boot\|shutdown\|erase` |
 | pick the test destination | `xcodebuild -destination` |
-| configure / interact with a booted sim or device | `xcrun devicectl` |
+| configure a booted sim or device, launch and manage its apps | `xcrun devicectl` |
 | push, privacy permissions, media, openurl | `xcrun simctl` (sim-only) |
 | status bar overrides for screenshots | either — same store; `devicectl` adds a `screenshot` preset, `simctl` owns `--operatorName` |
 
 CI order is unchanged at the front: simctl or xcodebuild boots the sim → devicectl configures it
 → run tests.
 
-### Simulator-capable subcommands (verified on Xcode 26.6 + 27.0)
+### Simulator-capable subcommands
 
 | Subcommand | On simulator | Use |
 |------------|--------------|-----|
 | `device info displays` | works (verified) | bounds, pointScale, nativeSize, `framebufferMaskIdentifier` (exact JSON keys) |
-| `device capture screenshot` / `screen-record` | works (verified) | PNG / H.264 `.mp4` capture, sim or device — see Screen capture below |
+| `device capture screenshot` / `screenrecording` | works (verified) | PNG / H.264 `.mp4` capture, sim or device — see Screen capture below |
 | `device orientation set` / `get` (also `rotate`) | works (verified) — **except iPhone Duo**, see Rotating a simulator | rotate a sim headlessly; simctl has no rotate verb |
-| `device motion hinge-angle` | works, read-only | streams the hinge angle (0° closed, 180° open) for 60 s by default; nothing in devicectl or simctl sets it. From Xcode 27.3 a UI test can set it: `XCUIDevice.shared.hinge?.angle` (radians) — axiom-swiftui (skills/iphone-duo.md) |
+| (no hinge command) | — | Neither devicectl nor simctl reads or sets iPhone Duo's hinge angle. A UI test sets it: `XCUIDevice.shared.hinge?.angle` (radians) — axiom-swiftui (skills/iphone-duo.md) |
 | `device settings biometrics [--enable\|--disable]` | works (verified) | enroll / unenroll Face ID / Touch ID |
 | `device simulate biometrics --success\|--failure` | works (verified) | drive a match / no-match |
 | `device settings appearance --mode light\|dark` | works (verified) | force Dark/Light; also `--look-and-feel clear\|tinted`, text size, contrast |
-| `device settings voiceover --enable\|--disable` (also `device info voiceover`) | works (verified) `OS27` | toggle VoiceOver — the one a11y toggle `xcui` omitted for lack of a mechanism. On a simulator it sets the flag apps read (`isVoiceOverRunning`); no screen reader runs |
+| `device settings voiceover --enable\|--disable` (also `device info voiceover`) | works (verified) `OS27` | set or query VoiceOver on the selected target. A setting readback or `isVoiceOverRunning` does not prove live speech. Use the separate axui checkpoint where supported |
 | `device simulate location` | available | inject location |
 | `device simulate statusBar` (`preset`/`override`/`show`/`clear`) | works (verified) | clean status bar for screenshots — see Status bar for screenshots below |
 | `device process sendMemoryWarning` | available | memory-pressure scenarios |
@@ -156,7 +159,7 @@ xcrun devicectl device orientation set -d "$SIM" portrait
 
 Verified 2026-09-19: iPhone 17 (iOS 27.0) 1206×2622 → 2622×1206, iPad Pro 11-inch (iOS 27.0) 1668×2420 → 2420×1668, and the app received the new size both times.
 
-- **iPhone Duo ignores it.** `set` prints `New Device Orientation: landscapeLeft`, `get` still reads `portrait`, and nothing rotates — measured closed, and reported open on the inner display too. Duo poses change only through Device Hub's pose controls: axiom-swiftui (skills/iphone-duo.md, Tooling and Testing).
+- **iPhone Duo ignores it.** `set` prints `New Device Orientation: landscapeLeft`, `get` still reads `portrait`, and nothing rotates — measured closed, and reported open on the inner display too. devicectl and simctl can't change a Duo pose; use Device Hub, or set `XCUIDevice.shared.hinge?.angle` from a UI test: axiom-swiftui (skills/iphone-duo.md, Tooling and Testing).
 - **On iPad, only the host can rotate.** An app's own `requestGeometryUpdate` is refused on iPad under the windowing model (`UISceneErrorDomain` 101; axiom-uikit (skills/uikit-modernization.md)), so a test that needs landscape should rotate from the harness with the command above, not from inside the app.
 
 ## Screen capture — screenshot & video
@@ -164,27 +167,27 @@ Verified 2026-09-19: iPhone 17 (iOS 27.0) 1206×2622 → 2622×1206, iPad Pro 11
 `devicectl device capture` is the **unified** capture path: one `-d <udid>` selector across
 simulators and physical devices, the same stable `--json-output`, and — for video — a
 `--duration` auto-stop that makes it the only script/CI-friendly recorder of the options here.
-Present and verified on **both Xcode 26.6 and 27.0** (not new in 27 — another instance of the
-"materially identical across 26 and 27" CLI).
+Not new in 27.
 
 ```bash
 # Screenshot — destination MUST end in .png
 xcrun devicectl device capture screenshot -d <udid> --destination shot.png
 
 # Screen recording — destination MUST end in .mp4; --duration auto-stops (else Ctrl+C)
-xcrun devicectl device capture screen-record -d <udid> --destination clip.mp4 --duration 5
+xcrun devicectl device capture screenrecording -d <udid> --destination clip.mp4 --duration 5
 ```
 
-| Flag | screenshot | screen-record | Notes |
+| Flag | screenshot | screenrecording | Notes |
 |------|------------|---------------|-------|
 | `--destination` | `.png` only | `.mp4` only | wrong extension is a hard error, not a coercion |
-| `--display-unique-id` | yes | yes | the `uniqueId` from `device info displays`. Omitted, the capture is **not** always the primary display — on iPhone Duo it is the inner display, even while closed and dark |
+| `--display-unique-id` | yes | primary display only | the `uniqueId` from `device info displays`. Omitted, devicectl captures the primary display, which on iPhone Duo is the inner display, even while closed and dark. `screenrecording` records only the primary display: naming another one fails |
 | `--codec` | — | `h264` (default), `hevc` | |
 | `--mask-policy` | — | `ignored` (default), `premultipliedAlpha`, `black` | bezel mask for non-rectangular displays |
 | `--duration <s>` | — | auto-stop after N seconds | omit = record until SIGINT |
+| `--wake-display` / `--no-wake-display` | — | default `--wake-display` | turns the display on for the recording; a device with its screen off records nothing |
 
-Verified on a booted iOS 26.5 simulator (screenshot → 1206×2622 PNG; screen-record → h264
-`.mp4`) with both the 26.6 and 27.0 toolchains. The physical-device path uses the same command
+Verified on booted simulators (screenshot → 1206×2622 PNG on iOS 26.5; `screenrecording` → h264
+`.mp4` on iOS 27.3). The physical-device path uses the same command
 and `-d` selector by design; it was not re-verified here against wired hardware.
 
 ### Fallbacks (simulator-only)
@@ -193,10 +196,10 @@ Reach for these only when devicectl capture doesn't fit — none reach a physica
 
 | Tool | Use | Watch out |
 |------|-----|-----------|
-| `simctl io <udid> screenshot [--type png] [--display <port>] [--mask ignored\|alpha\|black] <file>` | sim PNG; `-` writes to stdout | sim only; `--display` takes a port UUID from `simctl io <udid> enumerate` (not devicectl's `uniqueId`) |
+| `simctl io <udid> screenshot [--type png] [--display <port>] [--mask ignored\|alpha\|black] <file>` | sim PNG; `-` writes to stdout | sim only; `simctl help io` lists screen ID, name, device name, screen UUID, port UUID and `internal`/`external` for `--display` (not devicectl's `uniqueId`); on iPhone Duo only the port UUID from `enumerate` was measured to work — see Display masks and multi-display devices |
 | `simctl io <udid> recordVideo [--codec h264\|hevc] [--mask ignored\|black] <file>` | sim video to a `.mov` | default codec is `hevc` (devicectl defaults `h264`); stop with SIGINT; sim only. `--mask alpha` is accepted but unsupported for video — it renders black |
 | `simctl io <udid> screenConfig power on\|off` | force a sim display off/on | sim only; leaves the framebuffer black until the device is rebooted — see A black capture on a simulator |
-| `axe record-video --output f.mp4` / `axe stream-video` | sim video / live preview stream (mjpeg, jpeg, ffmpeg, bgra) | sim only; `record-video` stops on Ctrl+C — see `axiom-xcode-mcp (skills/axe-ref.md)` |
+| axui `startRecording` / `stopRecording` | recording of the pinned simulator display in an app session | verify the retained artifact and scope; see axiom-tools (skills/axui-ref.md) |
 
 ### A black capture on a simulator, and what it is not
 
@@ -209,9 +212,9 @@ there is no physical-device equivalent of this command):
 | Screen powered off | **fails**: `Timeout waiting for screen surfaces` | still reports `backlightState: activeOn` |
 | After `screenConfig power on` | **succeeds, entirely black** | same |
 
-The second row is the dangerous one: exit 0, a valid PNG, and `axe describe-ui` still
-returns the full tree with real frames. The state is also sticky — `axe button home`,
-`axe button lock`, a tap, and a second `power off` → `power on` cycle all left the
+The second row is the dangerous one: exit 0, a valid PNG, and the accessibility
+tree still reads in full with real frames. The state is also sticky — pressing Home or
+Lock, a tap, and a second `power off` → `power on` cycle all left the
 framebuffer black; `xcrun simctl shutdown <udid>` followed by `boot` restored real pixels.
 
 **`backlightState` is worth reading first — it just doesn't see this one.** It tracks a
@@ -224,17 +227,11 @@ So, in order, when a capture comes back black:
 
 1. **Read `device info displays`.** A display reporting `off`/`active: false` is the
    answer — usually that you captured the wrong display on a two-display device.
-   **iPhone Duo booted in the last few minutes, and every display reports `activeOn`?** Wait
-   and retry before going further. Apple lists it as a known issue (Xcode 27.2 release
-   notes, 187146039): Duo screenshots and recordings may be black for up to a few minutes
-   after the device boots, so a fresh boot can send you chasing a display or `screenConfig`
-   cause that isn't there.
 2. **Read the accessibility tree.** A full tree with black pixels points at the display
-   rather than the app; an empty tree points at the app, though it also covers axe failing
-   to attach or an accessibility-opaque view, so it narrows rather than concludes.
+   rather than the app; an empty tree points at the app, though it also covers a failed attach or an accessibility-opaque view, so it narrows rather than concludes.
 3. **Only then suspect the app.**
 
-In the tested iPhone 17 simulator, the lock screen stayed lit 20 s after `axe button lock`.
+In the tested iPhone 17 simulator, the lock screen stayed lit 20 s after locking.
 Locking did not explain that simulator's black `screenConfig` capture. Check display
 and lock state on the selected device before attributing a black frame to its app.
 
@@ -259,7 +256,7 @@ xcrun devicectl device info displays -d "$SIM"      # outer is "LCD", inner "LCD
 xcrun devicectl device capture screenshot -d "$SIM" --display-unique-id <uniqueId> --destination outer.png
 ```
 
-The two tools use different identifiers for the same display: simctl wants the **port UUID** from `enumerate`, devicectl the **`uniqueId`** from `info displays`. Guessing names fails — simctl rejects `--display=LCD-2`, and `2`, `4`, and `external` are accepted but hang without a frame.
+The two tools use different identifiers for the same display: simctl wants the **port UUID** from `enumerate` (the only form measured to work here), devicectl the **`uniqueId`** from `info displays`. Guessing names fails — simctl rejects `--display=LCD-2`, and `2`, `4`, and `external` are accepted but hang without a frame.
 
 ## Status bar for screenshots
 
@@ -296,9 +293,7 @@ an existing value (below). For any device that shows a carrier name, skip the pr
 
 **`devicectl`'s subcommand set tracks a machine-wide component, not `xcode-select`.** Every
 `devicectl` binary defers to `/Library/Developer/PrivateFrameworks/CoreDevice.framework` — one copy
-per machine, upgraded by the newest Xcode installed — so selecting an older Xcode does *not* hand
-you an older `devicectl`, and a second Xcode on the machine changes what the first one can do. Probe
-the capability instead of inferring it from an Xcode version:
+per machine — so probe the capability instead of inferring it from the selected Xcode:
 
 ```bash
 xcrun devicectl device simulate statusBar --help >/dev/null 2>&1 \
@@ -393,12 +388,9 @@ is displayed in Device Hub.
 
 Free resize is **scriptable**. Device Hub's resize mode is the manual equivalent.
 
-> **Use `xcui resize sweep` for breakpoint testing.** It wraps everything below — session
-> lifecycle, actual-vs-requested readback, per-size assertions, and the 1001/24001/24004 error
-> split — in one command. See axiom-tools (skills/xcui-ref.md). Reach for the raw `devicectl`
-> calls here only when you need something the sweep does not cover. The commands are device-and-simulator shaped (`-d`
-accepts either), but only the **simulator** path was verified here — the physical-device path was
-not re-verified against wired hardware.
+Use `axui resize sweep` for scoped breakpoint verification. Pin the simulator and bundle, then check effective size, display-attributed screenshots, assertions and restoration. See axiom-tools (skills/axui-ref.md).
+
+Reach for the raw `devicectl` commands below when the sweep does not cover the requested task. Only the simulator path was verified here. These commands are also device-shaped, but wired hardware was not re-verified.
 
 | Subcommand | Does |
 |---|---|
@@ -409,23 +401,9 @@ not re-verified against wired hardware.
 
 The target display is auto-discovered by finding one whose name contains "Resizable".
 
-### Sweep breakpoints and assert each one
+### Change and verify a breakpoint
 
-```bash
-SIM=<udid>
-xcrun devicectl device appResize start -d $SIM --preferred-size 500x800 &   # hold the session
-sleep 15
-for SIZE in 900x600 1100x500 400x900; do
-  xcrun devicectl device appResize set -d $SIM --preferred-size $SIZE
-  sleep 5
-  xcui assert --id primary-cta || { sleep 5; xcui assert --id primary-cta; }
-done
-kill $!                                  # ends the session
-```
-
-`xcui` and AXe attach normally during a session. Immediately after `start` the automation
-session can time out once while the display transitions — retry rather than concluding the
-tools are blocked.
+Keep the exact `appResize start` process running. Read back the selected display and effective dimensions after each `set` before capturing it. End the owned process when finished and verify the LCD was restored. If you only need a breakpoint sweep with app assertions, use the scoped axui command instead of mixing session owners.
 
 **Read the actual size back; don't assume you got what you asked for.** Requesting `1100x500`
 on an iPhone 17 simulator yielded `1100x550`. `start` prints `Requested`/`Actual` size and
@@ -441,36 +419,27 @@ concentric-corner behavior under CI — SwiftUI's `ConcentricRectangle` and UIKi
 
 ## Device Hub `OS27`
 
-Xcode 27 unifies simulators and physical devices in **Device Hub** — a standalone app that ships
+Xcode unifies simulators and physical devices in **Device Hub** — a standalone app that ships
 alongside Xcode and auto-launches when you build and run to a simulator (you don't need to open
-Xcode to use it), replacing the `Simulator.app` GUI. Xcode 26 and earlier keep `Simulator.app`, so
-it isn't "gone" for those users.
+Xcode to use it). It is the simulator GUI; there is no separate simulator app.
 
-**The bundle and process names changed, and scripts that force-quit the GUI depend on it:**
+**Scripts that force-quit the GUI need its names:**
 
-| Xcode | Path | Process | Bundle id |
-|---|---|---|---|
-| 26 | `Contents/Developer/Applications/Simulator.app` | `Simulator` | `com.apple.iphonesimulator` |
-| 27 | `Contents/Applications/DeviceHub.app` | `DeviceHub` | `com.apple.dt.Devices` |
+| Path | Process | Bundle id |
+|---|---|---|
+| `Contents/Applications/DeviceHub.app` | `DeviceHub` | `com.apple.dt.Devices` |
 
-Xcode 27 ships **no** `Simulator.app` at any path, so `killall -9 Simulator` kills nothing there
-— it prints `No matching processes belonging to you were found` and leaves the stuck GUI running.
-Name both: `killall -9 Simulator DeviceHub`.
-
-**Do not verify that with `$?`.** killall exits 0 when *either* name matched, so on a machine
-carrying both Xcodes a 0 can mean "killed Simulator, never touched DeviceHub" — the GUI you were
-trying to kill is still running. Confirm against the process, not the exit code:
+`killall -9 Simulator` kills nothing — it prints `No matching processes belonging to you were
+found` and leaves the stuck GUI running. Kill `DeviceHub`, and confirm against the process:
 
 ```bash
-killall -9 Simulator DeviceHub
-pgrep -l Simulator DeviceHub    # must print NOTHING
+killall -9 DeviceHub
+pgrep -l DeviceHub    # must print NOTHING
 ```
 
-Xcode 27 exposes no device-free CarPlay display: neither Device Hub nor `simctl` offers one, and the
-Xcode 26 `defaults write com.apple.iphonesimulator CarPlayExtraOptions -bool YES` key does not exist
-anywhere in the 27 toolchain (verified structurally against 27.1). Device Hub instead carries CarPlay Simulator as a
+Xcode exposes no device-free CarPlay display: neither Device Hub nor `simctl` offers one. Device Hub instead carries CarPlay Simulator as a
 built-in DeviceKit plugin (`CarPlaySimulator.devicekitplugin`, its **CarPlay Simulator** menu
-item), which needs a physical iPhone, on a USB cable rather than over the network (a 27.2 known
+item), which needs a physical iPhone, on a USB cable rather than over the network (a known
 issue), and ignores simulators — see `axiom-media (skills/carplay-hig.md)`.
 
 Device Hub offers the same toolset for simulators and physical devices, in
@@ -484,13 +453,10 @@ snap-to-1:1 physical size, *Resize mode* (transform app dimensions freely — se
 resizability), and *Capture keyboard* (routes Mac keystrokes to the device for key-command and
 hardware testing).
 
-What changes with the Xcode version (Xcode 27.0 and 27.2 release notes):
+From the Xcode release notes:
 
-| Behavior | Xcode |
-|---|---|
-| Simulators older than iOS 18, tvOS 18, watchOS 11 or visionOS 2 ignore keyboard and mouse input | Before 27.2 (27.0 known issue); test input on a newer runtime |
-| Touches on a Sidecar iPad or a touch-display MacBook reach the device as touches, so pinch and rotate can be tested from the canvas | 27.2 |
-| *Secure keyboard entry* (stops other apps intercepting keystrokes bound for the device) cannot be on at the same time as *Capture keyboard* | 27.2 known issue |
+- Touches on a Sidecar iPad or a touch-display MacBook reach the device as touches, so pinch and rotate can be tested from the canvas. Only two touches get through; macOS takes three or more as a system gesture unless touch gestures are off in Settings → Touch Display (known issue, 185140491).
+- *Secure keyboard entry* (stops other apps intercepting keystrokes bound for the device) cannot be on at the same time as *Capture keyboard* (known issue).
 
 ### Inspector panels
 
@@ -511,4 +477,4 @@ simulator debugging workflow, see `axiom-build (skills/xcode-debugging.md)`.
 
 ## Resources
 
-**Skills**: xcui-ref, xclog-ref, axiom-build (xcode-debugging.md), axiom-testing (ui-testing.md), axiom-xcode-mcp
+**Skills**: axui-ref, xclog-ref, axiom-build (xcode-debugging.md), axiom-testing (ui-testing.md), axiom-xcode-mcp

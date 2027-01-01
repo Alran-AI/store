@@ -1,38 +1,42 @@
 
 # AVFoundation Video & Media-Engine Reference
 
-Companion to `avfoundation-ref.md` (which is audio-only). Covers AVFoundation's async video write / export / render engine, the genuinely new iOS 27 capabilities, and the Swift-only deprecations that retire the old callback/KVO surface. Signatures verified against the iPhoneOS 26 and 27 SDKs (Xcode 26.6 / 27.0).
+Companion to `avfoundation-ref.md` (which is audio-only). Covers AVFoundation's async video write / export / render engine, the genuinely new iOS 27 capabilities, and the Swift-only deprecations that retire the old callback/KVO surface. Signatures verified against the iPhoneOS 27 SDK.
 
-**Availability is per-section — read the tags.** The async write/export engine (`start()`, `inputReceiver(for:)`, `export(to:as:)`, `states(updateInterval:)`) is an iOS 13–26 baseline, NOT new in 27. Only resumable export, the writing planner, the renderer `Receiver` pipeline, Apple Log 2, and audio-detach are `OS27`. New-in-27 types are watchOS-unavailable unless noted.
+**Availability is per-section — read the tags.** The async write/export engine (`start()`, `inputReceiver(for:)`, `export(to:as:)`, `states(updateInterval:)`) is baseline, NOT new in 27. Only resumable export, the writing planner, the renderer `Receiver` pipeline, Apple Log 2, and audio-detach are `OS27`. New-in-27 types are watchOS-unavailable unless noted.
 
 ## Quick Reference
 
 | API | Availability | Note |
 |-----|-----|------|
-| `AVAssetWriter.start() throws` | iOS 26 | replaces Swift-deprecated `startWriting()` |
-| `AVAssetWriter.inputReceiver(for:)` → `await receiver.append(_:)` | iOS 26 | replaces per-input `append`/adaptor |
-| `AVAssetExportSession.export(to:as:) async throws` | iOS 13 | replaces `exportAsynchronously` |
-| `AVAssetExportSession.states(updateInterval:)` | iOS 18 | AsyncSequence; replaces `progress` KVO |
+| `AVAssetWriter.start() throws` | baseline | replaces Swift-deprecated `startWriting()` |
+| `AVAssetWriter.inputReceiver(for:)` → `await receiver.append(_:)` | baseline | replaces per-input `append`/adaptor |
+| `AVAssetExportSession.export(to:as:) async throws` | baseline | replaces `exportAsynchronously` |
+| `AVAssetExportSession.states(updateInterval:)` | baseline | AsyncSequence; replaces `progress` KVO |
 | `configureForResumableExport()` + `ResumptionState` | `OS27` | resume a partial export |
 | `AVAssetWritingPlanner` + `AVAssetVideoTrackPlan` | `OS27` | segment-based writing |
 | `AVSampleBufferVideoRenderer.Receiver` enqueue pipeline | `OS27` | async enqueue with backpressure |
-| `AVVideoLogTransferFunctionKey` (Apple Log / Log 2) | `OS27` | capture log color |
+| `AVVideoLogTransferFunctionKey` (Apple Log / Log 2) | `OS27` | tag written video as log |
 | `AVPlayer.setDisconnectedFromSystemAudio(_:)` | `OS27` (not macOS) | detach playback audio |
 
-## The async write/export engine (iOS 26 baseline — not new in 27)
+## The async write/export engine (baseline — not new in 27)
 
-These shipped before iOS 27. They matter here because iOS 27 **deprecates their predecessors in Swift** (next section) — but the replacements work on your iOS 26 (or older) deployment floor, so migrating off the deprecated calls needs **no `@available` gate**.
+These shipped before iOS 27. They matter here because iOS 27 **deprecates their predecessors in Swift** (next section) — but the replacements are baseline, so migrating off the deprecated calls needs **no `@available` gate**.
 
 ```swift
-// Writing — start() throws (iOS 26), receiver-based append (iOS 26):
-try writer.start()                              // was: writer.startWriting() -> Bool
+// Writing — inputReceiver(for:) attaches the input (was: writer.add(input)), so call it before start():
 let receiver = writer.inputReceiver(for: input) // AVAssetWriterInput.SampleBufferReceiver
+try writer.start()                              // was: writer.startWriting() -> Bool
+writer.startSession(atSourceTime: firstTime)    // required before the first append
 try await receiver.append(readySampleBuffer)    // CMReadySampleBuffer<…>; nonisolated(nonsending)
 // receiver.appendImmediately(_:) throws -> Bool   // non-async fast path
+receiver.finish()                               // no more samples for this input
+await writer.finishWriting()
 
-// Exporting — export(to:as:) async (iOS 13), states stream (iOS 18):
+// Exporting — export(to:as:) async, states stream:
+let states = session.states(updateInterval: 0.5)   // Sendable; capture this, not the non-Sendable session
 let monitor = Task {
-    for await state in session.states(updateInterval: 0.5) { _ = state }  // AVAssetExportSession.State
+    for await state in states { _ = state }        // AVAssetExportSession.State
 }
 try await session.export(to: url, as: .mp4)
 monitor.cancel()
@@ -42,7 +46,7 @@ monitor.cancel()
 
 ## Swift-only deprecations → migration
 
-Every row is a Swift-only deprecation (`#if __swift__`): ObjC callers are unaffected; Swift callers get a warning. The replacements all predate iOS 27, so this migration is safe on an iOS 26 floor.
+Every row is a Swift-only deprecation (`#if __swift__`): ObjC callers are unaffected; Swift callers get a warning. The replacements all predate iOS 27, so this migration needs no availability gate.
 
 | Deprecated (Swift) | Since | Replacement |
 |------|------|------|
@@ -50,7 +54,8 @@ Every row is a Swift-only deprecation (`#if __swift__`): ObjC callers are unaffe
 | `AVAssetExportSession.progress` | iOS 27 | `states(updateInterval:)` |
 | `AVAssetExportSession.cancelExport()` | iOS 27 | `Task.cancel()` |
 | `AVAssetWriter.startWriting()` | iOS 27 | `start()` |
-| per-input `append(_:)` / pixel-buffer adaptor path | iOS 27 | `AVAssetWriter.inputReceiver(for:)` |
+| `AVAssetWriter.add(_:)`, `AVAssetWriterInput.append(_:)` | iOS 27 | `AVAssetWriter.inputReceiver(for:)` |
+| `AVAssetWriterInputPixelBufferAdaptor` | iOS 27 | `AVAssetWriter.inputPixelBufferReceiver(for:pixelBufferAttributes:)` |
 
 ## NEW in iOS 27
 
@@ -58,14 +63,18 @@ Every row is a Swift-only deprecation (`#if __swift__`): ObjC callers are unaffe
 
 ```swift
 @available(iOS 27, *)
-func resume(_ session: AVAssetExportSession, to url: URL) async throws {
-    let state = await session.configureForResumableExport()   // async, NON-throwing
-    _ = state                                                 // AVAssetExportSession.ResumptionState
-    try await session.export(to: url, as: .mp4)               // resumes rather than restarting
+func resume(_ session: AVAssetExportSession, to url: URL, tmp: URL) async throws {
+    session.directoryForTemporaryFiles = tmp                  // required; must already exist
+    switch await session.configureForResumableExport() {      // async, NON-throwing; call after all other settings
+    case .resumable(let isResumingFromPreviousState): print("continuing: \(isResumingFromPreviousState)")
+    case .notResumable(let failureReason): print("normal export: \(failureReason)")
+    @unknown default: break
+    }
+    try await session.export(to: url, as: .mp4)
 }
 ```
 
-`configureForResumableExport() async -> AVAssetExportSession.ResumptionState` lets an interrupted export pick up where it left off instead of re-encoding from zero.
+`configureForResumableExport() async -> AVAssetExportSession.ResumptionState` lets an interrupted export pick up where it left off instead of re-encoding from zero, for encoders that support it. It resumes only when the new session is configured identically and `directoryForTemporaryFiles` is the same URL, so derive that URL deterministically, use a different one per export, and delete it if the export will never be resumed. On `.notResumable` the export still runs, from the beginning.
 
 ### Segment-based writing: `AVAssetWritingPlanner` (`OS27`)
 
@@ -91,7 +100,7 @@ func writeSegments(_ trackID: CMPersistentTrackID,
 }
 ```
 
-`AVAssetWritingPlanner.segmentBoundaryGuidelinesForVideo(codecType:encoderSpecification:)` returns guidance for choosing cut points.
+`AVAssetWritingPlanner.segmentBoundaryGuidelinesForVideo(codecType:encoderSpecification:)` returns guidance for choosing cut points. The temporary directory must exist and be writable, be unique per export, and be the same URL when resuming. `executePlan()` returns a composition of the finished segments; write the movie by exporting it, for example with the passthrough preset.
 
 ### Concurrency-native rendering: sample-buffer `Receiver` (`OS27`)
 
@@ -105,23 +114,36 @@ func feed(_ synchronizer: AVSampleBufferRenderSynchronizer,
     let receiver = synchronizer.sampleBufferReceiver(adding: renderer)   // -> Receiver (sending)
     let result = try await receiver.enqueue(buffer)                      // -> EnqueueResult; nonisolated(nonsending)
     _ = result
-    for await event in receiver.renderingEventsAfterFinishedEnqueuing { _ = event }  // RenderingEvent
+    events: for await event in receiver.renderingEventsAfterFinishedEnqueuing {   // RenderingEvent
+        switch event {   // break out when done monitoring; code after the loop waits until you do
+        case .didFailToDecode(let errors): print(errors)
+        case .requiresFlushToResumeDecoding, .failed: break events
+        @unknown default: break
+        }
+    }
     _ = await synchronizer.removeReceiver(receiver, at: .zero) // async -> Bool
 }
 ```
 
 `receiver.enqueueImmediately(_:) -> EnqueueResult` is the synchronous variant. `sampleBufferReceiver(adding:)` / `removeReceiver(_:at:)` live on `AVSampleBufferRenderSynchronizer`, spelled the same unlabeled way for the video and audio overloads.
 
-### Apple Log 2 capture color (`OS27`)
+### Writing Apple Log video (`OS27`)
+
+The key goes inside `AVVideoColorPropertiesKey` in an `AVAssetWriterInput`'s output settings, not at the top level. To *capture* in log, set the device's `activeColorSpace` instead (`.appleLog`, `.appleLog2`).
 
 ```swift
 let settings: [String: Any] = [
     AVVideoCodecKey: AVVideoCodecType.hevc,
-    AVVideoLogTransferFunctionKey: AVVideoLogTransferFunction_AppleLog2,  // or _AppleLog
+    AVVideoWidthKey: 3840,
+    AVVideoHeightKey: 2160,
+    AVVideoColorPropertiesKey: [
+        AVVideoLogTransferFunctionKey: AVVideoLogTransferFunction_AppleLog2,
+        AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_2020,
+    ],
 ]
 ```
 
-Values: `AVVideoLogTransferFunction_AppleLog`, `AVVideoLogTransferFunction_AppleLog2`.
+For `AVVideoLogTransferFunction_AppleLog`, also set `AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_2020`. For `_AppleLog2`, leave the primaries out. Never set `AVVideoTransferFunctionKey` alongside the log key. Source pixel buffers must carry matching color attachments.
 
 ### Typed buffer attachments (`OS27`)
 
@@ -138,7 +160,7 @@ func tagOutput(_ src: CVReadOnlyPixelBuffer, _ dst: inout CVMutablePixelBuffer) 
 }
 ```
 
-**The gate is a type, not a platform.** Typed `.attachments` exists only on the Swift-native buffers (`CVReadOnlyPixelBuffer`, `CVMutablePixelBuffer`, `CMReadySampleBuffer`, `CMReadOnlyDataBlockBuffer`, `CMMutableDataBlockBuffer`). The classic CFType `CMSampleBuffer` does **not** get it and keeps the untyped `CMAttachmentBearerAttachments` (`Any` values). Adopting typed attachments means first adopting the iOS 26 Swift-native buffer types.
+**The gate is a type, not a platform.** Typed `.attachments` exists only on the Swift-native buffers (`CVReadOnlyPixelBuffer`, `CVMutablePixelBuffer`, `CMReadySampleBuffer`, `CMReadOnlyDataBlockBuffer`, `CMMutableDataBlockBuffer`). The classic CFType `CMSampleBuffer` does **not** get it and keeps the untyped `CMAttachmentBearerAttachments` (`Any` values). Adopting typed attachments means first adopting the Swift-native buffer types.
 
 | Trap | Rule |
 |---|---|
@@ -168,8 +190,6 @@ let detached = player.disconnectedFromSystemAudio   // Bool, nonisolated
 AVFoundation's media engine is `async`- and `Sendable`-first **without** broad `@MainActor` isolation. The async append/enqueue entry points are `nonisolated(nonsending)` — they run on the caller's executor, integrating into actor-isolated code without forcing a hop; ownership crosses boundaries via `sending` parameters. In Swift 6 code prefer the async forms over the deprecated callback/KVO surface.
 
 ## Resources
-
-**WWDC**: 2026-256
 
 **Docs**: /avfoundation/avassetexportsession, /avfoundation/avassetwriter, /avfoundation/avassetwritingplanner, /avfoundation/avsamplebuffervideorenderer
 

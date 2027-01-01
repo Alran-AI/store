@@ -1,11 +1,11 @@
 ---
 name: architecture-clean-ddd
-description: Architecture Clean + DDD + Hexagonal - Atoll Tourisme. Use when designing architecture or reviewing code structure.
+description: Architecture Clean + DDD + Hexagonal. Use when designing architecture or reviewing code structure.
 context: fork
 ---
 
-# Architecture Clean + DDD + Hexagonal - Atoll Tourisme
+# Architecture Clean + DDD + Hexagonal
 
 This skill provides guidelines and best practices.
 
-See ../../rules/02-architecture-clean-ddd.md for detailed documentation.
+See ../../references/symfony/architecture.md for detailed documentation.

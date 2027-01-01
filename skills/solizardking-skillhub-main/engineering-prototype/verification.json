@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "skill-verification/v1",
+  "slug": "engineering/prototype",
+  "name": "engineering-prototype",
+  "description": "Build an engineering throwaway prototype to test a state machine, logic model, or UI design question before implementing production code.",
+  "source": "https://skills.x402.wtf/api/skills/engineering/prototype/SKILL.md",
+  "metadata": "https://skills.x402.wtf/api/skills/engineering/prototype/metadata.json",
+  "bundleHash": "sha256-00a61c78293b22294beeaf1479593777e0714b1956759b9f0bd82d76b647bab7",
+  "merkleLeaf": "sha256-17e7d7f1bfef93a5883f3275c9ac6b2324c0f4dd0dd4f78041d95b663128cc91",
+  "files": [
+    {
+      "path": "LOGIC.md",
+      "bytes": 5637,
+      "sha256": "sha256-cf372862bccd3db7f18ea57abd76d6c32e6adf65b9e7f46c73d433e107567a5c"
+    },
+    {
+      "path": "SKILL.md",
+      "bytes": 2771,
+      "sha256": "sha256-eb52df13299ba291fcbd9618725fdf54d694e5b25f151a72ebef8acb6e8d276e"
+    },
+    {
+      "path": "UI.md",
+      "bytes": 6959,
+      "sha256": "sha256-e2ca04434be54acdee2f5df582ef8038fadf582bbcc99be0d2e27737ff8ed096"
+    }
+  ],
+  "registry": "https://skills.x402.wtf/.well-known/onchain-skill-registry.json",
+  "solana": {
+    "cluster": "mainnet-beta",
+    "status": "anchor-ready",
+    "registryProgramId": null,
+    "registryPda": null
+  }
+}

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/n8n-code-javascript` from https://github.com/czlonkowski/n8n-skills
-at commit ecdeca6f760b56bb1b11c0a7c961f11b69cb87d5 (2026-11-18), under the MIT licence.
+at commit f370a6c7085e52ed9749c53820ff495584ecfbf2 (2026-12-09), under the MIT licence.
 
 Copyright (c) 2025 Romuald Członkowski
 

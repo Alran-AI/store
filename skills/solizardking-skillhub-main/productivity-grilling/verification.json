@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "skill-verification/v1",
+  "slug": "productivity/grilling",
+  "name": "productivity-grilling",
+  "description": "Productivity collection edition of the iterative design interview: resolve dependencies and stress-test a plan one decision at a time.",
+  "source": "https://skills.x402.wtf/api/skills/productivity/grilling/SKILL.md",
+  "metadata": "https://skills.x402.wtf/api/skills/productivity/grilling/metadata.json",
+  "bundleHash": "sha256-6ff10bde8a60a861859ea9d97f5c0ba6bbf9735aeda8bbc6cc8617e0a23124c9",
+  "merkleLeaf": "sha256-2a1df5ed5d10d39de0469b6d3dbbd13f96ff78cf449e54b9c661fefa3137c6b7",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 819,
+      "sha256": "sha256-49d51139f12b767f22e54be47f2649d499384aee224e90ec93b1ec3ced5c89ca"
+    }
+  ],
+  "registry": "https://skills.x402.wtf/.well-known/onchain-skill-registry.json",
+  "solana": {
+    "cluster": "mainnet-beta",
+    "status": "anchor-ready",
+    "registryProgramId": null,
+    "registryPda": null
+  }
+}

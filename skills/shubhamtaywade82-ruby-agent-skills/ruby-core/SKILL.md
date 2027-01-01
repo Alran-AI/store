@@ -2,6 +2,7 @@
 name: ruby-core
 description: Use when implementing, reviewing, or debugging Ruby language behavior, syntax, object semantics, truthiness, method dispatch, runtime behavior, or version-sensitive Ruby code.
 license: MIT
+compatibility: "MRI Ruby >= 3.2 (covers Ruby 3.2-4.0 syntax, frozen-string-literal, Pattern Matching, and Data.define)."
 ---
 
 # Ruby Core
@@ -63,6 +64,12 @@ Distinguish:
 - bang methods whose semantics are repository-specific
 
 Never assume a bang method always mutates or that it always returns `nil`.
+
+### Ruby 3.4+ / 4.0-ready defaults (with Ruby 3.2+ fallbacks)
+
+- Add `# frozen_string_literal: true` at the top of new Ruby files; in Ruby 3.4+, mutating chilled string literals in files without that magic comment triggers deprecation warnings.
+- Prefer `Data.define` (Ruby 3.2+) over `Struct` or `OpenStruct` for immutable value objects, and use explicit keyword arguments and pattern matching (`case ... in`) at clear domain boundaries.
+- For repositories constrained below Ruby 3.2, fall back explicitly to `Struct.new(..., keyword_init: true)` with `.freeze` only when the resolved `.ruby-version`/gemspec requires it.
 
 ## Procedure
 

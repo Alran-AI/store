@@ -70,7 +70,7 @@ struct OpenCollectionIntent: OpenIntent { /* ... */ }
 
 ### Onscreen Entities
 
-Associate app entities with visible content so users can ask Siri or ChatGPT about what's on screen (`NSUserActivity.appEntityIdentifier` is iOS 18.2+):
+Associate app entities with visible content so users can ask Siri or ChatGPT about what's on screen:
 
 ```swift
 struct LandmarkDetailView: View {
@@ -86,7 +86,7 @@ struct LandmarkDetailView: View {
 }
 ```
 
-`.userActivity` marks the one item a detail view shows. For a list, tag each row with `.appEntityIdentifier(_:)` (iOS 18.4+) so Siri can resolve "open the third one"; a `List` with selection takes `.appEntityIdentifier(forSelectionType:identifier:)` instead, whose closure maps a selection value to an `EntityIdentifier?`:
+`.userActivity` marks the one item a detail view shows. For a list, tag each row with `.appEntityIdentifier(_:)` so Siri can resolve "open the third one"; a `List` with selection takes `.appEntityIdentifier(forSelectionType:identifier:)` instead, whose closure maps a selection value to an `EntityIdentifier?`:
 
 ```swift
 List(landmarks) { landmark in
@@ -94,6 +94,48 @@ List(landmarks) { landmark in
         .appEntityIdentifier(EntityIdentifier(for: landmark))
 }
 ```
+
+Not a view per entity (Canvas, Metal, `CALayer`, a custom list or tab strip that tracks its own selection)? Return elements on demand: SwiftUI `.appEntityUIElements { context in … }`, UIKit/AppKit `view.appEntityUIElementProvider = { view, context in … }`. Return the elements that match any of `context.requests` (`.visible(rect:)`: intersects the rect; `.selected`), `bounds` in the providing view's coordinates; order doesn't matter. In UIKit and AppKit, capture the state and reassign the closure when it changes. `ElementsRequest` is non-frozen, so Swift 6 requires `@unknown default`. Not `context.queryRect` (no such member) or bare `State(isSelected:)` (write `.init(isSelected:)`), as Apple's doc samples do.
+
+```swift
+Canvas { ctx, _ in for note in notes { ctx.fill(Path(note.frame), with: .color(.yellow)) } }
+    .appEntityUIElements { context in
+        notes.compactMap { note in
+            let wanted = context.requests.contains {
+                switch $0 {
+                case .visible(let rect): note.frame.intersects(rect)
+                case .selected: note.isSelected
+                @unknown default: false
+                }
+            }
+            guard wanted else { return nil }
+            return AppEntityUIElement(
+                identifier: EntityIdentifier(for: NoteEntity.self, identifier: note.id),
+                bounds: note.frame,
+                state: .init(isSelected: note.isSelected))
+        }
+    }
+```
+
+UIKit and AppKit tables and collections: don't tag reused cells. Set `appIntentsDataSource` (a weak reference) and return an identifier per row or item: `UITableViewAppIntentsDataSource`, `UICollectionViewAppIntentsDataSource`, `NSTableViewAppIntentsDataSource` (also has `outlineView(_:appEntityIdentifierFor:)` for `NSOutlineView`), `NSCollectionViewAppIntentsDataSource`. Every requirement has a default, so a wrong label or a non-optional return compiles and is never called. Swift warns ("nearly matches defaulted requirement") only when the conformance is declared in its own extension, so declare it there and copy the signature exactly. `appEntityIdentifier` exists on `UIView`/`NSView`, not on view controllers.
+
+```swift
+final class NotesViewController: UIViewController, UITableViewAppIntentsDataSource {
+    let tableView = UITableView()
+    var notes: [Note] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.appIntentsDataSource = self
+    }
+
+    func tableView(_ tableView: UITableView, appEntityIdentifierForRowAt indexPath: IndexPath) -> EntityIdentifier? {
+        EntityIdentifier(for: NoteEntity.self, identifier: notes[indexPath.row].id)
+    }
+}
+```
+
+Beyond views `OS27`, system surfaces that show your data take entities too: notifications (`content.appEntityIdentifiers`; `skills/push-notifications-ref.md` (Notification Entities)), Now Playing (`axiom-media (skills/now-playing.md)`, Entity annotations), alarms (`skills/alarmkit-ref.md` (App Entity Association)). None of them uses `AppEntityAnnotatable`, and conforming another type to it yourself delivers nothing.
 
 ---
 
@@ -183,10 +225,8 @@ struct SendMessageIntent: AppIntent {
     // OPTIONAL: Discovery in Shortcuts/Spotlight
     static let isDiscoverable: Bool = true
 
-    // OPTIONAL: Execution context (iOS 26+) — replaces the deprecated `openAppWhenRun`
+    // OPTIONAL: Execution context — replaces the deprecated `openAppWhenRun`
     static let supportedModes: IntentModes = .background
-    // iOS 18 deployment targets use the boolean instead (deprecated in iOS 26):
-    // static let openAppWhenRun: Bool = false
 
     // OPTIONAL: Authentication requirement
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
@@ -220,7 +260,7 @@ struct BookAppointmentIntent: AppIntent {
 
 #### Optional parameters in update intents
 
-In an intent that edits an existing record, a `nil` optional can mean "clear it" or "not mentioned", and a nil check can't tell them apart. Read the parameter's `valueState` (iOS 18.2+). An `@AppIntent(schema:)` intent's properties get the `IntentParameter` wrapper even without `@Parameter`, so `$property` works there too:
+In an intent that edits an existing record, a `nil` optional can mean "clear it" or "not mentioned", and a nil check can't tell them apart. Read the parameter's `valueState`. An `@AppIntent(schema:)` intent's properties get the `IntentParameter` wrapper even without `@Parameter`, so `$property` works there too:
 
 ```swift
 switch $recurrence.valueState {
@@ -338,7 +378,7 @@ struct PlaceOrderIntent: AppIntent {
 - Referencing a `@MainActor` type's `static let shared` inside the autoclosure warns in Swift 6 (`main actor-isolated static property 'shared' can not be referenced from a Sendable closure`); read it into a local first, as above.
 - An unregistered dependency traps on first access, uncatchably. `@Dependency(default:)` (autoclosure or async throwing closure) is only for a service that may be absent: `skills/app-intents.md`, Dependencies.
 
-### Undo (26.0+)
+### Undo
 
 ```swift
 struct ArchiveNoteIntent: UndoableIntent {
@@ -545,7 +585,7 @@ The same entity is found differently by each system surface. Pick mechanisms by 
 | `EntityStringQuery.entities(matching:)` | The picker's search field (unfiltered input) | — | Not used |
 | `EntityPropertyQuery` | Generated Find/filter actions | — | Not used |
 | `EnumerableEntityQuery.allEntities()` | The full list (small sets) | — | Used, but runs app code, and only when the request names the app |
-| `IndexedEntity` + Core Spotlight index | Generated Find action | Search results, opened by an `OpenIntent` | Preferred: lookup without launching the app. Apple says it's found even when the request doesn't name the app; measured (one app, 27.3 beta), app-less requests never reached the tool (`skills/siri-ai.md`, When Siri can call it) |
+| `IndexedEntity` + Core Spotlight index | Generated Find action | Search results, opened by an `OpenIntent` | Preferred: lookup without launching the app. Apple says it's found even when the request doesn't name the app; in testing, app-less requests reached the tool only in the app that had accepted Siri's offer to use it for them (2 of 2 vs 0 of 1) (`skills/siri-ai.md`, When Siri can call it) |
 | `IntentValueQuery` | — | — | Resolves values for schemas and use-case groups (`AudioSearch`, a `maps.place`, Video playback) and Visual Intelligence |
 
 Schema intents have their own rule: each parameter entity needs `IndexedEntity`, `UniqueAppEntity`, `TransientAppEntity`, a default `EntityStringQuery`, or an `IntentValueQuery` (`skills/app-schemas-ref.md`). Siri AI tools: `skills/siri-ai.md` (Entity parameters). Query traps: `skills/app-intents.md` (Queries and Parameters).
@@ -617,29 +657,29 @@ struct BookEntity: AppEntity {
 ### Authentication Policies
 
 ```swift
-struct ViewAccountIntent: AppIntent {
-    // No authentication required
+struct StartTimerIntent: AppIntent {
+    // Runs on a locked device; return nothing that needs an unlock
     static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
 }
 
 struct TransferMoneyIntent: AppIntent {
-    // Requires user to be logged in
+    // Needs an unlocked device; a request from an unlocked paired device (Apple Watch) counts
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 }
 
 struct UnlockVaultIntent: AppIntent {
-    // Requires device unlock (Face ID/Touch ID/passcode)
+    // Needs the device running the intent unlocked, whichever device asked
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
 }
 ```
 
-`IntentAuthenticationPolicy` itself is iOS 16+, not a 27-cycle addition.
+`IntentAuthenticationPolicy` predates 27; it needs no gate.
 
 ### Schema-Adopting Intents: Inherited Policies and Risk-Based Confirmations OS27
 
 A schema-adopting intent becomes a tool in the Siri Toolbox — the *model* decides when to call it and generates its arguments, so prompt injection can attempt to invoke your intent without user intent. The App Intents system adds two guardrails:
 
-**Inherited authentication policy.** Schemas carry their own default `authenticationPolicy`, set internally based on each schema's sensitivity and the data it handles. Your intent is automatically assigned the schema's default — no code needed. You can still set the property explicitly; never go weaker than the schema's default. A weaker override is **not** a compiler diagnostic — a plain `swiftc` build accepts `.alwaysAllowed` on any schema — so don't wait for a build error to catch it; the schema-validation machinery carries the `valueLowerThanMinimum` check. Review your intents with lock-screen behavior in mind — Siri runs on the lock screen, so an attacker in physical possession of a locked device can attempt to invoke intents.
+**Inherited authentication policy.** Schemas carry their own default `authenticationPolicy`, set internally based on each schema's sensitivity and the data it handles. Your intent is automatically assigned the schema's default — no code needed. You can set the property explicitly, but only at least as strict as the default: a weaker one compiles, then fails the build in the App Intents metadata step, which exports no metadata at all: `AppSchemaIntent 'photos.openAlbum' requires that 'authenticationPolicy' be at least as restrictive as '.requiresLocalDeviceAuthentication'`. Inheriting the default doesn't mean a locked device is refused. Of the schemas the SDK exposes, 184 intent schemas: 42 `.alwaysAllowed`, 24 `.requiresAuthentication`, 118 `.requiresLocalDeviceAuthentication`. Entities carry a default too, 82 entity schemas: 35 `.alwaysAllowed`, 18 `.requiresAuthentication`, 29 `.requiresLocalDeviceAuthentication`. Each schema's default is listed in `skills/app-schemas-ref.md`. Asked about a schema entity's property on a locked iPad, Siri's outcome matched the schema's default: it asked for the unlock for a `.wordProcessor.document` entity and read out a `.books.audiobook` one (`skills/siri-ai.md`, Schema entities). Review your intents with lock-screen behavior in mind — Siri runs on the lock screen, so an attacker in physical possession of a locked device can attempt to invoke intents.
 
 **Risk-based contextual confirmations.** Schemas also carry internal risk metadata derived from side effects — deleting device state, exfiltrating data, and updating shared content are flagged risky. Before execution, the system combines that static metadata with dynamic system state to evaluate overall risk; high-risk invocations trigger an automatic user confirmation, and declining blocks execution entirely. Risk is subtle: even a seemingly harmless `createTimer` schema accepts a model-generated label string an attacker could poison and later read back via a list query — which is why the dynamic-state half of the evaluation exists and why low-stakes schemas still confirm in some contexts.
 
@@ -651,7 +691,7 @@ The security-side treatment (threat modeling, lock-screen attack framing, label-
 
 ### Intent Modes
 
-Use `supportedModes` (iOS 26+) for granular control over execution context. It replaces the boolean `openAppWhenRun`, which is **deprecated in iOS 26** — keep `openAppWhenRun` only for iOS 18 deployment targets:
+Use `supportedModes` for granular control over execution context. It replaces the boolean `openAppWhenRun`, which is **deprecated in iOS 26**:
 
 ```swift
 struct GetCrowdStatusIntent: AppIntent {
@@ -775,55 +815,6 @@ struct OpenTabIntent: AppIntent {
 
 Options: `.default` (any target), `.main`, `.appIntentsExtension`, `.widgetKitExtension`. `EntityQuery` and `IntentValueQuery` have the same `allowedExecutionTargets`. Pinning to `.main` defeats extension execution and adds launch latency, so pin only what needs the app's process.
 
-### Background Execution — iOS 18 (pre-`supportedModes`)
-
-On iOS 18, where `supportedModes` is unavailable, use the boolean `openAppWhenRun` (deprecated in iOS 26 — prefer `supportedModes` above when targeting iOS 26+):
-
-```swift
-struct QuickToggleIntent: AppIntent {
-    static let openAppWhenRun: Bool = false // Runs in background
-
-    func perform() async throws -> some IntentResult {
-        // Executes without opening app
-        await SettingsService.shared.toggle(setting: .darkMode)
-        return .result()
-    }
-}
-```
-
-### Foreground Continuation — iOS 18 (pre-`supportedModes`)
-
-For iOS 18 targets, pair a background intent with a foreground one via `opensIntent` (the iOS 26+ path is `.foreground(.dynamic)` + `continueInForeground`, shown above):
-
-```swift
-struct EditDocumentIntent: AppIntent {
-    @Parameter(title: "Document")
-    var document: DocumentEntity
-
-    func perform() async throws -> some IntentResult {
-        // Open app to continue in UI
-        let openIntent = OpenDocumentIntent()
-        openIntent.document = document
-        return .result(opensIntent: openIntent)
-    }
-}
-
-struct OpenDocumentIntent: AppIntent {
-    static let openAppWhenRun: Bool = true
-
-    @Parameter(title: "Document")
-    var document: DocumentEntity
-
-    func perform() async throws -> some IntentResult {
-        // App is now foreground, safe to update UI
-        await MainActor.run {
-            DocumentCoordinator.shared.open(document: document)
-        }
-        return .result()
-    }
-}
-```
-
 ---
 
 ## Confirmation Dialogs
@@ -832,10 +823,12 @@ struct OpenDocumentIntent: AppIntent {
 
 ```swift
 struct DeleteTaskIntent: AppIntent {
+    static let title: LocalizedStringResource = "Delete Task"
+
     @Parameter(title: "Task")
     var task: TaskEntity
 
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         // Request confirmation before destructive action
         try await requestConfirmation(
             conditions: [],
@@ -852,9 +845,9 @@ struct DeleteTaskIntent: AppIntent {
 
 ---
 
-## Multiple Choice API (iOS 26+)
+## Multiple Choice API
 
-Request user input with structured options (`IntentChoiceOption` and `requestChoice(between:dialog:)` are iOS 26+ — gate call sites with `if #available(iOS 26, *)` on lower deployment targets):
+Request user input with structured options:
 
 ```swift
 let options = [
@@ -889,12 +882,12 @@ do {
 Return a SwiftUI view showing the outcome of an intent:
 
 ```swift
-func perform() async throws -> some IntentResult {
+func perform() async throws -> some IntentResult & ShowsSnippetView {
     return .result(view: Text("Order placed!").font(.title))
 }
 ```
 
-### SnippetIntent (iOS 26+)
+### SnippetIntent
 
 Return interactive snippets with follow-up action buttons:
 
@@ -953,7 +946,6 @@ struct AddFavoriteLandmarkIntent: AppIntent {
 
 - The snippet intent's `perform()` must be read-only and safe to re-run; the system re-runs it after each control intent.
 - Never point a button at the snippet intent itself. Call the static `LandmarkSnippetIntent.reload()` only for updates that don't come from a tap.
-- `SnippetIntent` is iOS 26+. A pre-26 fallback must be a separate intent: one opaque result type can't return both kinds.
 
 ---
 
@@ -983,7 +975,7 @@ This enables modular intent definitions across package boundaries. The app targe
 
 ### Overview
 
-The **Use Model action** in Shortcuts (iOS 18.1+) allows users to incorporate Apple Intelligence models into their automation workflows. Your app's entities can be passed to language models for filtering, transformation, and reasoning.
+The **Use Model action** in Shortcuts allows users to incorporate Apple Intelligence models into their automation workflows. Your app's entities can be passed to language models for filtering, transformation, and reasoning.
 
 **Key capability** Under the hood, the action passes a JSON representation of your entity to the model, so you'll want to make sure to expose any information you want it to be able to reason over, in the entity definition.
 
@@ -1139,8 +1131,6 @@ Enable iterative refinement before passing to next action:
 
 ## IndexedEntity: Automatic Find Actions
 
-**Availability** `IndexedEntity` is iOS 18+; the `indexingKey:` and `customIndexingKey:` forms of `@Property` used below are iOS 18.4+.
-
 ### Overview
 
 **IndexedEntity** dramatically reduces boilerplate by auto-generating Find actions from your Spotlight integration. Instead of manually implementing `EntityQuery` and `EntityPropertyQuery`, adopt IndexedEntity to get:
@@ -1249,7 +1239,7 @@ For entities that need custom searchable attributes or manual index management:
 
 ```swift
 extension LandmarkEntity {
-    var searchableAttributes: CSSearchableItemAttributeSet {
+    var attributeSet: CSSearchableItemAttributeSet {
         let attributes = CSSearchableItemAttributeSet()
         attributes.title = name
         attributes.namedLocation = regionDescription
@@ -1261,16 +1251,16 @@ extension LandmarkEntity {
     }
 }
 
-// Add entities to index
+// Add entities to a named index: Apple limits `CSSearchableIndex.default()` to prototyping and testing
 func indexLandmarks() async throws {
     let landmarks = await fetchLandmarks()
-    try await CSSearchableIndex.default().indexAppEntities(landmarks)
+    try await CSSearchableIndex(name: "Landmarks").indexAppEntities(landmarks)
 }
 
-// Remove from index when deleted
+// Remove from the same named index when deleted
 func deleteLandmark(_ landmark: LandmarkEntity) async throws {
     await dataStore.delete(landmark)
-    try await CSSearchableIndex.default().deleteAppEntities(
+    try await CSSearchableIndex(name: "Landmarks").deleteAppEntities(
         identifiedBy: [landmark.id],
         ofType: LandmarkEntity.self
     )
@@ -1307,7 +1297,7 @@ struct TripEntity: AppEntity, IndexedEntity {
 
 ### Overview
 
-**Spotlight on Mac** (macOS Tahoe 26+) allows users to run your app's intents directly from system search. Intents that work in Shortcuts automatically work in Spotlight with proper configuration.
+**Spotlight on Mac** allows users to run your app's intents directly from system search. Intents that work in Shortcuts automatically work in Spotlight with proper configuration.
 
 **Key principle** Spotlight is all about running things quickly. To do that, people need to be able to provide all the information your intent needs to run directly in Spotlight.
 
@@ -1413,7 +1403,7 @@ struct TimezoneQuery: EnumerableEntityQuery {
 
 ### On-Screen Content Tagging
 
-Tag the active screen so Spotlight suggests its entity for parameters. SwiftUI, lists and selection: Onscreen Entities above. In UIKit, a view takes `view.appEntityIdentifier` (iOS 18.4+); a view controller sets its `NSUserActivity`:
+Tag the active screen so Spotlight suggests its entity for parameters. SwiftUI, lists and selection: Onscreen Entities above. In UIKit and AppKit, a view takes `view.appEntityIdentifier`; tables and collections use `appIntentsDataSource`, custom-drawn views `appEntityUIElementProvider` (Onscreen Entities above); a view controller sets its `NSUserActivity`:
 
 ```swift
 // In your detail view controller
@@ -1460,7 +1450,7 @@ struct EventEntity: AppEntity, IndexedEntity {
 // Background intent - runs without opening app
 struct CreateEventIntent: AppIntent {
     static let title: LocalizedStringResource = "Create Event"
-    static let supportedModes: IntentModes = .background  // iOS 26+ (was `openAppWhenRun = false`)
+    static let supportedModes: IntentModes = .background  // was `openAppWhenRun = false`
 
     @Parameter(title: "Title")
     var title: String
@@ -1489,7 +1479,7 @@ struct CreateEventIntent: AppIntent {
 // Foreground intent - opens app to specific event
 struct OpenEventIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Event"
-    static let supportedModes: IntentModes = .foreground  // iOS 26+ (was `openAppWhenRun = true`)
+    static let supportedModes: IntentModes = .foreground  // was `openAppWhenRun = true`
 
     @Parameter(title: "Event")
     var event: EventEntity
@@ -1543,7 +1533,7 @@ Without donations there's nothing to suggest, however the prediction is worded.
 
 ### Overview
 
-**Personal Automations** arrive on macOS (macOS Tahoe 26+) with Mac-specific triggers:
+**Personal Automations** are available on macOS with Mac-specific triggers:
 
 #### New Mac Automation Types
 - **Folder Automation** — Trigger when files added/removed from folder
@@ -1597,7 +1587,7 @@ With automations, your intents are now accessible from:
 
 **App schemas** are predefined system understandings of common concepts — messages, contacts, photos, calendar events. When your `AppEntity` / `AppIntent` / `AppEnum` conforms to a schema, Siri and Apple Intelligence already know how to reason about it and drive it with natural language — you map the schema's parameters onto your app's logic; the system handles the language. Schemas are grouped into **domains** (messages, mail, photos, calendar, …); a domain is "a contract between your app and Siri".
 
-> App schemas debuted in iOS 18 (then *assistant schemas*). The 27 cycle renames the macros, greatly expands the domains, and adds Xcode build-time tooling. The form below is current.
+> App schemas began as *assistant schemas*. The 27 cycle renames the macros, greatly expands the domains, and adds Xcode build-time tooling. The form below is current.
 
 ### Adopting a schema
 
@@ -1626,28 +1616,57 @@ struct SendMessageIntent {
 
 `@AppEntity` / `@AppIntent` / `@AppEnum` replace the deprecated `@AssistantEntity` / `@AssistantIntent` / `@AssistantEnum` (the SDK marks the old names `deprecated, renamed:` to these). Adopt `IndexedEntity` so Siri resolves your content by *meaning* (semantic search over the Spotlight index), not just exact text — the recommended path for the best Siri experience; use `EntityStringQuery` when data is too large/remote/volatile to index.
 
+#### Moving an existing intent onto a schema
+
+If its parameters already match the schema and the deployment target is at least the schema's release, add the macro; nothing else changes. Otherwise saved shortcuts break: leave the old intent alone and add a schema intent beside it, marked `isAssistantOnly` so Shortcuts doesn't show a duplicate pair. Below the schema's release, gate the new intent and its schema types (`skills/app-schemas-ref.md`, Platforms), never the old one.
+
+```swift
+@AppIntent(schema: .video.playContent)
+struct PlayVideoIntent {
+    static let isAssistantOnly = true
+    var content: VideoContent
+    func perform() async throws -> some IntentResult { .result() }
+}
+```
+
+Later, remove `isAssistantOnly` so the new intent shows in Shortcuts, then deprecate the old one so Shortcuts points people to it, and delete it in a later release:
+
+```swift
+struct PlayMovieIntent: AppIntent, DeprecatedAppIntent {
+    static let title: LocalizedStringResource = "Play Movie"
+    static var deprecation: IntentDeprecation<PlayVideoIntent> { .init(message: "Use Play Video instead.", replacedBy: PlayVideoIntent.self) }
+    @Parameter var movie: MovieEntity
+    func perform() async throws -> some IntentResult { .result() }
+}
+```
+
+- Only schema types read `isAssistantOnly` (`@AppIntent/@AppEntity/@AppEnum(schema:)`). On a plain or `@AppIntent(.tool)` intent it compiles and exports nothing (measured in the exported metadata).
+- Don't use `isDiscoverable = false` for this: its doc comment says it hides the intent from Siri and Spotlight as well as Shortcuts.
+- Below 27.3 the old intent can't name a 27.3 type: keep it `: AppIntent` and add the deprecation in an `@available(iOS 27.3, tvOS 27.3, visionOS 27.3, *) @available(macOS, unavailable) @available(watchOS, unavailable) extension PlayMovieIntent: DeprecatedAppIntent { … }` (compiles at a 26 target; whether it exports there is unmeasured).
+- Apple's Xcode guide says to remove `isAssistantOnly` after retiring the old intent; DocC says before. Follow DocC, or people have nothing to rebuild their shortcuts with.
+
 ### Available domains
 
 Apple groups the domains in three tiers. It documents the primary domains as making actions available to Apple Intelligence and Siri, and the Shortcuts-specific domains as making them available in the Shortcuts app.
 
-| Tier | Domains | Since |
+| Tier | Domains | Availability |
 |---|---|---|
 | Primary — Apple Intelligence and Siri | Audio, Calendar, Clock, Maps, Messages, Notes, Phone, Reminders | `OS27` |
-| | Camera | iOS 18+, macOS 15+, visionOS 2+ |
-| | Mail, Photos, System (in-app search) | iOS 18+, macOS 15+, visionOS 2+, with schemas added in `OS27` |
+| | Camera | iOS, macOS, visionOS |
+| | Mail, Photos, System (in-app search) | schemas added in `OS27` |
 | | Video (play, trailers, watch list) | iOS 27.3+, tvOS 27.3+, visionOS 27.3+; not macOS |
-| Single-purpose | Visual Intelligence (camera search results) | iOS 26+, macOS 27+; not visionOS |
+| Single-purpose | Visual Intelligence (camera search results) | iOS; `macOS27`; not visionOS |
 | | Assistant (side-button launch of a voice app, Japan) | iOS 26.2+; not macOS/visionOS |
-| Shortcuts-specific | Books, Files, Journal, Presentation, Reader, Spreadsheet, Whiteboard, WordProcessor | iOS 18+, macOS 15+, visionOS 2+ |
-| | Browser | iOS 18+, macOS 15+, visionOS 2+, with schemas added in `OS27` |
+| Shortcuts-specific | Books, Files, Journal, Presentation, Reader, Spreadsheet, Whiteboard, WordProcessor | iOS, macOS, visionOS |
+| | Browser | schemas added in `OS27` |
 
-No domain exists on watchOS; Video, from 27.3, is the only one on tvOS. Every schema's required members, parameters, return types, enum cases and deprecations, plus the schema build errors and their fixes: `skills/app-schemas-ref.md`. Moving a SiriKit Lists/Notes app to the Notes and Reminders domains: `skills/siri-notes-reminders.md`.
+No domain exists on watchOS; on tvOS there is only Video (from 27.3) plus `.system.searchInApp` (annotated 27.0, needs Xcode 27.3). Every schema's required members, parameters, return types, enum cases and deprecations, plus the schema build errors and their fixes: `skills/app-schemas-ref.md`. Moving a SiriKit Lists/Notes app to the Notes and Reminders domains: `skills/siri-notes-reminders.md`.
 
 **Audio**: every schema's required members, parameters, enum cases, the `AudioItem` union, `AudioSearch` resolution, and the SiriKit media path that Siri without Apple Intelligence still uses — `skills/siri-audio-ref.md` (approach: `skills/siri-audio.md`).
 
 ### Use-case groups `OS27`
 
-Some Siri flows need several schemas, called a use-case group: Message Sending (`sendMessage` + `draftMessage`), Mail Composing, Replying, and Forwarding (with `saveDraft`, `updateDraft`, `sendDraft`), Cancel Alarm (`dismissAlarm` + `updateAlarm`), Start Navigation (with a `maps.place` `IntentValueQuery`), Play Audio, Play Video (`playContent` + an `IntentValueQuery`), and Install Application. Adopt part of a group and the build **warns**, with a fix-it stub: `App Intents use case 'Message Sending' is missing the schema 'messages.draftMessage'`. The build still succeeds (measured on Xcode 27.3 beta 27C5020n), but Apple says to adopt the whole group to reach Siri AI, so treat the warning as required work. Fill in the stub: wire your entities and inject dependencies. `perform()` has no actor isolation: `await` main-actor calls, and mark it `@MainActor` only when most of it is UI work. A Siri run may have no scene, so update the model, not view state (`skills/app-intents.md`).
+Some Siri flows need several schemas, called a use-case group: Message Sending (`sendMessage` + `draftMessage`), Mail Composing, Replying, and Forwarding (with `saveDraft`, `updateDraft`, `sendDraft`), Cancel Alarm (`dismissAlarm` + `updateAlarm`), Start Navigation (with a `maps.place` `IntentValueQuery`), Play Audio and Play Video (`playAudio`/`playContent` + an `IntentValueQuery`), and Install Application. Adopt part of a group and the build **warns**, with a fix-it stub: `App Intents use case 'Message Sending' is missing the schema 'messages.draftMessage'`. Play Audio and Play Video are the exception: a build with `playAudio` or `playContent` and no query reports 0 warnings (Video measured on Xcode 27.3; `skills/siri-video.md`). The build still succeeds, but Apple says to adopt the whole group to reach Siri AI, so treat the warning as required work. Fill in the stub: wire your entities and inject dependencies. `perform()` has no actor isolation: `await` main-actor calls, and mark it `@MainActor` only when most of it is UI work. A Siri run may have no scene, so update the model, not view state (`skills/app-intents.md`).
 
 Extra members beyond a schema: an extra intent `@Parameter` must be optional (`Intent parameters not defined by AppSchemaIntent 'calendar.createEvent' must be optional`, a halting error). An extra entity property can be non-optional, but it's exported only with `@Property`; schema-defined properties get it implicitly. Apple says Apple Intelligence reads only schema-defined members and extras serve Shortcuts.
 
@@ -1743,7 +1762,7 @@ let count: Int = try result.value
 
 | Surface | Test | App |
 |---|---|---|
-| Spotlight (not tvOS/watchOS) | `definitions.entities["EventEntity"].spotlightQuery("Design Review")`, returning `[AnyAppEntity]` | `IndexedEntity` + `CSSearchableIndex.default().indexAppEntities(_:)` |
+| Spotlight (not tvOS/watchOS) | `definitions.entities["EventEntity"].spotlightQuery("Design Review")`, returning `[AnyAppEntity]` | `IndexedEntity` + `CSSearchableIndex(name:).indexAppEntities(_:)` |
 | On-screen annotations | `definitions.entities["EventEntity"].viewAnnotations()`, returning `[ViewAnnotation]` (`.entity`, `.isSelected`) | SwiftUI: `.appEntityIdentifier(EntityIdentifier(for:))`. UIKit: `view.appEntityIdentifier`. Navigate with a `.foreground` intent, and wait with `XCUIApplication` |
 | Transferable | `exported(as:)` on an `AnyAppEntity`, with a content type the entity's `transferRepresentation` exports, returns an `IntentFile`; pass that file to the definition's `resolved(from:)` | `Transferable` on the entity |
 
@@ -1763,7 +1782,7 @@ Apple's docs have two errors. The article's `definitions.intent[…]` is `intent
 
 #### Swift Testing
 
-Xcode 27.3 supports UI tests written with Swift Testing and `XCUIAutomation` (release notes 95593221), so a UI Testing Bundle can `import Testing` with no override. Through Xcode 27.2 the UI-test product type aliases it away: `TESTING_FRAMEWORK_MODULE_ALIAS_FLAGS` (`-module-alias Testing=_Testing_Unavailable`) fails the build with `Unable to resolve module dependency: '_Testing_Unavailable'`. On 27.2 and earlier, set `TESTING_FRAMEWORK_MODULE_ALIAS_FLAGS =` (empty) on the UI test target; that override is undocumented.
+Xcode 27.3 supports UI tests written with Swift Testing and `XCUIAutomation` (release notes 95593221), so a UI Testing Bundle can `import Testing`.
 
 ```swift
 import AppIntentsTesting
@@ -1965,7 +1984,7 @@ func perform() async throws -> some IntentResult {
 struct StartWorkoutIntent: AppIntent {
     static let title: LocalizedStringResource = "Start Workout"
     static let description: IntentDescription = "Starts a new workout session"
-    static let supportedModes: IntentModes = .foreground  // iOS 26+ (was `openAppWhenRun = true`)
+    static let supportedModes: IntentModes = .foreground  // was `openAppWhenRun = true`
 
     @Parameter(title: "Workout Type")
     var workoutType: WorkoutType
@@ -1979,7 +1998,7 @@ struct StartWorkoutIntent: AppIntent {
         }
     }
 
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         let workout = Workout(
             type: workoutType,
             duration: duration.map { TimeInterval($0 * 60) }
@@ -2096,10 +2115,10 @@ struct TaskListQuery: EntityQuery, EntityStringQuery {
 - ☐ Intents marked `isDiscoverable` appear in Shortcuts
 - ☐ Destructive actions request confirmation
 - ☐ `perform()` reaches the main actor through `await` (`MainActor.run` or a `@MainActor` call), or is a `@MainActor` method when most of it is UI work, never a `@MainActor` intent type; URLs open via `OpenURLIntent`, not `UIApplication`
-- ☐ Foreground intents declare `.foreground` in `supportedModes` (iOS 26+; `openAppWhenRun = true` is the deprecated pre-26 equivalent)
+- ☐ Foreground intents declare `.foreground` in `supportedModes`, not the deprecated `openAppWhenRun = true`
 - ☐ Entity `displayRepresentation` shows meaningful info
 - ☐ Each intent covered by an AppIntentsTesting test in a UI Testing Bundle `OS27`
-- ☐ Siri AI (27.3): chosen intents are tools with full metadata, every exposed entity property is described, `sirimetadataanalyzer` exits 0, SiriEvaluations scenarios pass (`skills/siri-ai.md`, `skills/siri-evaluations-ref.md`)
+- ☐ Siri AI (27.3): chosen intents are tools with full metadata, every exposed entity property is described, `sirimetadataanalyzer` reports no findings except ones you chose to keep (it exits 0 even with findings), SiriEvaluations scenarios pass (`skills/siri-ai.md`, `skills/siri-evaluations-ref.md`)
 - ☐ Tested with Siri voice commands
 - ☐ Tested in Shortcuts app
 - ☐ Tested with different parameter combinations

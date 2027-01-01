@@ -1,6 +1,6 @@
 ---
 name: axiom-xcode-mcp
-description: Use when connecting to Xcode via MCP, using xcrun mcpbridge or the headless mcp-server, or working with ANY Xcode MCP tool (XcodeRead, BuildProject, RunSomeTests, RenderPreview). Covers setup, tool reference, workflows, troubleshooting.
+description: Use when connecting to Xcode via MCP, using xcrun mcpbridge or the headless mcp-server, or working with ANY Xcode MCP tool (BuildProject, RunSomeTests, RenderPreview, StringCatalogRead). Covers setup, tool reference, workflows, troubleshooting.
 license: MIT
 ---
 
@@ -10,25 +10,24 @@ license: MIT
 
 **Bundled tools on Claude Code:** if `command -v <tool>` finds nothing (hooks off or `--bare`), use `<plugin-root>/tools/<tool>` in place of the bare name; `<plugin-root>` is two levels above this skill's `Base directory for this skill:` path.
 
-Xcode ships an MCP server exposing IDE tools to external AI clients. `xcrun mcpbridge` is the stdio transport clients register, available since Xcode 26.3. Xcode 27 adds an explicit "Allow External Agents to Use Xcode Tools" setting, the `run-agent` launch path, an agent-extension model (custom MCP servers, skills, plug-ins), and a headless server. This skill suite covers setup, tool reference, workflow patterns, and troubleshooting.
+Xcode ships an MCP server exposing IDE tools to external AI clients. `xcrun mcpbridge` is the stdio transport clients register. Xcode also provides an explicit "Allow External Agents to Use Xcode Tools" setting, the `run-agent` launch path, an agent-extension model (custom MCP servers, skills, plug-ins), and a headless server. This skill suite covers setup, tool reference, workflow patterns, and troubleshooting.
 
-**On Xcode 26.x, mcpbridge requires a running Xcode with a project open.** If that's a liability, the device/simulator half of these operations has a fully Xcode-independent CLI path: `devicectl` + `simctl` + Axiom's `xcui`/`xclog`/`xcsym`/`xcprof`. See `axiom-tools (skills/device-control-ref.md)`.
+**Xcode.app need not be running.** `xcrun mcp-server` runs the tool service with Xcode.app closed — `sudo xcrun mcp-server enable`, then `xcrun mcp-server open <project-or-workspace-path>`, which launches the service if needed. Clients still register `xcrun mcpbridge`; the bridge is the transport, `mcp-server` is the service. Headless is a supported model, not a workaround. **Xcode serves two tool surfaces**: headless (51 tools, `workspaceIdentifier` from `XcodeOpenWorkspace`/`XcodeListWorkspaces`) and attached to a running Xcode window (58 tools, `tabIdentifier` from `XcodeListWindows`, plus the `Xcode*` file tools). With the headless server running, plain `xcrun mcpbridge` reached headless even with Xcode open; `MCP_XCODE_PID` reached the window. Read the live `tools/list` before assuming either identifier.
 
-**That constraint is gone on Xcode 27.** `xcrun mcp-server` runs the tool service with Xcode.app closed — `sudo xcrun mcp-server enable`, then `xcrun mcp-server open <project-or-workspace-path>`, which launches the service if needed. Clients still register `xcrun mcpbridge`; the bridge is the transport, `mcp-server` is the service. Apple's tool schemas describe `workspaceIdentifier` as "used in headless mode", so headless is a supported model rather than a workaround.
-
-Choose between MCP and the CLI tools (`devicectl`, `simctl`, and Axiom's `xcui`/`xclog`/`xcsym`/`xcprof`) on **capability, not uptime**. `xcui` asserts, waits, toggles accessibility settings, and computes VoiceOver announcements, and none of them need `sudo` — which still matters in CI, where the headless server's sudo opt-in may not be available. The IDE-authoring tools (build state, render previews) remain MCP-only; `xcodebuild` builds and tests but does not render previews.
+The device/simulator half of these operations also has a fully Xcode-independent CLI path: `devicectl` + `simctl` + Axiom's `axui`/`xclog`/`axsym`/`xcprof`. See `axiom-tools (skills/device-control-ref.md)`. Choose between MCP and those CLI tools on **capability, not uptime**. `axui` provides scoped inspection, input, assertions and separate accessibility workflows without an axui MCP wrapper. The CLI paths do not use the headless MCP server's `sudo` opt-in. The IDE-authoring tools (build state, render previews) remain MCP-only; `xcodebuild` builds and tests but does not render previews.
 
 ## When to Use
 
 Use this skill when:
 - Setting up Xcode MCP for the first time
 - Configuring `xcrun mcpbridge` for any MCP client
-- Using any Xcode MCP tool (file ops, build, test, preview)
+- Using any Xcode MCP tool (workspaces, build, test, coverage, preview, String Catalogs)
 - Building, testing, or previewing via MCP tools
 - Troubleshooting mcpbridge connection issues
 - Workspace targeting questions
 - Permission dialog confusion
-- Driving simulator input with AXe (`tap`/`type`/`swipe`) -> read `skills/axe-ref.md`
+- Scoped simulator UI inspection, input or accessibility verification → axiom-tools (skills/axui-ref.md)
+- User specifically chose the third-party AXe CLI → `skills/axe-ref.md`. This is not an axui fallback.
 
 ## Routing Logic
 
@@ -58,7 +57,9 @@ Use this skill when:
 - Tool gotchas and anti-patterns
 - Workspace targeting strategy; headless bootstrap (open or create a workspace)
 - When to use MCP tools vs CLI (`xcodebuild`)
-- Destructive operation safety (`XcodeRM`, `XcodeMV`)
+- Destructive operation safety (`XcodeRM`)
+- MCP file tools or `XcodeListWorkspaces` missing, or tools asking for `tabIdentifier` (two tool surfaces)
+- Localizing via String Catalog tools; code coverage after tests
 
 **Read**: `skills/xcode-mcp-tools.md`
 
@@ -69,7 +70,7 @@ Use this skill when:
 **Triggers**:
 - Specific tool parameters and schemas
 - Input/output format for a tool
-- "How does XcodeGrep work?"
+- "How does StringCatalogRead paginate?"
 - "What params does BuildProject take?"
 - Tool category listing
 
@@ -108,8 +109,8 @@ digraph xcode_mcp_router {
 | "I'll just use xcodebuild directly" | MCP gives IDE state, filtered compiler diagnostics, and rendered previews that CLI doesn't expose |
 | "I already know how to set up MCP" | Client configs differ. Permission dialog behavior is specific. Check setup skill. |
 | "I can figure out the tool params" | Tool schemas have required fields and gotchas. Check ref skill. |
-| "One workspace is open, so I can skip the identifier" | `workspaceIdentifier` is required anyway, despite being absent from every `required` list. |
-| "This is just file reading, I'll use Read tool" | XcodeRead sees Xcode's project view including generated files and resolved packages |
+| "One workspace is open, so I can skip the identifier" | Required anyway — schema-required: `workspaceIdentifier` headless, `tabIdentifier` attached. |
+| "I'll read and edit files through XcodeRead/XcodeUpdate" | Listed only on the attached surface. Your own file tools work on every surface; use MCP for build, test, preview, diagnostics. |
 
 ## Conflict Resolution (vs Other Routers)
 
@@ -143,7 +144,7 @@ User: "Can I render SwiftUI previews via MCP?"
 -> Read: `skills/xcode-mcp-tools.md` (workflow), then `skills/xcode-mcp-ref.md` (params)
 
 User: "Cursor can't parse Xcode's MCP responses"
--> Read: `skills/xcode-mcp-setup.md` (schema compliance section)
+-> Read: `skills/xcode-mcp-setup.md` (Cursor section)
 
 ## Resources
 

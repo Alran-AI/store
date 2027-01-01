@@ -7,7 +7,7 @@ dispatching agent parses it, no tool does.
 
 Source of truth for `konoha.get_skill('konoha/task-format')`. The file lives at
 `src/templates/skills/konoha/references/task-format.md` and ships to all client skill
-directories through `src/global_skill_sync.js`. If `get_skill` returns anything
+directories through `src/global_skill_sync.ts`. If `get_skill` returns anything
 different, re-run `konoha migrate` and report it.
 
 ## Inbound envelope (human -> agent)
@@ -40,7 +40,7 @@ different, re-run `konoha migrate` and report it.
 
 ### Rules section contract
 
-The standing rules are the 26 canonical rules in
+The standing rules are the 27 canonical rules in
 `src/templates/skills/konoha/references/contract.md`. They apply to every
 task without being restated. `konoha.get_skill('konoha/contract')` returns the
 runtime rendering of the same document (agent header plus the numbered rules), so

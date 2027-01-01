@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/writing-user-facing-copy` from https://github.com/PostHog/posthog
-at commit 2749c2af910ad9a9a8606ee80075604dd5b7692c (2026-11-18), under the MIT licence.
+at commit 91bf421c3992a75773e7b2a5194978f76b57fa22 (2026-12-09), under the MIT licence.
 
 Copyright (c) 2020-2026 PostHog Inc.
 

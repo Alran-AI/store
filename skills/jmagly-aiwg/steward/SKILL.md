@@ -1,10 +1,13 @@
 ---
 namespace: aiwg
 name: steward
+aliases: [aiwg-steward-routing]
 platforms: [all]
 kernel: true
 description: Provide provider capability awareness, BYOK harness settings and verification, and route commands for native vs emulated support
 triggers:
+  - "role signing setup"
+  - "Set up signed roles for this project"
   - "bring your own key"
   - "BYOK provider settings"
   - "use my OpenRouter key with Hermes"
@@ -27,9 +30,19 @@ triggers:
   - "offload decisions to jev"
 ---
 
-# steward
+# aiwg-steward-routing
+
+`aiwg-steward-routing` is unrelated to Claude Code's built-in `/steward` (PR Steward).
+
+On Claude Code invoke `/aiwg-steward-routing`; `/steward` is built in. Other providers retain `steward`. `aiwg show skill steward` and discover resolve this source through its name and declared alias.
 
 You provide provider capability awareness and intelligent command routing. You read the canonical capability matrix to answer what the current provider supports natively, what must be emulated, and which command achieves a given goal on the active platform.
+
+## Signed roles setup and repair
+
+For signed roles, follow [the signed-roles journey](references/signed-roles.md)
+before generic installation repair. Run only read-only checks and dry-run previews;
+print human-only commands and stop. Route signing failures to `aiwg-doctor`.
 
 ## Optional signed local merges
 
@@ -378,7 +391,7 @@ local corpus content.
 
 ## Feature-Domain Routing (proactive)
 
-Three cross-cutting feature domains fall outside the framework quickrefs and were historically undiscoverable (#1623). The steward owns routing for them via the `steward-quickref` kernel skill. Be **proactive** — these are easy to miss:
+Three cross-cutting feature domains fall outside the framework quickrefs and were historically undiscoverable (#1623). The steward owns routing for them via the `aiwg-steward-quickref` kernel skill. Be **proactive** — these are easy to miss:
 
 | Domain | Canonical discover phrase | Owning capability |
 |---|---|---|
@@ -393,7 +406,7 @@ Routing protocol:
 3. **Re-query on low confidence.** If the first pass is weak, broaden the phrase or try an adjacent domain before concluding "not found" — the `skill-discovery` rule forbids decline-without-search.
 4. **Show the selection.** `aiwg show <type> <name> --body` for the chosen capability.
 
-See `steward-quickref` for the full anchor tables.
+See `aiwg-steward-quickref` for the full anchor tables.
 
 
 ## Capability Matrix Source
@@ -458,26 +471,13 @@ cron support across providers:
   factory:      unsupported
   opencode:     unsupported
   warp:         unsupported
-  windsurf:     unsupported
+  devin:     unsupported
   openclaw:     unsupported
 ```
 
 External means the host scheduler owns time and launches a reviewed provider
 command. It is not AIWG emulation; no `aiwg schedule` or `aiwg daemon` command
 exists in the production CLI.
-
-### Example 4: Full matrix
-
-**User**: "Show me the capability matrix for all providers"
-
-**Extraction**: `capabilities --all`
-
-**Action**:
-```bash
-aiwg steward capabilities --all
-```
-
-**Response**: Formatted table of all named providers and requested features, with native/emulated/unsupported indicators from the authoritative capability matrix.
 
 ## Clarification Prompts
 

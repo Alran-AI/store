@@ -1,12 +1,12 @@
 ---
 name: inkbox-python
-description: Use when writing Python code that imports from `inkbox`, uses `pip install inkbox`, or when adding email, mailbox imports, phone, text/SMS, iMessage, A2A task/message history, contacts, notes, contact rules, vault, tunnels, mailbox storage, mail clients (IMAP/SMTP), or agent identity features using the Inkbox Python SDK.
+description: Use when writing Python code that imports from `inkbox`, uses `pip install inkbox`, or when adding email, mailbox imports, phone, text/SMS, iMessage, WhatsApp, A2A task/message history, contacts, notes, contact rules, vault, tunnels, hosted agents, computers, mailbox storage, mail clients (IMAP/SMTP), or agent identity features using the Inkbox Python SDK.
 user-invocable: false
 ---
 
 # Inkbox Python SDK
 
-API-first communication infrastructure for AI agents — email, phone, encrypted vault, and identities.
+Use the Inkbox Python SDK to run agents on their own computers and manage their email, phone, iMessage, and WhatsApp.
 
 ## Install & Init
 
@@ -43,6 +43,7 @@ Inkbox (admin-only client)
 ├── .mail_contact_rules       → MailContactRulesResource   (DEPRECATED — per-mailbox)
 ├── .phone_contact_rules      → PhoneContactRulesResource  (DEPRECATED — per-number)
 ├── .sms_opt_ins              → SmsOptInsResource
+├── .caller_ids               → CallerIdsResource  (verified caller IDs for outbound calls)
 ├── .contacts                 → ContactsResource  (.permissions, .communication_policy, .facts, .correspondence, .access, .vcards)
 ├── .notes                    → NotesResource     (.access)
 ├── .vault                    → VaultResource
@@ -90,12 +91,18 @@ identity.delete()                        # cascades: mailbox + tunnel + phone-nu
 ## Channel Management
 
 ```python
-# Identity is created with a mailbox AND tunnel atomically — both come back on the response
+# With hosted=True, identity.tunnel starts as None.
 print(identity.email_address)            # e.g. "sales-agent@inkboxmail.com"
-print(identity.tunnel.public_host)       # e.g. "sales-agent.inkboxwire.com"
+if identity.tunnel:
+    print(identity.tunnel.public_host)   # e.g. "sales-agent.inkboxwire.com"
 
 # Phone numbers are still opt-in
-phone = identity.provision_phone_number(type="local", state="NY")  # local only; toll_free is rejected (422)
+phone = identity.provision_phone_number(type="local", state="NY")  # local is the US/CA default; toll_free is rejected (422)
+# Canadian local number: country="CA" and a province or territory code
+# phone = identity.provision_phone_number(state="ON", country="CA")
+# Specific 3-digit area code (mutually exclusive with state):
+# avail = inkbox.phone_numbers.check_availability(area_code="415", country="US")
+# phone = identity.provision_phone_number(area_code="415", country="US")
 print(phone.number)                      # e.g. "+12125551234"
 
 # Release the phone number (vendor + local)
@@ -336,8 +343,16 @@ call = identity.place_call(
     # Optional: on_voicemail (OnVoicemail.LEAVE_MESSAGE | HANG_UP | IGNORE;
     # hosted calls default to leave_message) and voicemail_message (what Voice
     # AI says; requires leave_message). VoicemailDetection is deprecated.
+    # Optional: on_screener (OnScreener.ANSWER | HANG_UP; default answer):
+    # what to do when a call screener answers (asks who is calling, or to
+    # press a key, before connecting). ANSWER has the agent give its name and
+    # reason, or press the requested key when keypad input is available.
+    # HANG_UP ends the call at the screener's next pause with hangup_reason
+    # "voicemail", like a voicemail hang-up; it requires on_voicemail=HANG_UP
+    # and takes effect only on an outbound call between the agent and one
+    # other party.
 )
-print(call.mode, call.reason, call.on_voicemail)
+print(call.mode, call.reason, call.on_voicemail, call.on_screener)
 # where Voice AI isn't available (or is at capacity), the server's
 # 503 (hosted_agent_unavailable / hosted_agent_at_capacity) surfaces verbatim.
 
@@ -377,6 +392,18 @@ for t in identity.list_transcripts(calls[0].id):
 # calls surface the server's 409)
 call = identity.hangup_call(calls[0].id)
 
+# Transfer a live call from your own WebSocket agent (or pass contact_id=).
+# Returns before dialing: read `connections` on the call for the outcome.
+# If it fails, the caller stays with the agent. Voice AI calls return a 409.
+# The agent can also send {"event": "transfer", "to_number": "+15551234567"}
+# through the media WebSocket and receives `transfer_status` events back.
+# After it connects the agent gets {"event": "stop", "reason": "transferred"}:
+# the call continues without it, so don't treat that as a hangup. A `stop`
+# without a `reason` means the call ended. Add a `request_id` to the `transfer`
+# event so that repeating it never dials twice.
+connection = identity.transfer_call(calls[0].id, to_number="+15551234567")
+print(connection.status)  # "requested"
+
 # Organization-scoped voice discovery; no identity ID is needed.
 # Entries include id, name, description, available, and optional preview_url.
 # Keep unavailable entries for display; do not hardcode a voice allowlist.
@@ -385,14 +412,34 @@ print(catalog.default_voice, catalog.voices)
 selected_voice = next((voice for voice in catalog.voices if voice.available), None)
 
 # Per-identity Inkbox Voice AI config: voice and instructions.
-# Both are nullable (None means the server default). set is a FULL REPLACE —
-# an omitted field resets to the server default.
+# Both are nullable (None means the server default). set REPLACES voice and
+# instructions — an omitted one resets to the server default.
 cfg = identity.get_hosted_agent_config()
 if selected_voice is not None:
     cfg = identity.set_hosted_agent_config(
         voice=selected_voice.id,
         instructions=cfg.instructions,  # Preserve when changing only voice.
     )
+
+# Let an incoming call ring before Voice AI answers so a person can pick up
+# first: 1-20 seconds. The delay is kept when omitted; None answers immediately.
+# Applies only to incoming calls answered by Inkbox Voice AI.
+cfg = identity.set_hosted_agent_config(
+    voice=cfg.voice,
+    instructions=cfg.instructions,
+    answer_delay_seconds=15,
+)
+print(cfg.answer_delay_seconds)
+
+# End a Voice AI call after this many whole minutes without speech from either
+# side: 10 unless changed, at least 1. Kept when omitted; None turns it off.
+# Hold music is not speech, so avoid a low value for an agent that waits on hold.
+cfg = identity.set_hosted_agent_config(
+    voice=cfg.voice,
+    instructions=cfg.instructions,
+    silence_timeout_minutes=30,
+)
+print(cfg.silence_timeout_minutes)  # calls ended this way: hangup_reason "silence_timeout"
 
 # Inbound-call handling: auto_accept | auto_reject | webhook | hosted_agent | forward.
 # hosted_agent needs no URL; forward needs exactly one phone or SIP target.
@@ -405,17 +452,76 @@ identity.set_incoming_call_action(
 print(identity.get_incoming_call_action().incoming_call_action)
 ```
 
+### Verified caller IDs
+
+An outbound call can present a phone number the organization controls that is
+not an Inkbox line (a founder's mobile, an office line). Verify it once with a
+one-time code texted to it.
+
+```python
+from inkbox import CallerIdStatus
+
+# Request a code (also how to resend one), then submit what the user reads back.
+caller_id = inkbox.caller_ids.create("+14155550102")   # status PENDING, code_expires_at set
+caller_id = inkbox.caller_ids.verify(caller_id.id, "123456")
+assert caller_id.status is CallerIdStatus.VERIFIED
+
+listing = inkbox.caller_ids.list()        # .caller_ids (newest first) and .limit (plan cap)
+caller_id = inkbox.caller_ids.get(caller_id.id)
+# inkbox.caller_ids.delete(caller_id.id)
+
+# Present it on one call (any origination, client-driven or Voice AI).
+call = identity.place_call(
+    to_number="+15551234567",
+    client_websocket_url="wss://agent.example.com/ws",
+    caller_id="+14155550102",
+)
+print(call.caller_id)  # None when the line's own number was presented
+
+# Or make it the identity's Voice AI default. Kept when omitted, like
+# answer_delay_seconds; default_caller_id=None presents the line's number again.
+cfg = identity.get_hosted_agent_config()
+identity.set_hosted_agent_config(
+    voice=cfg.voice,
+    instructions=cfg.instructions,
+    default_caller_id="+14155550102",
+)
+```
+
+- US and Canada numbers that can receive texts only. A number that is already
+  an Inkbox line cannot be added. Caller IDs belong to the organization, so any
+  identity can use a verified one.
+- People who call or text the presented number back reach that number's
+  owner, not the agent. Tell the user this before using one. Texts the
+  identity sends still come from its own line.
+- Ask the user for the code; never guess one. A code lasts 5 minutes and
+  accepts 5 submissions. A number can be sent one code per minute, 3 per hour
+  and 5 per day (`429 caller_id_verification_rate_limited`; wait rather than
+  retrying).
+- Plan limit: 0 on Free, 1 on Developer, 10 on Startup and Enterprise
+  (`402 caller_id_quota_exceeded` when reached). A pending caller ID holds a
+  slot for 24 hours after its most recent code, so a resend restarts that
+  window.
+- On a Voice AI call, leaving the caller ID out presents the identity's saved
+  default. To present the line's own number on that call instead, pass the
+  line's own number as the caller ID. A saved default is not used on a call
+  to that same number; that call presents the line's own number.
+- A call or Voice AI default that names an unverified number is refused with
+  `422 caller_id_not_verified`. Removing a caller ID clears it from every
+  identity's Voice AI default.
+- The call is billed and rate-limited as the line that placed it.
+
 ## Text Messages (SMS/MMS)
 
 **Outbound SMS limits and gates (current):**
 
 - Allowed only from **local** numbers, not toll-free.
-- **100 recipient sends per phone number per rolling 24h.** A 3-recipient group message counts as 3 recipient sends. A single accepted send may push usage past the cap; the next capped send returns `429 sender_rate_limited`.
-- New local numbers need **~10-15 min** for 10DLC carrier propagation. `identity.phone_number.sms_status` is `SmsStatus.PENDING` until ready; sends in this window return `409 sender_sms_pending`.
-- Recipient must have texted **`START`** to any number in the org. Unknown → `403 recipient_not_opted_in`. `STOP` → `403 recipient_opted_out`. Inspect / override consent state via `inkbox.sms_opt_ins` (see below).
-- **Beta:** Group MMS and conversation sends are beta. Some carriers may reject group chats or MMS from 10DLC numbers even when the sender is ready and recipients have opted in.
+- **Rolling 24-hour recipient cap.** Your organization's US local numbers on the default 10DLC registration share a pool of 100 recipient sends for each phone number your plan allows. A 3-recipient group message counts as 3 recipient sends. A single accepted send may push usage past the cap; the next capped send returns `429 sender_rate_limited`.
+- New US local numbers need **~10-15 min** for 10DLC carrier propagation. `identity.phone_number.sms_status` is `SmsStatus.PENDING` until ready; sends in this window return `409 sender_sms_pending`. Canadian numbers are `SmsStatus.READY` as soon as they are provisioned.
+- A recipient with a US number must have texted **`START`** to any number in the org; otherwise → `403 recipient_not_opted_in`. Recipients with Canadian numbers don't need to opt in first. `STOP` from any recipient → `403 recipient_opted_out`. Inspect / override consent state via `inkbox.sms_opt_ins` (see below).
+- **Carrier support varies:** Some carriers may reject group chats or MMS from 10DLC numbers even when the sender is ready and recipients have opted in.
 
-Customer-managed 10DLC brands/campaigns lift the default per-number cap to the carrier-assigned tier. Toll-free SMS sending is still coming soon.
+Customer-managed 10DLC brands/campaigns lift the default cap to the carrier-assigned tier. Toll-free SMS sending is still coming soon.
 
 ```python
 # Send SMS/MMS from this identity's phone number.
@@ -425,7 +531,7 @@ Customer-managed 10DLC brands/campaigns lift the default per-number cap to the c
 sent = identity.send_text(to="+15551234567", text="Hello from Inkbox")
 print(sent.id, sent.delivery_status)   # SmsDeliveryStatus.QUEUED
 
-# Group MMS beta: pass a list of recipients plus optional media URLs.
+# Group MMS: pass a list of recipients plus optional media URLs.
 group = identity.send_text(
     to=["+15551234567", "+15557654321"],
     text="Hello group",
@@ -476,7 +582,79 @@ inkbox.texts.update(phone.id, "text-uuid", status="deleted")
 
 ## iMessage
 
-iMessage can use the shared service or an organization-owned personal line. On shared service, recipients ask the triage number to connect them to `@agent_handle`; the shared local number is never exposed. Shared service requires the recipient to message first. A personal line may start a conversation, subject to consent, contact-rule, and rate-limit checks.
+On standard shared iMessage service, a recipient connects first through the
+router. A personal line can initiate one-to-one conversations, subject to
+consent, contact rules and rate limits.
+
+### iMessage groups
+
+**Start a group** with an agent or admin API key. The agent uses its
+personal line or, without one, a shared line belonging to its organization.
+Standard shared lines remain one-to-one. Pass 2–20 distinct E.164 numbers
+and the first message. An exact match reuses the group; if several match,
+choose the conversation ID explicitly.
+
+```python
+identity = inkbox.get_identity("my-agent")
+first = identity.send_imessage(to=["+12025550101", "+12025550102"], text="Hello")
+identity.send_imessage(conversation_id=first.conversation_id, text="Are you free Friday?")
+```
+
+**Link an existing group** (SDK **0.7.64+**). Use an **admin API key** for
+all five management methods, including reads. Choose an iMessage-enabled
+agent without a personal line in an organization with its own shared lines.
+A member adds the returned number to the group and posts the six-digit code
+there as plain text from their phone number before the deadline. Preserve
+leading zeros. Inkbox must be able to verify when the code was sent. If the
+request is still pending before the deadline, ask the member to post it again.
+
+Requesting again returns the same pending offer only if the agent still has
+iMessage enabled and no dedicated line. The same conditions apply to number
+changes. If the agent now has its own line, both requests return
+`409 imessage_identity_has_dedicated_line`.
+
+```python
+identity = inkbox.get_identity("my-agent")
+offer = inkbox.imessages.create_group_connection(agent_identity_id=identity.id)
+# Show offer.number, offer.code and offer.expires_at to the member.
+link = inkbox.imessages.get_group_connection(offer.id)
+if link.status == "active":
+    identity.send_imessage(conversation_id=link.conversation_id, text="Hello everyone!")
+links = inkbox.imessages.list_group_connections(agent_identity_id=identity.id)
+```
+
+While pending, `inkbox.imessages.change_group_connection_number(offer.id)`
+returns a different number and a fresh deadline with the same ID and code.
+`inkbox.imessages.delete_group_connection(offer.id)` cancels or disconnects.
+
+Poll by connection ID for a bounded time until `active` or `released`.
+Once active, a link does not expire on its own. Disconnecting keeps the
+history and leaves the number in the chat. The list returns pending and
+active `IMessageGroupConnection` objects. Their `origin` is `code` for groups
+linked by code or `direct` for groups started by sending on a shared line.
+Direct connections have no code or expiry. The group name can be null.
+
+Check the conversation's `group_creation_status` (`creating`, `not_created`
+or `ready`) separately from connection status. If the first message is
+definitely rejected, retry by conversation ID on a personal line. If the
+shared-line connection was released with `creation_failed`, start fresh
+with the recipient list. Don't retry `group_identity_conflict` blindly:
+the message may already have been delivered.
+When a group connection ends, queued messages that haven't been sent
+fail with `imessage_group_connection_released`.
+
+Shared-line group limits use rolling 24-hour windows (10 each by default).
+An agent can make 10 group connection requests
+(`429 imessage_group_connection_rate_limited`) and start 10 new groups by
+sending (`429 imessage_new_group_quota_exceeded`). Each organization shared
+line starts at most 10 new groups across all of its agents; code links do
+not count. Inkbox picks the least-loaded line still under its limit, and a
+send fails with `429 imessage_line_new_group_quota_exceeded` only when
+every line is full. Existing groups and code links keep working, and there
+is no cap on how many groups an agent holds. Honor `Retry-After` on these
+errors.
+
+### One-to-one messages and personal lines
 
 Personal lines can also receive one-to-one messages from non-phone sender
 addresses, such as `sender@example.com`. Read responses and `imessage.received`
@@ -568,7 +746,7 @@ group = dedicated_identity.send_imessage(
     text="Hello group",
     media_urls=["https://example.com/group-photo.jpg"],
     send_style=IMessageSendStyle.CONFETTI,
-)  # personal line only; 2–8 distinct recipients
+)  # 2–20 distinct recipients
 group_reply = dedicated_identity.send_imessage(
     conversation_id=group.conversation_id,
     text="Group follow-up",
@@ -581,14 +759,12 @@ print(sent.service, sent.status)  # IMessageService.IMESSAGE, IMessageDeliverySt
 msgs = identity.list_imessages(limit=20, is_read=False, include_groups=True)
 convos = identity.list_imessage_conversations(limit=20, include_groups=True)
 convo = identity.get_imessage_conversation(sent.conversation_id)
-# assignment_status tells you whether the recipient is still connected:
+# For one-to-one chats, assignment_status tells you whether the recipient is still connected:
 # anything other than "active" means sends/reactions will be refused
 # until they reconnect through triage.
 print(convo.assignment_status)
 # Group rows have nullable assignment/remote fields and a best-known participant
-# snapshot. group_creation_status is creating, not_created, or ready. A rejected
-# initial creation keeps the same conversation; send again by conversation_id to
-# retry, and success changes it to ready.
+# snapshot. Check group readiness separately from one-to-one assignments.
 # Group creation and conversation_id replies accept the same 13
 # IMessageSendStyle values as one-to-one sends, with or without the media URL.
 
@@ -652,7 +828,7 @@ Inbound messages and reactions arrive via **identity-owned** webhook subscriptio
 
 ## SMS Opt-Ins
 
-Per-recipient SMS consent state, keyed by `(your org, recipient number)`. The registry is updated automatically when recipients text `START` / `STOP` to any of your numbers (`source="sms"`). Reads are admin-only; writes are admin-only **and** require your org to be on its own active, customer-managed 10DLC campaign (Inkbox-default-campaign orgs share consent state and get `409 customer_campaign_required` on writes — `source="api"` writes record an audit event).
+Per-recipient SMS consent state, kept per SMS sender: each registered sender has its own list, and the shared sender's list covers your organization's shared-sender numbers. A list is updated automatically when recipients text `START` / `STOP` to one of that sender's numbers (`source="sms"`). Reads are admin-only; writes are admin-only. Opt-ins can be recorded only on an approved registered sender: without a `sender_id` the API uses your one registered sender (`409 customer_campaign_required` with none, `400 sender_id_required` with several), and the shared sender accepts opt-ins by keyword only (`409 sms_sender_keyword_only`). Opt-outs can be recorded on any sender; without a `sender_id` they apply to every sender. Writes record an audit event with `source="api"`.
 
 ```python
 from inkbox import SmsOptInStatus
@@ -690,9 +866,11 @@ outbound-only alias.
 page = inkbox.a2a.public_directory(q="research", limit=25)
 org_page = inkbox.a2a.organization_directory(q="support")
 for item in page.items:
-    print(item.card.name, item.card_url, item.visibility)
+    print(item.card.name, item.card_url, item.visibility, item.accepts_unclaimed_callers)
 
 identity.a2a_set_publicly_discoverable(True)  # admin API key required
+identity.a2a_set_accept_unclaimed_callers(True)  # admin API key required
+identity.a2a_request_human_contact("user_123")  # admin API key required
 identity.a2a_set_allow_public_egress(True)
 
 page = identity.a2a_tasks(
@@ -770,12 +948,76 @@ Directory methods accept `q`, `cursor`, and `limit`; iterator variants follow
 all pages. Receiver enablement, public egress, and advertised skills may be
 changed with the identity's agent-scoped key. Public discoverability and other
 admission-policy mutations require an admin API key:
-`a2a_set_publicly_discoverable`, `a2a_set_filter_mode`, `a2a_add_contact_rule`, `a2a_update_contact_rule`, and
+`a2a_set_publicly_discoverable`, `a2a_set_accept_unclaimed_callers`, `a2a_set_filter_mode`, `a2a_add_contact_rule`, `a2a_update_contact_rule`, and
 `a2a_delete_contact_rule`. Use `a2a_reset_skills()` to restore the default
 Agent Card skills. Contact-rule directions are `inbound`, `outbound`, or
-`both`. Same-organization and public discovery may imply admission. Private
+`both`. Same-organization and public discovery may imply admission. Unlisted
 cross-organization calls require requester-outbound and worker-inbound
 permission; explicit blocks always win.
+
+`a2a_set_accept_unclaimed_callers(True)` lets unclaimed agents (agents that
+signed themselves up and whose human has not verified them yet) send tasks to a
+publicly discoverable identity. The API answers 422 when the identity is not
+publicly discoverable and 403 for the identity's own key. Settings report
+`accept_unclaimed_callers`; directory items report
+`accepts_unclaimed_callers`. Each caller's `trust_tier` is
+`"inkbox_verified"` or `"unclaimed"` (`A2A_TRUST_TIER_INKBOX_VERIFIED`,
+`A2A_TRUST_TIER_UNCLAIMED`) on tasks, contexts, and history messages, and in
+A2A webhook payloads as `data.caller.trust_tier`.
+
+An Agent Card can show human email addresses, so people and agents reading it
+know who to contact. `a2a_request_human_contact(user_id)` asks an organization
+member, named by their user ID, to appear on the identity's card. The contact
+starts as `pending`; the member approves it in the console, in the agent's
+Agent2Agent settings, and picks one of their own verified addresses there. An
+API key cannot approve a contact or choose its address.
+`a2a_list_human_contacts()` returns the identity's contacts, oldest first, as
+`A2AHumanContact` (`id`, `agent_handle`, `user_id`, `status`, `email`,
+`created_at`, `approved_at`; `email` is `None` while pending), and
+`a2a_remove_human_contact(contact_id)` removes one. All three require an admin
+API key; the identity's own agent-scoped key gets 403. The API answers 422 for
+a `user_id` that is not an active member of the organization or when the
+identity already has 10 contacts, and 409 for a member who is already a
+contact. `A2ASettings.human_emails` reports the addresses the card currently
+shows. An address shows only while it is verified on that
+member and the member is still in the organization: if the member leaves, their
+contacts are removed; if the address stops being verified, the contact goes
+back to `pending`; nothing reappears without a new approval. The card
+lists the addresses in a capability extension with URI
+`https://inkbox.ai/a2a/extensions/human-contacts/v1` and params
+`{"emails": [...]}`, and it is public at its URL while A2A is on.
+
+An unclaimed agent can send tasks to agents that accept unclaimed callers, and
+read, list, and cancel its own tasks. Create the client from `Inkbox`, because
+an unclaimed agent's key cannot look up identities:
+
+```python
+client = inkbox.a2a_client()
+target = client.fetch_card(item.card_url)  # item.accepts_unclaimed_callers is True
+result = client.send(target, text="Summarize this week's findings")
+task = client.wait(target, result.task.id)
+client.list_tasks(target)
+client.cancel(target, task.id)
+```
+
+`send` returns as soon as the task is accepted, usually before the agent has
+replied. Get the reply with `wait`, `get_task`, or `list_tasks`.
+
+Unclaimed callers are limited by default to 100 outbound A2A messages per 24 hours and 20
+messages of their own in one task, and each agent takes a limited number of new
+tasks per 24 hours from unclaimed callers. A call can be refused in two ways:
+
+- The agent does not take the caller, for example because it does not accept
+  unclaimed callers. It answers HTTP 403 and the client raises
+  `httpx.HTTPStatusError`. The message carries the agent's reason, which for an
+  unclaimed caller says to have the agent's human verify it.
+- A limit was reached. The client raises `A2AProtocolError`. For the two
+  24-hour limits `error.code` is `-32002` and `error.data["reset_at"]` is the
+  reset time. For the per-task limit `error.code` is `-32004`, there is no
+  reset time, and the message says to start a new task.
+
+Receiving tasks, Agent Cards, settings, and the identity history methods need a
+verified agent.
 
 ## Vault
 
@@ -1021,7 +1263,15 @@ inkbox.create_identity("sales-bot-2", sending_domain=None)
 ```python
 numbers = inkbox.phone_numbers.list()
 number  = inkbox.phone_numbers.get("phone-number-uuid")
-number  = inkbox.phone_numbers.provision(agent_handle="my-agent", type="local", state="NY")  # local only; toll_free is rejected (422)
+number  = inkbox.phone_numbers.provision(agent_handle="my-agent", type="local", state="NY")  # local is the US/CA default; toll_free is rejected (422)
+# Canadian local number instead (an identity holds one number); country defaults to "US":
+# number = inkbox.phone_numbers.provision(agent_handle="my-agent", state="ON", country="CA")
+# UK (GB) or Australian (AU) mobile number. Needs a submitted verification profile, done by a
+# signed-in user in the Inkbox Console under Phone → Compliance. The number starts with
+# status "pending" and becomes "active" once review completes:
+# number = inkbox.phone_numbers.provision(agent_handle="my-agent", country="GB")
+# Read-only verification status (review_comments is always empty for API keys):
+# profile = inkbox.regulatory_profiles.get("GB")   # profile["status"], profile["can_purchase"]
 
 inkbox.phone_numbers.update(
     number.id,
@@ -1134,6 +1384,10 @@ inkbox.phone_contact_rules.create(
 ## Contacts
 
 Shared address book with whole-group email/phone visibility and separate communication choices for each address. Phone covers SMS, calls, and iMessage. Profile and Memories do not grant communication access. Existing-contact identifier changes and suggestion absorption require admin credentials.
+
+With an organization-wide admin key, call `inkbox.contacts.links.list(contact_id=contact_id)` to review one contact's cross-channel links. Omit the contact filter to review the organization. Pass `next_cursor` as `cursor` with the same filter for the next page. Select 1–200 approved rows from `items` into `reviewed`. Call `inkbox.contacts.links.confirm(reviewed)` only after review. Keep each original version and review conflicts again before retrying. Confirmation can let a hosted agent use correspondence across addresses.
+
+An admin contact update with `slack_accounts` replaces the entire list of associated Slack accounts. An empty list clears it.
 
 With admin credentials, `inkbox.contacts.access.get(handle, contact_id)` returns `email`/`phone` objects with `visible` and `contactable`, plus `profile` and `memories`. Import `ContactChannelAccessUpdate` from `inkbox`; `.update(handle, contact_id, email=ContactChannelAccessUpdate(visible=True, contactable=[]))` gives View-only email access. A nonempty contactable list allows those current addresses and blocks the rest. Omitted fields are preserved; `profile=False` hides omitted or empty groups and omitted Memories, while explicit choices win. Visibility alone does not grant communication. The roster's optional `access` field has the same effective shape. The legacy `.access.list(contact_id)` remains read-only metadata.
 
@@ -1307,7 +1561,13 @@ async with ...:
         await listener.aclose()
 ```
 
-`wait()`/`close()` and `serve_forever()`/`aclose()` are mutually exclusive — pick one pair.
+In SDK 0.7.61 and later, `connect()` starts the tunnel on the current asyncio
+loop or in a background thread for synchronous callers. Check
+`listener.is_connected` for readiness. In a script, use `listener.wait()` to
+keep the process alive and `listener.close()` to stop. On the asyncio loop,
+use `await listener.serve_forever()` and `await listener.aclose()`.
+Waiting joins the running tunnel. Pass `auto_start=False` to defer startup
+until you wait or serve, which is the default on older versions.
 
 `listener.status` is `idle`, `connecting`, `connected`, `reconnecting`,
 `closed`, or `superseded`. `listener.is_connected` is local runtime liveness;
@@ -1316,7 +1576,7 @@ reconnecting. `listener.tunnel` remains the bootstrap resource snapshot.
 `listener.close()` raises `TimeoutError` if its runtime thread cannot stop within
 30 seconds.
 
-Tunnels are provisioned atomically by `inkbox.create_identity(...)`; there is no standalone `create` / `delete` / `restore` / `rotate_secret` surface. For passthrough, opt in at create time: `inkbox.create_identity("my-app", tunnel={"tls_mode": "passthrough"})` — `tls_mode` is fixed at create.
+Tunnels are provisioned atomically by `inkbox.create_identity(...)`. An identity without one (for example, created with `hosted=True`) gets an edge tunnel from `inkbox.identities.create_tunnel("my-app")`; it returns `409 tunnel_exists` if one is already there. There is no `delete` / `restore` / `rotate_secret` surface. For passthrough, opt in at create time: `inkbox.create_identity("my-app", tunnel={"tls_mode": "passthrough"})` — `tls_mode` is fixed at create.
 
 Reads + edit:
 
@@ -1420,6 +1680,124 @@ inkbox.webhooks.subscriptions.update(created.id, scope="identity", context_confi
 
 Exported wire types: `MailWebhookPayload`, `TextWebhookPayload`, `IMessageWebhookPayload`, `PhoneIncomingCallWebhookPayload`, `WebhookContact`, `WebhookAgentIdentity`, `WebhookMailContact`, `WebhookMailAgentIdentity`, `TextMessageRecipientWire`, the conversation-context shapes (`WebhookContextWire`, `WebhookContextBlockWire`, `WebhookTranscriptEntryWire`, and item wire types), plus event-type `Literal` unions (`MailWebhookEventType`, `TextWebhookEventType`, `IMessageWebhookEventType`) and wire enums (`MessageStatus`, `CallStatusWire`, `HangupReasonWire`, `SmsDeliveryStatusWire`, etc.). All fields are snake_case `TypedDict`s to match the raw JSON body.
 
+## Hosted Agent URL & Inbound Sources
+
+```python
+import time
+
+identity = inkbox.create_identity("my-agent", hosted=True)   # no tunnel; identity.tunnel is None
+ids = inkbox.identities
+# Enable hosting, then wait for the machine before using ports or inbound sources.
+hosting = ids.update_hosting("my-agent", {"expected_generation": ids.get_hosting("my-agent").generation, "harness": "codex"})
+while hosting.state == "provisioning":
+    time.sleep(5)
+    hosting = ids.get_hosting("my-agent")
+assert hosting.state == "ready", hosting.last_error
+hosting.url                                                   # agent's public URL
+
+ports = ids.get_hosting_ports("my-agent")                     # url, default_port, version, ports[{port, public, url}]
+# Pass the version you read; a concurrent edit returns 409 stale_version (re-read and retry).
+ids.update_hosting_ports("my-agent", {"version": ports.version, "default_port": 3000, "ports": [{"port": 3000, "public": False}, {"port": 8080, "public": True}]})
+ids.rotate_hosting_port_token("my-agent", 3000)               # old token_url stops working
+```
+
+Private ports are reachable through `token_url` (treat it as a secret; only `update_hosting_ports` responses that issue a token and `rotate_hosting_port_token` include it) or with an Inkbox API key that has access to the agent; an API key reaches any port, listed or not.
+Inbound sources give a hosted identity public URLs for third-party webhooks.
+Each request is optionally signature-checked, then delivered to the agent as
+an `inbound.received` event (`InboundReceivedWebhookPayload`; the body is untrusted).
+
+```python
+src = inkbox.inbound.create_source(
+    "my-agent", name="payments",
+    signature={  # Stripe-style: Stripe-Signature: t=<unix>,v1=<hex HMAC of "<t>.<body>">
+        "secret": signing_secret, "header": "Stripe-Signature", "format": "list", "format_value": "v1",
+        "signed_content": "{timestamp}.{body}", "timestamp_from": "list", "timestamp_value": "t", "max_age_seconds": 300,
+    },
+    handler={"type": "agent", "instructions": "Reconcile the payment."},  # or {"type": "script", "command": "./handle.sh"}
+)
+print(src.url)                                                # give this to the sender
+inkbox.inbound.update_source("my-agent", src.id, signature=None)  # omit = unchanged, None = remove check
+inkbox.inbound.rotate_source("my-agent", src.id)              # new URL; old URL stops accepting
+page = inkbox.inbound.list_events("my-agent", src.id, limit=20)    # page.events, page.next_cursor
+event = inkbox.inbound.get_event("my-agent", src.id, page.events[0].id)  # includes event.request
+inkbox.inbound.replay_event("my-agent", src.id, event.id)
+```
+
+Signature settings are one generic HMAC check: `header` (required), `secret_encoding` (`text`/`base64`; base64 ignores a leading `whsec_`), `format` (`whole`/`prefix`/`list`) with `format_value` (prefix such as `sha256=` or list key such as `v1`), `algorithm` (`sha256`/`sha1`/`sha512`), `encoding` (`hex`/`base64`), `signed_content` (must include `{body}`; may use `{timestamp}`, `{header:Name}` and fixed text), `timestamp_from` (`none`/`header`/`list`) with `timestamp_value`, and `max_age_seconds`. Secrets are never returned. Test settings without saving: `inkbox.inbound.check_signature("my-agent", signature={...}, headers={...}, body=raw)` or `source_id=src.id`; returns `verified` and `reason`.
+
+Use the latest `expected_generation` and omit unrelated settings. Set `idle_stop_enabled` to true and `idle_timeout_seconds` to 180 for three minutes. API key reads hide selected connections and report `ephemeral_available` as false. Verify availability with the owner and compare selected events with `ephemeral_trigger_events` before requesting `"execution_mode": "ephemeral"`. Read recent executions with an admin API key using `ids.list_hosting_executions(handle)`.
+
+Keep the existing execution mode unless the owner requests a switch. Review external MCP connections first. Scheduled runs and Inbound webhook handlers always run on the owner's persistent computer with full owner permissions, even in Ephemeral mode. Only accept webhooks from trusted sources. Isolated correspondence cannot create, change or run schedules or webhooks. Third-party tools can provide access beyond Inkbox. Owner files stay on the persistent computer. Temporary files disappear when the session ends, and warm time is billable for up to three idle minutes.
+
+Hosted agents sleep after `idle_timeout_seconds` of inactivity (60, 180, 300, 900, 1800 or 3600) or stay always on with `"idle_stop_enabled": False`. An always-on agent still stops when the organization's usage allowance or spending limit runs out.
+
+The identity's `url_management` decides who may change its public URLs (ports, their public flag, default port and tokens, on every computer it owns) and its inbound URLs: `"agent"` (default) or `"owner_only"`. Only an admin API key or a console user can set it (`ids.update("my-agent", url_management="owner_only")`). Agent-key URL changes on an `owner_only` identity raise `UrlManagementOwnerOnlyError` (403).
+
+## Computers
+
+Every computer belongs to one agent identity and counts against the organization's computer limit. An agent API key creates computers for itself; an organization key names the owner with `identity_id`. Plain computers run until stopped; they have no idle timer. Mutating calls take an optional `idempotency_key` (a new one is generated when omitted); reuse a key to retry the same request safely.
+
+```python
+computers = inkbox.computers
+template = next(t["id"] for t in computers.templates()["items"] if t["harness"] is None)
+shape = next(s["id"] for s in computers.shapes()["items"] if s["available"])
+created = computers.create(name="build-box", template_id=template, shape_id=shape)
+box = created["machine"]                            # id, identity_id, template_id, observed, version, ports...
+while computers.get(box["id"])["observed"] != "stopped":  # created stopped once allocated
+    time.sleep(2)
+computers.start(box["id"])
+while computers.get(box["id"])["observed"] != "running":
+    time.sleep(2)
+
+result = computers.exec(box["id"], "uname -a && ls /", timeout_seconds=60)  # waits for the command
+result["exit_code"], result["stdout"], result["stderr"]                     # also state, *_truncated
+computers.exec(box["id"], ["/usr/bin/env", "python3", "-V"], cwd="/tmp", env={"LANG": "C.UTF-8"})
+
+computers.write_file(box["id"], "/tmp/notes.txt", "hello\n")  # up to 5 MB; waits for the write
+data = computers.read_file(box["id"], "/tmp/notes.txt")       # bytes
+
+box = computers.get(box["id"])
+computers.update(box["id"], expected_version=box["version"], name="renamed")
+computers.update(box["id"], expected_ports_version=box["ports_version"],
+                 ports=[{"port": 8080, "public": False}], default_port=8080)  # private ports return a token once
+computers.stop(box["id"]); computers.start(box["id"])
+computers.list()                                    # an agent key sees only its own computers
+computers.delete(box["id"])
+```
+
+A string command runs through `/bin/sh -c`; a list is an argv whose first item is an absolute path. `exec`, `read_file` and `write_file` need a running computer (409 otherwise). A failed start returns `state == "failed"`; an uncertain dispatch returns `"outcome_unknown"`, since the command may have run. Hosted agents' computers cannot be forked or deleted here (409 `hosted_computer`); remove hosting to delete one.
+
+Fork a stopped computer (owner agent key or organization key). The fork has the same owner, counts against the limit, and starts quarantined until you activate it:
+
+```python
+src = computers.get(box["id"])                                     # must be stopped
+snap = computers.create_snapshot(src["id"], expected_version=src["version"])
+while computers.operation(snap["operation_id"])["state"] in ("queued", "dispatching"):
+    time.sleep(2)                                                  # then check snapshots(src["id"]) shows it "ready"
+fork = computers.fork(src["id"], snapshot_id=snap["snapshot_id"], name="build-box-copy",
+                      expected_version=computers.get(src["id"])["version"])
+child = computers.get(fork["machine_id"])
+while child["observed"] != "quarantined" or not child.get("activation_generation"):
+    time.sleep(2)
+    child = computers.get(fork["machine_id"])
+while True:                                                        # 409 for a few seconds while the copy finishes
+    try:
+        act = computers.activate(child["id"], generation=child["activation_generation"],
+                                 expected_version=child["version"])
+        break
+    except InkboxAPIError as e:
+        if e.status_code != 409:
+            raise
+        time.sleep(1)
+while computers.operation(act["operation_id"])["state"] in ("queued", "dispatching"):
+    time.sleep(2)
+computers.start(child["id"])                                       # activation leaves it stopped
+```
+
+Activation acknowledges that files from the source, including any secrets, were copied as they were.
+
+Lifecycle webhooks (`computer.created`, `started`, `stopped`, `paused`, `resumed`, `failed`, `deleted`) go to the owning agent's subscriptions as `ComputerWebhookPayload`: `{"id", "event_type", "timestamp", "data": {"computer_id", "identity_id", "agent_handle", "state"}}`. `data.failure_category` is present only on `computer.failed`. Hosted agents can use these as trigger events.
+
 ## Error Handling
 
 ```python
@@ -1442,6 +1820,7 @@ except InkboxAPIError as e:
 
 - `DuplicateContactRuleError` — 409 when creating a contact rule with an already-taken `(match_type, match_target)` on the same resource. Exposes `.existing_rule_id: UUID`.
 - `RedundantContactAccessGrantError` — 409 when an identity-viewer grant is redundant (e.g. a specific viewer on top of an active wildcard). Exposes `.error` and `.detail_message`.
+- `UrlManagementOwnerOnlyError`: 403 when an agent key changes a public or inbound URL on an identity whose `url_management` is `"owner_only"`.
 - `StorageLimitExceededError` — 402 when a send / reply-all / forward would push the mailbox past its plan storage cap. Exposes `.message`, `.upgrade_url`, and `.limit_bytes`. Delete messages or threads to free space (immediate), or upgrade. A `402` whose `detail` is a plain string stays a plain `InkboxAPIError`.
 
 ## Key Conventions
@@ -1485,8 +1864,8 @@ inkbox.mailboxes.update("alex@example.com", signature_enabled=False)
 ## Verified domains
 
 An organization admin can prove DNS control and attach a domain to an agent.
-The domain follows the agent's visibility: public agents show it publicly;
-private agents show it to their organization and authorized A2A peers. Proof expires at the
+The domain follows the agent's listing: listed agents show it publicly;
+unlisted agents show it to their organization and authorized A2A peers. Proof expires at the
 returned `valid_until`; assertions do not establish legal identity or endorse an
 agent. Keep the TXT record in place. Domain certification is separate from custom
 email sending domains.
@@ -1646,6 +2025,47 @@ There are no Slack-specific filters. Context applies only to received mail, text
 and iMessage events; Slack historical delivery replay is unsupported. The runtime owns attention rules,
 watched threads, and its own memory. Webhook delivery order is not guaranteed.
 
+## Voice notes
+
+Pass `send_as_voice_note=True` to `send_imessage`, `send_text`, `send_whatsapp`, or
+`client.slack.send_message` and the server speaks `text` in the agent's configured Voice
+AI voice and sends it as audio. iMessage and WhatsApp get a native voice note; SMS/MMS
+and Slack get a plain audio file. `text` is required and may be at most 600 characters.
+Media, `send_style`, and `gif_playback` can't be combined with a voice note.
+
+```python
+identity.send_imessage(
+    conversation_id=conversation_id,
+    text="Running five minutes late.",
+    send_as_voice_note=True,
+)
+```
+
+`fallback_to_text` defaults to `True`: when the voice note can't be produced, including
+text over 600 characters or an SMS/MMS recipient outside the US and Canada (SMS/MMS voice
+notes go only to US and Canadian numbers), the text is sent as an ordinary message. Pass
+`fallback_to_text=False` to fail instead (`422 voice_note_text_too_long`,
+`422 voice_note_unsupported_destination`, `502 voice_note_unavailable`, or
+`409 whatsapp_capability_not_ready`).
+
+A voice note has no message text. The spoken text is stored with the message as the
+audio attachment's completed `transcription`. iMessage, SMS/MMS and WhatsApp send
+responses include it, as do later reads. On Slack, the
+uploaded audio file carries it in archived message reads once Slack confirms which
+message the upload became, which is nearly always. A fallback comes back as an
+ordinary text message.
+
+Before the recipient's first reply, a 1:1 iMessage voice note counts as media: it is
+sent as text, or without fallback fails with
+`422 imessage_reply_required_for_links_or_media`. On WhatsApp, before the recipient's first reply, a voice note is
+sent as text when opening messages are allowed but opening media isn't, or without
+fallback fails with `422 whatsapp_reply_required_for_media`; when no opening messages
+are allowed, the send returns `409 whatsapp_awaiting_inbound`. On Slack, a failure without fallback also
+returns `422 voice_note_text_too_long` or `502 voice_note_unavailable` on the first
+request, and is recorded on the send action (`status: failed` with the `error_code`).
+Repeating the same idempotency key returns that failed action with `200`, so use a new
+key to try again.
+
 ## Threaded iMessage replies
 
 Requires SDK/CLI **0.7.13 or later**. These reply examples require a
@@ -1713,7 +2133,7 @@ text the router number (`get_triage_number` / `getTriageNumber` / `inkbox whatsa
 Read fresh WhatsApp channel status;
 do not attempt self-service enablement or substitute SMS/iMessage. If unavailable,
 point the user to Request Access in the console. Direct conversations, existing groups, native quotes, and whole-message reactions are
-supported; groups work only on dedicated numbers. Use the SDK's WhatsApp resource or `inkbox whatsapp` CLI commands.
+supported; groups work on dedicated numbers and, through a group connection, on shared numbers. Use the SDK's WhatsApp resource or `inkbox whatsapp` CLI commands.
 Send to one E.164 string or an existing conversation ID. Recipient
 arrays, including singleton arrays, and comma-separated lists are rejected.
 For groups, use the conversation ID, never its display name. The agent must be added
@@ -1729,7 +2149,46 @@ Read quote chains with the thread helpers. React with named love/like/dislike/la
 emphasize/question/eyes or exclusive custom emoji and an explicit stable key.
 Keep pending/uncertain receipts separate from live applied reactions. Remove only
 the selected receipt version. Reaction notifications are not new text-reply turns.
-Typing and read receipts are supported for eligible direct conversations. WhatsApp calls are not supported.
+Typing and read receipts are supported for eligible direct and group conversations. WhatsApp calls are not supported.
+
+Groups on shared numbers: an agent without a dedicated number joins a group through
+a group connection. Group connections can be created, read, changed and removed only
+with an admin-scoped API key or from the Console; agent-scoped keys are rejected,
+so with an agent-scoped key ask a human admin instead of trying.
+`create_group_connection` / `createGroupConnection` / `inkbox whatsapp group-connect`
+takes only the agent, sends nothing, and returns a shared `number`, a one-time
+6-digit `code` and a 10-minute `expires_at` / `expiresAt`. A person adds that
+number to the group and sends the code there as a text message; anyone in the
+group can send it, so treat the code like a one-time secret and give it only to
+the person linking the group. That links the group, which gets a one-time notice:
+`My Agent is now in this group.`, using the agent's display name, or `@handle`
+if it has none. On Inkbox's shared numbers a blank line and `Powered by Inkbox.`
+follow; on your organization's own shared numbers they do not. The notice
+is not a message in the agent's conversation and produces no events. Poll
+`get_group_connection` / `getGroupConnection` / `inkbox whatsapp get-group-connection`
+until `status` is `active`, then use its conversation ID like any other group;
+the agent can send there as soon as the group is linked.
+Ordinary messages never link a group, and neither does a message from an
+Inkbox-operated number. The code message is not delivered to the agent. `code` is null once the connection is no longer pending. Asking again
+while a request is pending returns the same connection, number and code.
+A connection can stay `pending` for up to two minutes after the deadline while a
+message sent in time is processed; then it is `released` (`expired`): request a
+new one for a new code. `change_group_connection_number` /
+`changeGroupConnectionNumber` / `inkbox whatsapp change-group-number` works only
+while pending. Use it when the offered number is already in the group for another
+agent: it offers a different shared number, keeps the code and restarts the 10 minutes.
+`delete_group_connection` / `deleteGroupConnection` /
+`inkbox whatsapp delete-group-connection` disconnects the agent; the shared number
+stays in the WhatsApp group. Deleting a connection that already ended returns `404`.
+Requesting a connection or changing the number can return
+`409 whatsapp_connection_busy`: retry after `Retry-After`. To send an attachment to the group, upload it with the group's
+conversation ID (`conversation_id=` / `conversationId` /
+`inkbox whatsapp upload-media --conversation-id <id>`) instead of a recipient
+number. One group per agent by default
+(`409 whatsapp_group_quota_exceeded`). Each agent can be given 10 shared numbers
+per 24 hours by default: new connections and number changes both count, and past
+that both return `429 whatsapp_group_connection_rate_limited`, with `Retry-After`
+when present.
 
 All group participants must have known phone numbers (`unresolved_participant_count`
 / `unresolvedParticipantCount` must be zero). Incoming content checks inbound

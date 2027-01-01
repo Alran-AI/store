@@ -45,7 +45,7 @@
 | 云函数 | `DescribeFunctions` / `CreateFunction` |
 | 数据库 | `CreateMySQLInstance` |
 
-`tcbr`（云托管）：`CreateCloudRunEnv`（初始化）、`DescribeEnvBaseInfo`（查单个环境，`EnvId` 必填）、`DescribeCloudRunEnvs`（查环境列表 / 资源，`EnvId` 可选过滤）、`CreateCloudRunServer` / `DescribeCloudRunServers`。
+`tcbr`（云托管）：`InitializeCloudRunResource`（初始化 / 开通环境）、`DescribeEnvBaseInfo`（查单个环境，`EnvId` 必填）、`DescribeCloudRunEnvs`（查环境列表 / 资源，`EnvId` 可选过滤）、`CreateCloudRunServer` / `DescribeCloudRunServers`。
 
 参数示例：
 
@@ -152,6 +152,7 @@ https://console.cloud.tencent.com/cam/role/grant?roleName=<角色名>&policyName
 | DNS 解析记录（DNSPod 的域名、记录增删改查） | `QcloudDNSPodFullAccess` |
 | 只读 DNS 解析记录 | `QcloudDNSPodReadOnlyAccess` |
 | 读 PostgreSQL 实例（`postgres:DescribeDBInstances` …） | `QcloudPostgreSQLReadOnlyAccess`（覆盖所有 `Describe*` / `Inquiry*`） |
+| 读写 PostgreSQL 实例管控面（`CreateDBInstanceNetworkAccess` / `ModifyDBInstanceSSLConfig` / `ModifyDBInstanceSecurityGroups` / `ModifyDBInstanceParameters` / `OpenDBExtranetAccess` …） | `QcloudPostgreSQLFullAccess` |
 | 读操作审计事件（`cloudaudit:LookUpEvents` / `DescribeEvents` …） | `QcloudAuditReadOnlyAccess` |
 | 建/改云审计跟踪集（把日志投递到 COS / CLS） | `QcloudAuditFullAccess` |
 

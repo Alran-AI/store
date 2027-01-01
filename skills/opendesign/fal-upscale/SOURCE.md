@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/fal-upscale` from https://github.com/nexu-io/open-design
-at commit 07258801b9e4ae80553816bb1606af7aa9a63dff (2026-11-18), under the Apache-2.0 licence.
+at commit f7894f75dc31e4600f70f4becfbf7a6ce4147381 (2026-12-31), under the Apache-2.0 licence.
 
 Copyright 2026 Open Design contributors
 

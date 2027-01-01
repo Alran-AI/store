@@ -4,6 +4,9 @@ description: Curated micro-interactions and design details that add "magic" and 
 risk: safe
 source: community
 date_added: "2026-03-07"
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/7c4c894a48654ecdc6a43fff17f6e9069ed4c2d2/LICENSE"
+license_attribution: "Guide submitted by ziuus in PR #224. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # Design Spells Skill
@@ -28,6 +31,8 @@ Trigger this skill when:
 2. **Research Spells**: Browse Design Spells for highly creative patterns (e.g., "magnetic hover magic", "physics-based interactions", "fluid scroll surprises").
 3. **Adapt Pattern**: Adapt the interaction to fit the project's specific brand and layout seamlessly. Use it to enhance the core narrative of the app.
 4. **Implement flawlessly**: Use CSS, Anime.js, or Framer Motion to build the specific micro-interaction with measured smoothness on target devices; frame-rate claims require profiling rather than a guarantee.
+
+Before integrating the chosen pattern, decide which state change it communicates. Try the interaction with keyboard and touch and confirm it preserves the underlying action without hover. Reduce or remove motion when reduced motion is requested. Verify that focus and pending or error feedback still work with the animation disabled.
 
 ## Strict Rules
 

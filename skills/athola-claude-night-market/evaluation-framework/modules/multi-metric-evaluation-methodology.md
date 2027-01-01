@@ -118,7 +118,7 @@ sort candidates by m_1 desc;
 of m_2 can compensate for any deficit in m_1.
 
 **Use when**: regulatory or safety dimensions exist with
-hard primacy. Example: "Pick the safest option; among
+hard primacy. Example: "Pick the safest option. Among
 equally safe, pick the cheapest."
 
 **Avoid when**: top-priority metric has fine-grained
@@ -295,7 +295,6 @@ Bucket m_1 into bands first.
 
 ## Cross-Reference
 
-See `modules/scoring-patterns.md` for calibration of inputs,
-`modules/quality-metrics.md` for concrete metric thresholds,
-and `modules/decision-thresholds.md` for mapping aggregate
-scores to actions.
+The hub `SKILL.md` carries the weighted-sum pattern this module
+generalizes, and `modules/utility.md` applies a weighted difference
+to agent actions.

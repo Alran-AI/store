@@ -1,7 +1,7 @@
 ---
 name: 03-execution
 description: Implement React code following SOLID principles
-prev_step: references/react/02-features-plan.md
+prev_step: references/react/07-add-test.md
 next_step: references/react/03.5-elicit.md
 ---
 
@@ -22,22 +22,22 @@ next_step: references/react/03.5-elicit.md
 ### Strict Sequence
 
 ```text
-1. Interfaces/Types FIRST
-2. Hooks (logic)
-3. Components (presentation)
-4. Integration (routes, stores)
-5. Tests
+1. Interfaces/Types first
+2. Tests first (RED)
+3. Hooks (logic)
+4. Components (presentation)
+5. Integration (routes, stores)
 ```
 
 ---
 
 ## Code Quality Rules
 
-### File Size (ABSOLUTE)
+### File Size (absolute)
 
 ```text
 Approaching FUSE_SOLID_MAX_LINES -> Split by responsibility immediately
-NEVER exceed FUSE_SOLID_MAX_LINES (the hook blocks it)
+Never exceed FUSE_SOLID_MAX_LINES (the hook blocks it)
 One responsibility per file; set no cap of your own
 ```
 
@@ -46,7 +46,7 @@ One responsibility per file; set no cap of your own
 ```typescript
 // modules/users/components/UserCard.tsx
 import type { UserCardProps } from '../src/interfaces/user.interface'
-import { useUser } from '../src/hooks/useUser'
+import { useUser } from '../src/queries/useUser'
 
 /**
  * Display user information card.
@@ -69,26 +69,24 @@ export function UserCard({ userId, onEdit }: UserCardProps) {
 }
 ```
 
-### Hook Template (one responsibility)
+### Query Template (server data, one responsibility)
+
+Server data is loaded with TanStack Query in `queries/`, never with `useEffect` + `useState`
+(rule `07-state-management`). Other hooks (`hooks/`) hold local logic only.
 
 ```typescript
-// modules/users/src/hooks/useUser.ts
-import { useState, useEffect } from 'react'
-import type { User } from '../interfaces/user.interface'
+// modules/users/src/queries/useUser.ts
+import { useQuery } from '@tanstack/react-query'
 import { userService } from '../services/user.service'
 
 /**
- * Fetch and manage user state.
+ * Fetch one user; the id is part of the query key.
  */
 export function useUser(id: string) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    userService.getById(id)
-      .then(setUser)
-      .finally(() => setLoading(false))
-  }, [id])
+  const { data: user, isPending: loading } = useQuery({
+    queryKey: ['users', id],
+    queryFn: () => userService.getById(id),
+  })
 
   return { user, loading }
 }
@@ -162,7 +160,7 @@ import { cn } from '@/modules/cores/lib/utils'
 
 // 4. Module relative
 import type { UserProps } from '../src/interfaces/user.interface'
-import { useUser } from '../src/hooks/useUser'
+import { useUser } from '../src/queries/useUser'
 ```
 
 ---
@@ -197,10 +195,10 @@ import { useUser } from '../src/hooks/useUser'
 
 ## Task Phase (harness-managed)
 
-Phase: `execution`. `.claude/apex/task.json` is read-only for agents and the lead: the harness maintains it (TaskCreate/TaskUpdate PostToolUse sync) and protects `.claude/apex/`, so never create or write anything there. When task tools are loaded, move the task with `TaskUpdate`; otherwise state the phase in your REPORT and keep tracking in the agents' REPORTs and `docs/decisions.md`.
+Phase: `execution`. `.claude/apex/task.json` is read-only for agents and the lead: the harness maintains it (TaskCreate/TaskUpdate PostToolUse sync) and protects `.claude/apex/`, so never create or write anything there. When task tools are loaded, move the task with `TaskUpdate`; otherwise state the phase in your REPORT and keep tracking in the agents' REPORTs and `docs/decisions/`.
 
 ---
 
 ## Next Phase
 
--> Proceed to `04-validation.md`
+-> Proceed to `03.5-elicit.md`

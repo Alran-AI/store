@@ -93,19 +93,19 @@ Button("Buy") { }.buttonStyle(.glassProminent)   // GlassProminentButtonStyle
 Button("Tag") { }.buttonStyle(.glass(.regular.tint(.blue)))  // tinted glass
 ```
 
-**Automatic Adoption**: Simply recompiling with Xcode 26 brings Liquid Glass to standard controls automatically.
+**Automatic Adoption**: Standard controls get Liquid Glass automatically when you build; no code changes needed.
 
 ### Variants: Regular vs Clear
 
 **CRITICAL DECISION**: Never mix Regular and Clear in the same interface.
 
-#### Regular Variant (Default — 95% of Cases)
+#### Regular Variant (Default — Most Cases)
 
 Most versatile. Full adaptive effects, automatic legibility, works in any size over any content. Use for navigation bars, tab bars, toolbars, buttons, menus, sidebars.
 
 #### Clear Variant (Special Cases Only)
 
-Permanently more transparent, no adaptive behaviors. **Requires dimming layer** for legibility.
+Permanently more transparent, no adaptive behaviors. Over bright content, add a dark **dimming layer** (HIG: 35% opacity) beneath it for legibility. Content that is already dark enough needs none, and neither do AVKit's standard playback controls, which provide their own.
 
 **Use ONLY when ALL three conditions are met**:
 1. Element is over **media-rich content**
@@ -145,8 +145,8 @@ Button("View Bag") { }.glassEffect(.regular.tint(.red))
 
 // ❌ Don't tint everything — when everything is tinted, nothing stands out
 VStack {
-    Button("Action 1").glassEffect(.regular.tint(.blue))
-    Button("Action 2").glassEffect(.regular.tint(.green))  // No hierarchy
+    Button("Action 1") { }.glassEffect(.regular.tint(.blue))
+    Button("Action 2") { }.glassEffect(.regular.tint(.green))  // No hierarchy
 }
 
 // ❌ Solid fills break Liquid Glass character
@@ -197,14 +197,14 @@ Liquid Glass offers several accessibility features that modify material **withou
 
 **Concern**: Liquid Glass rendering cost in complex view hierarchies
 
-**Guidance**:
-- Regular variant optimized for performance
-- Larger elements (menus, sidebars) use more pronounced effects but managed by system
-- Avoid excessive nesting of glass elements
+**Guidance** (Apple, "Applying Liquid Glass to custom views"):
+- Put views that have their own `glassEffect` in one `GlassEffectContainer`; it gives the best rendering performance
+- Too many containers, or too many effects outside a container, can degrade performance
+- Limit how many glass effects are onscreen at the same time
 
 **Optimization**:
 ```swift
-// ❌ Avoid deep nesting
+// ❌ Stacked glass, with no container
 ZStack {
     GlassContainer1()
         .glassEffect()
@@ -215,27 +215,21 @@ ZStack {
     }
 }
 
-// ✅ Flatten hierarchy
-VStack {
-    GlassContainer1()
-        .glassEffect()
+// ✅ Side by side in one container
+GlassEffectContainer {
+    VStack {
+        GlassContainer1()
+            .glassEffect()
 
-    GlassContainer2()
-        .glassEffect()
+        GlassContainer2()
+            .glassEffect()
+    }
 }
 ```
 
 ### Rendering Costs
 
-**Adaptive behaviors have computational cost**:
-- Light/dark switching
-- Shadow adjustments
-- Tint calculations
-- Lensing effects
-
-**System handles optimization**, but be mindful:
 - Don't animate Liquid Glass elements unnecessarily
-- Use Clear variant sparingly (requires dimming layer computation)
 - Profile with Instruments if experiencing performance issues
 
 ---
@@ -251,7 +245,7 @@ Test across these configurations:
 - Content scrolling (verify scroll edge effects)
 - Right-to-left languages
 
-See `axiom-testing` (ui-testing reference) for comprehensive UI testing patterns including visual regression and accessibility testing.
+See `axiom-testing (skills/ui-testing.md)` for UI testing patterns, including accessibility audits and screenshot capture.
 
 ---
 
@@ -285,7 +279,7 @@ If you hear ANY of these, **STOP and reference the skill**:
 It requires THREE conditions:
 
 1. Media-rich content background
-2. Dimming layer for legibility
+2. Content that can take a dimming layer, needed wherever it's bright
 3. Bold, bright controls on top
 
 Let me show which screens meet all three..."
@@ -323,7 +317,7 @@ we'll need an expedited follow-up. I'm flagging this proactively."
 - You're offering a solution that preserves their vision in hero sections
 - You're documenting the decision (protects you post-launch)
 
-### Real-World Example: App Store Launch Blocker (36-Hour Deadline)
+### Example: App Store Launch Blocker (36-Hour Deadline)
 
 #### Scenario
 - 36 hours to launch
@@ -342,18 +336,12 @@ NavigationBar()
 
 // Clear variant (requested)
 NavigationBar()
-    .glassEffect(.clear) // Requires dimming layer below
+    .glassEffect(.clear) // Needs a dimming layer below it over bright content
 
 // Show the three-condition checklist
 // Demonstrate which screens pass/fail
 // Offer: Clear in hero sections, Regular elsewhere
 ```
-
-#### Result
-- 30-minute compromise demo
-- 90 minutes to implement changes
-- Launch on schedule with optimal legibility
-- No post-launch accessibility complaints
 
 ### When to Accept the Design Decision (Even If You Disagree)
 
@@ -389,7 +377,7 @@ When reviewing Liquid Glass implementation (your code or others'), check:
 
 ### 1. Material Appropriateness
 - [ ] Is Liquid Glass used only on navigation layer (not content)?
-- [ ] Are standard controls getting glass automatically via Xcode 26 recompile?
+- [ ] Are standard controls getting glass automatically (no custom backgrounds overriding them)?
 - [ ] Is glass avoided on glass situations?
 
 ### 2. Variant Selection
@@ -422,9 +410,8 @@ When reviewing Liquid Glass implementation (your code or others'), check:
 - [ ] Are interactive elements hittable in all configurations?
 
 ### 7. Performance
-- [ ] Is view hierarchy reasonably flat?
+- [ ] Are custom glass views grouped in a `GlassEffectContainer`?
 - [ ] Are glass elements animated only when necessary?
-- [ ] Is Clear variant used sparingly?
 
 ---
 
@@ -438,12 +425,13 @@ List(landmarks) { landmark in
     LandmarkRow(landmark).glassEffect()
 }
 
-// ✅ Glass on navigation layer only
+// ✅ Glass on navigation layer only. The toolbar supplies it, so don't add
+// .glassEffect() to its items: that stacks glass on glass
 .toolbar {
-    ToolbarItem { Button("Add") { }.glassEffect() }
+    ToolbarItem { Button("Add") { } }
 }
 
-// ❌ Clear without dimming — poor legibility
+// ❌ Clear over bright media without dimming — poor legibility
 ZStack {
     VideoPlayer(player: player)
     PlayButton().glassEffect(.clear)
@@ -452,7 +440,7 @@ ZStack {
 // ✅ Clear with dimming layer
 ZStack {
     VideoPlayer(player: player)
-        .overlay(.black.opacity(0.4))
+        .overlay(.black.opacity(0.35))
     PlayButton().glassEffect(.clear)
 }
 ```
@@ -483,7 +471,7 @@ Don't hardcode shadows or fixed opacity. Embrace adaptive behavior — test acro
 **Check**:
 1. Are you using solid fills on glass? (Remove, use tinting)
 2. Is Increased Contrast enabled? (Expected behavior)
-3. Is custom shape too complex? (Simplify geometry)
+3. Does the shape have sharp corners? (Glass shows creases at them; round them)
 
 ### Dark Mode Issues
 
@@ -514,13 +502,13 @@ Text("Label")
 **Debug**:
 1. Profile with Instruments (see `axiom-swiftui` performance reference)
 2. Check for excessive view body updates
-3. Simplify view hierarchy under glass
-4. Verify not applying glass to content layer (major performance hit)
+3. Group custom glass views in a `GlassEffectContainer`, and reduce how many are onscreen at once
+4. Verify not applying glass to content layer, such as one effect per list row
 
 **Issue**: Animations stuttering
 
 **Check**:
-1. Are you animating glass shape changes? (Expensive)
+1. Are many glass shapes animating at once?
 2. Profile with SwiftUI Instrument for long view updates
 3. Consider reducing glass usage if critical path
 
@@ -534,15 +522,15 @@ Documented platform behaviors with no reliable fix from user code as of iOS 26.0
 
 **Symptom**: The floating tab-bar or nav-bar pill renders in the darker scroll-edge variant on cold start, after a navigation pop-back, or after a tab switch — then snaps to the correct lighter variant only after a ~1pt physical scroll triggers an appearance-state transition. Most visible against bright, saturated backgrounds (e.g. a teal `#129487`); effectively imperceptible in dark mode.
 
-**Status**: Documented on iOS 26.0 (24A343); no reliable fix from user code as of iOS 26.0/26.1. The new SwiftUI floating pill resists both `.toolbarBackground` and `UIAppearance` overrides.
+**Status**: Documented on iOS 26.0; no reliable fix from user code as of iOS 26.0/26.1. On iOS 26.5 only the tab-switch case remains, intermittently, and the pill then looks brighter than normal, not darker; iOS 27.3 doesn't show the problem. The new SwiftUI floating pill resists both `.toolbarBackground` and `UIAppearance` overrides.
 
 **Workarounds** (tradeoffs, not fixes):
 - Match the launch-screen color to your app background — papers over the cold-start flash only; does nothing for the pop-back or tab-switch cases.
-- Set `UIDesignRequiresCompatibility=true` — forces the pre-Liquid-Glass appearance but disables Liquid Glass app-wide (heavy hammer, and ignored on iOS 27 once the app builds with the 27 SDK; see the UIDesignRequiresCompatibility section under Backward Compatibility below).
+- Set `UIDesignRequiresCompatibility=true` — forces the pre-Liquid-Glass appearance but disables Liquid Glass app-wide (heavy hammer; in an app built with Xcode 27.3 it takes effect only on OS 26, and OS 27 ignores it; see the UIDesignRequiresCompatibility section under Backward Compatibility below).
 
-**Do not reach for `UITabBar.appearance()`**: `UITabBar.appearance().standardAppearance` was the iOS 15–25 escape hatch for forcing SwiftUI `TabView` bar appearance. On iOS 26's floating pill this bridge is unreliable — the new render path does not consistently honor the proxy — so it is a dead end here, not a workaround.
+**Do not reach for `UITabBar.appearance()`**: `UITabBar.appearance().standardAppearance` was the long-standing escape hatch for forcing SwiftUI `TabView` bar appearance. On iOS 26's floating pill this bridge is unreliable — the new render path does not consistently honor the proxy — so it is a dead end here, not a workaround.
 
-Distinct (fixable) issue — don't conflate the two: `.toolbarBackground(_:for: .tabBar)` applied *at the TabView level* is a no-op; apply it on each Tab's content instead (see `axiom-swiftui (skills/26-ref.md)`). That placement fix controls the bar's background/color — it does **not** correct the wrong-glass-variant bug above, which no modifier fixes.
+`.toolbarBackground(_:for: .tabBar)` doesn't color the floating tab bar on iPhone (iOS 26.5 and 27.3), whether it is on the TabView or on a tab's content. `.toolbarColorScheme(_:for: .tabBar)` on each tab's content does change the bar, and `.tint(_:)` on the TabView colors the selected item. Neither fixes the wrong-variant bug above.
 
 ---
 
@@ -565,7 +553,9 @@ ZStack {
 .glassEffect()
 ```
 
-**Benefits**: Automatic adaptation (no manual style switching), built-in interaction feedback, platform-appropriate appearance, accessibility features included.
+**Benefits**: Automatic adaptation (no manual style switching), platform-appropriate appearance, accessibility features included. For a response to touch and pointer, use `.glassEffect(.regular.interactive())`.
+
+Convert only blurs behind controls and navigation. A blur in the content layer stays a standard material (HIG Materials).
 
 ### From Custom Materials
 
@@ -573,13 +563,13 @@ ZStack {
 2. **Evaluate Regular vs Clear** — Clear may match custom transparency needs
 3. **Test across configurations** — Liquid Glass adapts automatically
 
-**When to keep custom materials**: Specific artistic effect not achievable with Liquid Glass, backward compatibility with iOS < 26 required, or non-standard UI paradigm incompatible with Liquid Glass principles.
+**When to keep custom materials**: Specific artistic effect not achievable with Liquid Glass, or non-standard UI paradigm incompatible with Liquid Glass principles.
 
 ### UIKit + SwiftUI Interop
 
 When migrating incrementally, glass effects apply per-framework:
 - SwiftUI views get `.glassEffect()`, grouped with `GlassEffectContainer` (note: `glassBackgroundEffect()` is a visionOS-only API, not available on iOS/macOS)
-- UIKit views use the UIKit Liquid Glass APIs (see `axiom-design (skills/liquid-glass-ref.md)` for migration mapping)
+- UIKit views use `UIVisualEffectView(effect: UIGlassEffect())`, grouped with `UIGlassContainerEffect`; AppKit uses `NSGlassEffectView` (see `axiom-design (skills/liquid-glass-ref.md)` for migration mapping)
 - Hosted SwiftUI views inside `UIHostingController` get glass effects independently
 
 See `axiom-design (skills/liquid-glass-ref.md)` for complete UIBlurEffect migration mapping table.
@@ -590,31 +580,24 @@ See `axiom-design (skills/liquid-glass-ref.md)` for complete UIBlurEffect migrat
 
 ### UIDesignRequiresCompatibility Key
 
-A temporary opt-out from the new design (iOS, iPadOS, macOS, tvOS 26):
+A temporary opt-out from the new design on OS 26 (iOS, iPadOS, macOS, tvOS):
 
 ```xml
 <key>UIDesignRequiresCompatibility</key>
 <true/>
 ```
 
-**Effect**: the system runs the app in a UI compatibility mode, so it looks as it did when built against earlier SDKs; system bars and controls use their previous styles.
+**Effect**: on OS 26 the system runs the app in a UI compatibility mode, so it looks as it did when built against earlier SDKs; system bars and controls use their previous styles.
 
-**Building with the 27 SDK turns the key off on OS 27.** Apple's documentation: "The system ignores this key when you build for iOS 27 or later, iPadOS 27 or later, Mac Catalyst 27 or later, macOS 27 or later, or tvOS 27 or later." What decides it is the SDK the app links together with the OS it runs on, not the deployment target. Measured on iPhone simulators with the key set; the 26 SDK row is an emulated 26-SDK build (the binary's Mach-O SDK version rewritten with `vtool`, minimum OS unchanged):
-
-| Built with | Runs on iOS 26.5 | Runs on iOS 27.0 |
-|---|---|---|
-| 26 SDK | compatibility mode | compatibility mode |
-| 27 SDK | compatibility mode | new design, key ignored |
+**Built with Xcode 27.3, the key does nothing on OS 27.** Apple's documentation: "The system ignores this key when you build for iOS 27 or later, iPadOS 27 or later, Mac Catalyst 27 or later, macOS 27 or later, or tvOS 27 or later." Xcode builds with the 27 SDK, so what decides it is the OS the app runs on, not the deployment target. Measured on iPhone simulators with the key set: compatibility mode on iOS 26.5, new design with the key ignored on iOS 27.0.
 
 Consequences:
-- Updating to Xcode 27 ends the opt-out for iOS 27 users. Finish adopting the new design before or with that SDK update, not after.
-- A 27-SDK app that keeps the key shows compatibility mode on iOS 26 and the new design on iOS 27, so it ships two appearances; test both. Code that needs the new design (navigation subtitles don't render in compatibility mode) runs only under `#available(iOS 27, *)` while the key remains, with a fallback on 26.x.
-- Staying on the 26 SDK only postpones this. App Store Connect periodically raises the minimum SDK required for uploads, and the first update built with the 27 SDK loses compatibility mode on OS 27.
+- An app that keeps the key shows compatibility mode on iOS 26 and the new design on iOS 27, so it ships two appearances; test both. Code that needs the new design (navigation subtitles don't render in compatibility mode) runs only under `#available(iOS 27, *)` while the key remains, with a fallback on 26.x.
+- The key cannot postpone the new design for OS 27 users. Adopt it now.
 
 **Migration strategy**:
-1. While on the 26 SDK, ship with the key only if you need time; audit in a build without it
-2. Update the interface incrementally, then remove the key
-3. Complete adoption before or with the move to the 27 SDK, where the key stops applying on OS 27
+1. Audit in a build without the key
+2. Update the interface incrementally, then remove the key; while it stays, it affects only OS 26 users
 
 ---
 
@@ -634,5 +617,4 @@ For complete API reference including `glassEffect()`, `GlassEffectContainer`, `g
 
 ---
 
-**Platforms**: OS26, not visionOS (`glassEffect`, `GlassEffectContainer` and `.buttonStyle(.glass)` are unavailable there; visionOS uses its own `glassBackgroundEffect`; `backgroundExtensionEffect` is available on every platform)
-**Xcode**: 26+
+**Platforms**: not visionOS (`glassEffect`, `GlassEffectContainer` and `.buttonStyle(.glass)` are unavailable there; visionOS uses its own `glassBackgroundEffect`; `backgroundExtensionEffect` is available on every platform)

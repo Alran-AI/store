@@ -1,6 +1,6 @@
 ---
 name: accounts
-description: "Manage multiple Claude Code accounts: add, list, check, launch, and install shell aliases for 10+ isolated CLAUDE_CONFIG_DIR profiles."
+description: "Manage multiple isolated Claude Code accounts (CLAUDE_CONFIG_DIR profiles): add, list, check, launch, and install shell aliases."
 version: 1.0.0
 user-invocable: true
 argument-hint: "[add <name>|list|check|launch <name>|link [<name>]|install-aliases|remove <name>]"
@@ -103,14 +103,14 @@ cwork --resume   # resumes the last session for the 'work' account
 **Fish** (`~/.config/fish/config.fish`):
 ```fish
 function cwork
-    set -lx CLAUDE_CONFIG_DIR "~/.claude-accounts/work"
+    set -lx CLAUDE_CONFIG_DIR "$HOME/.claude-accounts/work"
     claude --dangerously-skip-permissions --chrome --remote-control --system-prompt="." $argv
 end
 ```
 
 **Bash/Zsh** (`~/.bashrc` / `~/.zshrc`):
 ```bash
-alias cwork='CLAUDE_CONFIG_DIR="~/.claude-accounts/work" claude --dangerously-skip-permissions --chrome --remote-control --system-prompt="."'
+alias cwork='CLAUDE_CONFIG_DIR="$HOME/.claude-accounts/work" claude --dangerously-skip-permissions --chrome --remote-control --system-prompt="."'
 ```
 
 `install-aliases` also writes `cm0`, which starts the default profile (`~/.claude`). It runs `env -u CLAUDE_CONFIG_DIR claude ...`: it clears an inherited value and never sets one, because setting `CLAUDE_CONFIG_DIR` (even to `~/.claude`) moves Claude's state off `~/.claude.json` and breaks the default login. `cm0` is reserved; `add` rejects it.

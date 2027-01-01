@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/map-systems` from https://github.com/hongyuanc/codex-game-studios
-at commit 9ee0fe3f6cd3da20589193ad27d914389b53008a (2026-10-22), under the MIT licence.
+at commit 90b71ef591b59ef2116b1328fccd9d6db5015302 (2026-12-15), under the MIT licence.
 
 Copyright (c) 2026 Donchitos
 

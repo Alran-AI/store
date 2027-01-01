@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/threads-hook-extractor` from https://github.com/sergebulaev/threads-skills
-at commit a73f528c2a86a4313dd0c44f28873da3fef3d58d (2026-11-18), under the MIT licence.
+at commit c43d0a3835be68c0e4722cd413e4f5c949354094 (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026 Sergey Bulaev
 

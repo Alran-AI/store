@@ -4,11 +4,12 @@ What the build enforces for every App Intents system schema (`@AppIntent(schema:
 
 ## Reading the Tables
 
-- **Every listed member is required.** The build fails without it. Extra members are allowed, with limits (measured on 27C5020n): an extra intent parameter must be optional (`Intent parameters not defined by AppSchemaIntent 'x' must be optional`), and an extra entity property is exported only if you mark it `@Property`. `?` is the type you must declare, not permission to leave the member out: `dueDate: DateComponents?` must be declared, as optional. A required member declared non-optional fails with `to be optional` (Xcode 27.1: `must be optional`), and the reverse fails too (27.1: `must not be optional`). The build reports nothing about members that are not required, so none appear here.
+- **Every listed member is required.** The build fails without it. Extra members are allowed, with limits: an extra intent parameter must be optional (`Intent parameters not defined by AppSchemaIntent 'x' must be optional`), and an extra entity property is exported only if you mark it `@Property`. `?` is the type you must declare, not permission to leave the member out: `dueDate: DateComponents?` must be declared, as optional. A required member declared non-optional fails with `to be optional`, and the reverse fails with `to be non-optional`. The build reports nothing about members that are not required, so none appear here.
 - **Types are spelled the way you write them.** `.notes.folder` means your own type that adopts `@AppEntity(schema: .notes.folder)`. `AppEntity` means any entity type of yours: the build accepted one that adopts no schema.
-- **Unions.** A capitalized name that is not a Swift type, such as `AudioItem`, is a `@UnionValue` enum of your own; Xcode 27.1's build messages call it `AudioItemCases`, and 27.2 spells out `a @UnionValue with cases limited to the types …`. You choose the enum's name and its case names. Each case's payload type comes from the union's row. In the last column, `yes` means the build accepted the union cut to only its first case and to only its last, and rejected it cut to one wrong case. `no` means a cut failed. `unverified` means the wrong case also built, so the cuts prove nothing. Middle cases were not tested alone. Every entity a union wraps must also be resolvable (below).
+- **Unions.** A capitalized name that is not a Swift type, such as `AudioItem`, is a `@UnionValue` enum of your own; the build messages spell it out as `a @UnionValue with cases limited to the types …`. You choose the enum's name and its case names. Each case's payload type comes from the union's row. In the last column, `yes` means the build accepted the union cut to only its first case and to only its last, and rejected it cut to one wrong case. `no` means a cut failed. `unverified` means the wrong case also built, so the cuts prove nothing. Middle cases were not tested alone. Every entity a union wraps must also be resolvable (below).
 - **Adopting a schema means adopting what it names.** `createReminder` takes `.reminders.list`, `.reminders.section` and `.reminders.locationTrigger`, so each needs a type of yours adopting that schema, with that schema's own required members, down to the enums they use.
 - **Parameter entities must be resolvable.** Every entity an intent takes as a parameter, and every entity a union wraps, needs `IndexedEntity`, `UniqueAppEntity` or `TransientAppEntity`, a default `EntityStringQuery`, or an `IntentValueQuery` returning that type. The build enforces it, and the tables do not show it. Measured in Audio, Notes and Reminders. An entity used only as a property, such as `.notes.account`, builds with a plain `EntityQuery`.
+- **`.tool`** on a Tier line is what the `@AppIntent(.tool, schema:)` macro accepts per intent, not advice to adopt it: which intents should is in `skills/siri-ai.md` (Schema intents).
 - **A protocol after a name** means the schema macro adds that conformance, so Swift demands its members before the schema check runs:
   - `OpenIntent` needs `target`.
   - `DeleteIntent` needs `entities`.
@@ -16,13 +17,14 @@ What the build enforces for every App Intents system schema (`@AppIntent(schema:
   - `FileEntity` needs an `id` of `FileEntityIdentifier` and `static let supportedContentTypes`.
   - `UniqueAppEntity` needs a `defaultQuery` conforming to `UniqueAppEntityQuery`.
 - **Returns**: `perform()` must return `some IntentResult & ReturnsValue<T>` with that type. `—` means any result.
-- **"`x` content types: …"** is a `@Parameter(supportedContentTypes:)` argument. At least one listed type must conform to one of the named supertypes, and subtypes count: `[.mp3]` satisfies public.audio, `[.pdf]` satisfies public.item, and `[.image]` alone satisfies "public.audio, public.image or public.item".
+- **"`x` content types: …"** is what the parameter's `supportedContentTypes` must cover. On a plain `var` the schema macro supplies it. Your own `@Parameter` (to set a title or default, say) replaces the macro's, so it needs the `supportedContentTypes:` argument: at least one listed type must conform to one of the named supertypes, and subtypes count: `[.mp3]` satisfies public.audio, `[.pdf]` satisfies public.item, and `[.image]` alone satisfies "public.audio, public.image or public.item".
 - **"needs `static let …`"** is a static member the build demands by value.
 - **Every entity** also needs `id`, `displayRepresentation` and `static let defaultQuery`. **Every enum** needs `caseDisplayRepresentations` covering its cases. Never declare `typeDisplayRepresentation` on a schema type, because the macro supplies it.
 - **Tiers** follow Apple's grouping. Apple documents Primary domains for Apple Intelligence and Siri, Shortcuts-specific domains for the Shortcuts app, and Single-purpose domains each for one system feature (the Japan side-button assistant, visual intelligence).
-- **Platforms.** No domain exists on watchOS, and Video (27.3) is the only one on tvOS. A domain's Platforms value applies to each of its rows unless the row is tagged. A row's tag is the newest release among the row itself and every type it names, schema or not, unless the build also accepts an older type for that member: `.photos.asset` and Journal's `createEntry`, `updateEntry` and `entry` list `location: GeoToolbox.PlaceDescriptor?`, which is iOS 26, but `location: CLPlacemark?` builds from an iOS 18 deployment target (measured at 18.0, 26.0 and 27.2), so those rows keep their iOS 18 availability and code below iOS 26 declares `CLPlacemark?`. For a deployment target below a row's release, gate every schema type, union and query with `@available` for that release, and exclude the platforms the domain lacks — watchOS and tvOS for every domain but Video: for 27, `@available(anyAppleOS 27, *) @available(watchOS, unavailable) @available(tvOS, unavailable)`. Video is on tvOS but not macOS, so exclude watchOS and macOS instead. Without the exclusions, any target that also builds for a missing platform fails with `'reminders' is unavailable in watchOS` (or that domain's name).
+- **Platforms.** No domain exists on watchOS. On tvOS there is only Video (27.3) and the one System row tagged tvOS, `.system.searchInApp` (annotated 27.0). A domain's Platforms value applies to each of its rows unless the row is tagged. A row's tag is the newest release among the row itself and every type it names, schema or not; releases at the OS 26 floor print as the bare platform. For a deployment target below a row's release, gate every schema type, union and query with `@available` for that release, naming each platform the domain has: for 27, `@available(iOS 27.0, macOS 27.0, visionOS 27.0, *)`. `@available(anyAppleOS 27, *)` builds with two warnings per schema property and parameter (`setter cannot be more available than enclosing scope`, Xcode 27.3). If the target also builds for a platform the domain lacks, at any deployment target, wrap them in `#if` too: `#if !os(watchOS) && !os(tvOS)` for most domains, `#if !os(watchOS) && !os(macOS)` for Video, `#if !os(watchOS)` for `.system.searchInApp`; also exclude any platform a Platforms line rules out with "not". Without the `#if` the build fails with `'reminders' is unavailable in watchOS` (or that domain's name), and `@available(watchOS, unavailable)` is no substitute: it still fails for Audio and Reminders types.
 - **"deprecated in 27; use `.x.y`"** is the SDK's own deprecation. The replacements are themselves `OS27`. On a 27 deployment target, adopt the replacement. Below that, keep the deprecated schema for older releases and gate the replacement with `@available`.
-- **Build warnings** under a domain are use-case checks. The build succeeds without them, but the named use case is incomplete. Each carries Xcode's fix-it. Only the census's own control code is shown here; leaving out another member of a group (Message Sending, Mail Composing/Replying/Forwarding, Cancel Alarm) gives the same kind of warning, measured on 27C5020n. On Xcode 27.2 the Maps warning printed only in a control build that also had schema errors; from 27.3 it prints in the clean build.
+- **Default `authenticationPolicy`** is what the schema assigns to an intent that sets none, and the entity default Siri followed on a locked device (from the toolchain's schema database; `.alwaysAllowed` runs on a locked device). An explicit policy on a schema intent may only be at least as strict: a weaker one fails the build (`skills/app-intents-ref.md`, Inherited authentication policy). On a locked device, Siri's answers about a schema entity's properties followed the entity default, mostly without calling the app's tool (`skills/siri-ai.md`, Schema entities).
+- **Build warnings** under a domain are use-case checks. The build succeeds without them, but the named use case is incomplete. Each carries Xcode's fix-it. Only the census's own control code is shown here; leaving out another member of a group (Message Sending, Mail Composing/Replying/Forwarding, Cancel Alarm) gives the same kind of warning. The Maps warning prints in a clean build too.
 
 ## Build Errors
 
@@ -31,22 +33,23 @@ All of these come from the `ExtractAppIntentsMetadata` phase, which runs only af
 | Error | Fix |
 |---|---|
 | `Missing required parameter 'x' from AppSchemaIntent 'd.i'` / `Missing required property 'x' from AppSchemaEntity 'd.e'` | Declare `x` with the type and optionality in the row |
-| `Type 'T' is missing case 'c' required by AppSchemaEnum 'd.e'` (Xcode 27.2; 27.1: `'T' conforming to 'd.e' requires enum case 'c'`) | Add case `c` |
-| `AppSchemaIntent 'd.i' requires type of parameter 'x' to be T` / `AppSchemaEntity 'd.e' requires type of property 'x' to be T` (27.2; 27.1: `… does not match required AppSchemaIntent type 'T'` / `Property 'x' type does not match required AppSchemaEntity property type 'T'`) | Use the row's type. In 27.2, `@AppEntity(schema: .d.e)` is your type adopting that schema, `an array of T` / `a set of T` are `[T]` / `Set<T>`, and `a @UnionValue with cases limited to the types A or B` is a union (27.1 spelled these `Schema<XEntity>`, `Array<T>` and `XCases:(A \| B)`) |
-| `… requires type of parameter 'x' to be optional` / `… of property 'x' to be optional` (27.2; 27.1: `Required AppSchemaIntent parameter 'x' must be optional` or `must not be optional`) | Match the row's `?` |
-| `AppSchemaIntent 'd.i' requires that 'perform()' must return T` (27.2; 27.1: `… include a 'ReturnsValue<T>'`) | Return `some IntentResult & ReturnsValue<YourType>` |
+| `Type 'T' is missing case 'c' required by AppSchemaEnum 'd.e'` | Add case `c` |
+| `AppSchemaIntent 'd.i' requires type of parameter 'x' to be T` / `AppSchemaEntity 'd.e' requires type of property 'x' to be T` | Use the row's type. In these messages, `@AppEntity(schema: .d.e)` is your type adopting that schema, `an array of T` / `a set of T` are `[T]` / `Set<T>`, and `a @UnionValue with cases limited to the types A or B` is a union |
+| `… requires type of parameter 'x' to be optional` / `… of property 'x' to be optional` | Match the row's `?` |
+| `AppSchemaIntent 'd.i' requires that 'perform()' must return T` | Return `some IntentResult & ReturnsValue<YourType>` |
 | `The 'supportedTypeIdentifiers' argument of parameter 'x' must specify at least one UTType subtype of the following supertypes: …` | `@Parameter(supportedContentTypes: [.image])` with a conforming type |
-| `AppSchemaIntent 'X' requires 'E' to conform to 'IndexedEntity', 'UniqueAppEntity', 'TransientAppEntity', provide a default 'EntityStringQuery', or provide an 'IntentValueQuery'` | Make `E` resolvable: adopt `IndexedEntity`, or make its `defaultQuery` an `EntityStringQuery` |
-| `AssistantSchemaIntent 'assistant.activate' requires 'supportedModes = .foreground'` | `static let supportedModes: IntentModes = .foreground` |
+| `AppSchemaIntent 'd.i' requires 'E' to conform to 'IndexedEntity', 'UniqueAppEntity', 'TransientAppEntity', provide a default 'EntityStringQuery', or provide an 'IntentValueQuery'` (`requires @UnionValue case 'E'` for an entity in a union) | Make `E` resolvable: adopt `IndexedEntity`, or make its `defaultQuery` an `EntityStringQuery` |
+| `AppSchemaIntent 'assistant.activate' requires 'supportedModes = .foreground'` | `static let supportedModes: IntentModes = .foreground` |
 | `'OpenIntent' must have 'target' as the only required parameter` | Make the intent's other required parameters optional, as their rows say |
 | `type 'X' does not conform to protocol 'OpenIntent'` (or `DeleteIntent`, `FileEntity`, …), a Swift error | Add that protocol's members (above) |
 
 <!-- generated by node scripts/app-schemas.ts from scripts/app-schemas.json; edit those, not the text below -->
-Census: Xcode 27.3 (27C5020n), iphoneos 27.3 SDK. A control build adopting every schema exactly as listed produced no errors.
+Census: Xcode 27.3, iphoneos 27.3 SDK. A control build adopting every schema exactly as listed produced no errors.
 
 ## Audio
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`; entities `.alwaysAllowed`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -95,7 +98,8 @@ Census: Xcode 27.3 (27C5020n), iphoneos 27.3 SDK. A control build adopting every
 
 ## Calendar
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresAuthentication`, except `.alwaysAllowed` (`createEvent`); entities `.requiresAuthentication`, except `.alwaysAllowed` (`calendar`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -124,7 +128,8 @@ Enums with no required cases: `attendeeType`
 
 ## Camera
 
-**Tier**: Primary. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Primary. **Platforms**: iOS, macOS, visionOS. **`.tool`**: blocked on `startCapture`, `switchDevice`; allowed on the rest.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -138,7 +143,8 @@ Enums with no required cases: `captureDevice`, `captureDuration`, `captureMode`
 
 ## Clock
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`; entities `.alwaysAllowed`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -171,7 +177,8 @@ Enums with no required cases: `captureDevice`, `captureDuration`, `captureMode`
 
 ## Mail
 
-**Tier**: Primary. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Primary. **Platforms**: iOS, macOS, visionOS. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresAuthentication`, except `.requiresLocalDeviceAuthentication` (`openDraft`, `openMessage`); entities `.requiresAuthentication`, except `.requiresLocalDeviceAuthentication` (`mailbox`, `thread`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -200,7 +207,8 @@ Enums with no required cases: `category`
 
 ## Maps
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`, except `.requiresAuthentication` (`shareETA`, `stopShareETA`); entities `.requiresLocalDeviceAuthentication`, except `.alwaysAllowed` (`currentLocation`), `.requiresAuthentication` (`navigationSession`, `place`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -236,7 +244,8 @@ Build warnings (the build still succeeds):
 
 ## Messages
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`; entities `.requiresAuthentication`, except `.alwaysAllowed` (`conversation`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -266,7 +275,8 @@ Enums with no required cases: `conversationAttribute`, `customReaction`, `messag
 
 ## Notes
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresAuthentication`, except `.alwaysAllowed` (`createNote`); entities `.requiresAuthentication`, except `.requiresLocalDeviceAuthentication` (`account`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -282,7 +292,8 @@ Enums with no required cases: `conversationAttribute`, `customReaction`, `messag
 
 ## Phone
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`; entities `.alwaysAllowed`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -302,7 +313,8 @@ Enums with no required cases: `conversationAttribute`, `customReaction`, `messag
 
 ## Photos
 
-**Tier**: Primary. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Primary. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on `copyEdits`, `deleteAssets`, `duplicateAssets`, `pasteEdits`, `setDepth`, `setExposure`, `setRotation`, `setSaturation`, `straighten`, `toggleDepth`, `updateAsset`, `updateRecognizedPerson`; blocked on the rest.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -343,11 +355,10 @@ Enums with no required cases: `conversationAttribute`, `customReaction`, `messag
 
 Enums with no required cases: `albumType`, `assetType`, `filterType`, `rotationDirection`
 
-`asset.location` also builds as `CLPlacemark` (measured at an iOS 18.0 deployment target), the type to declare where `GeoToolbox.PlaceDescriptor` (iOS 26+, macOS 26+, visionOS 26+) is unavailable.
-
 ## Reminders
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.alwaysAllowed`, except `.requiresAuthentication` (`deleteReminders`), `.requiresLocalDeviceAuthentication` (`createSection`); entities `.requiresAuthentication`, except `.alwaysAllowed` (`list`, `section`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -372,17 +383,19 @@ Enums with no required cases: `albumType`, `assetType`, `filterType`, `rotationD
 
 ## System
 
-**Tier**: Primary. **Platforms**: OS27
+**Tier**: Primary. **Platforms**: OS27. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
 | `open` (OpenIntent) | `target: AppEntity` | — |
-| `search` (ShowInAppSearchResultsIntent) (iOS 18+, macOS 15+, visionOS 2+), deprecated in 27; use `.system.searchInApp` | `criteria: StringSearchCriteria` | — |
-| `searchInApp` (ShowInAppSearchResultsIntent) | `criteria: StringSearchCriteria` | — |
+| `search` (ShowInAppSearchResultsIntent) (iOS, macOS, visionOS), deprecated in 27; use `.system.searchInApp` | `criteria: StringSearchCriteria` | — |
+| `searchInApp` (ShowInAppSearchResultsIntent) `OS27`, tvOS 27+ | `criteria: StringSearchCriteria` | — |
 
 ## Video
 
-**Tier**: Primary. **Platforms**: iOS 27.3+, tvOS 27.3+, visionOS 27.3+; not macOS
+**Tier**: Primary. **Platforms**: iOS 27.3+, tvOS 27.3+, visionOS 27.3+; not macOS. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresAuthentication`, except `.alwaysAllowed` (`addToWatchList`); entities `.alwaysAllowed`, except `.requiresAuthentication` (`freeformVideo`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -416,7 +429,8 @@ Enums with no required cases: `albumType`, `assetType`, `filterType`, `rotationD
 
 ## Assistant
 
-**Tier**: Single-purpose. **Platforms**: iOS 26.2+; not macOS/visionOS
+**Tier**: Single-purpose. **Platforms**: iOS 26.2+; not macOS/visionOS. **`.tool`**: blocked on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -424,7 +438,8 @@ Enums with no required cases: `albumType`, `assetType`, `filterType`, `rotationD
 
 ## VisualIntelligence
 
-**Tier**: Single-purpose. **Platforms**: iOS 26+, macOS 27+; not visionOS
+**Tier**: Single-purpose. **Platforms**: iOS, macOS 27+; not visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -432,7 +447,8 @@ Enums with no required cases: `albumType`, `assetType`, `filterType`, `rotationD
 
 ## Books
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: blocked on `search`; allowed on the rest.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresAuthentication`, except `.alwaysAllowed` (`audiobook`).
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -456,7 +472,8 @@ Enums with no required cases: `contentType`, `font`, `fontSize`, `navigationDire
 
 ## Browser
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: blocked on `search`; allowed on the rest.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -486,7 +503,8 @@ Enums with no required cases: `clearHistoryTimeFrame`
 
 ## Files
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresAuthentication`, except `.requiresLocalDeviceAuthentication` (`openFile`); entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -502,7 +520,8 @@ Enums with no required cases: `clearHistoryTimeFrame`
 
 ## Journal
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: blocked on `search`; allowed on the rest.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -516,11 +535,10 @@ Enums with no required cases: `clearHistoryTimeFrame`
 |---|---|
 | `entry` | `entryDate: Date?, location: GeoToolbox.PlaceDescriptor?, mediaItems: [IntentFile], message: AttributedString?, title: String?` |
 
-`createEntry.location`, `updateEntry.location` and `entry.location` also build as `CLPlacemark` (measured at an iOS 18.0 deployment target), the type to declare where `GeoToolbox.PlaceDescriptor` (iOS 26+, macOS 26+, visionOS 26+) is unavailable.
-
 ## Presentation
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -548,7 +566,8 @@ Enums with no required cases: `clearHistoryTimeFrame`
 
 ## Reader
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -571,7 +590,8 @@ Enums with no required cases: `documentKind`
 
 ## Spreadsheet
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -598,7 +618,8 @@ Enums with no required cases: `documentKind`
 
 ## Whiteboard
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|
@@ -619,7 +640,8 @@ Enums with no required cases: `color`, `itemType`
 
 ## WordProcessor
 
-**Tier**: Shortcuts-specific. **Platforms**: iOS 18+, macOS 15+, visionOS 2+
+**Tier**: Shortcuts-specific. **Platforms**: iOS, macOS, visionOS. **`.tool`**: allowed on every intent.
+**Default `authenticationPolicy`**: intents `.requiresLocalDeviceAuthentication`; entities `.requiresLocalDeviceAuthentication`.
 
 | Intent | Required parameters | Returns |
 |---|---|---|

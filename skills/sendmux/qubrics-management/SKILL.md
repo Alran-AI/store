@@ -1,6 +1,6 @@
 ---
 name: qubrics-management
-description: "Use this skill for Qubrics account/team administration with a root API key or Management-scoped OAuth connection. This is the go-to skill for domain lifecycle work — create a sending domain, fetch its DNS/zone-file records, verify DNS/MX — even if asked as a single quick step. Also use it for provisioning, suspending, or deleting mailboxes and mailbox API keys; configuring sending accounts/providers; creating, testing, or rotating webhooks; checking billing, spend, or balance; and pulling delivery, incoming, or metrics logs for reporting or admin purposes. This is account/team-level administration, not inbox usage: do not trigger for reading, searching, triaging, syncing, or replying to messages inside a specific mailbox (use qubrics-mailbox-agent), one-off transactional sending (qubrics-send-email), or initial setup/login (qubrics-getting-started)."
+description: "Use this skill for Qubrics account/team administration with a team API key (`smx_int_`, or an older `smx_root_` key) or Management-scoped OAuth connection. This is the go-to skill for domain lifecycle work — create a sending domain, fetch its DNS/zone-file records, verify DNS/MX — even if asked as a single quick step. Also use it for provisioning, suspending, or deleting mailboxes, their API keys and mail password keys; configuring sending accounts/providers; creating, testing, or rotating webhooks; checking billing, spend, or balance; and pulling delivery, incoming, or metrics logs for reporting or admin purposes. This is account/team-level administration, not inbox usage: do not trigger for reading, searching, triaging, syncing, or replying to messages inside a specific mailbox (use qubrics-mailbox-agent), one-off transactional sending (qubrics-send-email), or initial setup/login (qubrics-getting-started)."
 license: Apache-2.0
 metadata:
   author: qubrics
@@ -9,7 +9,7 @@ metadata:
 
 # Qubrics management
 
-Use this skill for team administration with an `smx_root_` key or a REST OAuth grant with Management access.
+Use this skill for team administration with an `smx_int_` key (or an older `smx_root_` key) or a REST OAuth grant with Management access.
 
 ## Boundaries
 
@@ -22,22 +22,19 @@ For a user who only needs a keyless agent inbox, first route to `qubrics-getting
 - Agent self-registration does not require Management or a root key. Route a user who only wants an agent inbox to `qubrics-getting-started` and `qubrics agent:register`.
 - Do not use management calls to read, triage, sync, or reply from a mailbox; route those tasks to `qubrics-mailbox-agent`.
 - Treat create-key and webhook-secret responses as sensitive one-time values. Put them only in the user's chosen secret store or secure output path.
-- Confirm destructive operations before deleting domains, mailboxes, mailbox keys, sending accounts, or webhooks.
+- Confirm destructive operations before deleting domains, mailboxes, API keys, mail password keys, sending accounts, or webhooks.
 - Confirm the target resource before suspend, resume, rotate-secret, or test-delivery operations.
 
 ## Surface choice
 
-| Task | Preferred surface |
-| --- | --- |
-| Domains | MCP for list/create/get/zone-file/verify; CLI or SDK for update/delete/filter rules. |
-| Mailboxes | MCP for list/create/get/update/suspend/resume/key create/key delete; CLI or SDK for delete and filters. |
-| Sending accounts | CLI or SDK. MCP does not curate provider tools yet. |
-| Webhooks | MCP for list/create/test; CLI or SDK for get/update/delete/rotate-secret/deliveries/payloads. |
-| Billing and spend | MCP `management_get_spend_summary`; CLI or SDK for balance and transactions. |
-| Outbound delivery logs and metrics | MCP for list/get logs and metrics; CLI or SDK also work. |
-| Incoming logs | CLI or SDK. MCP does not curate incoming-log tools yet. |
+Hosted MCP at `https://mcp.qubrics.com/mcp` offers two tools. `search` finds the Management operations this connection may use (most are in the `account` category; email and inbox logs and metrics are in `email`); `execute` runs one by its `id`. Each operation id below is both the `execute` `endpoint_id` and the SDK function name. Put path values in `params.path`, filters in `params.query`, `Idempotency-Key` or `If-None-Match` in `params.headers` and the JSON body in `params.body`:
 
-For terminal work, use the `qubrics` CLI with `--json`. For application code, use `@qubrics/management` and `createManagementClient`.
+```text
+search  {"query": "create a sending domain", "category": "account", "detail": true}
+execute {"endpoint_id": "managementCreateDomain", "params": {"headers": {"Idempotency-Key": "<key>"}, "body": {"domain": "example.com", "mode": "send_receive"}}}
+```
+
+Use `detail: true` only when you need the input schema. If `search` does not return the needed operation for this connection, use the CLI or SDK; never guess an id. For terminal work, use the `qubrics` CLI with `--json`. For application code, use `@qubrics/management` and `createManagementClient`.
 
 SDK clients accept `accessToken` instead of `apiKey`, including a provider that resolves the current token before each request.
 
@@ -57,7 +54,11 @@ This synthetic example shows the CLI response shape, not a verified account:
   "ok": true,
   "meta": { "request_id": "EXAMPLE_REQUEST_ID" },
   "data": {
-    "credential": { "id": "EXAMPLE_CREDENTIAL_ID", "name": "Example connection", "type": "oauth" },
+    "credential": {
+      "id": "EXAMPLE_CREDENTIAL_ID",
+      "name": "Example connection",
+      "type": "oauth"
+    },
     "label": "Example connection",
     "team": { "id": "EXAMPLE_TEAM_ID", "name": "Example team" },
     "mailboxes": [{ "id": "EXAMPLE_MAILBOX_ID", "email": "agent@example.com" }],
@@ -79,15 +80,15 @@ This synthetic example shows the CLI response shape, not a verified account:
 
 Use domains for sending setup and hosted mailbox domains. The two domain modes are `send_only` for outbound DNS verification and `send_receive` for outbound plus MX verification. Hosted mailboxes require `send_receive`.
 
-MCP tools:
+Operation ids:
 
-| Action | Tool |
+| Action | Operation id |
 | --- | --- |
-| List | `management_list_domains` |
-| Create | `management_create_domain` |
-| Inspect | `management_get_domain` |
-| DNS records | `management_get_domain_zone_file` |
-| Verify DNS | `management_verify_domain` |
+| List | `managementListDomains` |
+| Create | `managementCreateDomain` |
+| Inspect | `managementGetDomain` |
+| DNS records | `managementGetDomainZoneFile` |
+| Verify DNS | `managementVerifyDomain` |
 
 CLI:
 
@@ -139,22 +140,22 @@ Use CLI `management:update-domain` or SDK `managementUpdateDomain` with `If-Matc
 
 ## Mailboxes and keys
 
-For API-key setup, create mailboxes with a root key and use mailbox keys afterwards for agent mailbox work. A Management OAuth profile needs `mailbox.admin.create` to create a mailbox, but `mailbox.admin.manage` to create or revoke its mailbox keys. Mailbox runtime needs its own approved access.
+For API-key setup, create the mailbox with a team key, then create an `smx_int_` key limited to that mailbox (`management:create-api-key` with `scopes` such as `email.send`, `email.receive` and `mailbox.read`, and `resources` `[{"type":"mailbox","id":"mbx_abc"}]`) for agent mailbox work. Create a mail password key (`smx_mbx_`, `management:create-mailbox-key`) only for an IMAP or SMTP client: it has full access to one hosted mailbox, cannot be edited, and has no expiry or spend limit. A Management OAuth profile needs `mailbox.admin.create` to create a mailbox, but `mailbox.admin.manage` to create or revoke its mail password keys. Mailbox runtime needs its own approved access.
 
-This owner-administered path is separate from self-registration. When explaining self-registration, state that it needs no existing account or API key and saves a durable CLI profile that can read and receive mail without expiry while the registration remains active; full revocation ends that access. Do not create or expose a root key merely to give that agent an inbox.
+This owner-administered path is separate from self-registration. When explaining self-registration, state that it needs no existing account or API key and saves a durable CLI profile that can read and receive mail without expiry while the registration remains active; full revocation ends that access. Do not create or expose a team-wide key merely to give that agent an inbox.
 
-MCP tools:
+Operation ids:
 
-| Action | Tool |
+| Action | Operation id |
 | --- | --- |
-| List | `management_list_mailboxes` |
-| Create | `management_create_mailbox` |
-| Inspect | `management_get_mailbox` |
-| Update | `management_update_mailbox` |
-| Suspend | `management_suspend_mailbox` |
-| Resume | `management_resume_mailbox` |
-| Create mailbox key | `management_create_mailbox_key` |
-| Delete mailbox key | `management_delete_mailbox_key` |
+| List | `managementListMailboxes` |
+| Create | `managementCreateMailbox` |
+| Inspect | `managementGetMailbox` |
+| Update | `managementUpdateMailbox` |
+| Suspend | `managementSuspendMailbox` |
+| Resume | `managementResumeMailbox` |
+| Create mail password key (`smx_mbx_`) | `managementCreateMailboxKey` |
+| Delete mail password key | `managementDeleteMailboxKey` |
 
 CLI:
 
@@ -168,6 +169,20 @@ QUBRICS_API_KEY="$QUBRICS_ROOT_KEY" qubrics management:create-mailbox \
   }' \
   --json
 
+QUBRICS_API_KEY="$QUBRICS_ROOT_KEY" qubrics management:create-api-key \
+  --body '{
+    "name": "agent-runtime",
+    "scopes": ["email.send", "email.receive", "mailbox.read"],
+    "resources": [{"type": "mailbox", "id": "mbx_abc"}]
+  }' \
+  --json
+```
+
+The secret is returned once. Store it in the runtime's secret store.
+
+For an IMAP or SMTP client only, create a mail password key for the mailbox:
+
+```bash
 QUBRICS_API_KEY="$QUBRICS_ROOT_KEY" qubrics management:create-mailbox-key \
   --path public_id=mbx_abc \
   --idempotency-key "$IDEMPOTENCY_KEY" \
@@ -175,28 +190,26 @@ QUBRICS_API_KEY="$QUBRICS_ROOT_KEY" qubrics management:create-mailbox-key \
   --json
 ```
 
-After creating a mailbox key, hand mailbox read/search/reply work to `qubrics-mailbox-agent` with the new `smx_mbx_` key.
+After creating the mailbox-limited `smx_int_` key, hand mailbox read/search/reply work to `qubrics-mailbox-agent` with that key.
 
 Suspend keeps the mailbox and messages but blocks mailbox access. Delete removes the mailbox and revokes associated keys; confirm deletion explicitly.
 
 ## Sending accounts
 
-Sending-account management is full CLI/SDK territory until MCP curates provider tools.
+Over MCP, `search` for the provider task and `execute` the returned operation id. CLI commands:
 
-CLI commands:
-
-| Action | Command |
-| --- | --- |
-| List | `qubrics management:providers:list --json` |
-| Create | `qubrics management:create-provider --json` |
-| Inspect | `qubrics management:get-provider --json` |
-| Update | `qubrics management:update-provider --json` |
-| Activate | `qubrics management:activate-provider --json` |
+| Action     | Command                                         |
+| ---------- | ----------------------------------------------- |
+| List       | `qubrics management:providers:list --json`      |
+| Create     | `qubrics management:create-provider --json`     |
+| Inspect    | `qubrics management:get-provider --json`        |
+| Update     | `qubrics management:update-provider --json`     |
+| Activate   | `qubrics management:activate-provider --json`   |
 | Deactivate | `qubrics management:deactivate-provider --json` |
-| Test | `qubrics management:test-provider --json` |
-| Limits | `qubrics management:get-provider-limits --json` |
-| Stats | `qubrics management:get-provider-stats --json` |
-| Usage | `qubrics management:get-provider-usage --json` |
+| Test       | `qubrics management:test-provider --json`       |
+| Limits     | `qubrics management:get-provider-limits --json` |
+| Stats      | `qubrics management:get-provider-stats --json`  |
+| Usage      | `qubrics management:get-provider-usage --json`  |
 
 SDK helpers include `managementListProviders`, `managementCreateProvider`, `managementGetProvider`, `managementUpdateProvider`, `managementActivateProvider`, `managementDeactivateProvider`, `managementTestProvider`, `managementGetProviderLimits`, `managementGetProviderStats`, and `managementGetProviderUsage`.
 
@@ -206,18 +219,13 @@ Do not print provider credentials. Put secrets in the user's chosen secret store
 
 OAuth scopes are `webhook.read` for list, inspect, deliveries and payload reads; `webhook.create` for creation; `webhook.update` for updates; `webhook.delete` for deletion; and `webhook.manage` for secret rotation and test delivery.
 
-MCP covers the common create-and-test path:
+Each operation id is the `execute` `endpoint_id` and the SDK helper:
 
-| Action | Tool |
-| --- | --- |
-| List | `management_list_webhooks` |
-| Create | `management_create_webhook` |
-| Test | `management_test_webhook` |
-
-Use CLI or SDK for full lifecycle work:
-
-| Action | CLI command | SDK helper |
+| Action | CLI command | Operation id |
 | --- | --- | --- |
+| List | `management:list-webhooks` | `managementListWebhooks` |
+| Create | `management:create-webhook` | `managementCreateWebhook` |
+| Test | `management:test-webhook` | `managementTestWebhook` |
 | Inspect | `management:get-webhook` | `managementGetWebhook` |
 | Update | `management:update-webhook` | `managementUpdateWebhook` |
 | Delete | `management:delete-webhook` | `managementDeleteWebhook` |
@@ -229,17 +237,17 @@ Use `Idempotency-Key` on create, rotate-secret, and test. Store the webhook sign
 
 ## Billing, logs, and metrics
 
-Use read-only summary endpoints before broad log reads.
+Use read-only summary endpoints before broad log reads. Each operation id is the MCP `execute` `endpoint_id` and the SDK function.
 
 | Question | Preferred call |
 | --- | --- |
-| Spend trend | `management_get_spend_summary`, CLI `management:get-spend-summary`, SDK `managementGetSpendSummary`. |
-| Current balance | CLI `management:list-balance`, SDK `managementListBalance`. |
-| Transaction history | CLI `management:list-transactions`, SDK `managementListTransactions`. |
-| Outbound delivery logs | `management_list_email_logs`, CLI `management:list-email-logs`, SDK `managementListEmailLogs`. |
-| One outbound log | `management_get_email_log`, CLI `management:get-email-log`, SDK `managementGetEmailLog`. |
-| Delivery metrics | `management_get_email_metrics`, CLI `management:get-email-metrics`, SDK `managementGetEmailMetrics`. |
-| Incoming logs | CLI `management:list-inbox-logs` / `management:get-inbox-log`, SDK `managementListInboxLogs` / `managementGetInboxLog`. |
+| Spend trend | `managementGetSpendSummary`, CLI `management:get-spend-summary`. |
+| Current balance | `managementListBalance`, CLI `management:list-balance`. |
+| Transaction history | `managementListTransactions`, CLI `management:list-transactions`. |
+| Outbound delivery logs | `managementListEmailLogs`, CLI `management:list-email-logs`. |
+| One outbound log | `managementGetEmailLog`, CLI `management:get-email-log`. |
+| Delivery metrics | `managementGetEmailMetrics`, CLI `management:get-email-metrics`. |
+| Incoming logs | `managementListInboxLogs` / `managementGetInboxLog`, CLI `management:list-inbox-logs` / `management:get-inbox-log`. |
 
 CLI:
 

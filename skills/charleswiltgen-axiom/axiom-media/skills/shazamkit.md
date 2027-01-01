@@ -5,7 +5,7 @@
 
 > "Use SHManagedSession unless you need buffer-level control."
 
-**Mental model**: ShazamKit has two eras. The iOS 15-16 era required manual AVAudioEngine plumbing via `SHSession`. The iOS 17+ era introduced `SHManagedSession` which handles recording, format conversion, and matching in a few lines. Always default to the modern path unless you need custom audio sources or signature-file matching.
+**Mental model**: ShazamKit has two paths. `SHManagedSession` handles recording, format conversion, and matching in a few lines. `SHSession` requires manual AVAudioEngine plumbing. Always default to the modern path unless you need custom audio sources or signature-file matching.
 
 ## When to Use This Skill
 
@@ -22,32 +22,29 @@ Do NOT use this skill for:
 - Sound classification (laughter, applause, speech) — use `SoundAnalysis`/`MLSoundClassifier`
 - Audio playback or recording — use **avfoundation-ref**
 - MusicKit integration — use MusicKit docs
-- General microphone permission patterns — use **privacy-ux**
+- General microphone permission patterns — use **axiom-integration** (skills/privacy-ux.md)
 
 ## Related Skills
 
 - **shazamkit-ref** — Complete ShazamKit API reference (all classes, methods, properties)
 - **avfoundation-ref** — Audio engine patterns if using SHSession with custom buffers
-- **privacy-ux** — Microphone permission UX best practices
-- **swift-concurrency** — Async/await patterns for managed sessions
+- **axiom-integration** (skills/privacy-ux.md) — Microphone permission UX best practices
+- **axiom-concurrency** (skills/swift-concurrency.md) — Async/await patterns for managed sessions
 
 ---
 
-## API Era Decision Tree
+## API Decision Tree
 
 ```dot
-digraph api_era {
+digraph api_choice {
     rankdir=TB;
-    "What's your minimum target?" [shape=diamond];
     "Need buffer-level control?" [shape=diamond];
     "Matching signature files?" [shape=diamond];
 
-    "SHManagedSession" [shape=box, label="SHManagedSession\n(iOS 17+)\nHandles recording + matching\nAsync sequences\nObservable state"];
-    "SHSession + AVAudioEngine" [shape=box, label="SHSession + AVAudioEngine\n(iOS 15+)\nManual buffer plumbing\nDelegate callbacks or AsyncSequence"];
-    "SHSession alone" [shape=box, label="SHSession.match(signature)\n(iOS 15+)\nFor pre-generated signatures\nNo microphone needed"];
+    "SHManagedSession" [shape=box, label="SHManagedSession\nHandles recording + matching\nAsync sequences\nObservable state"];
+    "SHSession + AVAudioEngine" [shape=box, label="SHSession + AVAudioEngine\nManual buffer plumbing\nDelegate callbacks or AsyncSequence"];
+    "SHSession alone" [shape=box, label="SHSession.match(signature)\nFor pre-generated signatures\nNo microphone needed"];
 
-    "What's your minimum target?" -> "Need buffer-level control?" [label="iOS 17+"];
-    "What's your minimum target?" -> "SHSession + AVAudioEngine" [label="iOS 15-16"];
     "Need buffer-level control?" -> "SHSession + AVAudioEngine" [label="yes"];
     "Need buffer-level control?" -> "Matching signature files?" [label="no"];
     "Matching signature files?" -> "SHSession alone" [label="yes"];
@@ -140,7 +137,7 @@ A single session can only target one catalog. Do not try to switch catalogs on a
 
 ---
 
-## Modern Path: SHManagedSession (iOS 17+)
+## Modern Path: SHManagedSession
 
 This is the recommended approach. It handles recording, format conversion, and matching.
 
@@ -204,7 +201,7 @@ Calling `prepare()` also triggers the microphone permission prompt if not alread
 
 ### Observing Session State in SwiftUI
 
-`SHManagedSession` conforms to `Observable` (iOS 17+), so SwiftUI views update automatically:
+`SHManagedSession` conforms to `Observable`, so SwiftUI views update automatically:
 
 ```swift
 struct MatchView: View {
@@ -243,9 +240,9 @@ let session = SHManagedSession(catalog: catalog)
 
 ---
 
-## Legacy Path: SHSession + AVAudioEngine (iOS 15+)
+## Buffer-Level Path: SHSession + AVAudioEngine
 
-Use when targeting iOS 15-16, needing buffer-level control, or matching pre-generated signatures.
+Use when needing buffer-level control or matching pre-generated signatures.
 
 ### Microphone Matching with SHSession
 
@@ -257,6 +254,7 @@ class AudioMatcher: NSObject, SHSessionDelegate {
     private let session = SHSession()
     private let audioEngine = AVAudioEngine()
 
+    // Call after microphone permission is granted; SHSession doesn't request it for you
     func startMatching() throws {
         session.delegate = self
 
@@ -265,12 +263,13 @@ class AudioMatcher: NSObject, SHSessionDelegate {
             channels: 1
         )
 
+        // Deprecated in 27 in favor of the throwing installAudioTap; see avfoundation-ref
         audioEngine.inputNode.installTap(onBus: 0, bufferSize: 2048, format: audioFormat) {
             [weak self] buffer, audioTime in
             self?.session.matchStreamingBuffer(buffer, at: audioTime)
         }
 
-        try AVAudioSession.sharedInstance().setCategory(.record)
+        try AVAudioSession.sharedInstance().setCategory(.record)  // omit on macOS: no AVAudioSession
         try audioEngine.start()
     }
 
@@ -292,7 +291,7 @@ class AudioMatcher: NSObject, SHSessionDelegate {
 }
 ```
 
-### AsyncSequence Alternative (iOS 16+)
+### AsyncSequence Alternative
 
 ```swift
 // Instead of delegate, use async sequence:
@@ -341,11 +340,10 @@ let mediaItem = SHMediaItem(properties: [
 try catalog.addReferenceSignature(signature, representing: [mediaItem])
 
 // Save to disk
-// iOS 18+; on iOS 16-17 use: try catalog.write(to: catalogURL)
 try catalog.dataRepresentation.write(to: catalogURL)
 ```
 
-### Building at Scale with Shazam CLI (macOS 13+)
+### Building at Scale with Shazam CLI
 
 ```bash
 # Generate signature from media file
@@ -363,7 +361,7 @@ shazam custom-catalog display --input catalog.shazamcatalog
 
 CSV format maps headers to `SHMediaItemProperty` keys. Run `shazam custom-catalog create --help` for the full mapping.
 
-### Timed Media Items (iOS 16+)
+### Timed Media Items
 
 Associate metadata with specific time ranges in your audio. ShazamKit delivers match callbacks synced to time range boundaries.
 
@@ -414,9 +412,9 @@ try parentCatalog.add(from: episode3URL)
 
 ## Shazam Library
 
-### SHLibrary (iOS 17+) — Preferred
+### SHLibrary — Preferred
 
-Read, add, and remove items from the user's synced Shazam library. Your app can only read and delete items it has added.
+Read, add, and remove items from the user's synced Shazam library. Your app can only read and delete items it has added. `addItems` accepts only items with a numeric `shazamID`, so custom-catalog items without one don't qualify; if any item fails, it throws `SHError.mediaLibrarySyncFailed` and adds none.
 
 ```swift
 // Add recognized song
@@ -437,7 +435,7 @@ List(SHLibrary.default.items) { item in
 }
 ```
 
-### SHMediaLibrary (iOS 15+) — Legacy
+### SHMediaLibrary — Deprecated since iOS 18 (use SHLibrary)
 
 ```swift
 SHMediaLibrary.default.add([matchedMediaItem]) { error in
@@ -455,7 +453,7 @@ SHMediaLibrary.default.add([matchedMediaItem]) { error in
 
 ## Signature Generation
 
-### From AVAsset (iOS 16+, Preferred)
+### From AVAsset (Preferred)
 
 ```swift
 let asset = AVURLAsset(url: audioFileURL)
@@ -464,7 +462,7 @@ let signature = try await SHSignatureGenerator.signature(from: asset)
 
 Accepts any `AVAsset` with an audio track (`AVURLAsset` is the concrete subclass — `AVAsset(url:)` is deprecated for Swift since iOS 18). Multiple tracks are mixed automatically.
 
-### From Audio Buffers (iOS 15+)
+### From Audio Buffers
 
 ```swift
 let generator = SHSignatureGenerator()
@@ -474,7 +472,7 @@ try generator.append(buffer, at: audioTime)
 let signature = generator.signature()
 ```
 
-Audio must be PCM format. iOS 17+ supports most PCM format settings and sample rates with automatic conversion. iOS 15-16 requires specific sample rates.
+Audio must be PCM at 48000, 44100, 32000 or 16000 Hz. Noncontiguous buffers may lower the signature's quality.
 
 ### Saving and Loading Signatures
 
@@ -515,7 +513,7 @@ try catalog.addReferenceSignature(sig, representing: items)
 
 One signature per asset gives better accuracy and avoids query signatures overlapping reference boundaries.
 
-### NEVER use SHSession for simple microphone matching on iOS 17+
+### NEVER use SHSession for simple microphone matching
 
 ```swift
 // WRONG — 30+ lines of AVAudioEngine boilerplate
@@ -564,7 +562,7 @@ case .match(let match):
 
 ### NEVER forget the ShazamKit App Service for catalog matching
 
-Custom catalogs don't need it, but Shazam catalog matching silently fails without it. If matching returns no results for clearly identifiable songs, check:
+Custom catalogs don't need it, but Shazam catalog matching fails without it. The failure arrives as an error, not as "no match": `SHError.matchAttemptFailed` (code 202), through `.error` or the delegate's `error` parameter. Code that ignores the error sees only missing results. The same code covers server trouble, so log the full error, then check:
 1. ShazamKit App Service enabled in Certificates, Identifiers & Profiles
 2. App ID matches your entitlements
 3. Provisioning profile regenerated after enabling
@@ -575,7 +573,7 @@ Custom catalogs don't need it, but Shazam catalog matching silently fails withou
 
 ### Scenario 1: "We already have the SHSession delegate code working"
 
-**Pressure**: Sunk cost — team has existing SHSession + AVAudioEngine implementation, iOS 17+ is the minimum target.
+**Pressure**: Sunk cost — team has existing SHSession + AVAudioEngine implementation.
 
 **Why resist**: SHManagedSession eliminates 30+ lines of AVAudioEngine boilerplate, handles format conversion automatically, conforms to Observable for SwiftUI, and supports AirPod audio recognition. The delegate code is maintenance burden, not an asset.
 
@@ -585,9 +583,9 @@ Custom catalogs don't need it, but Shazam catalog matching silently fails withou
 
 **Pressure**: Deadline — developer skips App Service enablement during prototyping, plans to add it before release.
 
-**Why resist**: Shazam catalog matching silently returns no results without the App Service. The developer will spend 30+ minutes debugging "why isn't it matching?" when the fix is a 2-minute configuration step. Custom catalog matching works without it, creating false confidence that the setup is correct.
+**Why resist**: Shazam catalog matching fails every time without the App Service, with an error 202 that also covers server trouble. The developer will debug "why isn't it matching?" when the fix is a short configuration step. Custom catalog matching works without it, creating false confidence that the setup is correct.
 
-**Response**: "Enable the App Service now. It takes 2 minutes in Certificates, Identifiers & Profiles. Skipping it means your Shazam catalog matching will silently fail with no error message, and you'll waste debugging time on a configuration issue."
+**Response**: "Enable the App Service now. It's one checkbox in Certificates, Identifiers & Profiles. Skipping it means every Shazam catalog match fails with a generic 'match attempt failed' error, and you'll waste debugging time on a configuration issue."
 
 ---
 
@@ -595,7 +593,7 @@ Custom catalogs don't need it, but Shazam catalog matching silently fails withou
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| No matches from Shazam catalog | App Service not enabled | Enable ShazamKit in App ID → App Services |
+| Shazam catalog matches fail with `SHError` 202 | App Service not enabled | Enable ShazamKit in App ID → App Services |
 | "The operation couldn't be completed" | Missing entitlement | Regenerate provisioning profile after enabling App Service |
 | Custom catalog works, Shazam catalog doesn't | App Service vs custom confusion | App Service only needed for Shazam catalog |
 | Works in debug, fails in release | Profile mismatch | Ensure release profile also has ShazamKit enabled |
@@ -604,16 +602,7 @@ Custom catalogs don't need it, but Shazam catalog matching silently fails withou
 
 ## Platform Support
 
-| Feature | iOS | iPadOS | macOS | tvOS | watchOS | visionOS |
-|---------|-----|--------|-------|------|---------|----------|
-| SHSession | 15+ | 15+ | 12+ | 15+ | 8+ | 1+ |
-| SHManagedSession | 17+ | 17+ | 14+ | 17+ | 10+ | 1+ |
-| SHCustomCatalog | 15+ | 15+ | 12+ | 15+ | 8+ | 1+ |
-| SHLibrary | 17+ | 17+ | 14+ | 17+ | 10+ | 1+ |
-| SHMediaLibrary | 15+ | 15+ | 12+ | 15+ | 8+ | 1+ |
-| Shazam CLI | — | — | 13+ | — | — | — |
-| signatureFromAsset | 16+ | 16+ | 13+ | 16+ | 9+ | 1+ |
-| Timed media items | 16+ | 16+ | 13+ | 16+ | 9+ | 1+ |
+`SHSession`, `SHManagedSession`, `SHCustomCatalog` and `SHLibrary` are available on every platform: iOS, iPadOS, macOS, tvOS, watchOS and visionOS. `SHMediaLibrary` is deprecated; use `SHLibrary`. The `shazam` CLI is macOS-only.
 
 ---
 
@@ -639,4 +628,4 @@ Also: show Apple Music attribution when displaying matched song details, per App
 
 **Docs**: /shazamkit, /shazamkit/shmanagedsession, /shazamkit/shsession, /shazamkit/shcustomcatalog
 
-**Skills**: shazamkit-ref, avfoundation-ref, privacy-ux, swift-concurrency
+**Skills**: shazamkit-ref, avfoundation-ref, axiom-integration (skills/privacy-ux.md), axiom-concurrency (skills/swift-concurrency.md)

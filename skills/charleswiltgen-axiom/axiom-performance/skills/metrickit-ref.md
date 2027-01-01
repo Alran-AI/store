@@ -28,7 +28,7 @@ For memory debugging including jetsam, see `axiom-performance (skills/memory-deb
 1. **Metrics are daily, not real-time** — metric reports arrive once a day; diagnostic reports are delivered immediately when captured for in-session events (hangs, exceptions), while crash diagnostics arrive on the next run
 2. **Call stacks require symbolication** — call-stack frames are unsymbolicated; keep dSYMs
 3. **Opt-in only** — Only users who enable "Share with App Developers" contribute data
-4. **Aggregated, not individual** — You get counts and averages, not per-user traces
+4. **Metrics are aggregated** — metric reports carry a device's daily counts, averages, and histograms, not per-session traces; only diagnostic reports describe individual events
 5. **Simulator doesn't work** — MetricKit only collects on physical devices
 6. **Keep the manager alive** — both `MetricManager` (27) and a legacy subscriber must outlive the subscription; subscribe at app startup or you lose reports
 7. **State reporting is rate-limited** — transitions reported faster than user-interaction timescales can go unlogged
@@ -37,11 +37,6 @@ For memory debugging including jetsam, see `axiom-performance (skills/memory-deb
 
 | Feature | Available |
 |---------|-----------|
-| Basic metrics (battery, CPU, memory) | iOS 13+ |
-| Diagnostic payloads | iOS 14+ |
-| Hang diagnostics | iOS 14+ |
-| Immediate diagnostic delivery | iOS 15+, macOS 12+ |
-| Launch diagnostics | iOS 16+ |
 | Swift-first API (`MetricManager`, typed metrics/diagnostics) | `OS27` (not watchOS/tvOS; visionOS = diagnostics subset) |
 | Per-state metrics (StateReporting framework) | `OS27` (the StateReporting framework itself spans all platforms) |
 | Metal frame rate metric, launch-task tracking | `OS27` |
@@ -105,7 +100,7 @@ Typed metric structs use `Measurement`, generic `Histogram<DimensionType>` (buck
 | `.totalWiFiUpload`, `.totalWiFiDownload` | storage | |
 | `.totalCellularUpload`, `.totalCellularDownload` | storage | iOS only |
 | `.logicalDiskWrites` | storage | |
-| `.totalDiskSpaceCapacity`, `.totalFileCount`, `.totalFileSize` | capacity/spaceUsed; binary/data file counts; binary/data/cache/clone sizes | iOS only — the same storage breakdown the Xcode 27 Organizer's Storage metric reports |
+| `.totalDiskSpaceCapacity`, `.totalFileCount`, `.totalFileSize` | capacity/spaceUsed; binary/data file counts; binary/data/cache/clone sizes | iOS only |
 | `.pixelLuminance` | `AverageStatistics<AveragePixelLuminance>` | iOS only |
 | `.cellularConditionTime` | `Histogram<SignalBars>` | iOS only |
 | `.locationActivityTime` | per-accuracy-bucket durations | iOS only |
@@ -171,7 +166,7 @@ crash.callStackTree.forEachFrame { frame in
 }
 ```
 
-Frames are still unsymbolicated — the dSYM workflow in Part 5 applies unchanged, and `CallStackTree` is `Codable` so you can persist it for xcsym.
+Frames are still unsymbolicated — the dSYM workflow in Part 5 applies unchanged, and `CallStackTree` is `Codable` so you can persist it for axsym.
 
 ### Per-State Metrics (StateReporting framework)
 
@@ -245,7 +240,7 @@ State best practices:
 
 ## Part 2: Setup (Legacy)
 
-The `MX*` API below is soft-deprecated in the 27 SDK but is the only MetricKit API on iOS 13–26.
+The `MX*` API below is soft-deprecated in the 27 SDK but is the only MetricKit API before 27.
 
 ### Basic Integration
 
@@ -265,19 +260,21 @@ class AppMetricsSubscriber: NSObject, MXMetricManagerSubscriber {
 
     // MARK: - MXMetricManagerSubscriber
 
-    func didReceive(_ payloads: [MXMetricPayload]) {
+    nonisolated func didReceive(_ payloads: [MXMetricPayload]) {
         for payload in payloads {
             processMetrics(payload)
         }
     }
 
-    func didReceive(_ payloads: [MXDiagnosticPayload]) {
+    nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
         for payload in payloads {
             processDiagnostics(payload)
         }
     }
 }
 ```
+
+MetricKit calls both `didReceive` methods on a background queue. In a target whose default isolation is `MainActor`, leaving off `nonisolated` makes them main-actor methods and the conformance main-actor-isolated. The compiler objects only where that conformance is used from nonisolated code, such as this `deinit`'s `remove(self)` (an error in Swift 6 mode, a warning in Swift 5 mode); a subscriber with no such use compiles silently. In Swift 6 language mode the background call traps (SIGTRAP on the first call); in Swift 5 mode, which Xcode's app template uses, it runs off the main actor unchecked, a silent data race. Mark them `nonisolated` either way, along with everything they call synchronously (`processMetrics`, `processDiagnostics` and the payload `process*` helpers in Parts 3–4), and hop to the main actor only for UI work. The protocol refines `NSObjectProtocol`, so a subscriber must subclass `NSObject`.
 
 ### Registration Timing
 
@@ -308,11 +305,11 @@ func application(_ application: UIApplication,
 
 ### Development Testing
 
-In iOS 15+, trigger immediate delivery via Debug menu:
+Trigger immediate delivery via Debug menu:
 
 **Xcode > Debug > Simulate MetricKit Payloads**
 
-No code needed in debug builds — payloads are delivered immediately in development.
+The simulated payloads go to the subscriber (or `MetricManager` streams) your app already registered, so no extra code is needed.
 
 ## Part 3: MXMetricPayload (Legacy)
 
@@ -321,7 +318,7 @@ No code needed in debug builds — payloads are delivered immediately in develop
 ### Payload Structure
 
 ```swift
-func processMetrics(_ payload: MXMetricPayload) {
+nonisolated func processMetrics(_ payload: MXMetricPayload) {
     // Time range for this payload
     let start = payload.timeStampBegin
     let end = payload.timeStampEnd
@@ -349,21 +346,19 @@ func processMetrics(_ payload: MXMetricPayload) {
 ### CPU Metrics (MXCPUMetric)
 
 ```swift
-func processCPU(_ metrics: MXCPUMetric) {
+nonisolated func processCPU(_ metrics: MXCPUMetric) {
     // Cumulative CPU time
     let cpuTime = metrics.cumulativeCPUTime  // Measurement<UnitDuration>
 
-    // iOS 14+: CPU instruction count
-    if #available(iOS 14.0, *) {
-        let instructions = metrics.cumulativeCPUInstructions  // Measurement<Unit>
-    }
+    // CPU instruction count
+    let instructions = metrics.cumulativeCPUInstructions  // Measurement<Unit>
 }
 ```
 
 ### Memory Metrics (MXMemoryMetric)
 
 ```swift
-func processMemory(_ metrics: MXMemoryMetric) {
+nonisolated func processMemory(_ metrics: MXMemoryMetric) {
     // Peak memory usage
     let peakMemory = metrics.peakMemoryUsage  // Measurement<UnitInformationStorage>
 
@@ -375,17 +370,15 @@ func processMemory(_ metrics: MXMemoryMetric) {
 ### Launch Metrics (MXAppLaunchMetric)
 
 ```swift
-func processLaunches(_ metrics: MXAppLaunchMetric) {
+nonisolated func processLaunches(_ metrics: MXAppLaunchMetric) {
     // First draw (cold launch) histogram
     let firstDrawHistogram = metrics.histogrammedTimeToFirstDraw
 
     // Resume time histogram
     let resumeHistogram = metrics.histogrammedApplicationResumeTime
 
-    // Optimized time to first draw (iOS 15.2+)
-    if #available(iOS 15.2, *) {
-        let optimizedLaunch = metrics.histogrammedOptimizedTimeToFirstDraw
-    }
+    // Optimized time to first draw
+    let optimizedLaunch = metrics.histogrammedOptimizedTimeToFirstDraw
 
     // Parse histogram buckets
     for bucket in firstDrawHistogram.bucketEnumerator {
@@ -398,11 +391,10 @@ func processLaunches(_ metrics: MXAppLaunchMetric) {
 }
 ```
 
-### Application Exit Metrics (MXAppExitMetric) — iOS 14+
+### Application Exit Metrics (MXAppExitMetric)
 
 ```swift
-@available(iOS 14.0, *)
-func processExits(_ metrics: MXAppExitMetric) {
+nonisolated func processExits(_ metrics: MXAppExitMetric) {
     let fg = metrics.foregroundExitData
     let bg = metrics.backgroundExitData
 
@@ -410,7 +402,6 @@ func processExits(_ metrics: MXAppExitMetric) {
     let fgNormal = fg.cumulativeNormalAppExitCount
     let fgWatchdog = fg.cumulativeAppWatchdogExitCount
     let fgMemoryLimit = fg.cumulativeMemoryResourceLimitExitCount
-    let fgMemoryPressure = fg.cumulativeMemoryPressureExitCount
     let fgBadAccess = fg.cumulativeBadAccessExitCount
     let fgIllegalInstruction = fg.cumulativeIllegalInstructionExitCount
     let fgAbnormal = fg.cumulativeAbnormalExitCount
@@ -419,15 +410,15 @@ func processExits(_ metrics: MXAppExitMetric) {
     let bgSuspended = bg.cumulativeSuspendedWithLockedFileExitCount
     let bgTaskTimeout = bg.cumulativeBackgroundTaskAssertionTimeoutExitCount
     let bgCPULimit = bg.cumulativeCPUResourceLimitExitCount
+    let bgMemoryPressure = bg.cumulativeMemoryPressureExitCount  // jetsam; background only, no foreground count
 }
 ```
 
-### Scroll Hitch Metrics (MXAnimationMetric) — iOS 14+
+### Scroll Hitch Metrics (MXAnimationMetric)
 
 ```swift
-@available(iOS 14.0, *)
-func processHitches(_ metrics: MXAnimationMetric) {
-    // Scroll hitch rate (hitches per scroll)
+nonisolated func processHitches(_ metrics: MXAnimationMetric) {
+    // Ratio of time spent hitching while scrolling (UIScrollView only)
     let scrollHitchRate = metrics.scrollHitchTimeRatio  // Measurement<Unit>, dimensionless ratio
 }
 ```
@@ -435,7 +426,7 @@ func processHitches(_ metrics: MXAnimationMetric) {
 ### Disk I/O Metrics (MXDiskIOMetric)
 
 ```swift
-func processDiskIO(_ metrics: MXDiskIOMetric) {
+nonisolated func processDiskIO(_ metrics: MXDiskIOMetric) {
     let logicalWrites = metrics.cumulativeLogicalWrites  // Measurement<UnitInformationStorage>
 }
 ```
@@ -443,7 +434,7 @@ func processDiskIO(_ metrics: MXDiskIOMetric) {
 ### Network Metrics (MXNetworkTransferMetric)
 
 ```swift
-func processNetwork(_ metrics: MXNetworkTransferMetric) {
+nonisolated func processNetwork(_ metrics: MXNetworkTransferMetric) {
     let cellUpload = metrics.cumulativeCellularUpload
     let cellDownload = metrics.cumulativeCellularDownload
     let wifiUpload = metrics.cumulativeWifiUpload
@@ -468,7 +459,7 @@ func processImage(_ image: UIImage) {
 }
 
 // In metrics subscriber: read signpost data
-func processSignposts(_ metrics: MXSignpostMetric) {
+nonisolated func processSignposts(_ metrics: MXSignpostMetric) {
     let name = metrics.signpostName
     let category = metrics.signpostCategory
 
@@ -484,7 +475,7 @@ func processSignposts(_ metrics: MXSignpostMetric) {
 ### Exporting Payload as JSON
 
 ```swift
-func exportPayload(_ payload: MXMetricPayload) {
+nonisolated func exportPayload(_ payload: MXMetricPayload) {
     // JSON representation for upload to analytics
     let jsonData = payload.jsonRepresentation()
 
@@ -495,15 +486,14 @@ func exportPayload(_ payload: MXMetricPayload) {
 }
 ```
 
-## Part 4: MXDiagnosticPayload (Legacy) — iOS 14+
+## Part 4: MXDiagnosticPayload (Legacy)
 
 `MXDiagnosticPayload` contains diagnostic reports for crashes, hangs, disk write exceptions, and CPU exceptions.
 
 ### Payload Structure
 
 ```swift
-@available(iOS 14.0, *)
-func processDiagnostics(_ payload: MXDiagnosticPayload) {
+nonisolated func processDiagnostics(_ payload: MXDiagnosticPayload) {
     // Crash diagnostics
     if let crashes = payload.crashDiagnostics {
         for crash in crashes {
@@ -537,8 +527,7 @@ func processDiagnostics(_ payload: MXDiagnosticPayload) {
 ### MXCrashDiagnostic
 
 ```swift
-@available(iOS 14.0, *)
-func processCrash(_ diagnostic: MXCrashDiagnostic) {
+nonisolated func processCrash(_ diagnostic: MXCrashDiagnostic) {
     // Call stack tree (needs symbolication)
     let callStackTree = diagnostic.callStackTree
 
@@ -559,8 +548,7 @@ func processCrash(_ diagnostic: MXCrashDiagnostic) {
 ### MXHangDiagnostic
 
 ```swift
-@available(iOS 14.0, *)
-func processHang(_ diagnostic: MXHangDiagnostic) {
+nonisolated func processHang(_ diagnostic: MXHangDiagnostic) {
     // How long the hang lasted
     let duration = diagnostic.hangDuration  // Measurement<UnitDuration>
 
@@ -572,8 +560,7 @@ func processHang(_ diagnostic: MXHangDiagnostic) {
 ### MXDiskWriteExceptionDiagnostic
 
 ```swift
-@available(iOS 14.0, *)
-func processDiskWriteException(_ diagnostic: MXDiskWriteExceptionDiagnostic) {
+nonisolated func processDiskWriteException(_ diagnostic: MXDiskWriteExceptionDiagnostic) {
     // Total bytes written that triggered exception
     let totalWrites = diagnostic.totalWritesCaused  // Measurement<UnitInformationStorage>
 
@@ -585,8 +572,7 @@ func processDiskWriteException(_ diagnostic: MXDiskWriteExceptionDiagnostic) {
 ### MXCPUExceptionDiagnostic
 
 ```swift
-@available(iOS 14.0, *)
-func processCPUException(_ diagnostic: MXCPUExceptionDiagnostic) {
+nonisolated func processCPUException(_ diagnostic: MXCPUExceptionDiagnostic) {
     // Total CPU time that triggered exception
     let totalCPUTime = diagnostic.totalCPUTime  // Measurement<UnitDuration>
 
@@ -607,10 +593,10 @@ func processCPUException(_ diagnostic: MXCPUExceptionDiagnostic) {
 Write the `MXCrashDiagnostic.jsonRepresentation()` bytes to a file, then:
 
 ```bash
-xcsym crash crash.json --format=standard
+axsym crash crash.json --format=standard
 ```
 
-xcsym auto-detects MetricKit format. Note that MetricKit crashes from users don't ship dSYMs — pair with `xcsym verify crash.json` to confirm your archive's dSYM matches the binary the user was running (keep dSYMs for every App Store build). See `axiom-tools (skills/xcsym-ref.md)` for the full subcommand reference.
+axsym auto-detects MetricKit format. Note that MetricKit crashes from users don't ship dSYMs — pair with `axsym verify crash.json` to confirm your archive's dSYM matches the binary the user was running (keep dSYMs for every App Store build). See `axiom-tools (skills/axsym-ref.md)` for the full subcommand reference.
 
 Manual fallback — match each frame's `binaryUUID` to a dSYM and resolve the address with atos:
 
@@ -624,7 +610,6 @@ Or use a crash reporting service that handles symbolication (Crashlytics, Sentry
 ### Structure
 
 ```swift
-@available(iOS 14.0, *)
 func parseCallStackTree(_ tree: MXCallStackTree) {
     // JSON representation
     let jsonData = tree.jsonRepresentation()
@@ -701,12 +686,13 @@ func parseFrames(_ frames: [[String: Any]]) {
 }
 ```
 
+**Frame order in a crash diagnostic:** `callStackRootFrames[0]` is the top of the stack (the crashing frame), and each `subFrames` entry is its caller, down to `dyld`'s `start`. Walking root → `subFrames[0]` gives the same order as the `.ips` of the same crash (measured on iPadOS 27.3: 38 of 38 frames). Don't reverse it. Hang and CPU trees aggregate many samples; this was measured for crashes only.
+
 ## Part 6: MXBackgroundExitData (Legacy)
 
 Track why your app was terminated in the background:
 
 ```swift
-@available(iOS 14.0, *)
 func analyzeBackgroundExits(_ data: MXBackgroundExitData) {
     // Normal exits (user closed, system reclaimed)
     let normal = data.cumulativeNormalAppExitCount
@@ -750,21 +736,28 @@ The examples below use the legacy subscriber. The patterns themselves — analyt
 ### Upload to Analytics Service
 
 ```swift
-class MetricsUploader {
-    func upload(_ payload: MXMetricPayload) {
-        let jsonData = payload.jsonRepresentation()
+// Payloads aren't Sendable: serialize in the nonisolated didReceive, then hand off Data.
+//     let json = payload.jsonRepresentation()
+//     Task { [uploader] in await uploader.upload(json) }
+nonisolated final class MetricsUploader: Sendable {
+    let endpoint: URL
 
-        var request = URLRequest(url: analyticsEndpoint)
+    init(endpoint: URL) { self.endpoint = endpoint }
+
+    func upload(_ jsonData: Data) async {
+        var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = jsonData
 
-        URLSession.shared.dataTask(with: request) { _, response, error in
-            if let error = error {
-                // Queue for retry
-                self.queueForRetry(jsonData)
-            }
-        }.resume()
+        do {
+            _ = try await URLSession.shared.upload(for: request, from: jsonData)
+        } catch {
+            queueForRetry(jsonData)
+        }
+    }
+
+    func queueForRetry(_ jsonData: Data) {
+        // Persist and retry on the next launch
     }
 }
 ```
@@ -772,17 +765,24 @@ class MetricsUploader {
 ### Combine with Crash Reporter
 
 ```swift
-class HybridCrashReporter: MXMetricManagerSubscriber {
-    let crashlytics: Crashlytics // or Sentry, etc.
+class HybridCrashReporter: NSObject, MXMetricManagerSubscriber {
+    // Your own wrapper around Crashlytics, Sentry, etc.; with MainActor default
+    // isolation its type must be nonisolated and Sendable to use from didReceive
+    // (e.g. nonisolated final class CrashReporterClient: Sendable)
+    let crashReporter: CrashReporterClient
 
-    func didReceive(_ payloads: [MXDiagnosticPayload]) {
+    init(crashReporter: CrashReporterClient) {
+        self.crashReporter = crashReporter
+    }
+
+    nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
         for payload in payloads {
             // MetricKit captures crashes that traditional reporters might miss
-            // (e.g., watchdog kills, memory pressure exits)
+            // (e.g., watchdog kills)
 
             if let crashes = payload.crashDiagnostics {
                 for crash in crashes {
-                    crashlytics.recordException(
+                    crashReporter.recordException(
                         name: crash.exceptionType?.description ?? "Unknown",
                         reason: crash.terminationReason ?? "MetricKit crash",
                         callStack: parseCallStack(crash.callStackTree)
@@ -797,20 +797,20 @@ class HybridCrashReporter: MXMetricManagerSubscriber {
 ### Alert on Regressions
 
 ```swift
-class MetricsMonitor: MXMetricManagerSubscriber {
+class MetricsMonitor: NSObject, MXMetricManagerSubscriber {
     let thresholds = MetricThresholds(
         launchTime: 2.0,  // seconds
         hangRate: 0.01,   // 1% of sessions
         memoryPeak: 200   // MB
     )
 
-    func didReceive(_ payloads: [MXMetricPayload]) {
+    nonisolated func didReceive(_ payloads: [MXMetricPayload]) {
         for payload in payloads {
             checkThresholds(payload)
         }
     }
 
-    private func checkThresholds(_ payload: MXMetricPayload) {
+    nonisolated private func checkThresholds(_ payload: MXMetricPayload) {
         // Check launch time
         if let launches = payload.applicationLaunchMetrics {
             let p50 = calculateP50(launches.histogrammedTimeToFirstDraw)
@@ -838,7 +838,7 @@ class MetricsMonitor: MXMetricManagerSubscriber {
 - **Keep dSYM files** — Required for symbolicating call stacks
 - **Upload payloads to server** — Local processing loses data on uninstall
 - **Set up alerting** — Detect regressions before users report them
-- **Test with simulated payloads** — Xcode Debug menu in iOS 15+
+- **Test with simulated payloads** — Xcode Debug menu
 
 ### Don't
 
@@ -849,10 +849,10 @@ class MetricsMonitor: MXMetricManagerSubscriber {
 
 ### Privacy Considerations
 
-- MetricKit data is **aggregated and anonymized**
+- Metric reports are **aggregated**; diagnostic reports describe single events
 - Data only from users who **opted into sharing analytics**
-- No personally identifiable information
-- Safe to upload to your servers
+- Exception messages may be partly redacted, but StateReporting state labels and metadata are whatever your app reported — keep personal data out of them
+- Uploading it to your servers is collection under App Store privacy rules — declare it under Diagnostics (Crash Data, Performance Data) in your app's privacy details
 
 ## Part 9: MetricKit vs Xcode Organizer
 
@@ -861,13 +861,13 @@ class MetricsMonitor: MXMetricManagerSubscriber {
 | **Data source** | Devices running your app | App Store Connect aggregation |
 | **Delivery** | Daily to your subscriber | On-demand in Xcode |
 | **Customization** | Full access to raw data | Predefined views |
-| **Symbolication** | You must symbolicate | Pre-symbolicated |
+| **Symbolication** | You must symbolicate | Symbolicated if symbols were uploaded with the build |
 | **Historical data** | Only when subscriber active | Last 16 versions |
 | **Requires code** | Yes | No |
 
 **Use both**: Organizer for quick overview, MetricKit for custom analytics and alerting.
 
-The Xcode 27 Organizer adds a redesigned Overview, Storage and animation-hitches metrics (fed by the corresponding 27 MetricKit metrics), calibrated Metric Goals, and agentic Generate Recommendations — see `axiom-performance (skills/performance-profiling.md)`.
+The Xcode 27 Organizer adds a redesigned Overview, Storage and animation-hitches metrics, calibrated Metric Goals, and agentic Generate Recommendations — see `axiom-performance (skills/performance-profiling.md)`.
 
 ## Part 10: CrashReportExtension — Crash Reporter Extensions `OS27`
 
@@ -877,7 +877,7 @@ A NEW framework (iOS 27, iPadOS 27, macOS 27, visionOS 27) for shipping a crash 
 
 ### Extension Setup
 
-Two configuration points, both supplied by Xcode's "Crash Reporter Extension" template:
+Two configuration points. Xcode's "Crash Reporter Extension" target template supplies both, but only for iOS; on macOS and visionOS, add them by hand to an app extension target:
 
 - **Extension point identifier** — the extension's Info.plist declares it:
 
@@ -917,12 +917,12 @@ struct MyCrashReporter: CrashReporterExtension {
 | `SymbolicatedFrame` | `symbol`, `symbolOffset`, `sourceFile?`, `sourceLine?`, `isInline` — `Codable`, `Sendable` |
 | `BinaryImageInfo` | `path`, `uuid?`, `baseAddress`, `size`, `cpuType`, `cpuSubType` — `Codable`, `Sendable` |
 
-Symbolication happens in the extension at crash time (`symbolicateAddress` returns multiple frames when inlining applies — note `isInline`), so reports can carry symbol names without shipping dSYMs to a server. For analyzing crash *files* on your Mac (`.ips`, MetricKit JSON), use Axiom's `xcsym` instead — see `axiom-tools (skills/xcsym-ref.md)`.
+Symbolication happens in the extension at crash time (`symbolicateAddress` returns multiple frames when inlining applies — note `isInline`), so reports can carry symbol names without shipping dSYMs to a server. For analyzing crash *files* on your Mac (`.ips`, MetricKit JSON), use Axiom's `axsym` instead — see `axiom-tools (skills/axsym-ref.md)`.
 
 ## Resources
 
-**WWDC**: 2019-417, 2020-10081, 2021-10087, 2026-222
+**WWDC**: 2019-417, 2020-10078, 2020-10081, 2021-10087, 2026-222
 
 **Docs**: /metrickit, /metrickit/metricmanager, /statereporting, /crashreportextension, /metrickit/mxmetricmanager, /metrickit/mxdiagnosticpayload
 
-**Skills**: axiom-performance (skills/hang-diagnostics.md), axiom-performance (skills/performance-profiling.md), axiom-performance (skills/app-launch.md), axiom-performance (skills/memory-debugging.md), axiom-shipping (skills/testflight-triage.md), axiom-tools (skills/xcsym-ref.md)
+**Skills**: axiom-performance (skills/hang-diagnostics.md), axiom-performance (skills/performance-profiling.md), axiom-performance (skills/app-launch.md), axiom-performance (skills/memory-debugging.md), axiom-shipping (skills/testflight-triage.md), axiom-tools (skills/axsym-ref.md)

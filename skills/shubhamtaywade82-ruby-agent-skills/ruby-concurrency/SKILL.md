@@ -2,6 +2,7 @@
 name: ruby-concurrency
 description: Use when Ruby/Rails code performs concurrent work, shares mutable state across threads, uses queues or executors, uses Fibers, or has race conditions, deadlocks, thread-safety, or ordering hazards.
 license: MIT
+compatibility: "MRI Ruby >= 3.2 (Thread/Mutex/FiberScheduler/Ractor; Ractor::Port requires Ruby >= 4.0)."
 ---
 
 # Ruby Concurrency
@@ -48,7 +49,7 @@ Resolve runtime compatibility before relying on engine-specific behavior.
 | independent blocking I/O | bounded threads/thread pool |
 | CPU-heavy Ruby work | processes or an appropriate external worker |
 | producer/consumer | `Queue` or existing bounded queue |
-| shared small mutable state | `Mutex`/ `Monitor` around the invariant |
+| shared small mutable state | `Mutex`/`Monitor` around the invariant |
 | state-transition waiting | condition variable or existing coordination abstraction |
 | asynchronous I/O | Fibers/scheduler only when supported |
 | Rails background work | existing job/executor infrastructure |
@@ -122,11 +123,13 @@ Prefer Rails' existing job, executor, and lifecycle mechanisms over long-lived a
 
 When Active Record is used concurrently:
 
-- account for connection-pool capacity;
+- size `connection_pool` against aggregate Puma threads, Solid Queue/Sidekiq workers, and in-request fan-out to avoid `ActiveRecord::ConnectionTimeoutError` pool exhaustion;
 - follow the repository's connection-management conventions;
 - do not assume a transaction in one thread covers work in another;
 - use database constraints, atomic updates, transactions, or locking for persisted invariants;
 - remember that an in-process `Mutex` cannot coordinate separate processes, workers, containers, or hosts.
+
+For CPU-bound parallel isolation on Ruby 4.0+, prefer `Ractor::Port` over ad-hoc cross-Ractor channels when Ractors are genuinely justified; for `Fiber` concurrency, pair with an explicit `Fiber::Scheduler`.
 
 For jobs, assume concurrent execution and retries. Make important state transitions idempotent.
 
@@ -293,3 +296,21 @@ Repository-process guidance for AI coding agents based on Ruby/Rails concurrency
 ## Book integration: *The Well-Grounded Rubyist*
 
 Chapter 14 includes Ruby thread examples and shared-variable concerns. Treat it as introductory conceptual material only: it is based on Ruby 2.1 and does not define the complete behavior of current Ruby runtimes, servers, or concurrency libraries. Resolve the runtime and deployment model, make ownership/synchronization explicit, and validate race/failure behavior with tests.
+
+## Ractor and parallel execution
+
+Use Ractor only when the workload is CPU-bound and can be expressed with shareable, immutable inputs; prefer threads for I/O-bound work and processes for isolation.
+
+- Treat Ractor boundaries as message-passing boundaries. Shareable objects, frozen values, and Ractor::Port (Ruby >= 4.0) are the safe channels; mutable shared state must not cross.
+- Do not move a threaded design to Ractors by adding locks. Redesign the data flow so each Ractor owns its mutable state and exchanges immutable messages.
+- Measure before parallelizing: GIL behavior, allocation cost, serialization overhead, and contention can erase the expected speedup.
+- Keep Ractor lifecycle, failure propagation, and shutdown explicit. A crashed Ractor must not leave partial state or silently drop work.
+- Test deterministic scheduling assumptions separately from correctness; parallel tests should exercise invariants, not timing.
+
+## Agent review checklist additions
+
+- [ ] Ractor inputs are shareable or copied deliberately
+- [ ] no mutable shared state crosses a Ractor boundary
+- [ ] failure and shutdown behavior is defined
+- [ ] parallelism is measured or justified
+- [ ] fallback to threads/processes is considered

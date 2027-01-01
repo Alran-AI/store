@@ -54,9 +54,7 @@ Invoke acceptance-test-generator using Agent tool:
 - `ui_spec`: Existing UI Spec path when present
 - `requirement_context`: Approved PRD path or unchanged Design Doc Requirement Convergence record
 
-Follow subagents-orchestration-guide HC-06 to verify generated paths and coverage of empty lanes before Step 3.
-
-**Expected output**: `generatedFiles` containing integration and e2e paths
+Validate `generatedFiles` under subagents-orchestration-guide HC-06. When no lane needs a skeleton, report the selection and any remaining verification limits and finish without changes.
 
 ### Step 3: Test Implementation
 
@@ -64,10 +62,11 @@ For each layer with generated skeletons, record the current HEAD as `diffBase`, 
 - Backend or single-layer → `subagent_type`: "dev-workflows-fullstack:task-executor"
 - Frontend → `subagent_type`: "dev-workflows-fullstack:task-executor-frontend"
 - `description`: "Implement integration tests"
-- `direct_scope`: Implement every test defined by the layer-specific generated skeletons
-- `governing_sources`: Layer-specific Design Doc, applicable UI Spec, and generated skeleton paths
-- `target_paths`: Generated test paths plus the existing setup or fixture paths explicitly identified before invocation
+- `direct_scope`: Implement this layer’s pending cases. Change only tests and the harness they require. If a valid check exposes a product defect, preserve the failing check and report the command, observed result and violated contract. Product fixes require separate authorization.
+- `governing_sources`: Step 2 requirement_context, layer-specific Design Doc, applicable UI Spec and generated skeleton paths
 - `observable_verification`: Execute the implemented tests and verify every skeleton claim at its declared boundary
+
+A confirmed product defect stops this recipe at any step, including QA or retry. Report the evidence to the user before any further repair or commit. This is a failed check, not `verification_incomplete`.
 
 Execute one layer at a time through Steps 3→4→5→6→7 before starting the next.
 
@@ -83,20 +82,21 @@ Apply this response gate after every task-executor invocation in Steps 3 and 5:
 Invoke integration-test-reviewer using Agent tool:
 - `subagent_type`: "dev-workflows-fullstack:integration-test-reviewer"
 - `description`: "Review test quality"
-- `prompt`: "Review test quality. changedTestFiles: [confirmed changed integration/E2E test paths]. diffBase: [revision recorded before Step 3]. skeletonFiles: [layer-specific paths from Step 2 generatedFiles]. mutationEvidence: [Step 3 mutationEvidence]."
+- `prompt`: "Review test quality. changedTestFiles: [confirmed changed integration/E2E test paths]. diffBase: [revision recorded before Step 3]. skeletonFiles: [layer-specific paths from Step 2 generatedFiles]. promptClaims: [Step 3 direct_scope, governing_sources and observable_verification]. mutationEvidence: [latest executor mutationEvidence]."
 
-**Expected output**: `status` (pass/needs_revision/blocked), `testFiles`, `reviewBasis`, `qualityIssues`; correction re-review also returns `prior_feedback_reconciliation`
+**Expected output**: `status` (pass/needs_revision/blocked), `testFiles`, `qualityIssues`; correction re-review replaces `qualityIssues` with `prior_feedback_reconciliation`
 
 ### Step 5: Apply Review Fixes
 
 Check Step 4 result:
-- `status: pass` → Mark complete, proceed to Step 6
+- Initial `status: pass` → Proceed to Step 6
 - `status: blocked` → Apply Specialist Result Acceptance
-- `status: needs_revision` → Pass Step 4 `qualityIssues` unchanged into the Review Resolution Gate; invoke task-executor for rerouted corrections, return to Step 4, and derive convergence from `prior_feedback_reconciliation`
+- Initial `status: needs_revision` → Pass Step 4 `qualityIssues` unchanged into the Review Resolution Gate; invoke task-executor for rerouted corrections, return to Step 4 with `prior_feedback` under Review Resolution
+- On correction re-review, derive convergence only from `prior_feedback_reconciliation`. Proceed to Step 6 at convergence, including a decline-only result.
 
 Invoke the same layer's task-executor:
 - `description`: "Fix review findings"
-- Reuse Step 3 `direct_scope`, `governing_sources`, `target_paths`, and `observable_verification`
+- Reuse Step 3 `direct_scope`, `governing_sources`, and `observable_verification`
 - `correction_findings`: Complete reviewer finding objects verbatim, with only their orchestrator dispositions added
 
 ### Step 6: Quality Check
@@ -106,7 +106,6 @@ Invoke quality-fixer for the current layer:
 - Frontend → `subagent_type`: "dev-workflows-fullstack:quality-fixer-frontend"
 - `description`: "Final quality assurance"
 - Copy Step 3 `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged.
-- Include the latest executor's `correction_findings` input unchanged when supplied.
 - Pass the latest executor's `mutationEvidence`.
 
 **Expected output**: `status` (`pass`, `stub_detected`, `verification_incomplete`, or `blocked`)

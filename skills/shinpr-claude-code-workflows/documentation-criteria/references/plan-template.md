@@ -19,8 +19,6 @@ Review Scope: [repository responsibilities or expected files derived from the De
 
 ## Implementation Phases
 
-Use the implementation approach and dependency order from the Design Doc.
-
 Whole-repository quality assurance stays outside the plan as a separate execution responsibility.
 
 ### Phase 1: [First implementation outcome]
@@ -32,7 +30,7 @@ Whole-repository quality assurance stays outside the plan as a separate executio
   - **Scope**: [responsibility, component, or expected files]
   - **Depends on**: none | [task IDs]
   - **Executor lane**: backend|frontend
-  - **Verification**: [Design Doc verification method or repository command]
+  - **Verification**: [Verification method or command, including assigned cases and original skeleton paths when applicable]
   - **Primary failure**: [optional: most material false-green state]
   - **Observable check**: [optional: smallest check that detects the primary failure]
 
@@ -45,7 +43,7 @@ Whole-repository quality assurance stays outside the plan as a separate executio
   - **Scope**: [responsibility, component, or expected files]
   - **Depends on**: [task IDs]
   - **Executor lane**: backend|frontend
-  - **Verification**: [Design Doc verification method or repository command]
+  - **Verification**: [Verification method or command, including assigned cases and original skeleton paths when applicable]
   - **Primary failure**: [optional]
   - **Observable check**: [optional]
 

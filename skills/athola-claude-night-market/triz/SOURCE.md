@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/tome/skills/triz` from https://github.com/athola/claude-night-market
-at commit 428b53c9aa2935e8ff0d04c9f0863396beca43ff (2026-11-19), under the MIT licence.
+at commit cdae31a6af2724287138c62b110970c4ea043498 (2026-12-26), under the MIT licence.
 
 Copyright (c) 2025 athola
 

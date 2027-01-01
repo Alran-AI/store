@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/write-structoffset-as-yaml` from https://github.com/mrc4tt/CS2_VibeSignatures
-at commit 2ab965479b417e88a0b61170f8facbcefe12eff3 (2026-11-19), under the MIT licence.
+at commit 07996035d43d204e6613eea7f95751da02b56283 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 hzqst
 

@@ -5,8 +5,11 @@ alwaysApply: false
 ---
 # Computer Control Skill
 
-Use Claude's Computer Use API to see and control desktop
-environments through screenshots and mouse/keyboard actions.
+Use a vision model to see and control desktop environments
+through screenshots and mouse/keyboard actions. The model can be
+Anthropic's computer-use API or any OpenAI-compatible endpoint
+that takes function calls and images (OpenAI, OpenRouter, vLLM,
+a local Ollama).
 
 ## When To Use
 
@@ -36,7 +39,8 @@ The computer use system has three layers:
 1. **Display Toolkit** (`phantom.display`) - executes OS-level
    actions via xdotool/scrot on the real or virtual display
 2. **Agent Loop** (`phantom.loop`) - manages the conversation
-   cycle between Claude API and the display toolkit
+   cycle between the model provider and the display toolkit
+   (`phantom.providers` picks the provider)
 3. **CLI** (`phantom.cli`) - command-line interface for running
    tasks or checking environment readiness
 
@@ -44,7 +48,7 @@ The computer use system has three layers:
 User Task
     |
     v
-Agent Loop  <---->  Claude API (beta)
+Agent Loop  <---->  Provider (Anthropic or OpenAI-compatible)
     |                   |
     v                   v
 Display Toolkit    tool_use responses
@@ -69,13 +73,53 @@ uv run python -m phantom.cli --check
 
 ```bash
 export ANTHROPIC_API_KEY="sk-ant-..."
-uv run python -m phantom.cli "Open Firefox and search for Claude AI"
+uv run python -m phantom.cli "Open Firefox and search for cats"
 ```
+
+On another model, name the provider, endpoint and model. The key
+comes from `PHANTOM_API_KEY`, and a local server may need none.
+`OPENAI_API_KEY` is read only for `https://api.openai.com`, which is
+the endpoint when `--base-url` is left out:
+
+```bash
+uv run python -m phantom.cli --provider openai-compatible \
+  --base-url http://localhost:11434/v1 --model qwen3-vl \
+  "Open Firefox and search for cats"
+```
+
+The OpenAI-compatible provider sends the computer, shell and editor
+tools as plain functions and returns each screenshot as an image in
+a user message. It needs a model that handles both function calls
+and images: on Ollama, one whose page is tagged both `vision` and
+`tools`.
+
+A request that meets a rate limit (429) or a server error is tried
+twice more. It waits as long as `Retry-After` asks, and a wait over 60
+seconds ends the run instead.
+
+The cost estimate prices unknown models at the highest rate in
+`phantom.cost`, so `--budget-usd` stops early rather than late on them.
+With a budget set, a reply that reports no token `usage` stops the run
+before the next request, because its cost is unknown.
 
 `--confirm` asks before each action and runs it only on a reply that
 starts with `y` or `Y`. Any other reply, or a closed stdin, rejects it.
 `--budget-usd 0.50` stops the run with `budget_exceeded` once its
-estimated API cost passes that many dollars.
+estimated API cost passes that many dollars. `--no-bash` and
+`--no-editor` withhold the shell and file editor tools, which are on by
+default.
+
+The run exits 0 only when it stops with `completed`. Every other stop
+reason exits 1, because the task did not finish:
+
+| Stop reason | Cause |
+|-------------|-------|
+| `api_error` | An API call failed, or its reply was malformed or empty. The cause is printed, and is on `LoopResult.error` in Python |
+| `max_tokens` | A reply was cut off at the output limit |
+| `refusal` | The model refused |
+| `stuck` | Consecutive screenshots stayed identical |
+| `budget_exceeded` | The estimated cost passed `--budget-usd`, or a reply reported no token usage to check it with |
+| `max_iterations` | The iteration cap was reached |
 
 ### Use in Python
 
@@ -110,15 +154,23 @@ print(f"Done in {result.iterations} iterations")
 print(result.final_text)
 ```
 
-## API Versions
+## Anthropic Tool Versions
+
+This table applies to `provider="anthropic"` only. Other providers
+receive the tools as unversioned functions.
 
 | Model | Tool Version | Beta Flag |
 |-------|-------------|-----------|
-| Opus 4.6, Sonnet 4.6, Opus 4.5 | `computer_20251124` | `computer-use-2025-11-24` |
+| Fable 5.1 and 5, Opus 5, Sonnet 5, Opus 4.8 to 4.5, Sonnet 4.6 | `computer_20251124` | `computer-use-2025-11-24` |
 | Sonnet 4.5, Haiku 4.5, older | `computer_20250124` | `computer-use-2025-01-24` |
+| Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 | `computer_toolset_20260801` | none |
 
 The `resolve_tool_version()` function handles this mapping
-automatically based on the model name.
+automatically based on the model name. It refuses the last row with a
+`ValueError`: those models reject `computer_20251124` on the Claude
+API, and this loop does not build the toolset yet. That is why the
+default stays on `claude-sonnet-5`, the newest Sonnet the loop can
+drive.
 
 ## Available Actions
 
@@ -152,7 +204,7 @@ Computer use carries risks. Follow these guidelines:
    pass `confirm_callback` (`--confirm` on the CLI). It returns
    True to run the action and False to reject it. `on_action` only
    observes actions, and its return value is ignored
-5. **Close sensitive apps**: Claude sees the full screen via
+5. **Close sensitive apps**: the model sees the full screen via
    screenshots; close anything private before starting
 
 ## Environment Requirements

@@ -14,7 +14,7 @@ Use this skill when:
 
 ## Red Flags
 
-❌ "Just use MetalANGLE and ship" — Translation layers add 10-30% overhead; fine for demos, not production
+❌ "Just use MetalANGLE and ship" — Translation layers add overhead you can't tune (MetalANGLE converts unsupported vertex formats, offsets and strides on the fly), and MetalANGLE is dormant upstream; fine for demos, not production
 
 ❌ "Convert shaders one-by-one without planning" — State management differs fundamentally; you'll rewrite twice
 
@@ -22,9 +22,9 @@ Use this skill when:
 
 ❌ "Port everything at once" — Phased migration catches issues early; big-bang migrations hide compounding bugs
 
-❌ "Skip validation layer during development" — Metal validation catches 80% of porting bugs with clear messages
+❌ "Skip validation layer during development" — Metal API Validation catches incorrect Metal API calls with clear messages
 
-❌ "Worry about coordinate systems later" — Y-flip and NDC differences cause the most debugging time
+❌ "Worry about coordinate systems later" — Y-flip and NDC differences render upside down, mirrored or depth-clipped output with no error
 
 ❌ "Performance will be the same or better automatically" — Metal requires explicit optimization; naive ports can be slower
 
@@ -33,9 +33,9 @@ Use this skill when:
 ```
 Starting a port to Metal?
 │
-├─ Need working demo in <1 week?
+├─ Need a working demo in days, not weeks?
 │   ├─ OpenGL ES source? → MetalANGLE (translation layer)
-│   │   └─ Caveats: 10-30% overhead, ES 2/3 only, no compute
+│   │   └─ Caveats: translation overhead, ES 2/3 only, no compute, dormant upstream
 │   │
 │   └─ Vulkan available? → MoltenVK
 │       └─ Caveats: Vulkan complexity, indirect translation
@@ -62,8 +62,10 @@ Starting a port to Metal?
 ### MetalANGLE Setup (OpenGL ES → Metal)
 
 ```swift
-// 1. Add MetalANGLE via SPM or CocoaPods
-// GitHub: nicklockwood/MetalANGLE
+// 1. Link MetalANGLE.framework — there is no Swift package or podspec.
+// GitHub: kakashidinho/metalangle. Download a prebuilt framework from its
+// Releases (last: gles3-0.0.8, July 2022) or build the MetalANGLE target
+// (MetalANGLE_mac for macOS, MetalANGLE_tvos for tvOS) in ios/xcode/OpenGLES.xcodeproj.
 
 // 2. Replace EAGLContext with MGLContext
 import MetalANGLE
@@ -71,28 +73,30 @@ import MetalANGLE
 let context = MGLContext(api: kMGLRenderingAPIOpenGLES3)
 MGLContext.setCurrent(context)
 
-// 3. Replace GLKView with MGLKView
-let glView = MGLKView(frame: bounds, context: context)
+// 3. Replace GLKView with MGLKView (its init returns an implicitly unwrapped optional)
+let glView: MGLKView = MGLKView(frame: bounds, context: context)
 glView.delegate = self
-glView.drawableDepthFormat = .format24
+glView.drawableDepthFormat = MGLDrawableDepthFormat24  // plain C enum: global constants
 
-// 4. Existing GL code works unchanged
+// 4. Existing GL calls carry over; Swift needs the GLbitfield conversion
 glClearColor(0, 0, 0, 1)
-glClear(GL_COLOR_BUFFER_BIT)
+glClear(GLbitfield(GL_COLOR_BUFFER_BIT))
 // ... your existing GL rendering code
 ```
+
+MetalANGLE is dormant: its README has said "not in active development" since 2023, and the last push was June 2024. Most of its Metal backend was merged into Google's ANGLE; per the README, the MGLKit wrapper (the EAGL/GLKit look-alike) was not.
 
 ### Tradeoffs Table
 
 | Aspect | MetalANGLE | Native Metal |
 |--------|------------|--------------|
-| Time to demo | Hours | Days-weeks |
-| Runtime overhead | 10-30% | Baseline |
+| Route to a demo | Usually days: existing GL calls run after swapping the context and view | Usually weeks: renderer and shaders are rewritten first |
+| Runtime overhead | Translation plus on-the-fly conversions (measure your workload) | Baseline |
 | Shader changes | None | Full rewrite |
 | Compute shaders | Not supported | Full support |
 | Future-proof | Translation debt | Apple-recommended |
-| Debugging | GL tools only | GPU Frame Capture |
-| Thermal/battery | Higher | Optimizable |
+| Debugging | A GPU capture shows the translator's Metal calls, not your GL calls | GPU Frame Capture shows your own calls |
+| Thermal/battery | Pays for the translation (measure on device) | Yours to optimize |
 
 ### When MetalANGLE Fails
 
@@ -100,8 +104,8 @@ MetalANGLE will NOT work if your code:
 - Uses OpenGL ES extensions not in core ES 2/3
 - Relies on compute shaders (GL_COMPUTE_SHADER)
 - Requires precise GL state machine semantics
-- Needs performance within 10% of native
-- Targets visionOS (no translation layer support)
+- Needs performance close to native
+- Targets visionOS (MGLKit builds only for iOS, tvOS, Mac Catalyst and macOS; MoltenVK does support visionOS)
 
 ## Pattern 2: Native Metal Rewrite (Production Path)
 
@@ -109,21 +113,23 @@ MetalANGLE will NOT work if your code:
 
 ### Phased Migration Strategy
 
+Plan in weeks, not days; Phase 2 is usually the longest.
+
 ```
-Phase 1: Abstraction Layer (1-2 weeks)
+Phase 1: Abstraction Layer
 ├─ Create renderer interface hiding GL/Metal specifics
 ├─ Keep GL implementation as reference
 ├─ Define clear boundaries: setup, resources, draw, present
 └─ Validate abstraction with existing tests
 
-Phase 2: Metal Backend (2-4 weeks)
+Phase 2: Metal Backend
 ├─ Implement Metal renderer behind same interface
 ├─ Convert shaders GLSL → MSL (use metal-migration-ref)
 ├─ Run GL and Metal side-by-side for visual diff
 ├─ GPU Frame Capture for debugging
 └─ Milestone: Feature parity, visual match
 
-Phase 3: Optimization (1-2 weeks)
+Phase 3: Optimization
 ├─ Remove abstraction overhead where it hurts
 ├─ Use Metal-specific features (argument buffers, indirect)
 ├─ Profile with Metal System Trace
@@ -212,10 +218,26 @@ vertex VertexOut vertexShader(VertexIn in [[stage_in]],
 ```swift
 import MetalKit
 
+struct Vertex {
+    var position: SIMD3<Float>  // attribute(0)
+    var texCoord: SIMD2<Float>  // attribute(1)
+}
+
+struct Uniforms {
+    var mvp: simd_float4x4  // vertexShader's [[buffer(1)]]
+}
+
+@MainActor
 class MetalRenderer: NSObject, MTKViewDelegate {
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
     var pipelineState: MTLRenderPipelineState!
+    // Filled by your loading code; metal-migration-ref Part 4 shows the buffer and texture setup
+    var vertexBuffer: MTLBuffer!
+    var vertexCount = 0
+    var uniforms = Uniforms(mvp: matrix_identity_float4x4)
+    var texture: MTLTexture!
+    var samplerState: MTLSamplerState!
 
     init?(metalView: MTKView) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -235,6 +257,10 @@ class MetalRenderer: NSObject, MTKViewDelegate {
         buildPipeline(metalView: metalView)
     }
 
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        // Required by MTKViewDelegate: rebuild size-dependent state here
+    }
+
     private func buildPipeline(metalView: MTKView) {
         let library = device.makeDefaultLibrary()!
         let vertexFunction = library.makeFunction(name: "vertexShader")
@@ -245,6 +271,17 @@ class MetalRenderer: NSObject, MTKViewDelegate {
         descriptor.fragmentFunction = fragmentFunction
         descriptor.colorAttachments[0].pixelFormat = metalView.colorPixelFormat
         descriptor.depthAttachmentPixelFormat = metalView.depthStencilPixelFormat
+
+        // Required for [[stage_in]]: describes VertexIn's attribute(0)/attribute(1)
+        let vertexDescriptor = MTLVertexDescriptor()
+        vertexDescriptor.attributes[0].format = .float3
+        vertexDescriptor.attributes[0].offset = 0
+        vertexDescriptor.attributes[0].bufferIndex = 0
+        vertexDescriptor.attributes[1].format = .float2
+        vertexDescriptor.attributes[1].offset = MemoryLayout<SIMD3<Float>>.stride
+        vertexDescriptor.attributes[1].bufferIndex = 0
+        vertexDescriptor.layouts[0].stride = MemoryLayout<Vertex>.stride
+        descriptor.vertexDescriptor = vertexDescriptor
 
         // Pre-validated at creation, not at draw time
         pipelineState = try! device.makeRenderPipelineState(descriptor: descriptor)
@@ -261,7 +298,9 @@ class MetalRenderer: NSObject, MTKViewDelegate {
         encoder.setRenderPipelineState(pipelineState)
         // Bind resources explicitly - nothing persists between draws
         encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 1)
         encoder.setFragmentTexture(texture, index: 0)
+        encoder.setFragmentSamplerState(samplerState, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertexCount)
         encoder.endEncoding()
 
@@ -297,31 +336,32 @@ encoder.endEncoding()
 // Nothing persists — next encoder starts fresh
 ```
 
-**Time cost**: 30-60 min debugging "why did my texture disappear" vs 2 min understanding the model upfront.
+**Symptom**: a texture or buffer that was bound in one encoder is missing in the next.
 
 ### Anti-Pattern 2: Ignoring Coordinate System Differences
 
 ❌ **BAD** — Assuming GL coordinates work in Metal:
 ```
 OpenGL:
-- Origin: bottom-left
-- Y-axis: up
+- NDC: (-1,-1) bottom-left, Y up
 - NDC Z range: [-1, 1]
+- Window/viewport origin: bottom-left
 - Texture origin: bottom-left
 
 Metal:
-- Origin: top-left
-- Y-axis: down
+- NDC: (-1,-1) bottom-left, Y up (same as OpenGL)
 - NDC Z range: [0, 1]
+- Viewport origin: top-left, Y down
 - Texture origin: top-left
 ```
 
 ✅ **GOOD** — Explicit coordinate handling:
 ```metal
 // Option 1: Flip Y in vertex shader
-vertex float4 vertexShader(VertexIn in [[stage_in]]) {
+vertex float4 vertexShader(VertexIn in [[stage_in]],
+                           constant Uniforms &uniforms [[buffer(1)]]) {
     float4 pos = uniforms.mvp * float4(in.position, 1.0);
-    pos.y = -pos.y;  // Flip Y for Metal's coordinate system
+    pos.y = -pos.y;  // Only to offset a texture-origin mismatch in full-screen or render-to-texture passes; clip-space Y matches OpenGL
     return pos;
 }
 
@@ -343,7 +383,7 @@ let options: [MTKTextureLoader.Option: Any] = [
 let texture = try textureLoader.newTexture(URL: url, options: options)
 ```
 
-**Time cost**: 2-4 hours debugging "upside down" or "mirrored" rendering vs 5 min reading this pattern.
+**Symptom**: upside-down or mirrored rendering, with no error to point at the cause.
 
 ### Anti-Pattern 3: No Validation Layer During Development
 
@@ -357,10 +397,11 @@ let texture = try textureLoader.newTexture(URL: url, options: options)
 In Xcode: Edit Scheme → Run → Diagnostics
 ✓ Metal API Validation
 ✓ Metal Shader Validation
-✓ GPU Frame Capture (Metal)
+Edit Scheme → Run → Options
+  GPU Frame Capture: Automatically (the default when the target links Metal)
 ```
 
-**Time cost**: Hours debugging silent corruption vs immediate error messages with call stacks.
+**Symptom**: silent corruption, where validation would give an error message with a call stack.
 
 ### Anti-Pattern 4: Single Buffer Without Synchronization
 
@@ -399,7 +440,7 @@ class TripleBufferedRenderer {
 }
 ```
 
-**Time cost**: Hours debugging intermittent visual glitches vs 15 min implementing triple buffering.
+**Symptom**: intermittent visual glitches, because the CPU overwrites a buffer the GPU is still reading.
 
 ## Pressure Scenarios
 
@@ -417,7 +458,7 @@ class TripleBufferedRenderer {
 - Battery/thermal complaints from users
 
 **Response template**:
-> "MetalANGLE is viable for the demo milestone. For production, I recommend a 3-week buffer to implement native Metal for the render loop. This recovers the 20-30% overhead and eliminates deprecation risk. Can we scope the MVP to fewer visual effects to hit the deadline with native Metal?"
+> "MetalANGLE is viable for the demo milestone. For production, I recommend adding time to implement native Metal for the render loop. This removes the translation overhead and the dependency on a dormant library. Can we scope the MVP to fewer visual effects to hit the deadline with native Metal?"
 
 ### Scenario 2: "Port All Shaders This Sprint"
 
@@ -432,7 +473,7 @@ class TripleBufferedRenderer {
 - Bugs compound — broken shader A masks broken shader B
 
 **Response template**:
-> "Shader conversion requires visual validation, not just compilation. I can convert 10-15 shaders/week with confidence. For 50 shaders: (1) Prioritize by usage — convert the 10 most-used first, (2) Automate mappings — type conversions, boilerplate, (3) Parallel validation — run GL and Metal side-by-side. Realistic timeline: 4-5 weeks for full conversion with quality."
+> "Shader conversion requires visual validation, not just compilation. I'll convert the first few and use their real pace to estimate the rest. For 50 shaders: (1) Prioritize by usage — convert the 10 most-used first, (2) Automate mappings — type conversions, boilerplate, (3) Parallel validation — run GL and Metal side-by-side. I'll have a timeline for the full set once the first batch is validated."
 
 ### Scenario 3: "We Don't Need GPU Frame Capture"
 
@@ -447,7 +488,7 @@ class TripleBufferedRenderer {
 - Metal validation errors need call stack context
 
 **Response template**:
-> "GPU Frame Capture is the only way to inspect shader variables, see intermediate textures, and understand GPU timing. It takes 30 seconds to capture a frame. Without it, shader debugging is 10x slower — you're guessing instead of observing."
+> "GPU Frame Capture lets us inspect shader variables, see intermediate textures, and understand GPU timing. We can capture a frame from Xcode's debug bar. Without it, we're guessing instead of observing."
 
 ## Pre-Migration Checklist
 
@@ -477,12 +518,8 @@ After completing the port:
 
 **WWDC**: 2016-00602, 2018-00604, 2019-00611
 
-**Docs**: /metal/migrating-opengl-code-to-metal, /metal/shader-converter
+**Docs**: /metal/migrating-opengl-code-to-metal
 
 **Tools**: MetalANGLE, MoltenVK
 
 **Skills**: axiom-graphics (skills/metal-migration-ref.md), axiom-graphics (skills/metal-migration-diag.md)
-
----
-
-**Platforms**: iOS 12+, macOS 10.14+, tvOS 12+

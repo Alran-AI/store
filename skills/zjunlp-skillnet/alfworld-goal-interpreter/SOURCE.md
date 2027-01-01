@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `experiments/src/skills/alfworld/alfworld-goal-interpreter` from https://github.com/zjunlp/SkillNet
-at commit edfbda23ac2108b59579300d050218558d20f6a6 (2026-11-02), under the MIT licence.
+at commit b3f1b51fe44be74ce3303d63899f6a2ec0c59874 (2026-12-19), under the MIT licence.
 
 Copyright (c) 2026 ZJUNLP
 

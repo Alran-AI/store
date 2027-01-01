@@ -12,7 +12,7 @@ tags:
 dependencies:
 - imbue:proof-of-work
 - imbue:scope-guard
-- imbue:justify
+- imbue:justify-playbook
 tools: []
 usage_patterns:
 - constraint-classification
@@ -46,7 +46,7 @@ up creates a false sense of security.
 
 | Layer | Mechanism | Compliance | Examples |
 |-------|-----------|------------|---------|
-| **Soft Vow** | Skill instructions, CLAUDE.md rules | ~80% | "Write tests first", "Keep commits small" |
+| **Soft Vow** | Skill instructions, agent instructions file rules (CLAUDE.md, AGENTS.md) | ~80% | "Write tests first", "Keep commits small" |
 | **Hard Vow** | Hooks (PreToolUse/PostToolUse), settings.json permissions | ~100% | Block `--no-verify`, enforce file size limits |
 | **Nen Court** | External validator agents checking output | Deterministic | Lint checks, test runs, constraint audits |
 
@@ -74,7 +74,8 @@ When adding a new constraint, follow this sequence:
 
 ### Step 1: Start as Soft Vow
 
-Add the rule to the relevant skill or CLAUDE.md.
+Add the rule to the relevant skill or the
+instructions file.
 This is the cheapest path: zero cost, minutes to
 deploy, ~80% compliance.
 
@@ -93,7 +94,7 @@ If violation rate exceeds 20% over a 30-day window:
 - **Ambiguous?** Try Hard Vow first. If false
   positives exceed 10%, move to Nen Court.
 
-## Night Market Vow Inventory
+## Night Market Flow Vow Inventory
 
 Current classification of existing constraints:
 
@@ -110,30 +111,27 @@ Current classification of existing constraints:
 
 ### Validator Invocation
 
-The three Nen Court validators are standalone scripts under
-`plugins/imbue/validators/`.  Each reads JSON on stdin and writes a
-verdict JSON on stdout, using exit codes 0 (pass), 1 (violation), and
-2 (inconclusive).  Examples:
+The three Nen Court validators are standalone scripts under the plugin's
+`validators/` directory. Each writes a verdict JSON on stdout and exits 0
+(pass), 1 (violation), or 2 (inconclusive). `iron_law.py --git-log`
+reads piped `git log` output. The others read JSON on stdin:
 
 ```bash
-# Markdown wrap audit on a list of files
-echo '{"files": ["README.md", "docs/guide.md"]}' \
-  | python plugins/imbue/validators/markdown_wrap.py
+# Iron Law audit on the current branch
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/iron_law_audit.sh"  # base: merge-base with master, then main
 
-# Iron Law audit on an explicit commit log
-echo '{"commits": [
-  {"sha": "abc", "ts": 100, "files": ["tests/test_x.py"]},
-  {"sha": "def", "ts": 200, "files": ["src/x.py"]}
-]}' | python plugins/imbue/validators/iron_law.py
+# Markdown wrap audit on a list of files
+echo '{"files": ["README.md"]}' \
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/markdown_wrap.py"
 
 # Proof-of-work audit on agent output
 echo '{"text": "Tested foo [E1] [E2] [E3]. Status: PASS.", "min_evidence": 3}' \
-  | python plugins/imbue/validators/proof_of_work.py
+  | python3 "${CLAUDE_PLUGIN_ROOT}/validators/proof_of_work.py"
 ```
 
-Mission orchestrator integration: dispatch the appropriate validator
-at each phase boundary (see Nen Court Protocol below) and treat exit
-code 1 as a blocking gate, exit code 2 as advisory.
+`/justify` runs the Iron Law audit in its compliance step. No hook or
+orchestrator calls the other two: run them at a phase boundary and treat
+exit code 1 as blocking and exit code 2 as advisory.
 
 ## Vow Graduation Criteria
 
@@ -165,8 +163,9 @@ Hard Vows can be demoted back to Soft if:
 
 ## Nen Court Protocol
 
-Nen Court runs at phase boundaries in the mission
-orchestrator lifecycle:
+Nen Court belongs at these phase boundaries of a mission. The attune
+mission orchestrator does not dispatch it, so the session running the
+mission calls the validators above at each one:
 
 - After `specify`: validate spec completeness
 - After `plan`: validate plan feasibility
@@ -269,7 +268,7 @@ the user provides an explicit override.
   judgment constraints graduate to Nen Court
 - [ ] Nen Court validators called at phase boundaries return one
   of three verdicts (`pass`, `violation`, `inconclusive`) via
-  exit codes 0, 1, 2; exit code 1 blocks phase advancement
+  exit codes 0, 1, 2. Exit code 1 blocks phase advancement
   unless the user provides an explicit override
 - [ ] Any demotion of a Hard Vow back to Soft is documented with
   the false positive rate (>10%) or the specific concern that

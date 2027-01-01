@@ -2,7 +2,7 @@
 name: flutter-dart-expert
 description: "Flutter 3.27+ and Dart 3.7+ cross-platform apps and Riverpod 3 / Aplikasi lintas platform Flutter 3.27+, Dart 3.7+, dan Riverpod 3."
 author: "Roedy Rustam"
-version: "4.8.0"
+version: "5.2.0"
 ---
 
 # Flutter & Dart Expert (Flutter 3.27 / Dart 3.7 Edition)
@@ -63,140 +63,19 @@ flutter pub add dev:riverpod_generator dev:build_runner dev:freezed dev:json_ser
 ```
 
 #### 2. Material 3 Adaptive Theming
-```dart
-import 'package:flutter/material.dart';
-
-class AppTheme {
-  static ThemeData light() => ThemeData(
-    useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1A73E8),
-      brightness: Brightness.light,
-    ),
-    typography: Typography.material2021(),
-    visualDensity: VisualDensity.adaptivePlatformDensity,
-  );
-
-  static ThemeData dark() => ThemeData(
-    useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1A73E8),
-      brightness: Brightness.dark,
-    ),
-    typography: Typography.material2021(),
-    visualDensity: VisualDensity.adaptivePlatformDensity,
-  );
-}
-```
+> **Code Blueprint #4** (`dart`, 23 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-4).
 
 #### 3. Riverpod 3 State Management (Code Generation)
-```dart
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-part 'user_provider.g.dart';
-
-@riverpod
-class UserNotifier extends _$UserNotifier {
-  @override
-  FutureOr<User?> build() async {
-    return await ref.watch(authRepositoryProvider).getCurrentUser();
-  }
-
-  Future<void> signIn(String email, String password) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).signIn(email, password),
-    );
-  }
-}
-
-@riverpod
-Future<List<Product>> products(ProductsRef ref, {required String category}) async {
-  final repo = ref.watch(productRepositoryProvider);
-  return repo.getByCategory(category);
-}
-```
+> **Code Blueprint #5** (`dart`, 23 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-5).
 
 #### 4. go_router Declarative Navigation
-```dart
-import 'package:go_router/go_router.dart';
-
-final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authStateProvider);
-  return GoRouter(
-    initialLocation: '/',
-    redirect: (context, state) {
-      final isLoggedIn = authState.valueOrNull != null;
-      final isLoginRoute = state.matchedLocation == '/login';
-      if (!isLoggedIn && !isLoginRoute) return '/login';
-      if (isLoggedIn && isLoginRoute) return '/';
-      return null;
-    },
-    routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      ShellRoute(
-        builder: (_, __, child) => AppShell(child: child),
-        routes: [
-          GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
-          GoRoute(
-            path: '/products/:id',
-            builder: (_, state) => ProductScreen(
-              id: state.pathParameters['id']!,
-            ),
-          ),
-        ],
-      ),
-    ],
-  );
-});
-```
+> **Code Blueprint #1** (`dart`, 30 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-1).
 
 #### 5. Freezed Data Classes & JSON Serialization
-```dart
-import 'package:freezed_annotation/freezed_annotation.dart';
-part 'product.freezed.dart';
-part 'product.g.dart';
-
-@freezed
-class Product with _$Product {
-  const factory Product({
-    required String id,
-    required String name,
-    required int priceCents,
-    @Default('') String description,
-    @Default([]) List<String> imageUrls,
-    required DateTime createdAt,
-  }) = _Product;
-
-  factory Product.fromJson(Map<String, dynamic> json) =>
-      _$ProductFromJson(json);
-}
-```
+> **Code Blueprint #6** (`dart`, 18 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-6).
 
 #### 6. Platform Channels (Native Interop)
-```dart
-// Dart side
-class BatteryService {
-  static const _channel = MethodChannel('com.app/battery');
-
-  Future<int> getBatteryLevel() async {
-    final level = await _channel.invokeMethod<int>('getBatteryLevel');
-    return level ?? -1;
-  }
-}
-
-// Kotlin side (Android)
-class BatteryPlugin : MethodCallHandler {
-  override fun onMethodCall(call: MethodCall, result: Result) {
-    if (call.method == "getBatteryLevel") {
-      val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-      val level = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-      result.success(level)
-    } else {
-      result.notImplemented()
-    }
-  }
-}
-```
+> **Code Blueprint #7** (`dart`, 22 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-7).
 
 #### 7. Performance Best Practices
 - **Impeller Engine**: Default in Flutter 3.27 — eliminates shader compilation jank. No action needed.
@@ -208,80 +87,12 @@ class BatteryPlugin : MethodCallHandler {
 - **DevTools profiling**: Monitor frame rendering, memory allocation, and widget rebuilds.
 
 #### 8. Testing Strategy
-```dart
-// Unit test with Riverpod
-void main() {
-  test('UserNotifier signs in successfully', () async {
-    final container = ProviderContainer(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(MockAuthRepository()),
-      ],
-    );
-    final notifier = container.read(userNotifierProvider.notifier);
-    await notifier.signIn('test@example.com', 'password');
-    expect(container.read(userNotifierProvider).value, isNotNull);
-  });
-}
-
-// Widget test
-testWidgets('ProductCard displays name and price', (tester) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      child: MaterialApp(home: ProductCard(product: testProduct)),
-    ),
-  );
-  expect(find.text('Test Product'), findsOneWidget);
-  expect(find.text('\$29.99'), findsOneWidget);
-});
-
-// Integration test (integration_test/app_test.dart)
-void runPurchaseIntegrationTest() {
-  testWidgets('Full purchase flow', (tester) async {
-    app.main();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Products'));
-    await tester.pumpAndSettle();
-    expect(find.byType(HomeScreen), findsOneWidget);
-  });
-}
-```
+> **Code Blueprint #2** (`dart`, 35 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-2).
 
 #### 9. Background Compute with `Isolate.run()` & Dart 3.7 Exhaustive Sealed `Result<T>`
 Offload large JSON parsing or cryptographic work from the UI isolate via `Isolate.run()` to preserve 120fps Impeller frame budgets, and model fallible operations with an exhaustive `sealed class Result<T>`:
 
-```dart
-import 'dart:convert';
-import 'dart:isolate';
-
-sealed class Result<T> {
-  const Result();
-}
-
-final class Ok<T> extends Result<T> {
-  final T value;
-  const Ok(this.value);
-}
-
-final class Err<T> extends Result<T> {
-  final String code;
-  final String message;
-  const Err(this.code, this.message);
-}
-
-Future<Result<List<Product>>> parseProductsInBackground(String rawJsonPayload) async {
-  try {
-    final products = await Isolate.run<List<Product>>(() {
-      final decoded = jsonDecode(rawJsonPayload) as List<dynamic>;
-      return decoded
-          .map((item) => Product.fromJson(item as Map<String, dynamic>))
-          .toList(growable: false);
-    });
-    return Ok(products);
-  } on FormatException catch (e) {
-    return Err('INVALID_JSON_PAYLOAD', e.message);
-  }
-}
-```
+> **Code Blueprint #3** (`dart`, 31 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-3).
 
 ### Hard Guardrails (Declarative Invariants)
 - **Zero Heavy Parsing on UI Isolate**: MUST offload large JSON decoding (`> 50 KB`), image manipulation, and cryptographic hashing to `Isolate.run(...)` so Impeller maintains a `< 8ms` frame budget.
@@ -304,98 +115,11 @@ Future<Result<List<Product>>> parseProductsInBackground(String rawJsonPayload) a
 - **Anti-Commodity Mandate**: Upgrade standard app scaffolds with offline-first OPFS/SQLite sync, WebAuthn Passkeys, on-device SLM inference readiness, and strict 60/120fps Zero-GC budgets.
 - **Pre-Disk Gate**: Run `vibes verify-gate` and `vibes skill auto-diff --json` to inject <350-token slices and eliminate placeholder slop.
 
-### Sovereign Execution, Token Efficiency & Invariants
-| Dimension | Sovereign Mandate & Deterministic Contract |
-| :--- | :--- |
-| **Frontier Model Cascade** | Medium / High (`Gemini 4 Neon`, `Gemini 4 Hydrogen`, `Claude Sonnet 5.5 High`, `Muse Wonder High`, `Gemini 4 Pro`, `Composer 2.5 Fast`) |
-| **Availability Fallback** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Zero unhandled missing-model errors) |
-| **KV-Cache & Token Protocol** | Pin static instructions & schemas at prompt prefix (`kv-cache-prefix-optimizer`); pass surgical `CONTEXT_MAP.md` slices (<250 tokens/call) during Swarm Fan-Out |
-| **SaaT CLI & MCP Dispatch** | CLI: `vibes skill exec flutter-dart-expert <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **NFR & Anti-Slop Invariants** | P99 API Gateway Latency < 85ms, OpenAPI 3.1 / TypeSpec strict schema parity, RFC 9457 Problem Details error contracts, Idempotency-Key enforcement; 100% complete zero-placeholder output verified via `node scripts/check-anti-slop.js --strict` |
 
 ---
-
-
 ---
 
 <a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Integrasi Orkestrasi
-Terhubung dengan: `brainstorming`, `zero-to-prod-orchestrator`, `design-system-architect`, `ui-ux-pro-max`, `visual-ui-auditor`, `anti-slop`, `database-orm-expert`, `authentication-identity-expert`, `firebase-security-expert`, `ci-cd-devops-architect`, `e2e-testing-expert`, `apple-ecosystem-expert`, `session-memory-manager`.
-- **Sinergi Lintas Domain & Integrasi Swarm Subagent**: `mobile-expo-expert`, `tanstack-query-expert`, `pwa-offline-first-expert`
-
-### Deskripsi
-Panduan ahli untuk membangun aplikasi lintas platform tingkat produksi menggunakan **Flutter 3.27+** dan **Dart 3.7+**. Mencakup theming adaptif Material 3, state management Riverpod 3, navigasi deklaratif go_router, mesin rendering Impeller, platform channels, custom render objects, dan integrasi backend Firebase/Supabase untuk target iOS, Android, Web, macOS, Windows, dan Linux.
-
-### Kondisi Pemicu
-- Membangun aplikasi lintas platform Flutter/Dart baru (mobile, web, desktop).
-- Menggunakan **Riverpod 3** untuk state management dengan code generation.
-- Mengimplementasikan desain adaptif **Material 3** dengan `ColorScheme.fromSeed`.
-- Menyiapkan navigasi deklaratif **go_router** dengan typed routes.
-- Menulis **platform channels** (MethodChannel/EventChannel) atau FFI.
-- Mengintegrasikan Flutter dengan Firebase, Supabase, atau API REST/GraphQL kustom.
-
-### Pola Arsitektur Inti
-
-#### 1. Struktur Folder Standar
-```
-lib/
-├── main.dart                 # Entry point & ProviderScope
-├── app/                      # Router & tema
-│   ├── router.dart
-│   └── theme.dart
-├── features/                 # Fitur berbasis domain
-│   ├── auth/
-│   │   ├── data/             # Repository, data source
-│   │   ├── domain/           # Model, entity
-│   │   └── presentation/     # Screen, widget, provider
-│   └── products/
-│       ├── data/
-│       ├── domain/
-│       └── presentation/
-├── shared/                   # Widget & utilitas bersama
-│   ├── widgets/
-│   └── utils/
-└── core/                     # Konstanta, konfigurasi, DI
-    ├── constants.dart
-    └── providers.dart
-```
-
-#### 2. State Management dengan Riverpod 3
-Gunakan `@riverpod` annotation untuk code generation otomatis. Pilihan provider:
-- **`@riverpod`** (function): Untuk state sederhana, computed values, dan API calls.
-- **`@riverpod` class**: Untuk state kompleks yang butuh methods (CRUD operations).
-- **`AsyncNotifierProvider`**: Untuk state async dengan loading/error handling bawaan.
-
-#### 3. Navigasi Deklaratif dengan go_router
-Gunakan `GoRouter` dengan `ShellRoute` untuk navigasi tab, `redirect` untuk auth guards, dan `pathParameters` untuk deep linking.
-
-#### 4. Praktik Terbaik Performa
-- **Impeller Engine**: Default di Flutter 3.27 — menghilangkan shader jank.
-- **`const` constructor**: Tandai widget `const` untuk menghindari rebuild yang tidak perlu.
-- **`RepaintBoundary`**: Isolasi operasi paint mahal.
-- **`ListView.builder`**: Selalu gunakan builder constructor untuk daftar panjang.
-- **Isolates**: Gunakan `Isolate.run()` untuk komputasi berat (parsing JSON, pemrosesan gambar).
-
-#### 5. Strategi Testing
-- **Unit test**: Test provider dan repository dengan `ProviderContainer` overrides.
-- **Widget test**: Test UI komponen secara isolasi dengan `testWidgets`.
-- **Integration test**: Test alur pengguna lengkap dengan `integration_test` package.
-
-#### 6. Kepatuhan Toko Aplikasi Wajib: Trio Hukum & Privasi
-Setiap aplikasi Flutter yang mendukung autentikasi akun WAJIB menyertakan: (1) Tombol Hapus Akun & Data di pengaturan profil pengguna, (2) URL publik permohonan hapus data (`/delete-account` atau `/data-deletion`), (3) URL Kebijakan Privasi (`/privacy`), dan (4) URL Syarat & Ketentuan (`/terms`) sesuai Apple 5.1.1(v) & Google Play Data Safety.
-
-### Sinergi Blue-Ocean & Protokol Anti-Komoditas
-- **Pasangan Wajib Blue-Ocean**: Selalu komposisikan `flutter-dart-expert` bersama `local-slm-edge-ai-expert`, `reactive-sync-engine-expert`, `passkeys-webauthn-identity-expert`, `anti-slop` agar boilerplate standar naik kelas menjadi arsitektur produksi terverifikasi dan *self-healing*.
-- **Mandat Anti-Komoditas**: Tingkatkan scaffold aplikasi standar dengan sinkronisasi offline-first OPFS/SQLite, Passkeys WebAuthn, kesiapan inferensi SLM lokal, dan budget 60/120fps Zero-GC.
-- **Gerbang Pra-Disk**: Jalankan `vibes verify-gate` dan `vibes skill auto-diff --json` untuk menyuntikkan slice <350 token serta mencegah placeholder slop.
-
-### Matriks Eksekusi Berdaulat, Efisiensi Token & Invarian
-| Dimensi | Mandat Berdaulat & Kontrak Deterministik |
-| :--- | :--- |
-| **Kaskade Model Frontier** | Medium / High (`Gemini 4 Neon`, `Gemini 4 Hydrogen`, `Claude Sonnet 5.5 High`, `Muse Wonder High`, `Gemini 4 Pro`, `Composer 2.5 Fast`) |
-| **Invarian Fallback Ketersediaan** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Bebas gagal saat model belum tersedia/kuota penuh) |
-| **Protokol Hemat Token & KV-Cache** | Kunci instruksi & skema statis di prefix awal (`kv-cache-prefix-optimizer`); kirim potongan `CONTEXT_MAP.md` (<250 token/panggilan) saat Fan-Out |
-| **Eksekusi SaaT CLI & MCP** | CLI: `vibes skill exec flutter-dart-expert <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **Invarian NFR & Anti-Slop** | Latensi P99 API < 85ms, paritas skema ketat OpenAPI 3.1 / TypeSpec, kontrak error RFC 9457 Problem Details, penegakan Idempotency-Key; kode 100% tuntas tanpa placeholder diverifikasi melalui `node scripts/check-anti-slop.js --strict` |
+Panduan lengkap, pola produksi, dan contoh kode dalam Bahasa Indonesia untuk skill `flutter-dart-expert` tersedia melalui Progressive Disclosure di [references/id.md](references/id.md).

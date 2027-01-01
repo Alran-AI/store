@@ -1,15 +1,13 @@
 
 # Now Playing Integration Guide
 
-**Purpose**: Prevent the 4 most common Now Playing issues on iOS 18+: info not appearing, commands not working, artwork problems, and state sync issues
+**Purpose**: Prevent four common Now Playing issues: info not appearing, commands not working, artwork problems, and state sync issues
 
 **Swift Version**: Swift 6.0+
-**iOS Version**: iOS 18+
-**Xcode**: Xcode 16+
 
 ## Core Philosophy
 
-> "Now Playing eligibility requires THREE things working together: AVAudioSession activation, remote command handlers, and metadata publishing. Missing ANY of these silently breaks the entire system. Most Now Playing issues stem from incorrect activation order or missing command handlers, not API bugs."
+Now Playing eligibility requires THREE things working together: AVAudioSession activation, remote command handlers, and metadata publishing. Missing ANY of these silently breaks the entire system. Check activation order and command handlers before you suspect an API bug.
 
 **Key Insight from WWDC 2022/110338**: Apps must meet two system heuristics:
 1. Register handlers for at least one remote command
@@ -21,7 +19,7 @@
 - Now Playing info doesn't appear on Lock Screen or Control Center
 - Play/pause/skip buttons are grayed out or don't respond
 - Album artwork is missing, wrong, or flickers between images
-- Animated lock-screen artwork (iOS 26+) not appearing — see Pattern 8
+- Animated lock-screen artwork not appearing — see Pattern 8
 - Control Center shows "Playing" when app is paused, or vice versa
 - Apple Music or other apps "steal" Now Playing status
 - Implementing Now Playing for the first time
@@ -32,9 +30,9 @@
 ❌ **Do NOT use this skill for**:
 - Background audio configuration details (see AVFoundation skill)
 
-### iOS 26 Note
+### Liquid Glass Note
 
-iOS 26 introduces **Liquid Glass visual design** for Lock Screen and Control Center Now Playing widgets. This is **automatic system behavior** — no code changes required. The patterns in this skill remain valid for iOS 26.
+Lock Screen and Control Center Now Playing widgets use **Liquid Glass visual design** automatically — no code changes required.
 
 ### NowPlaying framework `OS27`
 
@@ -42,8 +40,8 @@ The 27 releases add a Swift-native **NowPlaying framework** (`import NowPlaying`
 
 ## Related Skills
 
-- **swift-concurrency** - For @MainActor patterns, weak self in closures, async artwork loading
-- **memory-debugging** - For retain cycles in command handlers
+- **axiom-concurrency** (skills/swift-concurrency.md) - For @MainActor patterns, weak self in closures, async artwork loading
+- **axiom-performance** (skills/memory-debugging.md) - For retain cycles in command handlers
 - **avfoundation-ref** - For AVAudioSession configuration details
 - **system-media-routing** - Media Sharing Extensions (AVSystemRouting): playing to non-AirPlay devices through the system device picker
 
@@ -59,7 +57,7 @@ The 27 releases add a Swift-native **NowPlaying framework** (`import NowPlaying`
 - Artwork never appears (format/size issue)
 - Play/pause state incorrect after backgrounding (not updating on playback rate changes)
 - Another app "steals" Now Playing (didn't meet eligibility requirements)
-- `playbackState` property doesn't update (available on iOS 13+ but only *applies* on macOS; use playbackRate on iOS!)
+- `playbackState` property doesn't update (exists on iOS but only *applies* on macOS; use playbackRate on iOS!)
 
 **FORBIDDEN Assumptions:**
 - "Just set nowPlayingInfo and it works" - Must have AVAudioSession + command handlers
@@ -78,7 +76,8 @@ let session = AVAudioSession.sharedInstance()
 print("Category: \(session.category.rawValue)")
 print("Mode: \(session.mode.rawValue)")
 print("Options: \(session.categoryOptions)")
-print("Is active: \(try? session.setActive(true))")
+// AVAudioSession has no "is active" property. Find your setActive(true) call and check that it
+// runs before playback and that its error is logged; calling it here would mask a missing one
 // Must be: .playback category, NOT .mixWithOthers option
 
 // 2. Verify background mode
@@ -110,7 +109,7 @@ if let info = MPNowPlayingInfoCenter.default().nowPlayingInfo {
 | No commands have targets | System ignores app | Pattern 2 |
 | Commands have targets but isEnabled = false | UI grayed out | Pattern 2 |
 | Artwork is nil | MPMediaItemPropertyArtwork never set (or set to a UIImage) | Pattern 3 |
-| Animated artwork key set but iOS 26 lock screen still shows static | Key not in `supportedAnimatedArtworkKeys` (silently disregarded) | Pattern 8 |
+| Animated artwork key set but lock screen still shows static | Key not in `supportedAnimatedArtworkKeys` (silently disregarded) | Pattern 8 |
 | playbackRate is 0.0 when playing | Control Center shows paused | Pattern 4 |
 | Background mode "audio" not in Info.plist | Info disappears on lock | Pattern 1 |
 
@@ -161,7 +160,7 @@ Now Playing not working? (MediaPlayer path — MPNowPlayingInfoCenter / MPRemote
 │  │  └─ Race condition between sources → Pattern 3c
 │  ├─ Artwork flickering?
 │  │  └─ Multiple updates in rapid succession → Pattern 3d
-│  └─ Animated artwork not appearing on iOS 26 lock screen?
+│  └─ Animated artwork not appearing on lock screen?
 │     └─ Missing capability gate or wrong aspect ratio → Pattern 8
 │
 ├─ State sync issues?
@@ -177,10 +176,8 @@ Now Playing not working? (MediaPlayer path — MPNowPlayingInfoCenter / MPRemote
 │  │  └─ Missing entitlement → Pattern 6 (Add com.apple.developer.carplay-audio)
 │  ├─ Now Playing blank in CarPlay but works on iOS?
 │  │  └─ Same root cause as iOS → Check Patterns 1-4
-│  ├─ Custom buttons don't appear in CarPlay?
-│  │  └─ Wrong configuration timing → Pattern 6 (Configure at templateApplicationScene)
-│  └─ Works on device but not CarPlay simulator?
-│     └─ Debugger interference → Pattern 6 (Run without debugger)
+│  └─ Custom buttons don't appear in CarPlay?
+│     └─ Wrong configuration timing → Pattern 6 (Configure at templateApplicationScene)
 │
 └─ Using MusicKit (ApplicationMusicPlayer)?
    ├─ Now Playing shows wrong info?
@@ -192,8 +189,6 @@ Now Playing not working? (MediaPlayer path — MPNowPlayingInfoCenter / MPRemote
 ---
 
 ## Pattern 1: AVAudioSession Configuration (Info Not Appearing)
-
-**Time cost**: 10-15 minutes
 
 ### Symptom
 - Now Playing info never appears on Lock Screen
@@ -271,13 +266,10 @@ class PlayerService {
 
 ## Pattern 2: Remote Command Registration (Commands Not Working)
 
-**Time cost**: 15-20 minutes
-
 ### Symptom
 - Play/pause buttons grayed out
 - Buttons visible but tapping does nothing
 - Skip buttons don't appear, or show 10s instead of your interval
-- Commands work once then stop
 
 ### BAD Code
 
@@ -287,7 +279,8 @@ class PlayerService {
     func setupCommands() {
         let commandCenter = MPRemoteCommandCenter.shared()
 
-        // ❌ Returned target discarded — MPRemoteCommandCenter does not retain it
+        // ❌ Strong self capture — the command center keeps this target registered,
+        // so it also keeps PlayerService alive
         commandCenter.playCommand.addTarget { _ in
             self.player.play()
             return .success
@@ -308,53 +301,47 @@ class PlayerService {
 // ✅ CORRECT — Targets registered, with proper configuration
 @MainActor
 class PlayerService {
-    private var commandTargets: [Any] = []  // Keep strong references
-
     func setupCommands() {
         let commandCenter = MPRemoteCommandCenter.shared()
 
         // ✅ Play command
-        let playTarget = commandCenter.playCommand.addTarget { [weak self] _ in
+        commandCenter.playCommand.addTarget { [weak self] _ in
             self?.player.play()
             self?.updateNowPlayingPlaybackState(isPlaying: true)
             return .success
         }
-        commandTargets.append(playTarget)
 
         // ✅ Pause command
-        let pauseTarget = commandCenter.pauseCommand.addTarget { [weak self] _ in
+        commandCenter.pauseCommand.addTarget { [weak self] _ in
             self?.player.pause()
             self?.updateNowPlayingPlaybackState(isPlaying: false)
             return .success
         }
-        commandTargets.append(pauseTarget)
 
         // ✅ Skip forward - set preferredIntervals BEFORE adding target
         commandCenter.skipForwardCommand.preferredIntervals = [15.0]
-        let skipForwardTarget = commandCenter.skipForwardCommand.addTarget { [weak self] event in
+        commandCenter.skipForwardCommand.addTarget { [weak self] event in
             guard let skipEvent = event as? MPSkipIntervalCommandEvent else {
                 return .commandFailed
             }
             self?.skip(by: skipEvent.interval)
             return .success
         }
-        commandTargets.append(skipForwardTarget)
 
         // ✅ Skip backward
         commandCenter.skipBackwardCommand.preferredIntervals = [15.0]
-        let skipBackwardTarget = commandCenter.skipBackwardCommand.addTarget { [weak self] event in
+        commandCenter.skipBackwardCommand.addTarget { [weak self] event in
             guard let skipEvent = event as? MPSkipIntervalCommandEvent else {
                 return .commandFailed
             }
             self?.skip(by: -skipEvent.interval)
             return .success
         }
-        commandTargets.append(skipBackwardTarget)
     }
 
     // Teardown happens here: a `deinit` is nonisolated, so the removal cannot live
     // in a MainActor-isolated method. Removing the targets needs no isolation, and
-    // the retained targets are released with `commandTargets` either way.
+    // removeTarget(nil) releases each handler the center retains.
     deinit {
         let commandCenter = MPRemoteCommandCenter.shared()
         commandCenter.playCommand.removeTarget(nil)
@@ -373,8 +360,6 @@ class PlayerService {
 ---
 
 ## Pattern 3: Artwork Configuration (Artwork Problems)
-
-**Time cost**: 15-25 minutes
 
 ### Symptom
 - Artwork never appears (generic placeholder)
@@ -478,13 +463,11 @@ class NowPlayingService {
 - No flickering when track changes
 - Artwork persists after backgrounding
 
-**For iOS 26+ animated artwork** (full-screen Lock Screen video), see Pattern 8. Always set `MPMediaItemPropertyArtwork` (this pattern) alongside the animated keys so iOS 18-25 users still see static artwork.
+**For animated artwork** (full-screen Lock Screen video), see Pattern 8. Always set `MPMediaItemPropertyArtwork` (this pattern) alongside the animated keys — the system falls back to it when it can't use the animated artwork.
 
 ---
 
 ## Pattern 4: Playback State Synchronization (State Sync Issues)
-
-**Time cost**: 10-20 minutes
 
 ### Symptom
 - Control Center shows "Playing" when actually paused
@@ -602,15 +585,14 @@ class NowPlayingService {
 
 ---
 
-## Pattern 5: MPNowPlayingSession (iOS 16+ Recommended Approach)
-
-**Time cost**: 20-30 minutes
+## Pattern 5: MPNowPlayingSession (Recommended Approach)
 
 ### When to Use MPNowPlayingSession
-- iOS 16+ (available since iOS 16, previously tvOS only)
 - Using AVPlayer for playback
 - Want automatic publishing of playback state
 - Multiple players (Picture-in-Picture scenarios)
+
+Not available on macOS or watchOS — use Patterns 2–4 there. Don't create one for the `AVPlayer` of an `AVPlayerViewController`, which manages its own Now Playing session.
 
 ### BAD Code (Manual Approach - More Error-Prone)
 
@@ -717,11 +699,13 @@ class MultiPlayerService {
 ```swift
 // ❌ WRONG
 let commandCenter = MPRemoteCommandCenter.shared()
-commandCenter.playCommand.addTarget { _ in }
+commandCenter.playCommand.addTarget { _ in .success }
 
 // ✅ CORRECT
-session.remoteCommandCenter.playCommand.addTarget { _ in }
+session.remoteCommandCenter.playCommand.addTarget { _ in .success }
 ```
+
+**With automatic publishing on, don't write to `session.nowPlayingInfoCenter`** — the header says it must not be used while `automaticallyPublishesNowPlayingInfo` is `true`. Put metadata on `AVPlayerItem.nowPlayingInfo` instead.
 
 ---
 
@@ -737,7 +721,7 @@ For CarPlay-specific integration patterns, see `skills/now-playing-carplay.md`.
 
 For MusicKit-specific integration patterns and hybrid app examples, see `skills/now-playing-musickit.md`.
 
-**Key insight**: MusicKit's ApplicationMusicPlayer automatically publishes to MPNowPlayingInfoCenter. You don't need to manually update Now Playing info when playing Apple Music content.
+**Key insight**: MusicKit's ApplicationMusicPlayer reports Now Playing information and handles remote commands automatically, with your app shown as the Now Playing app. You don't need to manually update Now Playing info when playing Apple Music content. Treat it as a separate publisher that won't clear a dictionary you left in `MPNowPlayingInfoCenter`; Apple doesn't document how the two interact, so that model is inferred.
 
 ---
 
@@ -752,7 +736,7 @@ For MusicKit-specific integration patterns and hybrid app examples, see `skills/
 - You're 2 hours from code freeze
 
 #### Rationalization Traps (DO NOT)
-1. *"Just tell users not to use Apple Music"* - Unacceptable UX, will get 1-star reviews
+1. *"Just tell users not to use Apple Music"* - Unacceptable UX: playing music is why they're here
 2. *"Force our app to always be Now Playing"* - Impossible, system controls eligibility
 3. *"File a bug with Apple"* - Won't help before launch
 
@@ -762,7 +746,7 @@ Your app loses eligibility because:
 - Not calling `becomeActiveIfPossible()` when returning to foreground
 - AVAudioSession deactivated when backgrounded
 
-#### Systematic Fix (30 minutes)
+#### Systematic Fix
 
 ```swift
 // 1. Remove mixWithOthers
@@ -815,7 +799,7 @@ NotificationCenter.default.addObserver(
 To PM: Found root cause - our audio session config allowed Apple Music to take over.
 Fix implemented: 3 changes to audio session handling.
 Testing: Verified fix with Apple Music, Spotify, phone calls.
-ETA: 20 more minutes for full regression test.
+ETA: [your estimate] for full regression test.
 
 To QA: Please test this flow:
 1. Play audio in our app
@@ -823,11 +807,6 @@ To QA: Please test this flow:
 3. Return to our app, tap play
 4. Lock screen should show OUR controls
 ```
-
-#### Time Saved
-- 2-3 hours of debugging speculation
-- Launch delay avoided
-- QA confidence restored
 
 ---
 
@@ -846,7 +825,7 @@ Multiple artwork sources racing:
 
 All three complete at different times, each updating Now Playing
 
-#### Fix (20 minutes)
+#### Fix
 
 ```swift
 // ✅ Single-source-of-truth with cancellation
@@ -892,38 +871,32 @@ Solution: Task cancellation + priority order (embedded > cached > remote).
 Testing: Verified with 10 track changes, zero flicker.
 ```
 
-#### Time Saved
-- 1-2 hours investigating image caching
-- Designer approval unblocked
-- Professional UX restored
-
 ---
 
 ## Common Gotchas
 
-| Symptom | Cause | Solution | Time to Fix |
-|---------|-------|----------|-------------|
-| Info never appears | Missing background mode | Add `audio` to UIBackgroundModes in Info.plist | 2 min |
-| Info never appears | AVAudioSession not activated | Call `setActive(true)` before playback | 5 min |
-| Info never appears | No command handlers | Add target to at least one command | 10 min |
-| Info never appears | Using `.mixWithOthers` | Remove .mixWithOthers option | 5 min |
-| Commands grayed out | `isEnabled` explicitly set to `false` | Set `command.isEnabled = true` (registering a target enables it by default) | 5 min |
-| Commands don't respond | Handler returns wrong status | Return `.success` from handler | 5 min |
-| Commands don't respond | Using shared command center with MPNowPlayingSession | Use `session.remoteCommandCenter` instead | 10 min |
-| Skip buttons show 10s instead of your interval | `preferredIntervals` left at its `[10]` default | Set `skipCommand.preferredIntervals = [15.0]` | 5 min |
-| Artwork never appears | `MPMediaItemPropertyArtwork` key not set | Set it to an `MPMediaItemArtwork` | 15 min |
-| Artwork flickers | Multiple rapid updates | Single source of truth with cancellation | 20 min |
-| Wrong play/pause state | Using `playbackState` property | Use `playbackRate` (1.0 = playing, 0.0 = paused) | 10 min |
-| Progress bar stuck | Not updating on seek | Update `elapsedPlaybackTime` after seek completes | 10 min |
-| Progress bar jumps | Updating elapsed on timer | Don't update on timer; system infers from rate | 10 min |
-| Loses Now Playing to other apps | Session not reactivated on foreground | Call `becomeActiveIfPossible()` on foreground | 15 min |
-| `playbackState` doesn't work | iOS-only app | `playbackState` applies on macOS only; use `playbackRate` on iOS | 10 min |
-| Siri skip ignores preferredIntervals | Hardcoded interval in handler | Use `event.interval` from MPSkipIntervalCommandEvent | 5 min |
-| **CarPlay**: App doesn't appear | Missing entitlement | Add `com.apple.developer.carplay-audio` to entitlements | 5 min |
-| **CarPlay**: Custom buttons don't appear | Configured at wrong time | Configure at `templateApplicationScene(_:didConnect:)` | 5 min |
-| **CarPlay**: Works on device, not simulator | Debugger attached | Run without debugger for reliable testing | 1 min |
-| **MusicKit**: Now Playing wrong | Overwriting automatic data | Don't set `nowPlayingInfo` when using ApplicationMusicPlayer | 5 min |
-| **NowPlaying** `OS27`: erratic metadata or commands | A `MediaSession` alongside `MPNowPlayingInfoCenter`/`MPRemoteCommandCenter` calls — undefined behavior per Apple | One API per process for local playback; delete the MediaPlayer calls on the 27 path | 15 min |
+| Symptom | Cause | Solution |
+|---------|-------|----------|
+| Info never appears | Missing background mode | Add `audio` to UIBackgroundModes in Info.plist |
+| Info never appears | AVAudioSession not activated | Call `setActive(true)` before playback |
+| Info never appears | No command handlers | Add target to at least one command |
+| Info never appears | Using `.mixWithOthers` | Remove .mixWithOthers option |
+| Commands grayed out | `isEnabled` explicitly set to `false` | Set `command.isEnabled = true` (registering a target enables it by default) |
+| Commands don't respond | Handler returns wrong status | Return `.success` from handler |
+| Commands don't respond | Using shared command center with MPNowPlayingSession | Use `session.remoteCommandCenter` instead |
+| Skip buttons show 10s instead of your interval | `preferredIntervals` left at its `[10]` default | Set `skipCommand.preferredIntervals = [15.0]` |
+| Artwork never appears | `MPMediaItemPropertyArtwork` key not set | Set it to an `MPMediaItemArtwork` |
+| Artwork flickers | Multiple rapid updates | Single source of truth with cancellation |
+| Wrong play/pause state | Using `playbackState` property | Use `playbackRate` (1.0 = playing, 0.0 = paused) |
+| Progress bar stuck | Not updating on seek | Update `elapsedPlaybackTime` after seek completes |
+| Progress bar jumps | Updating elapsed on timer | Don't update on timer; system infers from rate |
+| Loses Now Playing to other apps | Session not reactivated on foreground | Call `becomeActiveIfPossible()` on foreground |
+| `playbackState` doesn't work | iOS-only app | `playbackState` applies on macOS only; use `playbackRate` on iOS |
+| Siri skip ignores preferredIntervals | Hardcoded interval in handler | Use `event.interval` from MPSkipIntervalCommandEvent |
+| **CarPlay**: App doesn't appear | Missing entitlement | Add `com.apple.developer.carplay-audio` to entitlements |
+| **CarPlay**: Custom buttons don't appear | Configured at wrong time | Configure at `templateApplicationScene(_:didConnect:)` |
+| **MusicKit**: Now Playing wrong | Overwriting automatic data | Don't set `nowPlayingInfo` when using ApplicationMusicPlayer |
+| **NowPlaying** `OS27`: erratic metadata or commands | A `MediaSession` alongside `MPNowPlayingInfoCenter`/`MPRemoteCommandCenter` calls — undefined behavior per Apple | One API per process for local playback; delete the MediaPlayer calls on the 27 path |
 
 ---
 
@@ -949,7 +922,7 @@ MediaPlayer path. On the NowPlaying path, Before Implementing, AVAudioSession Se
 - [ ] Skip commands have `preferredIntervals` set
 - [ ] Handlers return `.success` on success
 - [ ] Using correct command center (session's vs shared)
-- [ ] Command targets stored to prevent deallocation
+- [ ] Handlers capture self weakly (the center retains each target)
 - [ ] Commands removed in deinit
 
 ### Now Playing Info
@@ -982,24 +955,20 @@ MediaPlayer path. On the NowPlaying path, Before Implementing, AVAudioSession Se
 - [ ] Added `com.apple.developer.carplay-audio` entitlement
 - [ ] CPNowPlayingTemplate configured at `templateApplicationScene(_:didConnect:)`
 - [ ] Custom buttons (if any) configured with CPNowPlayingButton
-- [ ] Tested in a CarPlay simulator: Xcode Simulator's I/O → External Displays → CarPlay (Xcode 26 and earlier), or CarPlay Simulator with an iPhone (Xcode 27)
+- [ ] Tested in CarPlay Simulator with an iPhone
 - [ ] Tested in real vehicle (if available)
-- [ ] Tested both with and without debugger attached
 
 ---
 
-## Pattern 8: Animated Artwork (iOS 26+)
+## Pattern 8: Animated Artwork
 
-**Time cost**: 20-40 minutes
-
-iOS 26 introduces full-screen animated Lock Screen artwork via `MPMediaItemAnimatedArtwork`. Apple opened this API to all third-party audio apps — music, audiobooks, podcasts, anything with motion-friendly cover art.
+Full-screen animated Lock Screen artwork comes from `MPMediaItemAnimatedArtwork`. Apple opened this API to all third-party audio apps — music, audiobooks, podcasts, anything with motion-friendly cover art.
 
 ### Symptom
-- Animated artwork doesn't appear on iOS 26 Lock Screen — falls back to static
+- Animated artwork doesn't appear on the Lock Screen — falls back to static
 - Animated keys set but seemingly ignored
 - New artwork doesn't update when track changes
 - Animated artwork loads then disappears
-- Crashes on iOS 18-25 (referencing iOS 26-only symbols)
 
 ### BAD Code
 
@@ -1030,9 +999,9 @@ let artwork = MPMediaItemAnimatedArtwork(
     }
 )
 
-// ❌ WRONG — Dropping static artwork when adding animated (breaks iOS 18-25)
+// ❌ WRONG — Dropping static artwork when adding animated (removes the fallback)
 nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyArtwork)
-nowPlayingInfo[MPNowPlayingInfoProperty1x1AnimatedArtwork] = animatedArtwork  // ❌ iOS 18-25 now show no artwork
+nowPlayingInfo[MPNowPlayingInfoProperty1x1AnimatedArtwork] = animatedArtwork  // ❌ No artwork if the preview is late or its ratio is wrong
 ```
 
 ### GOOD Code
@@ -1045,35 +1014,31 @@ class AnimatedArtworkService {
     func updateNowPlaying(for track: Track, staticImage: UIImage) {
         var nowPlayingInfo = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
 
-        // Always set static artwork — backward compat for iOS 18-25
-        // and the system fallback when animation is suppressed (low power, Reduce Motion, etc.)
+        // Always set static artwork — the fallback when the system can't use the animated artwork
         // @Sendable: the system calls this off the main thread (Pattern 3)
         let staticArtwork = MPMediaItemArtwork(boundsSize: staticImage.size) { @Sendable [staticImage] _ in
             staticImage
         }
         nowPlayingInfo[MPMediaItemPropertyArtwork] = staticArtwork
 
-        // iOS 26+ animated artwork — gated on platform support
-        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, watchOS 26.0, *) {
-            let supported = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
+        // Animated artwork — gated on the keys this platform accepts
+        let supported = MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys
 
-            // ✅ Use album-stable ID, NOT track-unique — same animation across album songs
-            let artworkID = "album:\(track.albumID)"
+        // ✅ Use album-stable ID, NOT track-unique — same animation across album songs
+        let artworkID = "album:\(track.albumID)"
 
-            if supported.contains(MPNowPlayingInfoProperty1x1AnimatedArtwork) {
-                nowPlayingInfo[MPNowPlayingInfoProperty1x1AnimatedArtwork] =
-                    makeAnimatedArtwork(artworkID: artworkID, aspect: .square, track: track)
-            }
-            if supported.contains(MPNowPlayingInfoProperty3x4AnimatedArtwork) {
-                nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] =
-                    makeAnimatedArtwork(artworkID: artworkID, aspect: .tall, track: track)
-            }
+        if supported.contains(MPNowPlayingInfoProperty1x1AnimatedArtwork) {
+            nowPlayingInfo[MPNowPlayingInfoProperty1x1AnimatedArtwork] =
+                makeAnimatedArtwork(artworkID: artworkID, aspect: .square, track: track)
+        }
+        if supported.contains(MPNowPlayingInfoProperty3x4AnimatedArtwork) {
+            nowPlayingInfo[MPNowPlayingInfoProperty3x4AnimatedArtwork] =
+                makeAnimatedArtwork(artworkID: artworkID, aspect: .tall, track: track)
         }
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
     }
 
-    @available(iOS 26.0, *)
     private func makeAnimatedArtwork(
         artworkID: String,
         aspect: ArtworkAspect,
@@ -1113,13 +1078,13 @@ enum ArtworkAspect { case square, tall }
 
 **Local file URLs only.** The video handler must return a `file://` URL on disk. Download to a cache directory first, then return that path. URLs must remain valid for the lifetime of the `MPMediaItemAnimatedArtwork` in your `nowPlayingInfo` — invalidate them only when you replace or remove the artwork.
 
-**Always set static `MPMediaItemPropertyArtwork` too.** The system falls back to the preview image (and to your static `MPMediaItemArtwork`) under several conditions: low-power mode, low-data mode, high thermal level, Reduce Motion enabled, or Auto-Play Animated Images turned off. Plus iOS 18-25 users see only the static artwork.
+**Always set static `MPMediaItemPropertyArtwork` too.** The system shows it when the preview image arrives late or has the wrong aspect ratio, and on surfaces that support neither animated key. Suppressed animation is different: there the system shows the preview image (see "When Animation Is Suppressed").
 
 ### Asset Recommendations
 
 | Constraint | Why |
 |------------|-----|
-| Aspect ratio matches the key (1:1 or 3:4) | System won't crop/letterbox to fit |
+| Aspect ratio matches the key (1:1 or 3:4) | A wrong-ratio preview makes the system ignore the animated artwork and show the static one |
 | Frame rate ≤60 fps | Higher frame rates may not display |
 | Loop length <30 seconds | Apple recommends short, seamless loops |
 | Loops without visible jump or fade | Avoid noticeable seams when video repeats |
@@ -1166,12 +1131,10 @@ Prefer the async forms unless you're bridging callback-based code.
 
 ### Verification
 
-- Run on iOS 26+ device or simulator (animated APIs are no-ops on older OS)
 - Confirm `MPNowPlayingInfoCenter.supportedAnimatedArtworkKeys` includes the keys you set
 - Lock the device — animated artwork plays full-screen behind Liquid Glass platter
 - Toggle Settings → Accessibility → Motion → Auto-Play Animated Images off — preview image should appear
 - Enable Low Power Mode — preview image should appear
-- Verify static `MPMediaItemPropertyArtwork` still appears on an iOS 18 device (backward compat)
 - Switch tracks within the same album → no re-download (same `artworkID`)
 - Switch albums → re-request fires (different `artworkID`)
 
@@ -1181,9 +1144,9 @@ Prefer the async forms unless you're bridging callback-based code.
 
 `import NowPlaying` is a Swift-native alternative to the manual MediaPlayer work — building an `MPNowPlayingInfoCenter.nowPlayingInfo` dictionary by hand and registering per-command handlers on `MPRemoteCommandCenter` (Patterns 2–4). Pattern 1 still applies: `.playback` audio session and the `audio` background mode. Instead, your `@Observable` player model conforms to `MediaSessionRepresentable`, you hand it to a `MediaSession`, and the system **observes the model** — every Now Playing surface stays in sync automatically, with no manual refresh calls: Lock Screen, Control Center, Dynamic Island, StandBy, CarPlay, AirPlay-capable accessories, Apple Watch, and Now Playing on Apple TV and Vision Pro.
 
-**One API per process for local playback.** Apple's framework overview: "Don't mix the Now Playing framework with the `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` APIs from the Media Player framework for local playback. Doing so results in undefined behavior." Migrate the whole local path at once — a leftover `nowPlayingInfo` write, or an `MPRemoteCommandCenter` target added "just for CarPlay" or "just for Siri", is mixing; NowPlaying sessions already reach CarPlay and Apple Watch. Apple scopes the rule to local playback, not remote sessions. `ApplicationMusicPlayer` publishes Now Playing from a system process, outside your code, and Apple states no rule for running it beside a `MediaSession`; keep one publisher active at a time — the handoff in now-playing-musickit.md, with `session = nil` in place of clearing `nowPlayingInfo` while Apple Music plays.
+**One API per process for local playback.** Apple's framework overview: "Don't mix the Now Playing framework with the `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` APIs from the Media Player framework for local playback. Doing so results in undefined behavior." Migrate the whole local path at once — a leftover `nowPlayingInfo` write, or an `MPRemoteCommandCenter` target added "just for CarPlay" or "just for Siri", is mixing; NowPlaying sessions already reach CarPlay and Apple Watch. Apple scopes the rule to local playback, not remote sessions. `ApplicationMusicPlayer` reports Now Playing itself, and Apple states no rule for running it beside a `MediaSession`; keep one publisher active at a time — the handoff in now-playing-musickit.md, with `session = nil` in place of clearing `nowPlayingInfo` while Apple Music plays.
 
-Local path: all platforms. Remote path: iOS and iPadOS apps plus their extension — not Mac Catalyst.
+Local path: iOS, iPadOS, macOS, tvOS, visionOS and watchOS. Remote path: iOS and iPadOS apps plus their extension. **Mac Catalyst can't use either**: Apple's docs list Catalyst for the local path, but the 27.3 SDK ships no Catalyst build of the framework, so a Catalyst target stops at `no such module 'NowPlaying'`. Gate the import with `#if canImport(NowPlaying)` and keep the MediaPlayer path there.
 
 ### Local playback (the common case)
 
@@ -1298,8 +1261,8 @@ Key shapes:
 ### Session lifecycle and primacy
 
 - **`MediaSession`** is `@MainActor`, conforms to `Observable`, and is **unavailable in iOS app extensions**. Publish = create it + `requestToBecomeApplicationPrimary()`; unpublish = drop your last reference (set it to `nil`). There is no `end()` for local sessions. `MediaSession` retains its representable strongly, so a model that stores its own session forms a cycle — call `stopPublishing()` (or set `session = nil`) before discarding the model; dropping the model alone keeps both alive.
-- **Multiple sessions** — one app can run several (say a music player and a podcast player); each observes its own representable. `requestToBecomeApplicationPrimary()` picks which one represents the app; `canBecomeApplicationPrimary` reports whether it can. Observe `isApplicationPrimary` (and, on iOS/iPadOS/Mac Catalyst, `isSystemPrimary`) to reflect primacy in your UI.
-- **`requestToBecomeSystemPrimary()`** (iOS, iPadOS and Mac Catalyst apps; not extensions) requests Lock Screen / Control Center display and also makes the session app-primary; display is not guaranteed. **Your app must be in the foreground — from the background the request has no effect.** Not needed for ordinary local playback. The system-primary session should be the one your UI is prominently showing — call it when the user focuses one of several sessions, or to take over from another app.
+- **Multiple sessions** — one app can run several (say a music player and a podcast player); each observes its own representable. `requestToBecomeApplicationPrimary()` picks which one represents the app; `canBecomeApplicationPrimary` reports whether it can. Observe `isApplicationPrimary` (and, on iOS/iPadOS, `isSystemPrimary`) to reflect primacy in your UI.
+- **`requestToBecomeSystemPrimary()`** (iOS and iPadOS apps; not extensions) requests Lock Screen / Control Center display and also makes the session app-primary; display is not guaranteed. **Your app must be in the foreground — from the background the request has no effect.** Not needed for ordinary local playback. The system-primary session should be the one your UI is prominently showing — call it when the user focuses one of several sessions, or to take over from another app.
 - **Errors** — `MediaSessionError`: `.invalidState` (session can't become primary), `.sessionInvalidated`, `.internalFailure`.
 
 ### Remote / server-driven playback (iOS and iPadOS)

@@ -1,27 +1,46 @@
 # KB Layout
 
-The knowledge base (`kb/`) is the project's durable memory. Every agent reads
-from it for context. This resource covers how to maintain it well.
+Follow the KB's own conventions when it has them; the layout below is a
+starting suggestion for a story KB that has none.
+
+`kb/` here means whatever folder the project already keeps its story notes in.
 
 ## Layers
 
-**Canon**: established facts the story has committed to. Once a chapter is
-published/finalized, the facts it establishes are canon. Contradicting canon
-breaks reader trust.
+**Canon & Catch-Up Summaries**: established facts the story has committed to, plus chapter and closed-arc catch-up summaries written for future `muse`, `spark`, and `writer` sessions so later chapters don't require re-reading whole earlier stretches (`canon/<arc>.md` with `## Chapter N` headings, or one arc summary file in `.context/` beside the chapters — whichever fits the project). Once a chapter is accepted, the facts it establishes are canon. Contradicting canon breaks reader trust.
 
 **Wiki**: synthesized reference pages. How the magic system works, character
 relationships, faction politics. Living documents that evolve as the story
 develops.
 
-**Styles**: voice reference files derived from prose samples. The writer
-and critic agents depend on these for voice consistency.
+**Styles**: two separate stores maintained with `/creative-writing-skills:style-creator` — generative
+voice guides (`styles/<voice>.md`, `styles/characters/<name>.md`, plus
+author-approved prose excerpts in `samples/`) and a defensive editorial style
+sheet (`styles/style-sheet.md` holding book conventions, measured baselines,
+and deliberate voice exceptions so copyediting never normalizes character
+voice).
 
 **Vocab**: canonical story terms, aliases, and exclusions. Project-wide terms
-live in `kb/vocab.md`; domain terms live beside the domain they govern, such as
-`kb/world/vocab.md`.
+live in a vocab page at the KB root (for example `vocab.md`); domain terms live
+beside the domain they govern, such as `world/vocab.md`.
 
 **Issues**: tracked writing problems that span multiple chapters (recurring
 tics, pacing patterns, continuity errors). See `resources/writing-issues.md`.
+
+**Research**: durable external grounding and inspiration — real-world history,
+primary sources, legends, domain mechanics, and other books/media (`/creative-writing-skills:creative-research`).
+Raw material, **never canon** until the author adopts a detail into the story.
+
+**Reader and character memory (`.context/` beside the chapters, never in `kb/`)**:
+what a simulated reader or character believes after each chapter, mistakes
+included. It isn't canon. Only `reader-sim` and `character-sim` write it; the
+lead never edits these files and only deletes them to rebuild after an accepted
+edit. When drafting in a separate draft (`/creative-writing-skills:draft-separately`), keep that
+draft's `*-memory.md` updates inside it.
+Default names: `ch01.reader-memory.md`, `ch01.<persona>-reader-memory.md`,
+`ch01.<character>-memory.md`, and `<arc>.reader-memory.md` /
+`<arc>.<character>-memory.md` for a closed arc's recap. If the project keeps
+them elsewhere outside `kb/`, follow that and record it in root `AGENTS.md`.
 
 ## Page Conventions
 
@@ -36,13 +55,18 @@ when they were written (`session-3-notes.md`).
 
 ### Organization
 
+Starting layout for a new KB:
+
 ```text
 kb/
+  AGENTS.md                # agent routing & KB rules (what counts, non-obvious paths)
+  README.md                # author's browsable index of every page
   characters/
     <name>.md              # one file per character
   vocab.md                 # project-wide canonical terms
   world/
     vocab.md               # worldbuilding terms when needed
+    common-knowledge.md    # what each group/role knows or assumes (/worldbuilding)
     <topic>.md             # locations, factions, systems
     <domain>/
       vocab.md             # subdomain terms when needed
@@ -50,30 +74,80 @@ kb/
   timeline/
     <arc-or-period>.md     # chronological entries
   canon/
-    <chapter-or-arc>.md    # hard facts per chapter/arc
+    <arc>.md               # hard facts & catch-up summaries per arc
   styles/
-    <style-name>.md        # voice reference files
+    <voice-name>.md        # narrator/POV voice guides (/style-creator)
+    style-sheet.md         # book conventions, baselines & deliberate voice exceptions
+    characters/
+      <name>.md            # compact per-speaker voice sheets + off-plot anchor lines
+  samples/
+    <sample-name>.md       # author-approved prose samples (never unapproved AI drafts)
   issues/
     <issue-name>.md        # tracked writing problems
+  research/
+    <topic>.md             # durable external grounding & inspiration (not canon)
+    sources/               # saved source snapshots/excerpts linked from topic notes
+  atlas/
+    <map-name>.html        # browsable story maps (/atlas), linking by relative path (e.g. ../characters/<name>.md)
 ```
-
-The project's `AGENTS.md` may customize this. Read it first.
 
 ### Linking
 
-Link to related pages with relative paths. Cross-reference instead of
-duplicating: one source of truth per concept. A character page links to
+Link to related pages with relative paths. Prefer linking (or reorganizing,
+then linking) to copying: one source of truth per concept, with a line of
+context beside a link where the page needs it to read on its own. A character page links to
 the location page for their home, the timeline entry for their arc, etc.
+The kb has two front pages, one per reader:
 
-### Readability
+- **`AGENTS.md`, for agents to navigate:** what counts as settled, which
+  folder wins when two disagree, where proposals go, and a route line whenever a
+  page answers a question its filename doesn't show ("what a villager would know:
+  `world/common-knowledge.md`") (`/creative-writing-skills:qi-layer`). Harnesses load it at the start or
+  when an agent begins work in the folder, so an agent has it without searching;
+  it loads every time, so it carries routes, not a list of every page.
+- **`README.md`, for the author:** the full browsable index, each page linked
+  with a line on what it covers. Create it when the first note lands, and update
+  it (and any route in `AGENTS.md`) when you add, rename, or remove a page.
+Browsable story maps built with `/creative-writing-skills:atlas` live at `kb/atlas/*.html` (unless the
+project keeps atlases elsewhere) and link to story docs by relative path (for
+example `../characters/<name>.md`).
 
-Write pages that work in isolation:
+### Starting Front Pages
 
-- **Self-contained**: enough context that a reader doesn't need three
-  other pages first
-- **Scannable**: headers, bullets, tables. Bold key terms on first use.
-- **Concrete**: specific quotes, chapter references, scene citations
-- **Current**: update when the story invalidates or extends what's here
+Don't pre-fill empty sections or copy skill rules into `AGENTS.md`. A prose
+folder (`manuscript/`, `chapters/`) only needs its own `AGENTS.md` when the
+project has rules specific to that folder.
+
+Root `AGENTS.md` (include a spoiler-free route line pointing to wherever the
+project keeps catch-up summaries and `*-memory.md` files):
+
+```markdown
+# <Project Title>
+
+Chapters live in `manuscript/`, grouped by story unit (parts, acts, arcs, volumes, or contained stretches) when the work is long, or flat for shorter pieces. Story notes live in `kb/` (see `kb/AGENTS.md`).
+
+Keep story canon, character/world facts, and plot twists in `kb/`, not here: most agents load this file, including ones that draft or critique. Catch-up summaries live in `kb/canon/`; reader and character memory live in `manuscript/.context/`.
+```
+
+`kb/AGENTS.md`:
+
+```markdown
+# Story notes (for agents)
+
+These pages hold spoilers. Give an agent drafting in a limited POV or reading blind only the facts it may know, not the pages.
+
+Accepted chapters and the author's decisions are canon. `research/` is reference material, never canon.
+
+`README.md` is the author's index: update it when you add, rename, or remove a page.
+```
+
+`kb/README.md`:
+
+```markdown
+# Story notes
+
+Every page in the notes and what it covers.
+```
 
 ## Vocab Pages
 
@@ -90,38 +164,38 @@ Each entry should include:
 - **Related pages**: the wiki or canon pages the term governs
 
 Resolve conflicts early. If two terms seem to name the same thing, pick the
-canonical form with the author or flag it in the report instead of carrying
+canonical form with the author or flag it in your reply instead of carrying
 both forward silently.
-
-## When to Create vs Update
-
-**Create** a new page when a concept is finalized enough to be referenced
-by other agents. Don't create pages for things still being brainstormed.
-
-**Update** an existing page when new chapters establish facts about it,
-when the author makes decisions that change it, or when a page has become
-stale.
-
-**Split** when a page grows past ~200 lines or covers multiple unrelated
-concepts.
 
 ## What Belongs in KB vs Work
 
-The kb records as settled only what the author confirmed or the finished
-prose establishes. Brainstorms, draft iterations, critique reports and
-provisional choices stay in the work directory. Extract the facts a finished
-chapter establishes with `resources/fact-extraction.md`.
+The kb records accepted prose and what the author has decided: what holds now,
+updated or removed whenever the author changes course. Durable external
+grounding and inspiration research lives in `kb/research/` (or the project's
+research folder), marked clearly as non-canon reference material so later
+chapters and sessions can reuse it. Speculative story pages built on ideas
+nobody has said yes to stay out of settled `kb/` (use `/creative-writing-skills:draft-separately` or
+planning notes), critique reports stay
+in the work directory, and brainstorm options and proposals go where the project
+keeps planning notes, or in the work directory when it has none. Extract the
+facts an accepted chapter establishes with `resources/fact-extraction.md`.
 
-The work directory is the runtime's work directory when it has one,
-otherwise `work/` in the project root:
+The work directory is the project's own work location if it has one, else the
+session's work directory if your runtime provides one, else `work/` in the
+project root. Follow the project's conventions when they set a layout;
+otherwise this is a starting layout (including a single current-state note,
+under whatever name fits the project):
 
 ```text
 work/
-  outline/               # current outline being worked
-  drafts/                # draft iterations (v1, v2, etc.)
+  status.md              # current-state note: chapters, critique rounds, open questions, trials
+  outline/               # arc- or book-level outlines; chapter outlines go in .context/ beside the chapter
+  drafts/<name>/         # one folder per draft, laid out like the project (not in Meridian Flow)
   critique-reports/      # critic output for each round
   brainstorm/            # brainstorm captures and synthesis
 ```
 
 The author's direct edits are authoritative: when yours would conflict with
-theirs, say so instead of overwriting.
+theirs, say so instead of overwriting. On hosts without file tools
+(claude.ai chat), return KB updates and the current-state note as text for the
+author to save.

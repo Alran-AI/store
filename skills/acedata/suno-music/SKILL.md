@@ -1,6 +1,6 @@
 ---
 name: suno-music
-description: Suno music by Ace Data Cloud. Generate songs, instrumental music and lyrics, check audio availability, extend tracks, create covers and edit multitrack Studio projects. Use when the user asks for Suno music or song generation.
+description: Suno music by Ace Data Cloud. Generate songs, instrumental music and lyrics, check audio availability or cloned-voice availability, extend tracks, create covers and edit multitrack Studio projects. Use when the user asks for Suno music or song generation.
 license: Apache-2.0
 metadata:
   author: acedatacloud
@@ -21,40 +21,66 @@ Read the [illustrated first-run guide](README.md) ([简体中文](readme.zh-CN.m
 ## ClawHub / OpenClaw setup
 
 1. Already installed from skills.sh? Continue at step 2. For a coding agent, install with `npx skills add acedatacloud/skills --skill suno-music --yes` ([installation and first run](https://github.com/AceDataCloud/Skills#first-run-from-skillssh)). For OpenClaw, use `clawhub install @acedatacloud/suno` and check that the ClawHub publisher is **@acedatacloud**.
-2. Sign in at [AceDataCloud → Applications](https://platform.acedata.cloud/console/applications), open **General application**, and check Suno access, balance, and current pricing. Copy its API key, or select **Manage Keys → Create** for a separate key. Copy the key value without `Bearer `; a `platform-...` management token is not a service API key.
+2. Sign in at [AceDataCloud → Applications](https://platform.acedata.cloud/console/applications), open **General application**, and check Suno access, balance, and current pricing. Copy its API key with the copy button beside **API KEY**. Copy the key value without `Bearer `; a `platform-...` management token is not a service API key.
 3. If you enable **Allowed APIs** restrictions, include `/suno/audios` and `/suno/tasks`. Advanced workflows below may call additional routes.
 4. For a coding agent or direct command, export `ACEDATACLOUD_API_TOKEN="your_api_key_here"` in the environment of the process that runs the Skill; project `.env` loading is agent-specific. For OpenClaw, put `ACEDATACLOUD_API_TOKEN=your_api_key_here` in `~/.openclaw/.env` on the Gateway host, then restart the Gateway and start a new session. Never put the key in a prompt or commit an `.env` file.
 5. Run the **Quick Start** below. If it returns a task ID, query that same task until it finishes; do not submit a second billable generation just to check progress.
 
-[Illustrated key setup, first run, and troubleshooting](https://github.com/AceDataCloud/Skills#first-run-with-clawhub-and-openclaw) · [Token details](https://github.com/AceDataCloud/Skills/blob/main/skills/_shared/authentication.md)
+[Illustrated key setup, first run, and troubleshooting](https://github.com/AceDataCloud/Skills#first-run-with-clawhub-and-openclaw) · [Detailed API key guide](https://platform.acedata.cloud/documents/platform-credential-create)
 
-If you came from skills.sh, use [Applications for this first run](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=suno_music_first_run). Check the current price before generating music.
+If you came from skills.sh, use [Applications for this first run](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen). Check the current price before generating music.
 
 ## Quick Start
+
+Check [current Suno pricing](https://platform.acedata.cloud/services/suno?tab=pricing) and obtain authorization before this billable synchronous request:
 
 ```bash
 curl -X POST https://api.acedata.cloud/suno/audios \
   -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prompt": "a happy pop song about coding", "model": "chirp-v6", "async": true}'
+  -d '{"action":"generate","model":"chirp-v6","prompt":"A song for Christmas"}'
 ```
 
-> **Async:** All generation is async. See [async task polling](https://github.com/AceDataCloud/Skills/blob/main/skills/_shared/async-tasks.md). Poll via `POST /suno/tasks` with `{"id": "<task_id>"}` every 3-5 seconds.
+```json
+{
+  "success": true,
+  "task_id": "c409f30d-4b2f-4ad9-8ae7-f394e367713d",
+  "data": [
+    {
+      "id": "15b56d7a-1ad1-4dc6-bc74-79b102caceeb",
+      "title": "Room for One More Chair",
+      "audio_url": "https://cdn.acedata2.cloud/suno/15b56d7a-1ad1-4dc6-bc74-79b102caceeb.mp3",
+      "model": "chirp-v6",
+      "state": "succeeded",
+      "duration": 231.96
+    },
+    {
+      "id": "555bf85a-907c-4573-b6f3-e816c04aabb9",
+      "title": "Always Room for More",
+      "audio_url": "https://cdn.acedata2.cloud/suno/555bf85a-907c-4573-b6f3-e816c04aabb9.mp3",
+      "model": "chirp-v6",
+      "state": "succeeded",
+      "duration": 231.2
+    }
+  ]
+}
+```
+
+Terminal response excerpt from the [public integration guide (简体中文)](https://platform.acedata.cloud/documents/suno-audios-integration), with other fields omitted. No generation was run for this Skill update; new calls return their own IDs and media. Play the returned `data[].audio_url` and retain each song's `data[].id` for follow-up operations, not the task ID.
+
+For asynchronous submission, set `async:true` or a callback URL. Save the returned `task_id` and poll `POST /suno/tasks` with `{"id":"<task_id>"}` every 3–5 seconds. The query returns the task directly: missing or empty `finished_at` means pending; after it is set, inspect `response.success` and read final audio from `response.data`. Do not resubmit generation to check progress. See the [task guide (简体中文)](https://platform.acedata.cloud/documents/suno-tasks-integration).
 
 ## Available Models
 
 | Model | Best For |
 |-------|---------|
-| `chirp-v6` | Current v6 model |
-| `chirp-v6-wild` | v6 Wild model |
-| `chirp-v6-mini` | v6 Mini model |
-| `chirp-v5-5` | Previous model name, retained for compatibility |
-| `chirp-v5` | High quality |
-| `chirp-v4-5-plus` | Enhanced v4.5 |
-| `chirp-v4-5` | Good balance of quality and speed |
-| `chirp-v4` | Fast, reliable |
-| `chirp-v3-5` | Legacy, stable |
-| `chirp-v3-0` | Legacy |
+| `chirp-v6` | Default; general creation and finished songs |
+| `chirp-v6-wild` | Experimental styles and creative exploration |
+| `chirp-v6-mini` | Fast iteration and drafts |
+| `chirp-v6.1` | Clearer vocals and more control |
+| `chirp-v6.1-wild` | Explore styles and arrangements |
+
+Older public aliases remain accepted for compatibility but are deprecated for new integrations: `chirp-v5-5`, `chirp-v5`, `chirp-v4-5-plus`, `chirp-v4-5`, `chirp-v4`, `chirp-v3-5`, `chirp-v3-0`. Prefer V6 for new requests; never silently change a user's selected model.
 
 ## Audio availability precheck (Beta)
 
@@ -67,11 +93,12 @@ curl -X POST https://api.acedata.cloud/suno/availability \
   -d '{"audio_id":"33333333-3333-4333-8333-333333333333"}'
 ```
 
-Replace the example UUID with the actual song ID. Send only `audio_id`, not `async`, `model`, or an action. The endpoint returns synchronously, even though its response includes `task_id`; do not poll `/suno/tasks` for this check.
+Replace the example UUID with the actual song ID. For a voice check, instead send `{"persona_id":"33333333-3333-4333-8333-333333333333"}` with the actual voice-creation UUID, using the original application, caller identity and a creation channel that supports voice lookup. Send exactly one of `audio_id` or `persona_id`, not both, and omit `async`, `model`, and action fields. The endpoint returns synchronously, even though its response includes `task_id`; do not poll `/suno/tasks` for this check.
 
 - HTTP 200 with `success=true`, the checked `data.id`, and `data.available=true` means positive evidence on the current channel at check time. It is not a guarantee that a later extension, cover or other operation will succeed; availability can change before that operation.
-- A successful check never returns `data.available=false`. HTTP 503 `availability_unknown` means unknown, not unavailable; an inconclusive offline status is not proof that processing will fail. Do not turn this error into `false` or a definitive rejection.
-- HTTP 400 means a missing or invalid `audio_id`; HTTP 401 means a missing or invalid token; HTTP 429 means rate limiting. HTTP 500 and other upstream failures are errors, not a negative availability result. Preserve returned `error.code` and `error.message`, plus `task_id` and `trace_id` for troubleshooting, never the token.
+- For a private cloned voice created through `/suno/voices`, verified ownership and an offline creation account can return HTTP 200 with `data.available=false`. Mark that voice currently unavailable and recheck later; do not generate with it or silently substitute another voice.
+- Song checks return only positive availability or an error, never `data.available=false`. HTTP 503 `availability_unknown` means unknown, not unavailable, including missing resources, missing creation-channel records, timeouts, or an offline public singer-style creation account. Do not turn this error into `false` or a definitive rejection.
+- HTTP 400 means an invalid UUID, missing/both IDs, or a voice-only request on an audio-only channel; HTTP 401 means a missing or invalid token; HTTP 429 means rate limiting. HTTP 500 and other service failures are errors, not a negative availability result. Preserve returned `error.code` and `error.message`, plus `task_id` and `trace_id` for troubleshooting, never the token.
 
 After the check, submit a follow-up operation only with the user's authorization and follow its normal task-polling rules. Do not automatically retry a paid operation or silently switch models in response to a precheck result.
 
@@ -108,12 +135,14 @@ POST /suno/audios
 
 ### 3. Extend a Song
 
-Continue an existing song from a specific timestamp with new lyrics. `extend` and `upload_extend` require a source `audio_id` and `continue_at > 0`; fractional seconds such as `30.792` are preserved without rounding. Lyrics and style guide only the new section after that boundary, not the earlier song. Do not send an extra `persona_id` for extension.
+Continue an existing song from a specific timestamp with new lyrics. `extend` and `upload_extend` require a source `audio_id` and `continue_at > 0`; fractional seconds such as `30.792` are preserved without rounding. Lyrics and style guide only the new section after that boundary, not the earlier song. Do not send an extra `persona_id` for extension. Audition the completed extension before `concat`: it may already include preceding source audio, so concatenating blindly can duplicate it.
 
 ```json
 POST /suno/audios
 {
   "action": "extend",
+  "model": "chirp-v6",
+  "custom": true,
   "audio_id": "existing-audio-id",
   "lyric": "[Bridge]\nNew section lyrics here",
   "continue_at": 120.0,
@@ -185,11 +214,11 @@ For best results follow this multi-step workflow:
 
 1. **Generate lyrics** — `POST /suno/lyrics` with a topic/prompt
 2. **Optimize style** — `POST /suno/style` to refine style description
-3. **Generate music** — `POST /suno/audios` with custom action, lyrics + style
-4. **Poll task** — `POST /suno/tasks` with `id` (or `ids` for batch) until status is complete
+3. **Generate music** — `POST /suno/audios` with `model:"chirp-v6"`, `custom:true`, lyrics + style
+4. **Poll if async** — `POST /suno/tasks` with `id` (or `ids` for batch) until `finished_at` is set, then require `response.success=true`
 5. **Optional: Extend** — Use extend action to add more sections
-6. **Optional: Concat** — Use concat action to merge extended segments
-7. **Optional: Convert** — Get MP3 (`/suno/mp3`), WAV (`/suno/wav`), MIDI (`/suno/midi`), or MP4 (`/suno/mp4`)
+6. **Optional: Concat** — Audition the extension first; merge only if a separate segment needs it
+7. **Optional: Export** — Get MP3, WAV or MP4; MIDI requires a completed `all_stems` output ID first. Follow the auxiliary procedures below.
 
 ## Available Actions
 
@@ -322,7 +351,7 @@ POST /suno/custom-models
 
 Async acceptance is not terminal success: poll the returned task and inspect `response.success`. A custom-model request never falls back to another model. The model must belong to the current Suno application and have `status: "ready"`.
 
-In MCP, `suno_generate_with_custom_model` also accepts `instrumental=true` without lyrics, or `lyric_prompt` for automatic lyrics; otherwise provide `lyric`. Title and style are optional. Inspect its schema for `negative_tags`, `vocal_gender`, `weirdness`, `style_influence`, `duration`, and `callback_url`; preserve explicit `0` control values. Studio uses `suno_manage_project` with `request.action` and a separate `idempotency_key`; follow the version, complete-state and terminal-result rules below.
+In MCP, `suno_generate_with_custom_model` also accepts `instrumental=true` without lyrics, or `lyric_prompt` for automatic lyrics; otherwise provide `lyric`. Title and style are optional. Inspect its schema for `negative_tags`, `vocal_gender`, `weirdness`, `style_influence`, `duration`, and `callback_url`; preserve explicit `0` control values. Studio uses `suno_manage_project` with `request.action`; follow the version, complete-state and terminal-result rules below.
 
 ### Archive
 
@@ -335,7 +364,7 @@ POST /suno/custom-models
 
 ## Studio Projects (Beta)
 
-Use `POST /suno/projects` for versioned multitrack editing, not `/suno/audios`. Only process audio the user has rights to use. Send an `Idempotency-Key` header (1–128 characters) for every action except `retrieve`; keep the same key and payload when recovering an uncertain request. A new operation needs a new key; reusing a key with a different payload returns 409.
+Use `POST /suno/projects` for versioned multitrack editing, not `/suno/audios`. Only process audio the user has rights to use. Each write is a separate operation. If a write times out or its outcome is unclear, query the original task or retrieve the project before considering any new request.
 
 ### Create, retrieve, and save
 
@@ -356,7 +385,7 @@ POST /suno/projects
 {"action":"save","id":"PROJECT_ID","state":{"tracks":[],"timing":{"bps":2}}}
 ```
 
-`save` replaces the complete state, not a patch: preserve unknown fields from `retrieve.data.state`. It completes synchronously even if its result includes `task_id`. Only the first save of a new, unversioned project may omit `version_id`. Afterwards, include the latest `version_id` in every modification, candidate generation, and render. After `save`, `add_track`, `commit_candidate`, or `remove_track`, retain the new version from the result. `upload`, `render`, `generate_track`, and `replace_section` do not change the project version. On HTTP 409, retrieve the current project, reconcile changes, and submit with a new key; do not blindly replay stale edits.
+`save` replaces the complete state, not a patch: preserve unknown fields from `retrieve.data.state`. It completes synchronously even if its result includes `task_id`. Only the first save of a new, unversioned project may omit `version_id`. Afterwards, include the latest `version_id` in every modification, candidate generation, and render. After `save`, `add_track`, `commit_candidate`, or `remove_track`, retain the new version from the result. `upload`, `render`, `generate_track`, and `replace_section` do not change the project version. On a project version conflict or stale candidate (HTTP 409), retrieve the current project and replan the edit; do not replay stale edits or candidates.
 
 `timing.bps` is beats per second, must be positive, and defaults to 2 (120 BPM). Clip `startBeats`, `endBeats`, and `readStartBeats` are project beats, not audio-analysis bar positions. Request placement fields `start_beats` / `end_beats` are nonnegative project beats; `start_seconds` / `end_seconds` select source-audio seconds.
 
@@ -378,7 +407,7 @@ Default placement preserves playback speed and converts audio duration to beats 
 
 ### Generate, choose, and commit candidates
 
-Projects accept only these public model names: `chirp-v3-5`, `chirp-v4`, `chirp-v4-5`, `chirp-v4-5-plus`, `chirp-v5`, `chirp-v5-5`, `chirp-v6`, `chirp-v6-wild`, `chirp-v6-mini`. An unsupported name returns 400 before submission; an accepted name does not guarantee the selected operation succeeds. Never silently switch models.
+Projects also accept `chirp-v6.1` and `chirp-v6.1-wild`. For V6 projects, prefer `chirp-v6` for general creation, `chirp-v6-wild` for exploration, or `chirp-v6-mini` for fast iteration. Deprecated public compatibility aliases remain accepted: `chirp-v5-5`, `chirp-v5`, `chirp-v4-5-plus`, `chirp-v4-5`, `chirp-v4`, `chirp-v3-5`, `chirp-v3-0`. An unsupported name returns 400 before submission; an accepted name does not guarantee the selected operation succeeds. Never silently switch models.
 
 ```json
 POST /suno/projects
@@ -391,7 +420,7 @@ For a new track, first add the source audio to the project, then retrieve the co
 
 ```json
 POST /suno/projects
-{"action":"generate_track","id":"PROJECT_ID","version_id":"CURRENT_VERSION_ID","source_audio_id":"AUDIO_ID","render_audio_id":"RENDER_AUDIO_ID","model":"chirp-v5","start_seconds":12,"end_seconds":20,"stem_control_tags":"add Piano","tags":"gentle piano, instrumental","instrumental":true,"vocal_gender":"unspecified","async":true}
+{"action":"generate_track","id":"PROJECT_ID","version_id":"CURRENT_VERSION_ID","source_audio_id":"AUDIO_ID","render_audio_id":"RENDER_AUDIO_ID","model":"chirp-v6","start_seconds":12,"end_seconds":20,"stem_control_tags":"add Piano","tags":"gentle piano, instrumental","instrumental":true,"vocal_gender":"unspecified","async":true}
 ```
 
 `generate_track` always submits two candidates; do not send `batch_size`. `stem_control_tags` is descriptive text, not an enum. `instrumental` defaults to true; use `prompt` for new-track text/lyrics and `vocal_gender` (`f`, `m`, `unspecified`, default `unspecified`) for a preference, not a guaranteed result. Both generation actions accept `tags` and `negative_tags` (default empty strings). Source-second ranges are not output-duration guarantees; inspect each candidate's actual duration. Generation does not add candidates to the project.
@@ -422,11 +451,11 @@ POST /suno/projects
 
 Omit `start_beats` / `end_beats` to render from the earliest audible clip start to the latest audible end. Muted tracks/clips are excluded; when solo tracks exist, only those tracks participate. An empty or inaudible project, negative bounds, or an end not greater than the start returns 400. On terminal success, persist the returned `render_id`, `audio_id`, `audio_url`, and duration.
 
-`upload`, `add_track`, `generate_track`, `replace_section`, `commit_candidate`, and `render` always run asynchronously, even with `async:false`. For every asynchronous Projects operation, poll `POST /suno/tasks` with `{"action":"retrieve","id":"TASK_ID"}` every 3–5 seconds. Success requires `finished_at` and `response.success=true`; `response.success=false` indicates failure. Read `response.error` on failure, including after a callback. HTTP 200 or a `task_id` is acceptance, not completed audio. This Projects rule is distinct from the `/suno/audios` clip-state rule below.
+`upload`, `add_track`, `generate_track`, `replace_section`, `commit_candidate`, and `render` always run asynchronously, even with `async:false`. For every asynchronous Projects operation, poll `POST /suno/tasks` with `{"action":"retrieve","id":"TASK_ID"}` every 3–5 seconds. Success requires `finished_at` and `response.success=true`; `response.success=false` indicates failure. Read `response.error` on failure, including after a callback. HTTP 200 or a `task_id` is acceptance, not completed audio. The same task-envelope completion check applies to asynchronous `/suno/audios` requests; inspect the operation-specific result only after the task finishes.
 
 A readable candidate URL or successful commit does not prove the project can render. The documented Backend run generated and committed a new track, but rendering with it failed with `studio_audio_unavailable`; a replacement candidate also failed to commit because its duration matched neither the source nor the selected interval. Keep the original project and candidate for inspection; do not guess placement or automatically repeat paid generation. Before removing an unavailable track, confirm the intended edit with the user, retrieve the current state, remove only that track, then retrieve and render the new version to verify recovery. Projects and candidates are bound to their application and execution environment; do not assume cross-application reuse or automatic failover.
 
-An identical key and payload replay the original result, including failure, without generating again. To explicitly retry, first confirm the original task failed, then use a new key. Never resubmit while the original is processing or uncertain. Keep `trace_id` for troubleshooting; report `studio_state_invalid` (400), `studio_model_unsupported` (400), `studio_unavailable` / `studio_model_unavailable` (503), `too_many_requests` (429), and `studio_audio_unavailable` / `content_rejected` (403) rather than changing models or discarding edits.
+Do not resubmit while the original write is processing or uncertain. If it did not return a task ID, retrieve the project or check task history for evidence of the operation. After confirming failure, submit a new operation only with the user's approval and the current project version where required. Keep `trace_id` for troubleshooting; report `studio_state_invalid` (400), `studio_model_unsupported` (400), `studio_unavailable` / `studio_model_unavailable` (503), `too_many_requests` (429), and `studio_audio_unavailable` / `content_rejected` (403) rather than changing models or discarding edits.
 
 ## Auxiliary Endpoints
 
@@ -435,13 +464,14 @@ An identical key and payload replay the original result, including failure, with
 | `/suno/lyrics` | POST | Generate structured lyrics from a prompt (`model`: `"default"` or `"remi-v1"`) |
 | `/suno/style` | POST | Optimize/refine a style description |
 | `/suno/mashup-lyrics` | POST | Combine two sets of lyrics |
+| `/suno/mp3` | POST | Export a downloadable MP3 URL |
 | `/suno/mp4` | POST | Get MP4 video version of a song |
 | `/suno/wav` | POST | Convert to lossless WAV format |
-| `/suno/midi` | POST | Extract MIDI data for DAW editing |
-| `/suno/vox` | POST | Extract vocal track (stem separation) |
+| `/suno/midi` | POST | Extract MIDI from a completed `all_stems` output |
+| `/suno/vox` | POST | Select a short vocal reference for a VOX persona, not general stem separation |
 | `/suno/voices` | POST | Create a reusable voice from an audio URL; requires `audio_url`, with optional `name` and `description` |
 | `/suno/timing` | POST | Get word-level timing/subtitles |
-| `/suno/availability` | POST | Synchronous audio availability precheck (Beta); positive evidence or error, never `false` |
+| `/suno/availability` | POST | Synchronous song or voice availability precheck (Beta); only a verified offline private clone can return `false` |
 | `/suno/persona` | POST | Save a vocal style as a reusable persona; requires `audio_id` and `name` |
 | `/suno/persona` | GET | List reusable personas |
 | `/suno/persona` | DELETE | Delete a reusable persona |
@@ -449,6 +479,20 @@ An identical key and payload replay the original result, including failure, with
 | `/suno/tasks` | POST | Query task status and results |
 | `/suno/custom-models` | POST | Create, generate with, query, list, or archive custom music models |
 | `/suno/projects` | POST | Create, retrieve, edit, generate candidates, and render versioned Studio projects (Beta) |
+
+### Export and timing procedures
+
+For `/suno/mp3` or `/suno/wav`, send the completed song's `audio_id`. Each export has its own task ID: poll that export task, not the original generation task. Synchronous/callback results use `data[0].file_url`; task queries use `response.data[0].file_url`. `/suno/mp4` uses `data.video_url` (or `response.data.video_url` in a completed task). Preserve processing failures instead of constructing a download URL.
+
+For MIDI, first submit `/suno/audios` with `action:"all_stems"` and the completed song's `audio_id`. Wait for every stem to finish, choose the desired stem's `data[].id` (under `response.data` in a task query), then pass that stem ID as `audio_id` to `/suno/midi`. Its result contains `instruments[]`, each with `program`, `is_drum` and `notes[]` including pitch, start, end and velocity. MIDI's `state:"complete"` is specific to MIDI, not a generated song's state.
+
+Use `/suno/timing` with the actual audio ID to inspect `data.aligned_words` (word, start, end, confidence) and `data.aligned_lyrics` (sections, lines and words). Combine timings with auditioning before choosing an edit interval; metadata alone is not proof of sung words.
+
+### Create a VOX persona
+
+Use authorized source audio. Submit `/suno/vox` with `audio_id`, `vocal_start` and `vocal_end` in source seconds: `0 ≤ vocal_start < vocal_end`, with a segment shorter than 30 seconds. On success, use `data.id` as `vox_audio_id`; for async results read `response.data` after task completion. `data.vocal_audio_url` is temporary and `wave_response` contains waveform data, not a permanent export.
+
+Then submit `/suno/persona` with the original `audio_id`, a `name`, that `vox_audio_id` and the same `vocal_start`/`vocal_end`. Save the returned `data.persona_id` and use it in `/suno/audios` with `action:"artist_consistency_vox"` and `model:"chirp-v6"`. Do not substitute the VOX ID for the source song ID or confuse this workflow with `stems`/`all_stems`.
 
 ## Persona management
 
@@ -478,7 +522,7 @@ Check the returned `success` before reporting deletion.
 |-----------|------|-------------|
 | `lyric_prompt` | object | Structured prompt payload for auto-generating lyrics (used when `custom: true` without explicit `lyric`) |
 | `negative_tags` | string | Style or genre tags to avoid (e.g., `"heavy metal, distortion"`); use for generation with `custom: true` or `replace_section`. No fixed character limit is currently enforced by this endpoint; keep it concise because overly long input may still fail |
-| `style_influence` | number | Strength of style influence (advanced custom mode, v5+ only) |
+| `style_influence` | number | Style adherence from 0–1 in custom mode; preserve explicit `0`. Effect depends on action, mode and model |
 | `audio_weight` | number | Audio/reference influence from 0–1; preserve explicit `0`. Model/action dependent, including generation, extension, covers, adding a stem and voice consistency |
 | `variety` | string | `off`, `normal`, `high`, `extra`, `max`; only `generate` and `add_stem` |
 | `max_mode` | boolean | Enhanced mode for `generate` with `custom=true`, or `add_stem`; costs more, so enable only after explicit user selection and a current price check |
@@ -518,14 +562,18 @@ Also preserve HTTP 500 `api_error` with the message `the account may have been o
 
 On any of these errors, retain `task_id` and `trace_id` when returned and contact support with those IDs, never the API key. If submission is uncertain, query the existing task before considering another request. Do not automatically retry a paid operation or silently switch models; a failed result is not authorization for a new billable request.
 
+The optional boolean `error.retryable` describes the original public operation. Only `true` permits considering a later same-parameter retry with bounded backoff after confirming failure and obtaining authorization for any new charge. `false` means do not retry unchanged; if absent, never infer retryability from HTTP 500, `busy`, or error text. Missing inputs, invalid media, moderation and expired resources need correction first. For accepted tasks, timeouts, disconnects, polling or media-delivery failures, query the original `task_id` before considering another submission. A successful retry is billed normally.
+
+Return the actual `image_url` as the original song cover and optional `image_large_url` as its high-resolution cover when present. Do not construct either URL or mistake cover availability for completed audio.
+
 ## Gotchas
 
-- `/suno/audios` generation is **async** — set `"callback_url"` to get a task id immediately, then poll `/suno/tasks` using `{"id":"<task_id>"}` or `{"ids":[...],"action":"retrieve_batch"}`
-- **CRITICAL for `/suno/audios`:** Check the clip `state` field — only `state: "complete"` with `success: true` means done. During `pending`, the API may return intermediate `audio_url` values (streaming previews). Do NOT stop polling just because `audio_url` is non-empty
-- Lyrics max ~3000 characters. For longer songs, use the **extend** workflow
+- `/suno/audios` supports synchronous results and asynchronous submission (`async:true` or `callback_url`). For async tasks, poll `/suno/tasks` using `{"id":"<task_id>"}` or `{"ids":[...],"action":"retrieve_batch"}`; preserve the original task ID after disconnects or uncertainty
+- **CRITICAL for `/suno/audios`:** The audio clip-state rule is `state:"succeeded"` for successful generated audio. Task queries require nonempty `finished_at` and `response.success=true`; a finished task with `response.success=false` is failure, even over HTTP 200. NDJSON updates can have `success:true` while audio is `pending`; a preview `audio_url` is not completion
+- V6 limits: `lyric` 5000 characters, `title` 100, `style` 1000, inspiration `prompt` 500. For longer lyrics, use the **extend** workflow
 - Style tags are descriptive phrases, not enum values (e.g., "Synthwave, Electronic, Dreamy")
-- `vocal_gender` ("f"/"m") is only supported on v4.5+ models
-- `variation_category` ("high"/"normal"/"subtle") is only supported on v5+ models
+- `vocal_gender` ("f"/"m") is a preference, not a guarantee of the actual singing
+- For `remaster`, supply the source `audio_id`, omit `model` and select `variation_category` from `subtle`, `normal`, `high` (default `normal`). The result may omit `model`; preserve any failure, including `error.code:"timeout"`, rather than treating missing model metadata as failure or automatically retrying
 - Only `generate` uses `duration`; other actions do not. It is a *target*, not a fixed output length; read each returned clip's *actual* `duration` rather than promising the requested length
 - The `concat` action merges extended song segments — requires audio_id of the extended track
 - `persona` requires an existing `audio_id` and a `name`; optional `vox_audio_id`, `vocal_start`, `vocal_end`, and `description` refine the vocal reference

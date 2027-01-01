@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `packages/skills/skills/argent-metro-debugger` from https://github.com/software-mansion/argent
-at commit ce8dd2ade89414a2e8ba2be9f42fbbf04645774a (2026-11-18), under the Apache-2.0 licence.
+at commit 60db3af376712c9019b83d88a38b0fac63290ebb (2026-12-23), under the Apache-2.0 licence.
 
 Copyright 2026 Software Mansion S.A.
 

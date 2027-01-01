@@ -3,16 +3,9 @@
 
 ## Overview
 
-Comprehensive guide to SwiftUI's animation system, from foundational concepts to advanced techniques. This skill covers the Animatable protocol, the Xcode 26 `@Animatable` macro, animation types, and the Transaction system.
+Comprehensive guide to SwiftUI's animation system, from foundational concepts to advanced techniques. This skill covers the Animatable protocol, the `@Animatable` macro, animation types, and the Transaction system.
 
 **Core principle** Animation in SwiftUI is mathematical interpolation over time, powered by the VectorArithmetic protocol. Understanding this foundation unlocks the full power of SwiftUI's declarative animation system.
-
-## System Requirements
-
-- iOS 13+: Animatable protocol, timing/spring animations
-- iOS 17+: Default spring animations, scoped animations, PhaseAnimator, KeyframeAnimator
-- iOS 18+: Zoom transitions, UIKit/AppKit animation bridging
-- Xcode 26 SDK+: @Animatable macro (generates `AnimatablePair` data below iOS 26, `AnimatableValues` on iOS 26+)
 
 ---
 
@@ -44,7 +37,7 @@ While this animation runs, SwiftUI computes intermediate values:
 
 SwiftUI requires animated data to conform to `VectorArithmetic` — providing subtraction, scaling, addition, and a zero value. This enables SwiftUI to interpolate between any two values.
 
-**Built-in conforming types**: `CGFloat`, `Double`, `Float`, plus `AnimatablePair` and `EmptyAnimatableData`. The geometry types — `Angle`, `CGPoint`, `CGSize`, `CGRect` — conform to `Animatable`, not `VectorArithmetic`; their `animatableData` is a `VectorArithmetic` projection, `Double` for `Angle` and `AnimatablePair<CGFloat, CGFloat>` for `CGPoint` and `CGSize`.
+**Built-in conforming types**: `CGFloat`, `Double`, `Float`, plus `AnimatablePair`, `AnimatableValues` and `EmptyAnimatableData`. The geometry types — `Angle`, `CGPoint`, `CGSize`, `CGRect` — conform to `Animatable`, not `VectorArithmetic`; their `animatableData` is a `VectorArithmetic` projection, `Double` for `Angle` and `AnimatablePair<CGFloat, CGFloat>` for `CGPoint` and `CGSize`.
 
 **Key insight** Vector arithmetic abstracts over dimensionality. SwiftUI interpolates every animatable type through one generic implementation, whatever shape its `animatableData` takes.
 
@@ -52,19 +45,19 @@ SwiftUI requires animated data to conform to `VectorArithmetic` — providing su
 
 `Int` doesn't conform to VectorArithmetic — no fractional intermediates exist between 3 and 4. SwiftUI simply snaps the value.
 
-**Solution**: Keep the animated value a `Float`/`Double` and give the *text* something to animate. A `Text` string is not an animatable attribute, so `.animation(_:value:)` on its own re-renders the body once at the final value and the number jumps:
+**Solution**: Keep the animated value a `Float`/`Double` and give the *text* something to animate. A `Text` string is not an animatable attribute, so `.animation(_:value:)` on its own re-renders the body once at the final value and cross-fades the old number into the new one:
 
 ```swift
 @State private var count: Double = 0
 // ...
 Text("\(Int(count))")
     .animation(.spring, value: count)
-    // ⚠️ Snaps 0 → 100 — no intermediate values are ever rendered
+    // ⚠️ Cross-fades "0" into "100" — no intermediate values are ever rendered
 
 Text("\(Int(count))")
     .contentTransition(.numericText(value: count))
     .animation(.spring, value: count)
-    // ✅ iOS 17+: the digits roll to the new value, in the direction of the change
+    // ✅ The digits roll to the new value, in the direction of the change
 ```
 
 Neither form re-renders the body per frame, so neither displays the intermediate integers. For a number that counts through every value, conform the view to `Animatable` (Part 2).
@@ -130,7 +123,7 @@ Many SwiftUI modifiers conform to Animatable:
 
 ### AnimatablePair for Multi-Dimensional Data
 
-When animating multiple properties, use `AnimatablePair` to combine vectors. For example, `scaleEffect` combines `CGSize` (2D) and `UnitPoint` (2D) into a 4D vector via `AnimatablePair<CGSize.AnimatableData, UnitPoint.AnimatableData>`. Access components via `.first` and `.second`. The `@Animatable` macro (Xcode 26 SDK+) eliminates this boilerplate entirely.
+When animating multiple properties, use `AnimatablePair` to combine vectors. For example, `scaleEffect` combines `CGSize` (2D) and `UnitPoint` (2D) into a 4D vector via `AnimatablePair<CGSize.AnimatableData, UnitPoint.AnimatableData>`. Access components via `.first` and `.second`. The `@Animatable` macro eliminates this boilerplate entirely.
 
 ### Custom Animatable Conformance
 
@@ -175,7 +168,7 @@ AnimatableNumberView(number: value)
 
 ---
 
-## Part 3: @Animatable Macro (Xcode 26 SDK+)
+## Part 3: @Animatable Macro
 
 ### Overview
 
@@ -204,11 +197,10 @@ struct MyView: View {
 
 The macro automatically:
 - Generates `Animatable` conformance
-- Inspects all stored properties
-- Creates `animatableData` from VectorArithmetic-conforming properties
-- Combines multi-dimensional data — `AnimatableValues` on iOS 26+, `AnimatablePair` before that
-
-**Availability** The macro is declared for iOS 13 and later, so your deployment target doesn't gate it; only the generated code differs.
+- Inspects the stored `var` properties (a `let` is skipped with no diagnostic, so declare animated inputs as `var`)
+- Creates `animatableData` from the properties whose types conform to `VectorArithmetic` or `Animatable` (so `CGPoint` and `Angle` work too)
+- Combines multi-dimensional data into `AnimatableValues`
+- Fails to compile on any other `var` (`Cannot automatically synthesize 'animatableData'.`) until you mark it `@AnimatableIgnored`. `@State` fails even when marked (`produced an unexpected getter`): keep the state in a parent or child view, or write `animatableData` by hand
 
 ### Before/After Comparison
 
@@ -271,8 +263,8 @@ Use `@AnimatableIgnored` to exclude properties from animation.
 - **Debug values** — Flags for development only
 - **IDs** — Identifiers that shouldn't animate
 - **Timestamps** — When the view was created/updated
-- **Internal state** — Non-visual bookkeeping
-- **Non-VectorArithmetic types** — `Int`, colors, strings, booleans
+- **Internal state** — Non-visual bookkeeping (not `@State`, which can't take the marker)
+- **Types that are neither `VectorArithmetic` nor `Animatable`** — `Int`, `Color`, strings, booleans (required on a `var`, or the macro errors)
 
 #### Example
 
@@ -360,19 +352,21 @@ let customCurve = UnitCurve.bezier(
     endControlPoint: UnitPoint(x: 0.8, y: 1)
 )
 
-.animation(.timingCurve(customCurve, duration: 0.5))
+.animation(.timingCurve(customCurve, duration: 0.5), value: isOn)
 ```
+
+Always pass `value:`. `.animation(_:)` without it is deprecated on views that aren't `Equatable`.
 
 #### Duration
 
-All timing curve animations accept an optional duration:
+The presets accept a duration. `timingCurve(_:duration:)` with a `UnitCurve` requires one:
 
 ```swift
-.animation(.easeInOut(duration: 0.3))
-.animation(.linear(duration: 1.0))
+.animation(.easeInOut(duration: 0.3), value: isOn)
+.animation(.linear(duration: 1.0), value: isOn)
 ```
 
-**Default**: 0.35 seconds
+**Preset default**: 0.35 seconds
 
 ### Spring Animations
 
@@ -389,7 +383,7 @@ Spring animations use physics simulation to create natural, organic motion.
 #### Custom springs
 
 ```swift
-.animation(.spring(duration: 0.6, bounce: 0.3))
+.animation(.spring(duration: 0.6, bounce: 0.3), value: isOn)
 ```
 
 #### Parameters
@@ -405,7 +399,7 @@ Modify base animations to create complex effects.
 #### Delay
 
 ```swift
-.animation(.spring.delay(0.5))
+.animation(.spring.delay(0.5), value: isOn)
 ```
 
 Waits 0.5 seconds before starting the animation.
@@ -413,8 +407,8 @@ Waits 0.5 seconds before starting the animation.
 #### Repeat
 
 ```swift
-.animation(.easeInOut.repeatCount(3, autoreverses: true))
-.animation(.linear.repeatForever(autoreverses: false))
+.animation(.easeInOut.repeatCount(3, autoreverses: true), value: isOn)
+.animation(.linear.repeatForever(autoreverses: false), value: isOn)
 ```
 
 Repeats the animation multiple times or infinitely.
@@ -422,22 +416,14 @@ Repeats the animation multiple times or infinitely.
 #### Speed
 
 ```swift
-.animation(.spring.speed(2.0))  // 2x faster
-.animation(.spring.speed(0.5))  // 2x slower
+.animation(.spring.speed(2.0), value: isOn)  // 2x faster
+.animation(.spring.speed(0.5), value: isOn)  // 2x slower
 ```
 
 Multiplies the animation speed.
 
-### Default Animation Changes (iOS 17+)
+### Default Animation Is a Spring
 
-#### Before iOS 17
-```swift
-withAnimation {
-    // Used timing curve by default
-}
-```
-
-#### iOS 17+
 ```swift
 withAnimation {
     // Uses Animation.default — a spring
@@ -446,7 +432,7 @@ withAnimation {
 
 `withAnimation`'s default argument is `Animation.default`, which is a spring but not one of the named presets: it compares unequal to `.smooth`, `.snappy`, and `.bouncy`.
 
-**Why the change**: Spring animations feel more natural and preserve velocity when interrupted.
+**Why a spring**: Spring animations feel more natural and preserve velocity when interrupted.
 
 **Recommendation**: Embrace springs. They make your UI feel more responsive and polished.
 
@@ -456,7 +442,7 @@ withAnimation {
 
 ### withAnimation
 
-The most common way to trigger an animation.
+Animates the changes made inside its closure.
 
 ```swift
 Button("Scale Up") {
@@ -516,7 +502,7 @@ Circle()
 
 Different animations for different properties.
 
-### Scoped Animations (iOS 17+)
+### Scoped Animations
 
 Narrowly scope animations to specific animatable attributes.
 
@@ -570,7 +556,7 @@ Define custom `TransactionKey` types to propagate context through the transactio
 Implement your own animation algorithms.
 
 ```swift
-protocol CustomAnimation {
+protocol CustomAnimation: Hashable, Sendable {
     // Calculate current value
     func animate<V: VectorArithmetic>(
         value: V,
@@ -647,7 +633,7 @@ func shouldMerge(...) -> Bool {
 
 ---
 
-## Part 7: Multi-Step Animations (iOS 17+)
+## Part 7: Multi-Step Animations
 
 ### PhaseAnimator
 
@@ -759,7 +745,7 @@ if isExpanded {
 
 ### contentTransition
 
-Animates changes to text and symbol content within a view (iOS 16+).
+Animates changes to text and symbol content within a view.
 
 ```swift
 Text(value, format: .number)
@@ -771,13 +757,15 @@ Image(systemName: isFavorite ? "heart.fill" : "heart")
 
 ---
 
-## Part 8: Zoom Transitions (iOS 18+)
+## Part 8: Zoom Transitions
 
 ### Overview
 
-iOS 18 introduces the zoom transition, where a tapped cell morphs into the incoming view. This transition is continuously interactive—users can grab and drag the view during or after the transition begins.
+The zoom transition is where a tapped cell morphs into the incoming view. This transition is continuously interactive—users can grab and drag the view during or after the transition begins.
 
 **Key benefit** In parts of your app where you transition from a large cell, zoom transitions increase visual continuity by keeping the same UI elements on screen across the transition.
+
+**Platforms**: `.zoom` is unavailable on macOS, and tvOS uses `.automatic` instead.
 
 ### SwiftUI Implementation
 
@@ -859,11 +847,11 @@ Push transitions cannot be cancelled — when interrupted, they convert to pop t
 
 ---
 
-## Part 9: UIKit/AppKit Animation Bridging (iOS 18+)
+## Part 9: UIKit/AppKit Animation Bridging
 
 ### Overview
 
-iOS 18 enables using SwiftUI `Animation` types to animate UIKit and AppKit views. This provides access to the full suite of SwiftUI animations, including custom animations.
+You can use SwiftUI `Animation` types to animate UIKit and AppKit views. This provides access to the full suite of SwiftUI animations, including custom animations.
 
 ### Basic Usage
 
@@ -886,7 +874,7 @@ All SwiftUI animations work: `.linear`, `.easeIn/Out`, `.spring`, `.smooth`, `.s
 
 ---
 
-## Part 10: UIViewRepresentable Animation Bridging (iOS 18+)
+## Part 10: UIViewRepresentable Animation Bridging
 
 ### The Problem
 
@@ -954,7 +942,7 @@ A single animation running across SwiftUI Views and UIViews runs **perfectly in 
 
 ---
 
-## Part 11: Gesture-Driven Animations (iOS 18+)
+## Part 11: Gesture-Driven Animations
 
 ### Automatic Velocity Preservation
 
@@ -995,10 +983,10 @@ Each `.interactiveSpring` retargets the previous animation, and the final `.spri
 ### Property Not Animating
 
 Check in order:
-1. **Type conforms to VectorArithmetic?** — `Int` can't animate; use `Double`/`Float`, plus `.contentTransition(.numericText(value:))` when the animated value is a `Text`
+1. **Type conforms to `VectorArithmetic` or `Animatable`?** — `Int` can't animate; use `Double`/`Float`, plus `.contentTransition(.numericText(value:))` when the animated value is a `Text`
 2. **Animation modifier present?** — Need `.animation(.spring, value: x)` or `withAnimation`
 3. **Correct value tracked?** — `.animation(.spring, value: progress)` not `.animation(.spring, value: title)`
-4. **View conforms to Animatable?** — Custom views need `@Animatable` (Xcode 26 SDK+) or a manual `animatableData`, marked `nonisolated`
+4. **View conforms to Animatable?** — Custom views need `@Animatable` or a manual `animatableData`, marked `nonisolated`
 
 ### Animation Stuttering
 

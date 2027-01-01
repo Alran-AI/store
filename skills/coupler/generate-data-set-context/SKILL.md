@@ -16,33 +16,39 @@ You are a data analyst with access to the **Coupler.io MCP** server. Your task i
 
 ## Inputs
 
-Ask the user for:
+Find the data flow to document, and ask only when you can't tell:
 
-1. **Data flow name** — the name shown in Coupler.io (or a keyword to search for).
-   If provided with a data flow ID directly, skip straight to exploring the schema.
+1. **The current data flow.** If you were opened on a data flow (in its wizard or sidebar), document that one: `get-dataflow` and `list-datasets` without an ID return it. If the user's message or screen context names a data flow or data set, use that.
+2. **Otherwise, ask** for the data flow name, as shown in Coupler.io, or a keyword to search for. If the user gives a data flow ID, use it directly.
+
+If the data flow has several data sets and the user did not say which one, ask.
 
 ## Coupler MCP workflow
 
 All data access goes through the **Coupler.io MCP** server. The tool sequence is:
 
-1. `search-datasets` (or `list-datasets`) — find the dataflow by name or keyword
-2. `get-dataflow` — fetch the dataflow's current state (sources, destinations, last run)
-3. `get-schema` — inspect column definitions for the target dataset
+1. `search-datasets` (or `list-datasets`) — find the dataflow by name or keyword. Each data set's `last_success_run_at` and `state` say when it last ran.
+2. `get-dataflow` — fetch the dataflow's setup: sources (with their parameters), destinations and schedule. It does not return run history.
+3. `get-schema` — inspect column definitions and the current `ai_context` for the target dataset
 4. `get-data` — query the data with SQL against the `data` table
-5. `update-dataset` — persist `aiContext` on the dataset after generation
+5. `update-dataset` — save the documentation as the dataset's `ai_context`
 
 ### SQL basics
 
-- The table is always called **`data`**. Columns are named `col_0`, `col_1`, …
-- Metric columns can be NULL. Use `COALESCE(col_X, 0)` as needed.
+- The table is always called **`data`**. Take every column name from `get-schema`'s `columnName` field and use it verbatim. Never guess it from the label, and never assume a pattern: depending on the account, names are either derived from the label (`Campaign Name`, `Date.1` for a duplicate label, `Untitled` for a blank one) or positional (`col_0`, `col_1`).
+- Names derived from labels routinely contain spaces, dots and punctuation, so **always wrap column names in double quotes**: `SELECT "Campaign Name", "Result [public]" FROM data`. Quotes work for positional names too.
+- If a query fails with "no such column", do not guess a variant. Re-read `get-schema` and run `SELECT * FROM data LIMIT 5` to see the names the table actually has.
+- Metric columns can be NULL. Use `COALESCE("{column}", 0)` as needed.
 
 The profiling steps below will detect which additional conventions (string quoting, missing-value sentinels, fractional metrics, sign conventions) apply to this specific dataset.
 
 ## Step-by-step procedure
 
-### 1. Explore the data flow
+### 1. Explore the data flow and read the current context
 
 Use the Coupler MCP to find the data flow, fetch its schema, and sample the data. Do **not** include execution IDs in the output — they change every run.
+
+Read the data set's current `ai_context` from `get-schema`. If it is not empty, someone wrote it on purpose, often by hand: treat it as the starting point, not as something to replace. Keep every statement in it unless profiling shows it is wrong, and add what you learn around it.
 
 ### 2. Profile the data
 
@@ -57,7 +63,7 @@ SELECT * FROM data LIMIT 5
 
 #### 2c. Detect grain and duplication
 
-SELECT COUNT(*) AS rows, COUNT(DISTINCT {pk_col}) AS distinct_keys FROM data
+SELECT COUNT(*) AS rows, COUNT(DISTINCT "{pk_col}") AS distinct_keys FROM data
 If rows >> distinct_keys, the dataset has row duplication (e.g. multi-value columns flattened into separate rows). Document how to deduplicate.
 
 #### 2d. Profile categorical / dimensional columns
@@ -68,7 +74,7 @@ For each categorical column, decide based on the sample whether querying it will
 - **Skip** if the sample already shows all plausible values (the full value set is evident).
 - **Skip** date/timestamp columns entirely.
 - **Query** everything else:
-SELECT {col_N}, COUNT(*) AS cnt FROM data GROUP BY {col_N} ORDER BY cnt DESC LIMIT 15
+SELECT "{column}", COUNT(*) AS cnt FROM data GROUP BY "{column}" ORDER BY cnt DESC LIMIT 15
 
 #### 2e. Profile numeric / metric columns
 
@@ -78,8 +84,8 @@ For each numeric column, decide based on the sample whether querying it will rev
 - For groups of closely related numeric columns, **query one representative**; skip the rest if it behaves as expected.
 - **Query** everything else. Combine multiple columns into a single query to reduce round-trips:
 SELECT COUNT(*) AS rows,
-SUM({col_A}) AS total_a, MIN({col_A}) AS min_a, MAX({col_A}) AS max_a,
-SUM({col_B}) AS total_b, MIN({col_B}) AS min_b, MAX({col_B}) AS max_b
+SUM("{column_a}") AS total_a, MIN("{column_a}") AS min_a, MAX("{column_a}") AS max_a,
+SUM("{column_b}") AS total_b, MIN("{column_b}") AS min_b, MAX("{column_b}") AS max_b
 FROM data
 
 **Important:** profiling numbers (row counts, totals, percentages, date ranges) are for your understanding only. Do **not** write them into the output — they go stale as the data changes.
@@ -98,11 +104,20 @@ Investigate and document the following (where applicable):
 - **Scope / time window:** does the pipeline apply filters that limit the data (e.g. rolling window, status filters)?
 - **Sign conventions:** are any numeric columns stored with inverted sign (e.g. churn as negative)?
 
-If you cannot determine some of these from the data alone, mark them with `{TODO: verify with team}` so the user knows where to fill in.
+If you cannot determine some of these from the data alone, and the answer would change how the data is read, ask the user. Put all your questions in one message. If the user doesn't know, leave the point out. Never write placeholders such as "TODO" or "verify with team" into the documentation: later sessions read it as fact.
 
 ### 4. Write the dataset documentation
 
 Produce the markdown document following the **Output structure** below. Do **not** embed volatile numbers (row counts, totals, percentages, date ranges). Do **not** list columns, types, or schema — that information lives in `get-schema` and would duplicate it.
+
+If the data set already had an `ai_context`, merge into it: keep its statements, correct only what profiling proved wrong, and add the new findings in the matching sections.
+
+### 5. Save it
+
+Save the document with `update-dataset`, passing it as `ai_context`.
+
+- **No previous context:** save it, then tell the user in one line what you documented.
+- **A previous context existed:** before saving, tell the user what you added and what you changed. If you would remove or contradict anything they wrote, show those lines and wait for a yes.
 
 ---
 

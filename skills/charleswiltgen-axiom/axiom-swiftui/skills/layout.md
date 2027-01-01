@@ -3,7 +3,7 @@
 
 ## Overview
 
-Discipline-enforcing skill for building layouts that respond to available space rather than device assumptions. Covers tool selection, size class limitations, iOS 26 free-form windows, and common anti-patterns.
+Discipline-enforcing skill for building layouts that respond to available space rather than device assumptions. Covers tool selection, size class limitations, iPad free-form windows, and common anti-patterns.
 
 **Core principle:** Your layout should work correctly if Apple ships a new device tomorrow, or if iPadOS adds a new multitasking mode next year. Respond to your container, not your assumptions about the device.
 
@@ -14,7 +14,7 @@ Discipline-enforcing skill for building layouts that respond to available space 
 - "My layout breaks in Split View / Stage Manager"
 - "Size classes aren't giving me what I need"
 - "Designer wants different layout for portrait vs landscape"
-- "Preparing app for iOS 26 window resizing"
+- "Preparing app for iPad window resizing"
 
 ## Decision Tree
 
@@ -30,7 +30,7 @@ Discipline-enforcing skill for building layouts that respond to available space 
 │   │   → AnyLayout + condition
 │   │
 │   ├─ "Read size for calculations"
-│   │   → onGeometryChange (iOS 16+)
+│   │   → onGeometryChange
 │   │
 │   └─ "Custom layout algorithm"
 │       → Layout protocol
@@ -199,7 +199,7 @@ struct WindowShapeReader: View {
 
 ## Pattern 4: GeometryReader (When Necessary)
 
-**Use when:** You need geometry AND are on iOS 15 or earlier, OR need geometry during layout phase (not just as side effect).
+**Use when:** You need geometry during the layout phase (not just as a side effect).
 
 ```swift
 // ✅ CORRECT: Constrained GeometryReader
@@ -245,7 +245,7 @@ ScrollView { CheckoutForm() }
     .scrollBounceBehavior(.basedOnSize)   // no bounce while everything fits
 ```
 
-**View identity survives the flip:** `ViewThatFits` keeps every branch in the tree and only changes which one it displays, so `@State` inside `CheckoutForm` is preserved when the fit flips — measured across a fit flip, the branch came back with the same state, while the same child behind an `if`/`else` was rebuilt with fresh state. Drafts and focus still belong in the model (see State Survives the Transition below).
+**State does not carry across the flip:** the two `CheckoutForm`s are separate views, each with its own `@State`, so what the user typed into one isn't in the other. Measured on iOS 27.3: the first branch kept its state across repeated flips, but the `ScrollView` branch came back with fresh state every time, as did both children of an `if`/`else`. Keep drafts and focus in the model (see State Survives the Transition below).
 
 ---
 
@@ -280,13 +280,14 @@ UIKit's `readableContentGuide` does all of this automatically, including the Dyn
 |--------------|------------|----------|
 | Full screen portrait | `.regular` | `.regular` |
 | Full screen landscape | `.regular` | `.regular` |
-| 70% Split View | `.regular` | `.regular` |
-| 50% Split View | `.regular` | `.regular` |
-| 33% Split View | `.compact` | `.regular` |
+| 2/3 Split View, landscape | `.regular` | `.regular` |
+| 2/3 Split View, portrait | `.compact` | `.regular` |
+| 1/2 Split View, landscape | `.regular` on 12.9- and 13-inch, `.compact` on 11-inch and smaller | `.regular` |
+| 1/3 Split View | `.compact` | `.regular` |
 | Slide Over | `.compact` | `.regular` |
 | With keyboard | (unchanged) | (unchanged) |
 
-**Key insight:** Size class only goes `.compact` on iPad at ~33% width or Slide Over. For finer control, use geometry.
+**Key insight:** An iPad app can be horizontally `.compact` at half the screen, or at two thirds in portrait, not just at a third or in Slide Over. For finer control, use geometry.
 
 ## Size Class Truth Table (iPhone Duo)
 
@@ -301,16 +302,14 @@ Opening the device moves the app to the inner display mid-session: horizontal be
 
 ---
 
-## iOS 26 Free-Form Windows
+## iPad Free-Form Windows
 
-### What Changed
+### What Applies
 
-| Before iOS 26 | iOS 26+ |
-|---------------|---------|
-| Fixed Split View sizes | Free-form drag-to-resize |
-| `UIRequiresFullScreen` allowed | **Deprecated** |
-| No menu bar on iPad | Menu bar via `.commands` |
-| Manual column visibility | `NavigationSplitView` auto-adapts |
+- Windows resize freely by dragging; there are no fixed Split View sizes
+- `UIRequiresFullScreen` is **deprecated**
+- iPad has a menu bar, populated via `.commands`
+- `NavigationSplitView` adapts its column visibility automatically
 
 ### Apple's Guideline
 
@@ -347,7 +346,7 @@ NavigationSplitView {
 Apple's guideline above is about *layout* reverting; the same bar applies to *state*. A resize or a stack↔split adaptation must not cost the user their place — scroll position, selection, focus, a half-typed draft, playing media. State survives when two things are true:
 
 1. **It lives in your model, not in the view tree.** Anything held in `@State` inside a view that only exists in one layout branch dies when the branch switches.
-2. **View identity is preserved across the change.** `if wide { HStack {...} } else { VStack {...} }` destroys and recreates the children — with their scroll positions, focus, and in-flight text — even if your model is intact. Use `AnyLayout`/`ViewThatFits` (see Tool Selection and Patterns 1-2 above; the `swiftui-layout-auditor` flags this as identity loss).
+2. **View identity is preserved across the change.** `if wide { HStack {...} } else { VStack {...} }` destroys and recreates the children — with their scroll positions, focus, and in-flight text — even if your model is intact. Use `AnyLayout` (see Pattern 2 above; the `swiftui-layout-auditor` flags this as identity loss).
 
 #### Where each kind of state lives
 
@@ -409,7 +408,7 @@ let width = UIScreen.main.bounds.width
 if width > 700 { useWideLayout() }
 ```
 
-**Why it fails:** In multitasking, your app may only have 40% of the screen.
+**Why it fails:** In multitasking, your app may have only half or a third of the screen, or a window the user has resized to any width.
 
 **Fix:** Read your view's actual container size.
 
@@ -443,9 +442,9 @@ VStack {
 ### ❌ Size Class as Orientation Proxy
 
 ```swift
-// ❌ WRONG: iPad is .regular in both orientations
+// ❌ WRONG: a full-screen iPad is .regular in both orientations
 var isLandscape: Bool {
-    horizontalSizeClass == .regular  // Always true on iPad!
+    horizontalSizeClass == .regular  // True in portrait too on a full-screen iPad!
 }
 ```
 
@@ -490,19 +489,19 @@ Regular width doesn't guarantee a visible sidebar. Measured: a tab bar at 402 po
 
 **Temptation:** `if UIDevice.current.userInterfaceIdiom == .phone`
 
-**Response:** "I'll implement these as 'compact' and 'regular' layouts that switch based on available space. The iPhone layout will appear on iPad when the window is narrow. This future-proofs us for Stage Manager and iOS 26."
+**Response:** "I'll implement these as 'compact' and 'regular' layouts that switch based on available space. The iPhone layout will appear on iPad when the window is narrow. This future-proofs us for Stage Manager and free-form window resizing."
 
 ### "Just use GeometryReader, it's fine"
 
 **Temptation:** Wrap everything in GeometryReader.
 
-**Response:** "GeometryReader has known layout side effects — it expands greedily. `onGeometryChange` reads the same data without affecting layout. It's backported to iOS 16."
+**Response:** "GeometryReader has known layout side effects — it expands greedily. `onGeometryChange` reads the same data without affecting layout."
 
 ### "Size classes worked before"
 
 **Temptation:** Force everything through size class.
 
-**Response:** "Size classes are coarse. iPad is `.regular` in both orientations. I'll use size class for broad categories and geometry for precise thresholds."
+**Response:** "Size classes are coarse. A full-screen iPad is `.regular` in both orientations. I'll use size class for broad categories and geometry for precise thresholds."
 
 ### "We don't support iPad multitasking"
 

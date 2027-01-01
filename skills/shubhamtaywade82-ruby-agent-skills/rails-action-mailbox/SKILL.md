@@ -27,7 +27,7 @@ This skill owns Action Mailbox-specific decisions around:
 It composes existing repository capabilities:
 
 - rails-api-integration for provider/webhook and ingress boundary contracts;
-- rails-security and rails-security-engineering for trust, authenticity, authorization, tenant isolation, and abuse controls;
+- rails-security for trust, authenticity, authorization, tenant isolation, and abuse controls;
 - rails-active-job for asynchronous mailbox execution, retry, queue, idempotency, and transaction semantics;
 - rails-active-storage for raw email storage and attachment lifecycle;
 - rails-action-mailer for outbound replies and bounce notices;
@@ -110,10 +110,12 @@ Load only the reference for the boundary being changed, before changing behavior
 | a change trusts sender identity, deduplicates deliveries, or associates email with tenants or resources | [references/security-and-idempotency.md](references/security-and-idempotency.md) | Authenticity and security; Idempotency and duplicate delivery; Tenant and resource association | `action-mailbox-authenticity-security`, `action-mailbox-idempotency`, `action-mailbox-tenant-association` |
 | a change stores attachments, alters retention or incineration, or affects operations, capacity, or provider/MTA behavior | [references/attachments-retention-operations.md](references/attachments-retention-operations.md) | Attachments and Active Storage; Retention, privacy, and incineration; Observability and operations; Capacity and performance; Provider and MTA compatibility | none |
 | exercising mailboxes locally or choosing and writing Action Mailbox tests | [references/testing.md](references/testing.md) | Local development and testing | `action-mailbox-testing` |
+| Need a worked example | [examples.md](references/examples.md) | Moved example. | none |
+
 
 ## Reference example
 
-A mailbox that authenticates the sender before processing, creates its record, and hands attachments to Active Storage.
+A concise illustration; see `references/examples.md` for the complete example.
 
 ```ruby
 class SupportMailbox < ApplicationMailbox
@@ -124,24 +126,6 @@ class SupportMailbox < ApplicationMailbox
   def process
     ticket = current_account.tickets.create!(
       subject: mail.subject,
-      from_address: mail.from.address
-    )
-
-    mail.attachments.each do |attachment|
-      ticket.attachments.attach(
-        io: attachment.body.to_io,
-        filename: attachment.filename,
-        content_type: attachment.mime_type
-      )
-    end
-  end
-
-  private
-
-  def ensure_known_sender
-    bounce_with Mailer.unrecognized_sender(mail) unless mail.from.address.end_with?("@example.com")
-  end
-end
 ```
 
 ## Agent review checklist
@@ -235,14 +219,13 @@ Composed repository skills:
 - `rails-active-storage` skill
 - `rails-api-integration` skill
 - `rails-security` skill
-- `rails-security-engineering` skill
+- `rails-security` skill
 - `rails-database-engineering` skill
 - `rails-event-driven-messaging` skill
 - `rails-distributed-systems` skill
 - `rails-observability` skill
 - `rails-reliability-engineering` skill
 - `rails-incident-engineering` skill
-- `rails-test-engineering` skill
 - `rails-test-engineering` skill
 
 ## Rails Action Mailbox changes

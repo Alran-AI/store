@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `clawhub/api-guide` from https://github.com/AceDataCloud/Skills
-at commit fcf0e8e89bc1c386ccde32deb9effc0ba57d6d48 (2026-11-18), under the Apache-2.0 licence.
+at commit 22e992117a369b86556c07f0f999cf5286c1282e (2027-01-01), under the Apache-2.0 licence.
 
 Copyright 2026 Ace Data Cloud
 

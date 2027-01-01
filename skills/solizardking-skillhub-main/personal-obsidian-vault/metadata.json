@@ -1,0 +1,7 @@
+{
+  "slug": "personal/obsidian-vault",
+  "name": "personal-obsidian-vault",
+  "description": "Personal collection edition of the Obsidian note workflow, covering search, wikilinks, note creation, and index maintenance.",
+  "category": "Productivity / Messaging",
+  "skill": "/api/skills/personal/obsidian-vault/SKILL.md"
+}

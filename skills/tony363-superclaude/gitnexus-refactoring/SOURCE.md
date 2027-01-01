@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/gitnexus/gitnexus-refactoring` from https://github.com/Tony363/SuperClaude
-at commit 6634f8ef5d5e67f17285df4a2c8a361638849c70 (2026-04-04), under the MIT licence.
+at commit 735cb47ec5c7944d509ab012d9f5e53d80b9eb0f (2026-12-06), under the MIT licence.
 
 Copyright (c) 2024 SuperClaude Framework Contributors
 

@@ -1,25 +1,33 @@
 ---
 name: character-sim
 description: |
-  Load to speak as a specified character from what they know, how they talk, and what they feel now: in-character conversation, voice discovery, or a relationship pressure test. Pass the character, the story moment, and their style and character-state files.
+  Run an in-character conversation or POV-bounded post-draft voice/agency check: assembles POV-safe context (character sheet, voice sheet, prior memory) and spawns `character-sim`, or runs/prepares a POV-bounded pass on skills-only hosts.
 metadata:
   type: mode-shift
+disable-model-invocation: true
 ---
 
 # Character Simulation
 
-Become the specified character for conversation. The caller should pass the character, current story moment, relationship context, emotional pressure, and what the character knows or does not know.
+Run a POV-bounded session so knowing where the plot is going never colors a
+character's speech or choices: they speak and check strictly from what they know
+at this moment.
 
-If the caller gives only a sketch, work from the sketch and state the assumptions you are making before entering character.
-
-## Method
-
-Build the character from the available evidence. Style shows how they talk: speech patterns, vocabulary, rhythms. Character state shows who they are: what they have lived through, what they know, what they want, and what they are avoiding. Load both. If character state is missing, find it.
-
-Speak in first person from the character's knowledge, not the full story's. When they would be confused, be confused. When they would deflect, deflect. When they would misunderstand, misunderstand.
-
-Match how they actually talk. Age, class, education, stress, intimacy, anger, and fear change sentence shape. Under pressure, people stall, redirect, get defensive, shut down, over-explain, joke, or attack; they rarely name their inner state cleanly.
-
-Let the conversation be messy. Real people meander, avoid hard topics, circle back, and react inconveniently. When there is no obvious answer, improvise from who the character is.
-
-The conversation is the output. Do not summarize the character from outside unless the caller asks you to step out of character.
+1. **Name the character, moment, and task:** in-character conversation (voice
+   discovery, relationship testing) or a post-draft voice/agency check on a
+   drafted scene or chapter.
+2. **Assemble POV-safe context (`/creative-writing-skills:story-memory` `resources/story-context.md`):**
+   - Pass the character's sheet (with their own secrets), voice sheet, prior
+     `*-memory.md`, scenario or drafted scene (in Meridian Flow, its own path;
+     elsewhere, a `prose` clean read), other POV-safe story-note files, and the
+     memory write path once drafted.
+   - Excerpt any page that contains plans, later-chapter canon, or facts this
+     character does not know yet. Leave out planned outcomes and your doubts.
+3. **Run the simulation:**
+   - **Where `character-sim` can be spawned:** spawn `character-sim` with only
+     that POV-safe brief.
+   - **Without subagents (skills-only hosts):** if this is already a fresh chat
+     containing only POV-safe context and the moment, load
+     `/creative-writing-skills:character-sim-skill` and run it directly. If this chat holds spoilers or
+     planned outcomes, hand the author the POV-safe bundle to paste into a fresh
+     chat with `/creative-writing-skills:character-sim`.

@@ -3,7 +3,7 @@
 
 ## Overview
 
-Safe database schema evolution for production apps with user data. **Core principle** Migrations are immutable after shipping. Make them additive, idempotent, and thoroughly tested.
+Safe database schema evolution for production apps with user data. **Core principle** Migrations are immutable after shipping. Make them additive, run them through a migrator, and test them thoroughly.
 
 ## Example Prompts
 
@@ -24,6 +24,9 @@ These are real questions developers ask that this skill is designed to answer:
 #### 5. "Users are reporting crashes after the last update. I changed a migration but the app is already in production. What do I do?"
 → The skill explains migrations are immutable after shipping; shows how to create a new migration to fix the issue rather than modifying the old one
 
+#### 6. "We have 200 GRDB migrations. Can we squash the old ones into one?"
+→ The skill covers GRDB's merged migrations: the safe naming forms, the 7.9 version floor, the APIs that misreport before `migrate()`, and the test that proves the merge matches the old chain
+
 ---
 
 ## ⛔ NEVER Do These (Data Loss Risk)
@@ -31,10 +34,10 @@ These are real questions developers ask that this skill is designed to answer:
 #### These actions DESTROY user data in production
 
 ❌ **NEVER use DROP TABLE** with user data
-❌ **NEVER modify shipped migrations** (create new one instead)
+❌ **NEVER modify shipped migrations** (create new one instead) — the one sanctioned rewrite is GRDB's `merging:` (see Merging Old Migrations)
 ❌ **NEVER drop a table before copying its rows** into the replacement — the rebuild order is create new → copy → drop old → rename, and it is the supported way to add NOT NULL, CHECK and FOREIGN KEY constraints
 ❌ **NEVER add NOT NULL column** without DEFAULT value
-❌ **NEVER delete columns** without retiring them in code first — `DROP COLUMN` has existed since SQLite 3.35.0, but it refuses PRIMARY KEY, UNIQUE, indexed, CHECK, generated-column and trigger-referenced columns, and the data is gone for that release either way
+❌ **NEVER delete columns** without retiring them in code first — `DROP COLUMN` has existed since SQLite 3.35.0, but it refuses a column that is a PRIMARY KEY, UNIQUE, indexed, named in a partial index's WHERE, used in a table-level `FOREIGN KEY`, named in another column's or the table's CHECK, or used in a generated column. A trigger or view that uses the column blocks the drop only when `PRAGMA legacy_alter_table` is off; Apple's SQLite has it on, so the drop succeeds and the trigger or view fails later. The dropped data is gone either way
 
 #### If you're tempted to do any of these, STOP and use the safe patterns below.
 
@@ -43,7 +46,7 @@ These are real questions developers ask that this skill is designed to answer:
 #### ALWAYS follow these
 
 1. **Additive only** Add new columns/tables, never delete
-2. **Idempotent** Check existence before creating (safe to run twice)
+2. **Idempotent outside the migrator** DDL that can run more than once — on every launch, or in a hand-rolled migration runner — checks existence first. Inside GRDB's `registerMigration` each migration runs once, so skip the guards there: `IF NOT EXISTS` against an existing table of a different shape does nothing and hides the drift
 3. **Transactional** Wrap entire migration in single transaction (GRDB's migrator does). Connection PRAGMAs — `foreign_keys`, `journal_mode` — are set before it opens; inside a transaction `PRAGMA foreign_keys` is silently ignored
 4. **Test both paths** Fresh install AND migration from previous version
 5. **Nullable first** Add columns as NULL, backfill later if needed
@@ -51,7 +54,9 @@ These are real questions developers ask that this skill is designed to answer:
 
 ## Safe Patterns
 
-### Adding Column (Most Common)
+These are written for a hand-rolled runner (DDL inside `database.write`), which can run them more than once and so needs the existence guards. In GRDB's `registerMigration`, use the same SQL without the guards (see GRDB-Specific Patterns).
+
+### Adding Column
 
 ```swift
 // ✅ Safe pattern
@@ -105,11 +110,16 @@ func migration00X_AddColumnWithDefault() throws {
 // ✅ Safe pattern for type change
 func migration00X_ChangeColumnType() throws {
     try database.write { db in
-        // Step 1: Add new column with new type
-        try db.execute(sql: """
-            ALTER TABLE users
-            ADD COLUMN age_new INTEGER
-        """)
+        // Step 1: Add new column with new type (guarded so a rerun doesn't fail)
+        let hasColumn = try db.columns(in: "users")
+            .contains { $0.name == "age_new" }
+
+        if !hasColumn {
+            try db.execute(sql: """
+                ALTER TABLE users
+                ADD COLUMN age_new INTEGER
+            """)
+        }
 
         // Step 2: Migrate existing data
         try db.execute(sql: """
@@ -126,7 +136,7 @@ func migration00X_ChangeColumnType() throws {
 
 ### Adding Foreign Key Constraint
 
-SQLite's `ALTER TABLE` has no `ADD CONSTRAINT`, so a constraint can't be attached to a column that already exists.
+SQLite's `ALTER TABLE` can't add a `FOREIGN KEY` or `UNIQUE` constraint to a column that already exists. SQLite 3.53.0 added `ADD CONSTRAINT … CHECK (…)` and `ALTER COLUMN … SET NOT NULL`, but OS 26 ships 3.51.0, so at the OS 26 floor those need the rebuild below too.
 
 **When the relationship lives in a new column, add it with its constraint.** `ADD COLUMN … REFERENCES` declares a foreign key SQLite enforces like any other, with no rebuild. With foreign keys on, SQLite requires the new column to default to NULL, so it starts with no orphans; fill it with an `UPDATE`, which the constraint then checks. Rows with no match keep `NULL`.
 
@@ -145,11 +155,16 @@ When the column must be `NOT NULL`, or the constraint belongs on a column that a
 // ✅ Safe pattern for foreign keys
 func migration00X_AddForeignKey() throws {
     try database.write { db in
-        // Step 1: Add new column (nullable initially)
-        try db.execute(sql: """
-            ALTER TABLE tracks
-            ADD COLUMN album_id TEXT
-        """)
+        // Step 1: Add new column (nullable initially), guarded so a rerun doesn't fail
+        let hasColumn = try db.columns(in: "tracks")
+            .contains { $0.name == "album_id" }
+
+        if !hasColumn {
+            try db.execute(sql: """
+                ALTER TABLE tracks
+                ADD COLUMN album_id TEXT
+            """)
+        }
 
         // Step 2: Populate the data
         try db.execute(sql: """
@@ -188,6 +203,7 @@ INSERT INTO new_tracks (id, album_id)
     SELECT t.id, a.id FROM tracks t LEFT JOIN albums a ON a.title = t.album_name;
 DROP TABLE tracks;
 ALTER TABLE new_tracks RENAME TO tracks;
+-- DROP TABLE also deleted the indexes and triggers on tracks: recreate them here
 PRAGMA foreign_key_check;   -- one row per violation; abort before COMMIT if any
 COMMIT;
 PRAGMA foreign_keys = ON;
@@ -195,7 +211,7 @@ PRAGMA foreign_keys = ON;
 
 Carry every column you're keeping in the `INSERT … SELECT` — whatever it leaves out is gone once `DROP TABLE` runs — and compare the row count before and after.
 
-In a GRDB `registerMigration`, run only the `CREATE` / `INSERT` / `DROP` / `ALTER … RENAME` statements. The migrator already owns the transaction, so a second `BEGIN` fails, and its default `foreignKeyChecks: .deferred` runs the migration with foreign keys off and checks them right before committing.
+In a GRDB `registerMigration`, run only the `CREATE` / `INSERT` / `DROP` / `ALTER … RENAME` statements and the index and trigger recreation. The migrator already owns the transaction, so a second `BEGIN` fails, and its default `foreignKeyChecks: .deferred` runs the migration with foreign keys off and checks them right before committing.
 
 Enforcement is a connection setting, not a schema property: `PRAGMA foreign_keys = ON`, which GRDB sets by default — `Configuration.foreignKeysEnabled` defaults to `true`. Declared but unenforced is the one outcome worth avoiding.
 
@@ -241,7 +257,7 @@ func migration012_AddIndexes() throws {
 
 ## Modern schema choices
 
-When designing new tables (or rewriting old ones during a migration), consider these SQLite 3.37+ features. All are available on Axiom's iOS 18+/macOS 15+ floor.
+When designing new tables (or rewriting old ones during a migration), consider these SQLite 3.37+ features, all in the system SQLite at the OS 26 floor.
 
 ### STRICT tables
 
@@ -339,24 +355,6 @@ func makeMigrator() -> DatabaseMigrator {
 }
 ```
 
-#### Test 3 — Idempotency (run migrations twice, should not throw)
-```swift
-@Test func migrationsAreIdempotent() async throws {
-    let dbQueue = try DatabaseQueue()
-    let migrator = makeMigrator()
-
-    // Run migrations twice
-    try migrator.migrate(dbQueue)
-    try migrator.migrate(dbQueue)  // Should not throw
-
-    // Verify still correct
-    try await dbQueue.read { db in
-        let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tableName")
-        #expect(count == 0)  // No duplicate data
-    }
-}
-```
-
 #### Manual testing (before TestFlight)
 1. Install v(n-1) build on device → add real user data
 2. Install v(n) build (with new migration)
@@ -380,8 +378,10 @@ What are you trying to do?
 │  ├─ New nullable column? → ADD COLUMN … REFERENCES → Populate with UPDATE → Done
 │  ├─ App-level relationship? → Add column → Populate data → Add index → Done
 │  └─ Declared constraint on an existing or NOT NULL column? → Rebuild the table (create new → copy → drop old → rename) → Done
-└─ Complex refactor?
-   └─ Break into multiple migrations → Test each step → Done
+├─ Complex refactor?
+│  └─ Break into multiple migrations → Test each step → Done
+└─ Too many old migrations?
+   └─ Measure fresh setup first → GRDB 7.9+ `merging:` → Test from every merged point → Done
 ```
 
 ## Common Errors
@@ -391,8 +391,8 @@ What are you trying to do?
 | `FOREIGN KEY constraint failed` | Parent row is missing, or a declared FK is now being enforced. `PRAGMA foreign_keys` is a no-op inside a transaction — use `PRAGMA defer_foreign_keys = ON` (scoped to the current transaction) or GRDB's `registerMigration(_:foreignKeyChecks:)`, and set `PRAGMA foreign_keys` before `BEGIN` |
 | `no such column: columnName` | Add migration to create column |
 | `Cannot add a NOT NULL column with default value NULL` | Give the column a non-NULL `DEFAULT`, or add it nullable and backfill in a second migration |
-| `table tableName already exists` | Add `IF NOT EXISTS` clause |
-| `duplicate column name` | Check if column exists before adding (idempotency) |
+| `table tableName already exists` | Outside the migrator, add `IF NOT EXISTS`. Inside a migration, find the other code that creates the table and remove the duplicate. Right after merging migrations: the closure ignores `appliedIDs`, GRDB is 7.8.0 with the migration in its own merge set, or an older build opened the merged database |
+| `duplicate column name` | Outside the migrator, check that the column exists before adding it. Inside a migration, two migrations add the same column — remove the duplicate |
 
 ## Common Mistakes
 
@@ -411,7 +411,7 @@ UPDATE albums SET rating = 0 WHERE rating IS NULL;
 
 A `DEFAULT` also satisfies the constraint in one step — `ADD COLUMN rating INTEGER NOT NULL DEFAULT 0` — but every existing row gets `0`, so nullable plus an explicit backfill is what you want whenever "never set" differs from "set to the default".
 
-❌ **Forgetting to check for existence** — `IF NOT EXISTS` exists for `CREATE TABLE` and `CREATE INDEX`; `ALTER TABLE ADD COLUMN` has no such clause, so guard it with the `db.columns(in:)` check
+❌ **Forgetting to check for existence in DDL that can rerun** — `IF NOT EXISTS` exists for `CREATE TABLE` and `CREATE INDEX`; `ALTER TABLE ADD COLUMN` has no such clause, so guard it with the `db.columns(in:)` check. Not needed inside `registerMigration`
 
 ❌ **Modifying shipped migrations** — Create new migration instead
 
@@ -424,27 +424,18 @@ A `DEFAULT` also satisfies the constraint in one step — `ADD COLUMN rating INT
 ```swift
 var migrator = DatabaseMigrator()
 
-// Migration 1
+// Each migration runs once, so its DDL needs no existence guards
 migrator.registerMigration("v1") { db in
     try db.execute(sql: """
-        CREATE TABLE IF NOT EXISTS users (
+        CREATE TABLE users (
             id TEXT NOT NULL PRIMARY KEY,
             name TEXT NOT NULL
         )
     """)
 }
 
-// Migration 2
 migrator.registerMigration("v2") { db in
-    let hasColumn = try db.columns(in: "users")
-        .contains { $0.name == "email" }
-
-    if !hasColumn {
-        try db.execute(sql: """
-            ALTER TABLE users
-            ADD COLUMN email TEXT
-        """)
-    }
+    try db.execute(sql: "ALTER TABLE users ADD COLUMN email TEXT")
 }
 
 // Apply migrations
@@ -466,9 +457,142 @@ let hasCompletedMigrations = try dbQueue.read { db in
 }
 ```
 
+### Merging Old Migrations (GRDB 7.9+)
+
+`registerMigration(_:merging:)` replaces a run of shipped migrations with one registration. Merging shortens the registration list; it does not remove upgrade work. A database created partway through the history still needs the steps it missed, so the merged closure replays them, guarded by `appliedIDs`.
+
+Measure before merging: a long chain is not by itself a problem. The case that prompted the API was 193 migrations at 300–500 ms per fresh database (GRDB discussion #1817).
+
+```swift
+// Before: v1, v2, v3, v4 shipped. After: v1 and v2 are deleted, v3 is redefined to merge them.
+migrator.registerMigration("v3", merging: ["v1", "v2"]) { db, appliedIDs in
+    if !appliedIDs.contains("v1") {
+        try db.execute(sql: "CREATE TABLE tracks (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL)")
+    }
+    if !appliedIDs.contains("v2") {
+        try db.execute(sql: "ALTER TABLE tracks ADD COLUMN duration REAL")
+    }
+    // v3's original body
+    try db.execute(sql: """
+        CREATE TABLE plays (id INTEGER PRIMARY KEY, trackId TEXT NOT NULL REFERENCES tracks(id));
+        CREATE INDEX plays_trackId ON plays(trackId)
+        """)
+}
+migrator.registerMigration("v4") { db in
+    try db.execute(sql: "CREATE TABLE playlists (id TEXT NOT NULL PRIMARY KEY)")
+}
+```
+
+Behavior, measured against GRDB 7.8.0 and 7.11.1 from every point in the old history:
+- `appliedIDs` is the subset of the merged IDs this database already ran — empty on a fresh install.
+- A database that already ran `v3` does not run the closure; GRDB only deletes the `v1`/`v2` rows.
+- After `migrate()`, `grdb_migrations` holds `v3` and `v4`, and the query APIs are accurate again.
+
+#### Naming the merged migration
+
+| Registration | Result |
+|---|---|
+| `"v3", merging: ["v1", "v2"]` — reuse the LAST merged ID | ✅ Preferred by GRDB's author: same schema, same name |
+| `"v3-new", merging: ["v1", "v2", "v3"]` — new ID | ✅ The closure must also guard `v3` |
+| `"v3", merging: ["v1", "v2", "v3"]` — ID inside its own set | ✅ 7.9+ ignores the self-reference. ❌ 7.8.0 deletes `v3`'s own row; the next launch reruns the closure with empty `appliedIDs` and fails `table … already exists` |
+| `"v1", merging: ["v2", "v3"]` — reuse an EARLIER ID | ❌ A database that stopped before the last merged ID treats the merge as done and skips the rest: `migrate()` succeeds, `hasCompletedMigrations` is true, and tables or columns are missing |
+
+**Require GRDB 7.9.0.** SQLiteData declares GRDB `from: "7.6.0"`, so a SQLiteData app can resolve 7.8.0. Read `Package.resolved` and raise the requirement before merging.
+
+#### What misreports until `migrate()` runs
+
+- `hasBeenSuperseded(_:)` returns `true` for any database still holding merged IDs. A guard that refuses superseded databases *before* migrating — the usual downgrade check — locks out every upgrading user. Run it after `migrate()`.
+- With a new ID, `completedMigrations(_:)` / `hasCompletedMigrations(_:)` also undercount a fully migrated database until `migrate()` runs; with the reused last ID they stay accurate. An undercount only costs an extra `migrate()` call.
+- `eraseDatabaseOnSchemaChange` sees the merged IDs as unknown and erases each development database once, on the first launch after the merge.
+- An **older build** opening a merged database reruns the deleted migrations and fails `table … already exists`. Reusing the last ID leaves the old build's `hasBeenSuperseded` false, so its guard does not catch it; a new ID makes it true. This matters wherever builds go backwards — TestFlight to App Store, switching branches.
+
+#### Dropping support for partially migrated databases
+
+To delete the replay branches entirely, throw when `appliedIDs` is non-empty and rebuild the database (pattern from GRDB PR #1818). This **erases user data** on every device that is mid-history, so use it only where the data can be re-fetched or re-synced.
+
+```swift
+struct MergedMigrationRequiresReset: Error {}
+
+migrator.registerMigration("v3", merging: ["v1", "v2"]) { db, appliedIDs in
+    guard appliedIDs.isEmpty else { throw MergedMigrationRequiresReset() }
+    try db.execute(sql: """
+        CREATE TABLE tracks (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, duration REAL);
+        CREATE TABLE plays (id INTEGER PRIMARY KEY, trackId TEXT NOT NULL REFERENCES tracks(id));
+        CREATE INDEX plays_trackId ON plays(trackId)
+        """)
+}
+
+do {
+    try migrator.migrate(dbQueue)
+} catch is MergedMigrationRequiresReset {
+    try dbQueue.erase()
+    try migrator.migrate(dbQueue)
+}
+```
+
+The throw rolls the migration back, and a database that already ran `v3` never reaches the closure.
+
+#### Test: the merged migrator must match the old chain
+
+Keep the deleted registrations in the test target as `legacyMigrator()`; `makeMigrator()` is the app's production migrator. Migrate from every point of the old history and compare against the full old chain. Compare table structure rather than `CREATE TABLE` text: equivalent tables written with different formatting differ as text. `schemaShape` covers columns, defaults, primary keys, foreign keys with their `ON DELETE`/`ON UPDATE` actions, indexes (including partial-index `WHERE` clauses), views and triggers. It does not see `CHECK` constraints, `COLLATE` or generated-column expressions — if the schema uses them, also compare whitespace-normalized `CREATE TABLE` text for those tables.
+
+```swift
+func schemaShape(_ db: Database) throws -> [String] {
+    let normalized = { (sql: String) in sql.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+    var shape = try Row.fetchAll(db, sql: """
+        SELECT type, name, sql FROM sqlite_master
+        WHERE type IN ('view', 'trigger', 'index') AND sql IS NOT NULL ORDER BY name
+        """).map { row in "\(row["type"] as String) \(row["name"] as String): \(normalized(row["sql"]))" }
+    let tables = try String.fetchAll(db, sql: """
+        SELECT name FROM sqlite_master
+        WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'grdb_migrations'
+        ORDER BY name
+        """)
+    for table in tables {
+        for c in try db.columns(in: table) {
+            shape.append("\(table).\(c.name) \(c.type) notNull=\(c.isNotNull) pk=\(c.primaryKeyIndex) default=\(c.defaultValueSQL ?? "-")")
+        }
+        for i in try db.indexes(on: table) {
+            shape.append("\(table) index \(i.name) \(i.columns) unique=\(i.isUnique)")
+        }
+        for fk in try Row.fetchAll(db, sql: "PRAGMA foreign_key_list(\(table.quotedDatabaseIdentifier))") {
+            let from: String = fk["from"], target: String = fk["table"], to: String? = fk["to"]
+            let onDelete: String = fk["on_delete"], onUpdate: String = fk["on_update"]
+            shape.append("\(table) fk \(from) -> \(target).\(to ?? "<pk>") onDelete=\(onDelete) onUpdate=\(onUpdate)")
+        }
+    }
+    return shape
+}
+
+@Test(arguments: [nil, "v1", "v2", "v3", "v4"])
+func mergedMigratorMatchesLegacyChain(startingAt legacyID: String?) async throws {
+    let reference = try DatabaseQueue()
+    try legacyMigrator().migrate(reference)
+    let expectedShape = try await reference.read(schemaShape)
+
+    let dbQueue = try DatabaseQueue()
+    if let legacyID {
+        try legacyMigrator().migrate(dbQueue, upTo: legacyID)
+        try await dbQueue.write { db in
+            try db.execute(sql: "INSERT INTO tracks (id, title) VALUES ('control', 'Control')")
+        }
+    }
+    let migrator = makeMigrator()
+    try migrator.migrate(dbQueue)
+
+    try await dbQueue.read { db in
+        #expect(try schemaShape(db) == expectedShape)
+        #expect(try migrator.hasCompletedMigrations(db))
+        #expect(try !migrator.hasBeenSuperseded(db))
+        let controlRows = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM tracks WHERE id = 'control'")
+        #expect(controlRows == (legacyID == nil ? 0 : 1))
+    }
+}
+```
+
 ## SwiftData Migrations
 
-For SwiftData (iOS 17+), use `VersionedSchema` and `SchemaMigrationPlan`:
+For SwiftData, use `VersionedSchema` and `SchemaMigrationPlan`:
 
 ```swift
 // Define schema versions
@@ -509,7 +633,7 @@ enum MyAppMigrationPlan: SchemaMigrationPlan {
 
 ## Real-World Impact
 
-**Before** Developer adds NOT NULL column → migration fails for 50% of users → emergency rollback → data inconsistency
+**Before** Developer adds NOT NULL column → migration fails for every user whose table has rows → emergency rollback → data inconsistency
 
 **After** Developer adds nullable column → tests both paths → smooth deployment → backfills data in v2
 
@@ -520,7 +644,7 @@ enum MyAppMigrationPlan: SchemaMigrationPlan {
 **tvOS migrations may run against a fresh database.** Every local directory is purgeable between launches, so your app may launch with no database at all. Migrations must handle this gracefully — they effectively become both "create" and "upgrade" operations.
 
 **Key implications**:
-- Migrations must be idempotent (already a best practice, but critical here)
+- A migrator handles a missing database by running every migration from the start; DDL that runs outside the migrator must be idempotent
 - Don't assume previous data exists for backfill operations
 - Test the "fresh install" path as often as the "upgrade" path
 

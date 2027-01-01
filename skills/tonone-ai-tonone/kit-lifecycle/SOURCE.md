@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/kit-lifecycle` from https://github.com/tonone-ai/tonone
-at commit 117b48ffd82ffc8429954da42f2bf062e84e1b26 (2026-11-10), under the MIT licence.
+at commit 8c59941304a95ec70dd6f79cb3701b71504967db (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 tonone-ai
 

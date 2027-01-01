@@ -4,6 +4,9 @@ description: Extensive icon library and AI-driven icon generation skill for prem
 risk: safe
 source: community
 date_added: "2026-03-07"
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/7c4c894a48654ecdc6a43fff17f6e9069ed4c2d2/LICENSE"
+license_attribution: "Guide submitted by ziuus in PR #224. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # Iconsax Library Skill
@@ -30,6 +33,8 @@ Trigger this skill when:
    - `Two-tone`: For highly branded, colorful, and distinct aesthetics.
 3. **Search or Generate**: Find the existing icon, or if it doesn't exist, use [Iconsax AI](https://app.iconsax.io/ai) to generate a custom variation that perfectly matches the chosen style.
 4. **Integration**: Implementation using SVGs or web components, ensuring precise alignment and sizing.
+
+Before integrating, verify the license for the specific icon source and retain required notices. Use a consistent size and stroke in the existing icon component. Mark purely decorative icons hidden from assistive technology and ensure icon-only buttons get accessible names. Check the smallest rendered size and all interactive states.
 
 ## Strict Rules
 

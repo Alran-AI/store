@@ -3,11 +3,11 @@
 
 ## Overview
 
-**Core principle** 85% of networking problems stem from misunderstanding connection states, not handling network transitions, or improper error handling—not Network.framework defects.
+**Core principle** Check connection states, network transitions and error handling before you suspect Network.framework itself.
 
-Network.framework is battle-tested in every iOS app (powers URLSession internally), handles trillions of requests daily, and provides smart connection establishment with Happy Eyeballs, proxy evaluation, and WiFi Assist. If your connection is failing, timing out, or behaving unexpectedly, the issue is almost always in how you're using the framework, not the framework itself.
+Network.framework powers URLSession internally and provides smart connection establishment with Happy Eyeballs, proxy evaluation, and WiFi Assist. If your connection is failing, timing out, or behaving unexpectedly, look first at how you're using the framework.
 
-This skill provides systematic diagnostics to identify root causes in minutes, not hours.
+This skill provides systematic diagnostics to identify root causes.
 
 ## Red Flags — Suspect Networking Issue
 
@@ -23,9 +23,7 @@ If you see ANY of these, suspect a networking misconfiguration, not framework br
 
 - ❌ **FORBIDDEN** "Network.framework is broken, we should rewrite with sockets"
   - Network.framework powers URLSession, used in every iOS app
-  - Handles edge cases you'll spend months discovering with sockets
-  - Apple engineers have 10+ years of production debugging baked into framework
-  - Switching to sockets will expose you to 100+ edge cases
+  - It handles IPv4/IPv6 racing, proxies and VPNs; with sockets you'd have to find and handle those cases yourself
 
 **Critical distinction** Simulator uses macOS networking stack (not iOS), hides cellular-specific issues (IPv6-only networks), and doesn't simulate network transitions. **MANDATORY: Test on real device with real network conditions.**
 
@@ -36,10 +34,9 @@ To *condition* a slow/lossy network for tests without sudo (in-process `URLProto
 **ALWAYS run these commands FIRST** (before changing code):
 
 ```swift
-// 1. Enable Network.framework logging
-// Add to Xcode scheme: Product → Scheme → Edit Scheme → Arguments
-// -NWLoggingEnabled 1
-// -NWConnectionLoggingEnabled 1
+// 1. Read Network.framework's own logging
+// It writes to the unified log: open Console.app, select the device, filter on your process.
+// (There is no -NWLoggingEnabled / -NWConnectionLoggingEnabled launch argument.)
 
 // 2. Check connection state history
 connection.stateUpdateHandler = { state in
@@ -47,10 +44,12 @@ connection.stateUpdateHandler = { state in
     // Log every state transition with timestamp
 }
 
-// 3. Check TLS configuration
-// If using custom TLS parameters:
-print("TLS version: \(tlsParameters.minimumTLSProtocolVersion)")
-print("Cipher suites: \(tlsParameters.tlsCipherSuites ?? [])")
+// 3. Check what TLS actually negotiated (once .ready)
+if let tls = connection.metadata(definition: NWProtocolTLS.definition) as? NWProtocolTLS.Metadata {
+    let sec = tls.securityProtocolMetadata
+    print("TLS version: \(sec_protocol_metadata_get_negotiated_tls_protocol_version(sec))")
+    print("Cipher suite: \(sec_protocol_metadata_get_negotiated_tls_ciphersuite(sec))")
+}
 
 // 4. Test with packet capture (Charles Proxy or Wireshark)
 // On device: Settings → WiFi → (i) → Configure Proxy → Manual
@@ -84,7 +83,7 @@ Before changing ANY code, identify ONE of these:
 1. If stuck in .preparing AND network is available → DNS failure (check nslookup)
 2. If .waiting immediately AND Airplane Mode is off → Interface-specific issue (cellular blocked)
 3. If .failed POSIX 61 → Server issue (check server logs)
-4. If .failed with TLS error -9806 → Certificate validation (check with openssl)
+4. If .failed with a certificate TLS error (-9807, -9808, -9812, -9813, -9814, -9815, -9843) → Certificate validation (check with openssl)
 5. If .ready but data not arriving → Framing or receiver issue (enable packet capture)
 
 #### If diagnostics are contradictory or unclear
@@ -95,7 +94,7 @@ Before changing ANY code, identify ONE of these:
 
 ## Decision Tree
 
-Use this to reach the correct diagnostic pattern in 2 minutes:
+Use this to reach the correct diagnostic pattern. Patterns 1a, 2b, 3a, 4a, 5a, 6a, 6b and 7a are written out below; for every other pattern the leaf names the cause to check, and there is no separate section.
 
 ```
 Network problem?
@@ -123,8 +122,8 @@ Network problem?
 │
 ├─ Connection reaches .ready, then fails?
 │  ├─ Fails immediately after .ready?
-│  │  ├─ TLS error -9806? → Pattern 2b (Certificate Validation)
-│  │  ├─ TLS error -9801? → Pattern 2b (Protocol Version)
+│  │  ├─ Certificate TLS error (-9807, -9808, -9812, -9813, -9814, -9815, -9843)? → Pattern 2b (Certificate Validation)
+│  │  ├─ TLS error -9801? → Pattern 2b (Cipher/Protocol Negotiation)
 │  │  └─ POSIX error 54? → Pattern 2d (Connection Reset)
 │  │
 │  ├─ Fails after network change (WiFi → cellular)?
@@ -171,7 +170,7 @@ Network problem?
 │  ├─ High CPU usage?
 │  │  ├─ Not using batch for UDP? → Pattern 4c (Batching)
 │  │  ├─ Too many small sends? → Pattern 4c (Coalescing)
-│  │  └─ Using sockets instead of Network.framework? → Migrate (30% CPU savings)
+│  │  └─ Using sockets instead of Network.framework? → Migrate (user-space networking on iOS/tvOS: no socket copy or extra context switch)
 │  │
 │  └─ Memory growing?
 │     ├─ Not releasing connections? → Pattern 4d (Connection Leaks)
@@ -201,8 +200,7 @@ Network problem?
    │
    └─ URLSession fails but NWConnection works?
       ├─ HTTP URL blocked? → Pattern 6a (ATS HTTP Block)
-      ├─ "SSL error" on HTTPS? → Pattern 6b (ATS TLS Version)
-      └─ Works on older iOS? → Pattern 6a/6b (ATS enforcement)
+      └─ "SSL error" on HTTPS? → Pattern 6b (ATS TLS Version)
 ```
 
 ## Pattern Selection Rules (MANDATORY)
@@ -232,8 +230,6 @@ Before proceeding to a pattern:
 
 ### Pattern 1a: DNS Resolution Failure
 
-**Time cost** 10-15 minutes
-
 #### Symptom
 - Connection stuck in .preparing for >5 seconds
 - Eventually fails or times out
@@ -242,8 +238,7 @@ Before proceeding to a pattern:
 
 #### Diagnosis
 ```swift
-// Enable DNS logging
-// -NWLoggingEnabled 1
+// Watch DNS activity in Console.app (Network.framework logs to the unified log)
 
 // Check DNS resolution manually
 // Terminal: nslookup example.com
@@ -303,13 +298,13 @@ let connection = NWConnection(
 
 ### Pattern 2b: TLS Certificate Validation Failure
 
-**Time cost** 15-20 minutes
-
 #### Symptom
 - Connection reaches .ready briefly, then .failed immediately
-- Error: `-9806` (kSSLPeerCertInvalid)
-- Error: `-9807` (kSSLPeerCertExpired)
-- Error: `-9801` (kSSLProtocol)
+- Error: `-9807` (errSSLXCertChainInvalid — invalid certificate chain)
+- Error: `-9814` (errSSLCertExpired — chain has an expired cert)
+- Other certificate errors: `-9808` (errSSLBadCert), `-9812` (errSSLUnknownRootCert — untrusted root), `-9813` (errSSLNoRootCert — chain not verified by a root), `-9815` (errSSLCertNotYetValid), `-9843` (errSSLHostNameMismatch)
+- Error: `-9806` (errSSLClosedAbort — connection closed via error)
+- Error: `-9801` (errSSLNegotiation — cipher suite negotiation failure)
 - Works on some servers, fails on others
 
 #### Diagnosis
@@ -332,7 +327,7 @@ openssl s_client -connect example.com:443 -showcerts | grep "CN="
 2. Expired certificate
 3. Certificate hostname mismatch (cert for "example.com" but connecting to "www.example.com")
 4. Missing intermediate CA certificate
-5. TLS 1.0/1.1 (iOS 13+ requires TLS 1.2+)
+5. TLS 1.0/1.1 (TLS 1.2+ is required)
 
 #### Fix
 
@@ -374,21 +369,22 @@ let connection = NWConnection(host: "dev-server.example.com", port: 443, using: 
 
 #### For pinning — pick ONE API, never mix them
 
-`sec_protocol_metadata_copy_peer_public_key(_:)` returns a `dispatch_data_t` of the raw public key, NOT a `SecCertificate`. Passing it to `SecCertificateCopyData(_:)` (which requires a `SecCertificateRef`) is a type error. Choose public-key pinning OR certificate pinning, not a hybrid of the two.
+`sec_protocol_metadata_copy_peer_public_key(_:)` returns a `dispatch_data_t` holding the key as DER SubjectPublicKeyInfo (SPKI), NOT a `SecCertificate`. Passing it to `SecCertificateCopyData(_:)` (which requires a `SecCertificateRef`) is a type error. Choose public-key pinning OR certificate pinning, not a hybrid of the two.
 
-#### Option A — Public-key pinning (compare raw SPKI bytes)
+#### Option A — Public-key pinning (compare DER SPKI bytes)
 ```swift
 let tlsOptions = NWProtocolTLS.Options()
 
 sec_protocol_options_set_verify_block(
     tlsOptions.securityProtocolOptions,
     { (metadata, trust, complete) in
-        // peer public key is a dispatch_data_t of raw key bytes
+        // DER SPKI, not the shorter key SecKeyCopyExternalRepresentation returns
         guard let peerKey = sec_protocol_metadata_copy_peer_public_key(metadata) else {
             complete(false)
             return
         }
         let peerKeyData = peerKey as AnyObject as! Data  // dispatch_data_t bridges to Data
+        // openssl x509 -in cert.pem -pubkey -noout | openssl pkey -pubin -outform DER
         let pinnedKeyData = Data(/* your pinned SPKI bytes */)
 
         complete(peerKeyData == pinnedKeyData)  // never call SecCertificateCopyData on a key
@@ -422,7 +418,7 @@ sec_protocol_options_set_verify_block(
 )
 ```
 
-#### iOS 26+ declarative path
+#### NetworkConnection declarative path
 For NetworkConnection, validate inside `TLS().certificateValidator { metadata, trust in ... }` (an `async -> Bool` closure), applying the same Option A or Option B logic.
 
 #### Verification
@@ -434,8 +430,6 @@ For NetworkConnection, validate inside `TLS().certificateValidator { metadata, t
 ---
 
 ### Pattern 3a: Message Framing Problem
-
-**Time cost** 20-30 minutes
 
 #### Symptom
 - connection.send() succeeds with no error
@@ -485,7 +479,7 @@ receive() → "loWorld!" // 8 bytes
 
 #### Fix
 
-#### Solution 1: Use TLV Framing (iOS 26+)
+#### Solution 1: Use TLV Framing (NetworkConnection)
 ```swift
 // NetworkConnection with TLV
 let connection = NetworkConnection(
@@ -512,7 +506,7 @@ if metadata.type == MessageType.chat.rawValue {
 }
 ```
 
-#### Solution 2: Manual Length Prefix (iOS 12-18)
+#### Solution 2: Manual Length Prefix (NWConnection)
 ```swift
 // Sender: Prefix message with UInt32 length
 func sendMessage(_ message: Data) {
@@ -551,8 +545,6 @@ func receiveMessage() {
 ---
 
 ### Pattern 4a: TCP Congestion and Buffering
-
-**Time cost** 15-25 minutes
 
 #### Symptom
 - First few sends fast, then increasingly slow
@@ -613,7 +605,7 @@ func sendFrameWithPacing() {
 sendFrameWithPacing()
 ```
 
-#### Alternative: Async/await (iOS 26+)
+#### Alternative: Async/await (NetworkConnection)
 ```swift
 // NetworkConnection with natural back pressure
 func sendFrames() async throws {
@@ -634,12 +626,10 @@ func sendFrames() async throws {
 
 ### Pattern 5a: IPv6-Only Cellular Network (Hardcoded IPv4)
 
-**Time cost** 10-15 minutes
-
 #### Symptom
 - Works perfectly on WiFi (dual-stack IPv4/IPv6)
 - Fails 100% of time on cellular (IPv6-only)
-- Works on some carriers (T-Mobile), fails on others (Verizon)
+- Works on some carriers, fails on others
 - Logs show "Host unreachable" or POSIX error 65 (EHOSTUNREACH)
 
 #### Diagnosis
@@ -649,13 +639,15 @@ dig AAAA example.com
 
 # Check if device is on IPv6-only network
 # Settings → WiFi/Cellular → (i) → IP Address
-# If starts with "2001:" or "fe80:" → IPv6
-# If "192.168" or "10." → IPv4
-
-# Test with IPv6-only simulator
-# Xcode → Devices → (device) → Use as Development Target
-# Settings → Developer → Networking → DNS64/NAT64
+# IPv6-only: a global IPv6 address (starts with 2 or 3) and no IPv4 address,
+# or only a 192.0.0.x one, which the device can give itself on a NAT64 network
+# "fe80:" proves nothing: it is link-local and appears on IPv4 networks too
 ```
+
+Reproduce it with a Mac that shares its connection as an IPv6-only NAT64 network (the Mac must get its own internet over something other than Wi-Fi):
+1. Open the Internet Sharing settings on the Mac. Apple's setup guide holds Option while opening Sharing to reveal the NAT64 option
+2. Select **Create NAT64 Network**, share over Wi-Fi, and turn sharing on
+3. Join that Wi-Fi network from the device, turn off cellular, and run the app
 
 #### Common causes
 1. Hardcoded IPv4 address ("192.168.1.1")
@@ -674,8 +666,9 @@ let host = "192.168.1.100" // Fails on IPv6-only cellular
 // ❌ WRONG — Forcing IPv4
 /*
 let parameters = NWParameters.tcp
-parameters.requiredInterfaceType = .wifi
-parameters.ipOptions.version = .v4 // Fails on IPv6-only
+if let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
+    ip.version = .v4 // Fails on IPv6-only
+}
 */
 
 // ✅ CORRECT — Use hostname, let framework handle IPv4/IPv6
@@ -694,7 +687,7 @@ let connection = NWConnection(
 #### Verification
 - Test on real device with cellular (disable WiFi)
 - Test with multiple carriers (Verizon, AT&T, T-Mobile)
-- Enable DNS64/NAT64 in developer settings
+- Run the app on a device joined to a Mac's NAT64 network (steps above); App Review requires apps to work on IPv6-only networks
 - Run `dig AAAA your-hostname.com` to verify IPv6 record exists
 
 ---
@@ -721,7 +714,7 @@ let connection = NWConnection(
 #### Rationalization traps (DO NOT fall into these)
 
 1. *"Just roll back to v4.1"*
-   - Tempting but takes 1-2 hours for app review, another 24 hours for users to update
+   - Tempting but not instant: it needs a new submission (Apple reviews at least 50% in under 24 hours, 90% in under 48), and then users have to update
    - Doesn't find root cause (might happen again)
    - Loses v4.2 features you worked on for weeks
 
@@ -745,7 +738,7 @@ You have 1 hour to provide CEO with:
 2. Fix timeline
 3. Mitigation plan
 
-#### Step 1: Establish Baseline (5 minutes)
+#### Step 1: Establish Baseline
 
 ```swift
 // Check what changed in v4.2
@@ -758,7 +751,7 @@ git diff v4.1 v4.2 -- NetworkClient.swift
 // - Updated hostname
 ```
 
-#### Step 2: Reproduce in Production Environment (10 minutes)
+#### Step 2: Reproduce in Production Environment
 
 ```swift
 // Check failure pattern:
@@ -769,7 +762,7 @@ git diff v4.1 v4.2 -- NetworkClient.swift
 // Enable logging on production builds (emergency flag):
 #if PRODUCTION
 if UserDefaults.standard.bool(forKey: "EnableNetworkLogging") {
-    // -NWLoggingEnabled 1
+    // Log connection states and NWError values with os.Logger
 }
 #endif
 
@@ -777,7 +770,7 @@ if UserDefaults.standard.bool(forKey: "EnableNetworkLogging") {
 // Check logs for specific error code
 ```
 
-#### Step 3: Check Recent Code Changes (5 minutes)
+#### Step 3: Check Recent Code Changes
 
 ```swift
 // Found in git diff:
@@ -786,23 +779,23 @@ let parameters = NWParameters.tls
 
 // v4.2:
 let tlsOptions = NWProtocolTLS.Options()
-tlsOptions.minimumTLSProtocolVersion = .TLSv13 // ← SMOKING GUN
+sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv13) // ← SMOKING GUN
 let parameters = NWParameters(tls: tlsOptions)
 ```
 
 **Root Cause Identified** Some users' backend infrastructure (load balancers, proxy servers) don't support TLS 1.3. v4.1 negotiated TLS 1.2, v4.2 requires TLS 1.3 → connection fails.
 
-#### Step 4: Apply Targeted Fix (15 minutes)
+#### Step 4: Apply Targeted Fix
 
 ```swift
 // Fix: Support both TLS 1.2 and TLS 1.3
 let tlsOptions = NWProtocolTLS.Options()
-tlsOptions.minimumTLSProtocolVersion = .TLSv12 // ✅ Support older infrastructure
+sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv12) // ✅ Support older infrastructure
 // TLS 1.3 will still be used where supported (automatic negotiation)
 let parameters = NWParameters(tls: tlsOptions)
 ```
 
-#### Step 5: Deploy Hotfix (20 minutes)
+#### Step 5: Submit Hotfix
 
 ```bash
 # Build hotfix v4.2.1
@@ -813,7 +806,7 @@ let parameters = NWParameters(tls: tlsOptions)
 
 #### Professional Communication Templates
 
-#### To CEO (15 minutes after crisis starts)
+#### To CEO
 
 ```
 Found root cause: v4.2 requires TLS 1.3, but 15% of users on older infrastructure
@@ -821,8 +814,9 @@ Found root cause: v4.2 requires TLS 1.3, but 15% of users on older infrastructur
 
 Fix: Change minimum TLS version to 1.2 (backward compatible, 1.3 still used when available).
 
-ETA: Hotfix v4.2.1 in App Store in 1 hour (expedited review).
-Full rollout to users: 24 hours.
+ETA: Hotfix v4.2.1 submitted within 1 hour, with an expedited review request.
+Apple gives no turnaround for those; it reviews at least 50% of all submissions in under
+24 hours and 90% in under 48. Users get the fix when they update after that.
 
 Mitigation now: Telling affected users to update immediately when available.
 ```
@@ -833,11 +827,11 @@ Mitigation now: Telling affected users to update immediately when available.
 Root cause: TLS version requirement changed in v4.2 (TLS 1.3 only).
 15% of users behind infrastructure that doesn't support TLS 1.3.
 
-Technical fix: Set tlsOptions.minimumTLSProtocolVersion = .TLSv12
+Technical fix: Set the minimum TLS version to .TLSv12 (sec_protocol_options_set_min_tls_protocol_version)
 This allows backward compatibility while still using TLS 1.3 where supported.
 
 Testing: Verified fix on user's network (enterprise VPN with old proxy).
-Deployment: Hotfix build in progress, ETA 30 minutes to submit.
+Deployment: Hotfix build in progress, submitting as soon as it passes.
 
 Prevention: Add TLS compatibility testing to pre-release checklist.
 ```
@@ -845,31 +839,32 @@ Prevention: Add TLS compatibility testing to pre-release checklist.
 #### To Customer Support
 
 ```
-Update: We've identified the issue and have a fix deploying within 1 hour.
+Update: We've identified the issue and will submit a fix to the App Store within 1 hour.
 
 Affected users: Those on enterprise networks or older ISP infrastructure.
 Workaround: None (network level issue).
 
-Expected resolution: v4.2.1 will be available in App Store in 1 hour.
-Ask users to update immediately.
+Expected resolution: v4.2.1 will be in the App Store once Apple approves it. We've asked for
+an expedited review; most reviews finish within 48 hours.
+Ask users to update as soon as it's available.
 
 Updates: I'll notify you every 30 minutes.
 ```
 
-#### Time Saved
+#### Compare Approaches
 
-| Approach | Time to Resolution | User Impact |
+| Approach | Path to Resolution | User Impact |
 |----------|-------------------|-------------|
-| ❌ Panic rollback | 1-2 hours app review + 24 hours user updates = 26 hours | 10K users down for 26 hours |
+| ❌ Panic rollback | App Review + user updates, then both again for the real fix | 10K users down until they update; v4.2 features gone until the second release |
 | ❌ "Add more retries" | Unknown (doesn't fix root cause) | Permanent 15% failure rate |
-| ❌ "Works for me" | Days of debugging wrong thing | Frustrated users, bad reviews |
-| ✅ Systematic diagnosis | 30 min diagnosis + 20 min fix + 1 hour review = 2 hours | 10K users down for 2 hours |
+| ❌ "Works for me" | Debugging the wrong thing | Frustrated users, bad reviews |
+| ✅ Systematic diagnosis | Diagnose, fix and submit once, then one App Review + user updates | 10K users down until they update, once, with the cause fixed |
 
 #### Lessons Learned
 
 1. **Test on diverse networks** Don't just test on your WiFi. Test on cellular, VPN, enterprise networks.
 2. **Monitor TLS compatibility** If you change TLS config, verify backend supports it.
-3. **Gradual rollout** Use phased rollout (10% → 50% → 100%) to catch issues early.
+3. **Gradual rollout** Turn on phased release (Apple's fixed 7-day schedule: 1%, 2%, 5%, 10%, 20%, 50%, 100% of users with automatic updates) and pause it when failures appear.
 4. **Emergency logging** Have a way to enable detailed logging in production for diagnosis.
 5. **Communication cadence** Update stakeholders every 30 minutes, even if just "still investigating."
 
@@ -877,39 +872,37 @@ Updates: I'll notify you every 30 minutes.
 
 ## Quick Reference Table
 
-| Symptom | Likely Cause | First Check | Pattern | Fix Time |
-|---------|--------------|-------------|---------|----------|
-| Stuck in .preparing | DNS failure | `nslookup hostname` | 1a | 10-15 min |
-| .waiting immediately | No connectivity | Airplane Mode? | 1b | 5 min |
-| .failed POSIX 61 | Connection refused | Server listening? | 1c | 5-10 min |
-| .failed POSIX 50 | Network down | Check interface | 1d | 5 min |
-| TLS error -9806 | Certificate invalid | `openssl s_client` | 2b | 15-20 min |
-| Data not received | Framing problem | Packet capture | 3a | 20-30 min |
-| Partial data | Min/max bytes wrong | Check receive() params | 3b | 10 min |
-| Latency increasing | TCP congestion | contentProcessed pacing | 4a | 15-25 min |
-| High CPU | No batching | Use connection.batch | 4c | 10 min |
-| Memory growing | Connection leaks | Check [weak self] | 4d | 10-15 min |
-| Works WiFi, fails cellular | IPv6-only network | `dig AAAA hostname` | 5a | 10-15 min |
-| Works without VPN, fails with VPN | Proxy interference | Test PAC file | 5b | 20-30 min |
-| Port blocked | Firewall | Try 443 vs 8080 | 5c | 10 min |
-| HTTP URL blocked silently | ATS enforcement | Check Info.plist | 6a | 5-10 min |
-| "An SSL error has occurred" | ATS TLS requirements | Check server TLS version | 6b | 10-15 min |
+Only patterns 1a, 2b, 3a, 4a, 5a, 6a, 6b and 7a have their own sections; for the other pattern IDs, the Likely Cause and First Check columns are the guidance.
+
+| Symptom | Likely Cause | First Check | Pattern |
+|---------|--------------|-------------|---------|
+| Stuck in .preparing | DNS failure | `nslookup hostname` | 1a |
+| .waiting immediately | No connectivity | Airplane Mode? | 1b |
+| .failed POSIX 61 | Connection refused | Server listening? | 1c |
+| .failed POSIX 50 | Network down | Check interface | 1d |
+| TLS error -9807, -9808, -9812 to -9815, -9843 | Certificate validation | `openssl s_client` | 2b |
+| Data not received | Framing problem | Packet capture | 3a |
+| Partial data | Min/max bytes wrong | Check receive() params | 3b |
+| Latency increasing | TCP congestion | contentProcessed pacing | 4a |
+| High CPU | No batching | Use connection.batch | 4c |
+| Memory growing | Connection leaks | Check [weak self] | 4d |
+| Works WiFi, fails cellular | IPv6-only network | `dig AAAA hostname` | 5a |
+| Works without VPN, fails with VPN | Proxy interference | Test PAC file | 5b |
+| Port blocked | Firewall | Try 443 vs 8080 | 5c |
+| HTTP URL blocked silently | ATS enforcement | Check Info.plist | 6a |
+| "An SSL error has occurred" | ATS TLS requirements | Check server TLS version | 6b |
 
 ---
 
 ## Pattern 6: App Transport Security (ATS) Failures
 
-**Time cost** 5-15 minutes
-
-ATS enforces HTTPS for all connections by default (iOS 9+). ATS failures are silent — connections fail with generic errors, no ATS-specific message in console.
+ATS enforces HTTPS for URLSession connections by default. The request fails with -1022, which names ATS, or with a generic-looking -1200; ATS also prints a console message naming the blocked load — check the console before guessing.
 
 ### Pattern 6a: HTTP Blocked by ATS
 
 #### Symptom
 - URLSession request fails with `NSURLErrorSecureConnectionFailed` (-1200) or `NSURLErrorAppTransportSecurityRequiresSecureConnection` (-1022)
 - Network.framework connection works but URLSession doesn't
-- Works in older iOS versions, fails in newer ones
-- No clear error message — just "connection failed"
 
 #### Diagnosis
 
@@ -922,7 +915,7 @@ nscurl --ats-diagnostics https://yourserver.com
 ```swift
 // In console, look for:
 // "App Transport Security has blocked a cleartext HTTP (http://) resource load"
-// This only appears if OS-level logging is enabled
+// ATS prints this whenever it denies a cleartext load
 ```
 
 #### Fix — Allow Specific HTTP Domain (Preferred)
@@ -986,18 +979,15 @@ ATS applies to **URLSession** and **WKWebView** connections. **Network.framework
 
 ### Pattern 7a: URLSession Stale Connection Pool
 
-**Time cost** 15-30 minutes
-
 #### Symptom
 - `URLError(-1005)` "The network connection was lost" — intermittent, after backgrounding
-- First request post-`applicationDidBecomeActive` fails, subsequent retries succeed
+- First request after the app returns to the foreground fails, subsequent retries succeed
 - "Fixes itself" on cold restart (which drops the pool)
 - Both Wi-Fi and cellular affected (rules out cellular-radio-only causes)
-- Pre-iOS-13 didn't see this — Apple tightened idle-pool reaping in newer OS versions
 
 #### Diagnosis
 
-URLSession maintains a connection pool for HTTP/2 and HTTP/1.1 keep-alive. When the app suspends, the kernel/networkd tear down idle TCP/TLS connections after ~30s, but `URLSession.shared` still holds the dead sockets. The first post-resume request grabs a stale entry, the kernel returns ECONNRESET/EPIPE, CFNetwork surfaces it as -1005. This is NOT a Network.framework issue — it's URLSession's pool not invalidating on lifecycle transitions.
+URLSession maintains a connection pool for HTTP/2 and HTTP/1.1 keep-alive. While the app is suspended, the system may reclaim the resources under its sockets, which closes the connections (Apple doesn't document when), but `URLSession.shared` still holds the dead sockets. The first post-resume request grabs a stale entry, the kernel returns ECONNRESET/EPIPE, CFNetwork surfaces it as -1005. This is NOT a Network.framework issue — it's URLSession's pool not invalidating on lifecycle transitions.
 
 #### Confirmation metric (do this before any fix)
 
@@ -1015,7 +1005,7 @@ print(metrics.transactionMetrics.map { ($0.isReusedConnection, $0.fetchStartDate
 
 1. App uses `URLSession.shared` (no lifecycle control over pool)
 2. No invalidation on `UIApplication.didBecomeActiveNotification` / `ScenePhase.active`
-3. Background duration crossed the ~30s pool-evict threshold
+3. App was suspended long enough for the system to close its sockets (to reproduce, run it without the debugger, which keeps the app from being suspended, and leave it in the background for at least a minute)
 
 #### Fix — Recycle-on-Resume pattern
 
@@ -1087,7 +1077,7 @@ func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSes
 
 #### Verification
 
-1. **Network Link Conditioner** + Airplane Mode toggle for 60s → return to foreground → first request must succeed. Pre-fix: ~30% -1005. Post-fix: 0%.
+1. **Network Link Conditioner** + Airplane Mode toggle for 60s → return to foreground → first request must succeed.
 2. **Charles Proxy** + observe new TCP/TLS handshake on the first post-resume request (no reused-connection log line).
 3. **URLSessionTaskMetrics**: `transactionMetrics[0].isReusedConnection == false` on first request post-resume.
 4. Run 20 background/foreground cycles per Mistake 4 — failure count drops to 0.
@@ -1096,7 +1086,7 @@ func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSes
 
 - **NEVER use `URLSession.shared` for production traffic in apps that backgrounding affects** (which is almost all of them).
 - Hook session recycling to scene-phase transitions, not to timers.
-- For background-eligible work, use `URLSessionConfiguration.background(withIdentifier:)` — its pool is managed by the system and isn't subject to this bug.
+- For background-eligible work, use `URLSessionConfiguration.background(withIdentifier:)` — the system runs those transfers outside your process, so they continue while the app is suspended.
 
 ---
 
@@ -1110,21 +1100,17 @@ func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSes
 
 #### Fix
 ```swift
-// Add to Xcode scheme BEFORE debugging:
-// -NWLoggingEnabled 1
-// -NWConnectionLoggingEnabled 1
-
-// Or programmatically:
-#if DEBUG
-ProcessInfo.processInfo.environment["NW_LOGGING_ENABLED"] = "1"
-#endif
+// Network.framework has no logging launch argument or environment variable
+// (no -NWLoggingEnabled, no NW_LOGGING_ENABLED). It logs to the unified log:
+// open Console.app BEFORE debugging, select the device, and filter on your process.
+// Add your own state-transition logging (Mandatory First Steps, step 2).
 ```
 
 ### Mistake 2: Testing Only on WiFi
 
 **Problem** WiFi and cellular have different characteristics (IPv6-only, proxy configs, packet loss).
 
-**Why it fails** 40% of connection failures are network-specific. If you only test WiFi, you miss cellular issues.
+**Why it fails** If you only test WiFi, you miss cellular issues.
 
 #### Fix
 - Test on real device with WiFi OFF
@@ -1140,7 +1126,8 @@ ProcessInfo.processInfo.environment["NW_LOGGING_ENABLED"] = "1"
 
 #### Fix
 ```swift
-if case .failed(let error) = state {
+switch state {
+case .waiting(let error), .failed(let error):  // a refused connection arrives as .waiting
     let posixError = (error as NSError).code
     switch posixError {
     case 61: // ECONNREFUSED
@@ -1152,6 +1139,8 @@ if case .failed(let error) = state {
     default:
         print("Connection failed: \(error)")
     }
+default:
+    break
 }
 ```
 
@@ -1188,21 +1177,22 @@ if case .failed(let error) = state {
 
 **`skills/networking-discipline.md`** — Discipline-enforcing anti-patterns:
 - Red Flags: SCNetworkReachability, blocking sockets, hardcoded IPs
-- Pattern 1a: NetworkConnection with TLS (correct implementation)
-- Pattern 2a: NWConnection with proper state handling
+- NetworkConnection with TLS (correct implementation)
 - Pressure Scenarios: How to handle deadline pressure without cutting corners
+
+**`skills/networking-legacy.md`** — NWConnection completion-handler patterns (TLS, UDP batch, NWListener, discovery)
 
 ### For API Reference
 
 **`skills/network-framework-ref.md`** — Complete API documentation:
-- NetworkConnection (iOS 26+): All 12 WWDC 2025 examples
-- NWConnection (iOS 12-18): Complete API with examples
+- NetworkConnection: All 13 WWDC 2025 code samples
+- NWConnection: Complete API with examples
 - TLV framing, Coder protocol, NetworkListener, NetworkBrowser
 - Migration strategies from sockets, URLSession, NWConnection
 
 ### For Related Issues
 
-**swift-concurrency skill** — If using async/await:
+**axiom-concurrency** (skills/swift-concurrency.md) — If using async/await:
 - Pattern 3: Weak self in Task closures (similar memory leak prevention)
 - @MainActor usage for connection state updates
 - Task cancellation when connection fails

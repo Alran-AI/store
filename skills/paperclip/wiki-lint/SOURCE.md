@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `packages/plugins/plugin-llm-wiki/skills/wiki-lint` from https://github.com/paperclipai/paperclip
-at commit 33fac97cad5d4e4393403bee01d4a16ef472e17b (2026-11-18), under the MIT licence.
+at commit a2b6b7d743960b7234a8c695d71675ee0915f247 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 Paperclip AI
 

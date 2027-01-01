@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `./prisma-driver-adapter-implementation` from https://github.com/prisma/skills
-at commit a6f192959cf43b08aa330fe1ffca090267215812 (2026-11-09), under the MIT licence.
+at commit f55a9ed43bdd62cb51b6037c61618c8885151404 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2025 Prisma
 

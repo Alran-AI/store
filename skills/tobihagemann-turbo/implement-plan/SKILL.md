@@ -61,7 +61,7 @@ Project the read's share of the context window before the bulk of it. With one B
 **When the projection is above 25%**, output as text that reading the plan's files is projected to take that share of the context window, with the number of files still unread. Then use `AskUserQuestion` to ask how to implement the plan:
 
 - **Implement in this session** — this session reads the remaining files and implements every step itself, and will likely need to compact before QA. Mark it recommended when the projection is 50% or less.
-- **One subagent per step** — the remaining files stay unread here, and each Implementation Step goes to a fresh subagent that reads what its step names. Every subagent gathers its own context, so the run takes longer and uses more tokens overall. Mark it recommended when the projection is above 50%.
+- **One subagent per step** — the remaining files stay unread here, and each Implementation Step goes to a fresh subagent that reads what its step names. Steps that don't need each other are built at the same time. Every subagent gathers its own context, so the run uses more tokens overall, and takes longer when most steps build on the one before. Mark it recommended when the projection is above 50%.
 
 Read the remaining read-list files unless the answer was **One subagent per step**.
 
@@ -74,7 +74,7 @@ Run the `/implement` skill. The plan file, its file references, and its Verifica
 After `/implement` completes, when this session runs inside a linked worktree (where `git rev-parse --git-dir` differs from `--git-common-dir`), use `AskUserQuestion` to offer two options: leave the worktree and update the plan from the main checkout, or stay in the worktree. List leaving first and label it `(Recommended)`. While the branch's pull request is open (`gh pr view <branch> --json state`), list staying first and label it `(Recommended)` instead.
 
 - **Leave** — Leave with the ExitWorktree tool (`action: "keep"`). When it reports that no worktree session is active, take the Stay path instead. Otherwise:
-  1. Resolve the default branch with `gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'`. Fast-forward the main checkout's local default branch to `origin/<default-branch>` without switching the branch the main checkout has checked out. When the fast-forward fails, report it and leave that branch as it is.
+  1. Resolve the default branch with `gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name'`. Fast-forward the main checkout's local default branch to `origin/<default-branch>` without switching the branch the main checkout has checked out. Read the fast-forward's full output and exit status, unfiltered. When the main checkout has that branch checked out, note its `git status --porcelain --untracked-files=all` first and compare after a failed fast-forward: one that fails partway through writing the working tree leaves HEAD and the index where they were and keeps the files it already wrote. Return each path the comparison adds that matches the target commit's copy or is absent there, with `git checkout -- <paths>` for tracked ones and by deleting new untracked ones. Leave any path that does not match, and report the failure, its cause, the restore, and each path left. When a sandbox denial caused the failure, re-run the fast-forward with the sandbox disabled. When the fast-forward still fails, report it and leave that branch as it is.
   2. When the worktree's commits are on `origin/<default-branch>` (`git merge-base --is-ancestor <branch> origin/<default-branch>`) or its branch's pull request is merged (`gh pr view <branch> --json state,headRefOid`), remove the worktree with `git worktree remove <path>`. When git refuses over files this session copied in from the main checkout, delete those copies and remove it again. Otherwise keep the worktree, without `--force`.
   3. Delete the branch with `git branch -d <branch>` when its commits are on `origin/<default-branch>`, or with `git branch -D <branch>` when its pull request is merged and the branch's tip is that pull request's `headRefOid`. Keep it otherwise, or when git refuses.
   4. Report what was kept.
@@ -86,11 +86,11 @@ When that edit is refused while this session runs inside a linked worktree, repo
 
 When the plan's Context names a larger source it implements part of (an assessment, a backlog, an issue), report the plan's completion separately from that source's: name the source's items the plan left out, and say whether another plan under `.turbo/plans/` covers them.
 
-When this session left its worktree in this step, run the `/backlog` skill for each entry `/backlog` could not persist from the worktree.
+When this session left its worktree in this step and `/backlog` could not persist some entries from the worktree, run the `/backlog` skill once with all of them.
 
 ## Rules
 
-- The plan file is read-only during execution. If revisions are needed, the user runs `/turbo:refine-plan` or `/turbo:draft-plan` separately.
+- The plan file is read-only during execution, apart from recording a decision the user makes during it. If revisions are needed, the user runs `/turbo:refine-plan` or `/turbo:draft-plan` separately.
 - Never skip Step 2.
 - Never enumerate or execute the plan's Implementation Steps inline. The work runs through `/implement`. Restating steps as a turn-level narration counts as inline execution and bypasses the delegation.
 - If the plan's Implementation Steps or Verification include `git commit`, `git push`, or PR creation, halt before Step 3 and ask the user to remove them via `/turbo:refine-plan`. A Verification item that observes the result of a push without instructing one is not grounds to halt.

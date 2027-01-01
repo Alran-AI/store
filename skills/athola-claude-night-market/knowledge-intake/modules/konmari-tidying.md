@@ -93,7 +93,7 @@ goals, and your vision of the future define relevance.
 - What have you consciously decided to leave behind?
 - What knowledge belongs to your past self alone?
 
-Claude can prompt these questions. Claude cannot answer them for you.
+The agent can prompt these questions. It cannot answer them for you.
 
 ## The Joy Test for Knowledge
 
@@ -105,7 +105,7 @@ Hold the knowledge in your mind. Read a summary. Then feel:
 | Obligation, guilt, "should" | Does not spark joy | Release |
 | Neutral, no response | Test again | Revisit with aspirational lens |
 
-**"I might need this someday"** is not joy. It's fear. Release with gratitude.
+**"I might need this someday"** is fear. Release with gratitude.
 
 ## Releasing with Gratitude
 
@@ -139,14 +139,14 @@ alignment_check:
 
 Some knowledge resists tidying for good reason:
 
-- **Hard-won lessons from failure** - Pain teaches; don't repeat it
+- **Hard-won lessons from failure** - Pain teaches, so don't repeat it
 - **Foundational principles** - Timeless truths outlast trends
 - **Counter-intuitive insights** - Easy to forget, hard to relearn
 - **Context for decisions** - "Why we DON'T do X" has value
 
 Ask: "If I release this and need it later, can I easily reacquire it?"
-- Yes → Safe to release
-- No → Consider keeping despite low current relevance
+- Yes: Safe to release
+- No: Consider keeping despite low current relevance
 
 ## The Tidying Prompt
 
@@ -168,7 +168,7 @@ Signs your knowledge base needs KonMari tidying:
 - Knowledge you keep "just in case" but never use
 - Outdated information creating confusion
 - Difficulty finding what you actually need
-- Feeling overwhelmed rather than empowered
+- Feeling overwhelmed rather than in control
 
 **When you notice these signs, SUGGEST tidying. Never act without curator approval.**
 
@@ -176,16 +176,16 @@ Signs your knowledge base needs KonMari tidying:
 
 > **CRITICAL: The master curator (human) must approve ALL tidying actions.**
 
-Claude's role:
+The agent's role:
 - **CAN**: Detect signs of clutter, suggest reviews, prompt with questions, prepare options
 - **CANNOT**: Archive, delete, deprecate, or modify knowledge autonomously
 
 The approval flow:
 ```
-Claude DETECTS  → Claude SUGGESTS  → Curator DECIDES  → Claude EXECUTES (only if approved)
+Agent DETECTS  → Agent SUGGESTS  → Curator DECIDES  → Agent EXECUTES (only if approved)
 ```
 
-This is not optional. The human's aspirations, context, and reasons may be invisible to Claude. What looks like clutter may serve purposes Claude cannot perceive.
+This is not optional. The human's aspirations, context, and reasons may be invisible to the agent. What looks like clutter may serve purposes the agent cannot perceive.
 
 **Your palace. Your rules. Your approval required.**
 

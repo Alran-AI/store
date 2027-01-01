@@ -2,6 +2,7 @@
 name: rails-observability
 description: Use when implementing or reviewing Rails request lifecycle, API error handling, request IDs, logging, Rails.error, ActiveSupport::Notifications, health checks, or production diagnostics.
 license: MIT
+compatibility: "Ruby >= 3.2, Rails >= 7.1 (Rails.error reporter built-in; Rails.event structured Event Reporter requires Rails >= 8.1)."
 ---
 
 # Rails Request Lifecycle & Observability
@@ -188,6 +189,14 @@ Never claim production observability is complete from a passing controller test 
 
 - Rails 8.1 adds structured Event Reporting through `Rails.event`. Treat structured events as an explicit operational contract rather than parsing human-oriented log text.
 - Keep event payloads bounded, correlation-aware, and free of secrets or sensitive request data; continue to use the owning instrumentation/error boundary for durable application telemetry.
+
+## References
+
+Load only the reference for the boundary being changed. Each reference is self-contained and one level deep.
+
+| Load when | Reference | Covers | Patterns |
+|---|---|---|---|
+| a change adds, subscribes to, or relies on `ActiveSupport::Notifications` instrumentation or `Rails.event` structured event reporting | [references/instrumentation.md](references/instrumentation.md) | Event contract; payloads; subscriber design; Rails.event bounded reporting; testing | `instrumentation-event`, `structured-event-reporting` |
 
 ## Source foundation
 

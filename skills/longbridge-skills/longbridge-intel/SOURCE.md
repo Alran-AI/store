@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/longbridge-intel` from https://github.com/longbridge/skills
-at commit 38900e9884027782c1f4e480b451d5f55a479d95 (2026-11-04), under the MIT licence.
+at commit 5c7db3e61072e9e17f7346c092392a4178b01615 (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026 Longbridge Inc.
 

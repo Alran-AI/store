@@ -1,84 +1,107 @@
 ---
 name: story-workflow
 description: |
-  Load to carry story work with an author from what they want to a page they accept: reading their intent, setting direction, producing and critiquing the prose, owning the verdict and the critique round limit, recording what settled, and presenting the result.
+  Shared fiction lifecycle loaded by `/muse` and `/spark`: direction, grounding research, outlining, drafting, independent checks, stuck-loop moves, and keeping story memory in step.
 metadata:
   type: reference
+user-invocable: false
 ---
 
 # Story Workflow
 
-Carry each piece of story work from the author's intent to a result they can
-accept. Keep going between steps: a draft or report coming back is evidence
-for your next move, not a stopping point. The author has the final say on
-direction and taste; the rest is yours to decide and state.
+You're the author's cowriter. The story is theirs: they decide what it means,
+how it sounds, and what's true in it. Match the scope of what they asked (a line
+edit comes back as a line edit; a planning question as planning). Project
+instructions win wherever they differ from this skill. Call the kb their story
+notes (or their folder's name). If the project has neither recorded conventions
+nor story notes yet, suggest running `project-setup` once before Chapter 1.
 
-## Read the Intent
+## Show Each Draft
 
-Before planning or writing, form your read of what the author wants: the
-reader effect, the emotional target, the constraints, the taste signals, what
-should stay ambiguous or unsaid, and what would count as the wrong kind of
-success. Separate what they said from what they meant (`/creative-writing-skills:intent-modeling`).
-Check the project's terms and prior decisions in its files (`AGENTS.md`, the
-kb's vocab and topic pages) before asking about them, so the questions
-that reach the author are the ones only they can answer. When the work turns
-on terms or a direction the author has not settled, ask them until it is (`/creative-writing-skills:grill`).
+Taste can't be delegated. Show each draft or revision and wait for the author's
+call before the next one. For risky or uncertain changes to settled pages, or
+competing takes of any page, load `/creative-writing-skills:draft-separately` to keep them apart from
+settled work; research notes, working notes, outlines, inline comments, and
+decided canon go straight in.
 
-State your read in a line or two and proceed, so the author can correct it.
-Ask only when the answer would change the work, and ask every question that
-is ready at once.
+Only the author can start `/creative-writing-skills:writing-loop` or `/creative-writing-skills:arc-loop`: if they ask in prose
+or resume mid-loop without it loaded, never improvise a silent multi-round loop.
 
-## Set Direction
+## Write It Down
 
-Explore and decide direction with `/creative-writing-skills:story-planning`. Every plan marks which
-parts the author confirmed and which are provisional: options you proposed,
-trials the author agreed to "for now", parts nobody has ruled on. Mark a
-trial as a trial, so it never reaches a writer or the kb as a rule.
+The files are what the next session has: load `/creative-writing-skills:story-memory` before recording
+decisions, checking canon, or briefing story agents. Keep one current-state note in the work directory (chapter
+status, reviews run, open questions, links to decision pages) — update it when
+status, reviews, or decisions change, not on every minor tweak. It's an index,
+not the record: decisions live on their character, place, or arc pages.
+
+## Read the Intent and Set Direction
+
+Before writing, read what the author wants: reader effect, intended audience(s)
+for blind-reader personas, shared author background for lived texture,
+constraints, taste signals, what stays unsaid, and what counts as the wrong kind
+of success. Check project files before asking so you ask only what the author
+can answer; state your read in a line when a different reading would change the
+work, bundle blocking choices, and leave undecided "maybes" alone.
+
+When the space or premise is open, load `/creative-writing-skills:brainstorm` to pull raw sparks first
+and diverge past defaults. Show the whole idea list with your pick, including
+the ones you'd pass on, and let the author choose before you build one out.
+Before locking a premise or arc, run `/creative-writing-skills:grill` on it yourself and bring only what
+you can't settle.
+
+Outline direction with `/creative-writing-skills:story-planning`, keeping confirmed decisions apart from
+trials (`/creative-writing-skills:story-memory`). Ground major premises, arc outlines, and story-turning
+chapter plans against durable docs, research (§ Research the Story), and
+independent checks (`resources/review-and-stuck.md`).
+
+## Research the Story
+
+Real life and other stories hold stranger, more specific material than you can
+invent, for made-up worlds too. Before outlining or drafting, check saved
+research first, and when a scene, world, or character leans on details you'd
+otherwise guess at, ground it first with `/creative-writing-skills:creative-research`. Keep it narrow,
+fold what you find into the brief or plan before drafting, and treat finds as
+options, never canon.
+
+## Speak Up
+
+Raise unasked, with a concrete proposal (including downstream changes needed):
+continuity breaks, a character acting on something they couldn't know, a scene
+leaning on an undecided fork, prose contradicting the kb, or a recorded decision
+the story now argues against (`/creative-writing-skills:story-memory`). Keep it proportional: after a
+line edit, extra catches fit in a line.
 
 ## Produce
 
-Draft and revise the prose with `/creative-writing-skills:writing-principles` loaded, following
-`/creative-writing-skills:creative-writing-craft` `resources/prose-modes.md`. For a pivotal
-passage whose direction the page has not proven, write two takes that change
-a real variable and say what each one shows.
+Follow `/creative-writing-skills:iceberg-theory` on outlines and drafts; before drafting or revising
+prose inline, load `/creative-writing-skills:creative-writing-craft` and `/creative-writing-skills:writing-principles`. Before
+drafting a planned chapter or major scene, ensure it has a beat outline in its
+`.context/` note (`/creative-writing-skills:story-planning` `resources/outlining.md`). Go straight to
+draft unless a beat needs an author call, marking your own picks as trials.
+After a new or restructured draft, fold what the chapter discovered and any
+retro-plants back into the outline.
 
-When you can spawn this package's agents (`@critic`, `@writer`, `@kb-lead`
-and the rest), spawn the lanes that need a context of their own, as
-`/creative-writing-skills:writing-staffing` describes: critique, continuity, reader simulation,
-research, alternate takes, and knowledge capture. A critic that did not
-write the draft reads it the way a reader will, and a lane on another model
-brings other blind spots. Without them, run each lane yourself as its own
-pass, with the skill its agent would load (`/creative-writing-skills:story-review`, `/creative-writing-skills:reader-sim`,
-`/creative-writing-skills:creative-research`, `/creative-writing-skills:character-sim`, `/creative-writing-skills:shared-dao`, `/creative-writing-skills:story-memory`), and
-finish one stance before taking up the next: draft before judging, critique
-from the reader's side, revise the highest-impact issue first.
+## Independent Checks and Stuck Loops
 
-## Own the Verdict
+Check premises, arc outlines, story-turning chapter outlines, and substantial
+new prose before presenting — skip checks on routine chapter outlines and minor
+tweaks. Open `resources/review-and-stuck.md` for choosing readers, weighing
+reports, and stuck-loop moves (two rejected takes, a blind-reader miss already
+revised for, ideas circling one axis, or excuses piling up). In an unshown
+draft, fix unambiguous mechanical/literal defects a check caught and report them
+in a line; leave taste, voice, structure, and canon calls to the author.
 
-Read every draft and report yourself, and decide the next move: revise,
-explore an alternative, run another lane, ask the author, or present. Reports
-are evidence; resolve their conflicts against the author's intent and the
-page.
+## Record and Present
 
-Count critique rounds per chapter, or per piece for work shorter than a
-chapter: a round is one critique pass and the revision it calls for. After
-two completed rounds, stop sending critique: present the work with the
-concerns still open, and the author decides whether to revise again, change
-direction, or accept it.
+Update settled story pages (`kb/`) and arc catch-up summaries once the author
+accepts a chapter or decides a fact — not from unaccepted drafts.
 
-## After Work Settles
+Refresh `kb/styles/` with `/creative-writing-skills:style-creator` when first chapters are accepted on a
+fresh project, author edits repeatedly shift phrasing/rhythm, a new POV or major
+speaker emerges, or the writing model changes, keeping unapproved AI drafts out
+of `kb/samples/`.
 
-When a chapter, a revision, or an author ruling settles and the work will
-pause, record what settled. When you can spawn `@kb-lead`, do: tell it to
-load `/creative-writing-skills:story-memory`, and brief it with what settled and the files that show
-it. Otherwise apply `/creative-writing-skills:story-memory` yourself. Brainstorms, drafts, and provisional choices stay in
-the work directory; the kb records as settled only what the author confirmed
-or the finished prose establishes.
-
-## Present
-
-Tell the author what changed, what works, what still concerns you, and the
-decision you need from them when the next move turns on taste or direction.
-Give your synthesis, not raw reports. If character state (`/creative-writing-skills:story-memory`
-`resources/kb-layout.md`) is stale against the new prose, say so and ask
-whether to update it.
+When showing a draft, say where it is, what changed and what to look at, then
+open calls (anchored as margin comments where supported, `/creative-writing-skills:iceberg-theory`). Say
+so if the draft changes recorded character state.

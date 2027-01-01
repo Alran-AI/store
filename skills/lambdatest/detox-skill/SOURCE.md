@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `./detox-skill` from https://github.com/LambdaTest/agent-skills
-at commit 298d8688a015e34f77f4db3a8f5a0f1d0e53ccd7 (2026-11-17), under the MIT licence.
+at commit 7203f910770b4409bb584f9e0ffa73f0ed5e14c1 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2025 TestMu AI / LambdaTest
 

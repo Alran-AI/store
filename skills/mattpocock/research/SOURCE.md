@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/engineering/research` from https://github.com/mattpocock/skills
-at commit 5863806dd4e15c63174bee4e7515a4256792ecfa (2026-11-12), under the MIT licence.
+at commit 558baad362af1352fb24c7998d758ba15ed8d581 (2026-12-28), under the MIT licence.
 
 Copyright (c) 2026 Matt Pocock
 

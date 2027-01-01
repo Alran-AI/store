@@ -10,6 +10,9 @@ author: Whoisabhishekadhikari
 tags: [writing, blog, seo, content, wordpress]
 tools: [claude, cursor, gemini]
 version: 1.1.0
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/92dd75a28ea020eb5586bf6c1ca0e76d7974e464/LICENSE-CONTENT"
+license_attribution: "Guide submitted by WHOISABHISHEKADHIKARI in PR #494. Applies to original written content. Code and third-party material have separate terms. Includes revisions in PR #638."
 ---
 
 # WordPress SEO Blog Writing Skill
@@ -340,4 +343,4 @@ Revisit the Writing Rules. Shorten sentences, vary structure, and remove filler 
 - `@seo-content` — Broader SEO content optimization across platforms
 - `@copywriting` — General professional writing and marketing copy
 
-A source quota does not establish accuracy: cite sources supporting each material claim and disclose unresolved conflicts. Placeholder URLs must be replaced before publication. FAQPage markup can describe visible FAQs but Google FAQ rich results are restricted to eligible authoritative government/health sites; schema validity does not promise search display. Content generation does not authorize WordPress publication.
+A source quota does not establish accuracy: cite sources supporting each material claim and disclose unresolved conflicts. Placeholder URLs must be replaced before publication. `FAQPage` can describe visible FAQs. [Google stopped showing FAQ rich results on May 7, 2026](https://developers.google.com/search/updates#faq-deprecation) for all sites. Content generation does not authorize WordPress publication.

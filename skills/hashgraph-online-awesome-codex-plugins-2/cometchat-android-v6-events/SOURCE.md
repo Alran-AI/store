@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/cometchat/cometchat-skills/skills/cometchat-android-v6-events` from https://github.com/hashgraph-online/awesome-codex-plugins
-at commit e4c7b903fa76c0ce4b693a0e0cbfd5927e4af262 (2026-11-19), under the Apache-2.0 licence.
+at commit 19bca122ae9edca2e9b2a067d8a5d78bf2e74eca (2027-01-01), under the Apache-2.0 licence.
 
 Copyright 2026 internet-dot
 

@@ -2,7 +2,7 @@
 name: app-analyzer-optimizer
 description: "Deep application architecture audit, bottleneck detection, and perf / Audit arsitektur aplikasi mendalam, deteksi bottleneck, dan optimasi."
 author: "Roedy Rustam"
-version: "4.8.0"
+version: "5.2.0"
 
 ---
 
@@ -19,7 +19,7 @@ version: "4.8.0"
 - **Upstream & Lifecycle**: `zero-to-prod-orchestrator` (Phase 5 Optimization & Phase 6 QA), `brainstorming`, `session-memory-manager`.
 - **AST & Codebase Graph**: `living-codebase-ast-graph` (circular dependency & module size analysis), `scalability-clean-code` (code smell & God class refactoring).
 - **Performance & Vitals**: `performance-web-vitals` (Core Web Vitals LCP/INP profiling), `production-ready-hardener` (bundle audits & pre-flight hardening).
-- **Database & Backend Profiling**: `database-orm-expert` (N+1 query & index profiling), `coderabbit` (automated AI code review).
+- **Database & Backend Profiling**: `database-orm-expert` (N+1 query & index profiling), `ai-code-review-autonomous` (automated AI code review).
 - **Cross-Domain Synergy & Subagent Swarm Integration**: `zero-tech-debt-auditor`, `data-telemetry-expert`
 - **Evolutionary Algorithm & Kernel Discovery**: Connects to `neurosymbolic-genetic-synthesizer` for Quality-Diversity MAP-Elites synthesis and formal sandbox fitness verification.
 
@@ -68,25 +68,7 @@ Key bundle red flags:
 - `node_modules` leaking into client bundle.
 
 #### Phase 3: Database Query Analysis
-```sql
--- PostgreSQL: Find slow queries
-SELECT query, mean_exec_time, calls, total_exec_time
-FROM pg_stat_statements
-ORDER BY mean_exec_time DESC
-LIMIT 20;
-
--- Find missing indexes (sequential scans on large tables)
-SELECT schemaname, tablename, attname, n_distinct, correlation
-FROM pg_stats
-WHERE tablename = 'your_table'
-ORDER BY n_distinct DESC;
-
--- Detect N+1 queries: Enable query logging
--- In Drizzle:
-const db = drizzle(client, { logger: true });
--- In Prisma:
-DATABASE_URL="...?connection_limit=5" prisma studio
-```
+> **Code Blueprint #1** (`sql`, 17 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-1).
 
 #### Phase 4: AI-Assisted Code Review
 Use AI tools to accelerate analysis:
@@ -161,77 +143,11 @@ go tool pprof -http=:8080 profile.out
 4. **Core Web Vitals Budget Adherence**:
    - Client bundle initial JS payload MUST remain under 150KB gzipped, and LCP under 1.8s. Uncompressed static asset delivery in production deployments is strictly prohibited.
 
-### Sovereign Execution, Token Efficiency & Invariants
-| Dimension | Sovereign Mandate & Deterministic Contract |
-| :--- | :--- |
-| **Frontier Model Cascade** | High Fast / High (`Gemini 4 Carbon`, `Gemini 4 Neon`, `Grok 4.7 High Fast`, `Claude Sonnet 5.5 High`, `Gemini 4 Pro`) |
-| **Availability Fallback** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6`; `Grok 4.7` -> `Grok 4.6 High Fast` (Zero unhandled missing-model errors) |
-| **KV-Cache & Token Protocol** | Pin static instructions & schemas at prompt prefix (`kv-cache-prefix-optimizer`); pass surgical `CONTEXT_MAP.md` slices (<250 tokens/call) during Swarm Fan-Out |
-| **SaaT CLI & MCP Dispatch** | CLI: `vibes skill exec app-analyzer-optimizer <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **NFR & Anti-Slop Invariants** | JS initial client bundle < 150KB gzipped, 0 duplicate dependency versions, Core Web Vitals all-green (LCP < 1.8s, INP < 100ms); 100% complete zero-placeholder output verified via `node scripts/check-anti-slop.js --strict` |
 
 ---
-
-
 ---
 
 <a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Integrasi Orkestrasi
-- **Hulu & Siklus Hidup**: `zero-to-prod-orchestrator` (Optimasi Fase 5 & QA Fase 6), `brainstorming`, `session-memory-manager`.
-- **AST & Graf Basis Kode**: `living-codebase-ast-graph` (dependensi sirkular & analisis ukuran modul), `scalability-clean-code` (refaktor code smell & God class).
-- **Performa & Web Vitals**: `performance-web-vitals` (profiling Core Web Vitals LCP/INP), `production-ready-hardener` (audit bundle & pengerasan pra-rilis).
-- **Profiling Database & Backend**: `database-orm-expert` (query N+1 & profiling indeks), `coderabbit` (code review AI otomatis).
-- **Sinergi Lintas Domain & Integrasi Swarm Subagent**: `zero-tech-debt-auditor`, `data-telemetry-expert`
-
-### Deskripsi
-Skill analisis dan optimasi aplikasi mendalam. Melakukan audit arsitektur, deteksi bottleneck, analisis bundle, profiling query database, dan code review berbantuan AI di aplikasi Next.js, React, Node.js, Go, Python, dan Rust.
-
-### Kondisi Pemicu
-- Mengaudit codebase yang ada untuk masalah arsitektur atau hutang teknis.
-- Mendeteksi bottleneck performa (rute API lambat, bundle besar, query N+1).
-- Menganalisis ukuran bundle dan menyarankan peluang code splitting.
-- Meninjau kualitas kode (kompleksitas, duplikasi, kode mati).
-- Menggunakan tool berbantuan AI untuk mempercepat code review dan analisis.
-
-### Protokol Analisis (5 Fase)
-
-#### Fase 1: Penemuan Arsitektur
-Petakan seluruh struktur proyek, hitung baris per file untuk menemukan file terbesar, dan deteksi dependensi circular dengan `npx madge --circular`.
-
-#### Fase 2: Analisis Bundle (Next.js / Vite)
-Gunakan `ANALYZE=true next build` atau `npx vite-bundle-visualizer`. Tanda bahaya bundle: chunk tunggal > 500KB, mengimpor library penuh, Moment.js, atau `node_modules` yang bocor ke bundle klien.
-
-#### Fase 3: Analisis Query Database
-Gunakan `pg_stat_statements` untuk menemukan query lambat. Cari scan sequential pada tabel besar (tanda indeks yang hilang). Aktifkan logging query di Drizzle/Prisma untuk mendeteksi pola N+1.
-
-#### Fase 4: Code Review Berbantuan AI
-Gunakan CodeRabbit untuk review PR otomatis, Sourcegraph Cody untuk pencarian semantik seluruh codebase, dan Gemini Agent dengan prompt analisis spesifik untuk menemukan fungsi panjang, logika bisnis yang diduplikasi, dan error handling yang hilang.
-
-#### Fase 5: Profiling Performa
-- **Frontend**: React DevTools Profiler, Lighthouse CI.
-- **Backend Node.js**: `node --prof`, Clinic.js untuk flamegraph.
-- **Go**: `go tool pprof` untuk CPU dan memory profiling.
-
-### Pola Bottleneck Umum & Perbaikan
-
-| Bottleneck | Gejala | Perbaikan |
-|---|---|---|
-| Query N+1 | Panggilan DB proporsional dengan panjang daftar | Tambahkan `.include()` / JOIN atau DataLoader |
-| Indeks yang hilang | Query lambat pada kolom yang difilter | `CREATE INDEX CONCURRENTLY` |
-| Gambar tidak dioptimalkan | LCP besar, halaman lambat | Next.js `<Image>`, WebP, lazy loading |
-| Over-fetching | Mengambil objek penuh saat hanya 1 field dibutuhkan | Pilih kolom spesifik |
-| Tanpa paginasi | Mengambil seluruh tabel | Tambahkan `LIMIT/OFFSET` atau cursor pagination |
-| Memblokir thread utama | INP tinggi, UI tidak responsif | `useTransition`, web workers |
-| Tanpa caching | Data yang sama diambil berulang kali | Redis, React Query staleTime, HTTP cache |
-| Bundle membengkak | Payload JS besar | Tree-shaking, code splitting, lazy imports |
-
-### Matriks Eksekusi Berdaulat, Efisiensi Token & Invarian
-| Dimensi | Mandat Berdaulat & Kontrak Deterministik |
-| :--- | :--- |
-| **Kaskade Model Frontier** | High Fast / High (`Gemini 4 Carbon`, `Gemini 4 Neon`, `Grok 4.7 High Fast`, `Claude Sonnet 5.5 High`, `Gemini 4 Pro`) |
-| **Invarian Fallback Ketersediaan** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6`; `Grok 4.7` -> `Grok 4.6 High Fast` (Bebas gagal saat model belum tersedia/kuota penuh) |
-| **Protokol Hemat Token & KV-Cache** | Kunci instruksi & skema statis di prefix awal (`kv-cache-prefix-optimizer`); kirim potongan `CONTEXT_MAP.md` (<250 token/panggilan) saat Fan-Out |
-| **Eksekusi SaaT CLI & MCP** | CLI: `vibes skill exec app-analyzer-optimizer <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **Invarian NFR & Anti-Slop** | Payload awal bundle JS klien < 150KB gzipped, 0 duplikasi versi dependensi, Core Web Vitals hijau semua (LCP < 1.8s, INP < 100ms); kode 100% tuntas tanpa placeholder diverifikasi melalui `node scripts/check-anti-slop.js --strict` |
+Panduan lengkap, pola produksi, dan contoh kode dalam Bahasa Indonesia untuk skill `app-analyzer-optimizer` tersedia melalui Progressive Disclosure di [references/id.md](references/id.md).

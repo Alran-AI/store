@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/frontend-large-feature-architecture` from https://github.com/langfuse/langfuse
-at commit 6dfeb6049b8fa2795af7bfce1cce9bbe60aca4c0 (2026-11-18), under the MIT licence.
+at commit e83606d00a3a80177bd26ecfeb55b4b483602ec1 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2023-2026 ClickHouse, Inc.
 

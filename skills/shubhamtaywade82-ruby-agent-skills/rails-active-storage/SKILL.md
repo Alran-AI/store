@@ -232,14 +232,13 @@ Primary Rails source:
 Composed repository skills:
 
 - `rails-security` skill
-- `rails-security-engineering` skill
+- `rails-security` skill
 - `rails-active-job` skill
 - `rails-api-integration` skill
 - `rails-performance` skill
 - `rails-caching` skill
 - `rails-observability` skill
 - `rails-production-runtime` skill
-- `rails-test-engineering` skill
 - `rails-test-engineering` skill
 
 ## Rails Active Storage changes

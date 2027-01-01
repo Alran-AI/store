@@ -1,8 +1,8 @@
 # Source
 
 Unmodified copy of `skills/01-by-domain/video-motion-graphics` from https://github.com/dylantarre/animation-principles
-at commit 83597134ba8ff59838270f94d7ac7282ffa3b54d (2025-12-30), under the MIT licence.
+at commit 4f0f15ba329c2874387aa8c381552edb09337f84 (2026-12-30), under the MIT licence.
 
-Copyright (c) 2024 Dylan Tarre
+Copyright (c) 2025-2026 Dylan Tarre
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

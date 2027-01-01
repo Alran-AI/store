@@ -1,8 +1,8 @@
 ---
 name: legacy-code-translator
-description: "Safely modernize legacy codebases (PHP, old React) into modern stacks / Modernisasi codebase legacy (PHP, React lama) ke stack modern."
+description: "Safely modernize legacy codebases (PHP, old React, MVC refactoring) into modern clean architectures / Modernisasi codebase legacy (PHP, React lama, refaktor MVC) ke arsitektur modern yang bersih."
 author: "Roedy Rustam"
-version: "4.8.0"
+version: "5.2.0"
 ---
 
 # Legacy Code Translator (Strangler Fig & Refactoring Engine)
@@ -17,11 +17,11 @@ version: "4.8.0"
 ### Orchestration & Integration
 - **Upstream & Reverse Engineering**: `prd-architect` (document reverse-engineered business rules into `PRD.md`), `brainstorming`, `session-memory-manager`.
 - **AST & Codebase Intelligence**: `living-codebase-ast-graph` (module dependencies & blast radius), `scalability-clean-code` (Clean Architecture boundaries), `typescript-expert` (strict type contracts).
-- **Backend & Database Migration**: `database-orm-expert` (legacy SQL to Prisma/Drizzle schemas), `mvc-expert` (modernizing legacy PHP MVC codebases), `js-backend-expert` (Bun/Hono targets), `go-programming-expert` / `rust-programming-expert`.
+- **Backend & Database Migration**: `database-orm-expert` (legacy SQL to Prisma/Drizzle schemas),  (modernizing legacy PHP MVC codebases), `js-backend-expert` (Bun/Hono targets), `go-programming-expert` / `rust-programming-expert`.
 - **Testing & Anti-Slop Gates**: `autonomous-tdd-debugger` (shadow execution comparison suites), `anti-slop` (zero truncation, no stubbed mocks), `zero-tech-debt-auditor`.
 
 ### Description
-A systematic, risk-mitigated engineering methodology for migrating large, business-critical legacy codebases (PHP 5/7, Python 2, jQuery, old React Class Components, AngularJS) to modern 2026 enterprise stacks (Next.js 15, TypeScript 5.8+, Bun, Rust, Go) without business downtime or regression. Employs the **Strangler Fig pattern**, **Shadow Execution Harnesses**, and **Golden Master Characterization Tests**.
+A systematic, risk-mitigated engineering methodology for migrating large, business-critical legacy codebases (PHP 5/7, Python 2, jQuery, old React Class Components, AngularJS) to modern 2026 enterprise stacks (Next.js 16, TypeScript 5.8+, Bun, Rust, Go) without business downtime or regression. Employs the **Strangler Fig pattern**, **Shadow Execution Harnesses**, and **Golden Master Characterization Tests**.
 
 ### 1. Legacy Modernization Strategy Matrix
 
@@ -34,51 +34,7 @@ A systematic, risk-mitigated engineering methodology for migrating large, busine
 ### 2. Shadow Testing & Parity Verification Harness (TypeScript)
 Run the legacy implementation (ground truth) and modern implementation concurrently on live traffic, logging structural discrepancies without impacting customer responses until `100%` parity is proven:
 
-```typescript
-// src/migration/shadow-harness.ts
-export interface ShadowComparison<TOutput> {
-  legacyOutput: TOutput;
-  modernOutput: TOutput | null;
-  isMatch: boolean;
-  latencyDeltaMs: number;
-}
-
-export async function executeWithShadowTesting<TInput, TOutput>(
-  input: TInput,
-  legacyFn: (data: TInput) => Promise<TOutput>,
-  modernFn: (data: TInput) => Promise<TOutput>,
-  onDiscrepancy?: (diff: ShadowComparison<TOutput>) => void
-): Promise<TOutput> {
-  const t0 = performance.now();
-  const legacyPromise = legacyFn(input).then((res) => ({
-    res,
-    ms: performance.now() - t0,
-  }));
-
-  const modernStart = performance.now();
-  const modernPromise = modernFn(input)
-    .then((res) => ({ ok: true as const, res, ms: performance.now() - modernStart }))
-    .catch((err: unknown) => {
-      console.error('[Shadow-Harness] Modern candidate threw error:', err);
-      return { ok: false as const, res: null, ms: performance.now() - modernStart };
-    });
-
-  const [legacy, modern] = await Promise.all([legacyPromise, modernPromise]);
-  const isMatch =
-    modern.ok && JSON.stringify(legacy.res) === JSON.stringify(modern.res);
-
-  if (!isMatch && onDiscrepancy) {
-    onDiscrepancy({
-      legacyOutput: legacy.res,
-      modernOutput: modern.res,
-      isMatch: false,
-      latencyDeltaMs: Math.round(modern.ms - legacy.ms),
-    });
-  }
-
-  return legacy.res;
-}
-```
+> **Code Blueprint #1** (`typescript`, 43 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-1).
 
 ### 3. Production Verification Checklist
 - [ ] **Golden Master Characterization Tests**: Capture `50+` real input/output fixtures from the legacy code before writing a single line of replacement code.
@@ -89,90 +45,13 @@ export async function executeWithShadowTesting<TInput, TOutput>(
 ---
 
 #### Golden Master Fixture Regression Verifier (TypeScript)
-```typescript
-export interface GoldenFixture<TIn, TOut> {
-  fixtureId: string;
-  input: TIn;
-  expectedOutput: TOut;
-}
-
-export async function verifyGoldenMasterParity<TIn, TOut>(
-  fixtures: readonly GoldenFixture<TIn, TOut>[],
-  modernCandidate: (input: TIn) => Promise<TOut>
-): Promise<{ passed: boolean; failedFixtureIds: string[] }> {
-  const failedFixtureIds: string[] = [];
-  for (const item of fixtures) {
-    const actual = await modernCandidate(item.input);
-    if (JSON.stringify(actual) !== JSON.stringify(item.expectedOutput)) {
-      failedFixtureIds.push(item.fixtureId);
-    }
-  }
-  return {
-    passed: failedFixtureIds.length === 0,
-    failedFixtureIds
-  };
-}
-```
+> **Code Blueprint #3** (`typescript`, 22 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-3).
 
 #### Strangler Fig Route-by-Route Canary Proxy (TypeScript)
-```typescript
-export interface StranglerRoutePolicy {
-  readonly pathPrefix: string;
-  readonly modernRolloutPercent: number;
-  readonly legacyOrigin: string;
-  readonly modernOrigin: string;
-}
-
-export function resolveStranglerTargetOrigin(
-  requestUrl: string,
-  tenantHashBucket: number,
-  policies: readonly StranglerRoutePolicy[],
-  defaultLegacyOrigin: string
-): { targetUrl: string; routedTo: 'modern' | 'legacy' } {
-  const parsed = new URL(requestUrl);
-  const matched = policies.find((p) => parsed.pathname.startsWith(p.pathPrefix));
-
-  if (!matched) {
-    return {
-      targetUrl: new URL(parsed.pathname + parsed.search, defaultLegacyOrigin).toString(),
-      routedTo: 'legacy'
-    };
-  }
-
-  const normalizedBucket = Math.abs(tenantHashBucket) % 100;
-  const useModern = normalizedBucket < matched.modernRolloutPercent;
-  const baseOrigin = useModern ? matched.modernOrigin : matched.legacyOrigin;
-
-  return {
-    targetUrl: new URL(parsed.pathname + parsed.search, baseOrigin).toString(),
-    routedTo: useModern ? 'modern' : 'legacy'
-  };
-}
-```
+> **Code Blueprint #2** (`typescript`, 32 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-2).
 
 #### Idempotent Dual-Write Database Migration Adapter (TypeScript)
-```typescript
-export interface DualWriteResult<TRecord> {
-  readonly primaryRecord: TRecord;
-  readonly secondarySynced: boolean;
-  readonly discrepancyError: string | null;
-}
-
-export async function executeDualWriteMutation<TPayload, TRecord>(
-  payload: TPayload,
-  writePrimaryLegacyDb: (data: TPayload) => Promise<TRecord>,
-  writeSecondaryModernDb: (data: TPayload, primary: TRecord) => Promise<void>
-): Promise<DualWriteResult<TRecord>> {
-  const primaryRecord = await writePrimaryLegacyDb(payload);
-  try {
-    await writeSecondaryModernDb(payload, primaryRecord);
-    return { primaryRecord, secondarySynced: true, discrepancyError: null };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return { primaryRecord, secondarySynced: false, discrepancyError: message };
-  }
-}
-```
+> **Code Blueprint #4** (`typescript`, 20 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-4).
 
 ### 4. Archetype-First Modernization & Sibling Variance Probing (Stardust Pattern)
 When modernizing large legacy template trees (e.g. 500+ PHP views, Smarty/Blade templates, or legacy Angular/React views), never translate every template from scratch:
@@ -193,55 +72,14 @@ When modernizing large legacy template trees (e.g. 500+ PHP views, Smarty/Blade 
 - **Shadow Parity Overhead**: Shadow execution comparison latency overhead $\le 15\text{ms}$.
 - **Zero Cutover Downtime**: Seamless canary rollout with instant proxy fallback.
 
-### Sovereign Execution, Token Efficiency & Invariants
-| Dimension | Sovereign Mandate & Deterministic Contract |
-| :--- | :--- |
-| **Frontier Model Cascade** | High Fast / High (`Gemini 4 Carbon`, `Gemini 4 Neon`, `Grok 4.7 High Fast`, `Claude Sonnet 5.5 High`, `Gemini 4 Pro`) |
-| **Availability Fallback** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6`; `Grok 4.7` -> `Grok 4.6 High Fast` (Zero unhandled missing-model errors) |
-| **KV-Cache & Token Protocol** | Pin static instructions & schemas at prompt prefix (`kv-cache-prefix-optimizer`); pass surgical `CONTEXT_MAP.md` slices (<250 tokens/call) during Swarm Fan-Out |
-| **SaaT CLI & MCP Dispatch** | CLI: `vibes skill exec legacy-code-translator <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **NFR & Anti-Slop Invariants** | P99 API Gateway Latency < 85ms, OpenAPI 3.1 / TypeSpec strict schema parity, RFC 9457 Problem Details error contracts, Idempotency-Key enforcement; 100% complete zero-placeholder output verified via `node scripts/check-anti-slop.js --strict` |
 
 ---
-
+### Consolidated Clean MVC Refactoring
+Includes Model-View-Controller separation, prepared SQL statements, output escaping, and strangler-fig parity harnesses — see [references/mvc-expert.md](references/mvc-expert.md).
 
 ---
 
 <a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Integrasi Orkestrasi
-- **Hulu & Rekayasa Balik**: `prd-architect` (dokumentasi aturan bisnis ke `PRD.md`), `brainstorming`, `session-memory-manager`.
-- **AST & Inteligensi Basis Kode**: `living-codebase-ast-graph` (dependensi modul & radius dampak), `scalability-clean-code` (batas Clean Architecture), `typescript-expert` (kontrak tipe ketat).
-- **Migrasi Backend & Database**: `database-orm-expert` (SQL lama ke skema Prisma/Drizzle), `mvc-expert` (modernisasi codebase PHP MVC), `js-backend-expert` (target Bun/Hono), `go-programming-expert` / `rust-programming-expert`.
-- **Pengujian & Gerbang Anti-Slop**: `autonomous-tdd-debugger` (suite komparasi shadow execution), `anti-slop` (nol pemotongan kode, tanpa stub pura-pura), `zero-tech-debt-auditor`.
-
-### Deskripsi
-Metodologi rekayasa sistematis bagi agen AI untuk memigrasikan basis kode warisan (*legacy codebase*) skala besar (PHP 5/7, Python 2, jQuery, React Class Component lawas) ke stack modern 2026 (Next.js 15, TypeScript 5.8+, Bun, Rust, Go) tanpa gangguan operasional (*zero downtime*) menggunakan pola *Strangler Fig*, *Shadow Execution*, dan *Golden Master Testing*.
-
-### Checklist Verifikasi Produksi
-- [ ] **Golden Master Fixtures**: Rekam minimal 50 pasang input/output asli dari sistem lama sebagai pengujian regresi sebelum menulis kode baru.
-- [ ] **Dilarang Menimpa File Asli Secara Langsung**: Bangun modul baru secara berdampingan agar kode lama tetap menjadi acuan kebenaran selama masa transisi.
-- [ ] **Pecah File Raksasa (Token Slicing)**: Terjemahkan per fungsi/subrutin (`<= 400` baris per giliran) untuk menghindari pemotongan kode.
-- [ ] **Verifikasi Shadow Testing**: Pastikan hasil keluaran fungsi baru 100% identik dengan fungsi lama sebelum memindahkan trafik utama.
-
-### Hard Guardrails (Invarian Deklaratif)
-- **Invarian Konstruksi Berdampingan Non-Destruktif**: Berkas legacy DILARANG KERAS ditimpa langsung atau dihapus prematur; modul modern wajib dibangun berdampingan (`order.legacy.php` $\rightarrow$ `order.service.ts`) guna mempertahankan acuan kebenaran untuk uji komparasi.
-- **Invarian Re-Authoring Arketipe (Pola Stardust)**: Modernisasi tampilan template warisan skala besar wajib menetapkan dan meloloskan arketipe bersih terlebih dahulu sebelum menerapkannya ke template saudara; menyalin mentah struktur template lama dilarang.
-- **Gerbang Uji Regresi Golden Master**: Sebelum memigrasikan fungsi lama, minimal 50 rekaman input/output nyata wajib dibuat dan diuji terhadap kode baru dengan tingkat paritas 100%.
-- **Paritas Canary Shadow Execution**: Migrasi trafik nyata wajib lolos $\ge 1.000$ eksekusi bayangan (*shadow run*) dengan 0 diskrepansi sebelum memindahkan trafik baca/tulis utama.
-- **Batasan Token Slicing ($\le 400\text{ baris/giliran}$)**: Berkas monolitik raksasa wajib dipecah berdasarkan batas fungsi AST compiler; prompt migrasi tidak boleh melebihi 400 baris per giliran untuk meniadakan slop pemotongan kode.
-
-### Non-Functional Requirements (NFR)
-- **Tingkat Regresi Nol**: 100% kecocokan dengan fixture golden master perilaku sistem warisan.
-- **Overhead Shadow Parity**: Latensi pengecekan perbandingan shadow $\le 15\text{ms}$.
-- **Zero Cutover Downtime**: Transisi mulus tanpa downtime melalui proxy canary fleksibel.
-
-### Matriks Eksekusi Berdaulat, Efisiensi Token & Invarian
-| Dimensi | Mandat Berdaulat & Kontrak Deterministik |
-| :--- | :--- |
-| **Kaskade Model Frontier** | High Fast / High (`Gemini 4 Carbon`, `Gemini 4 Neon`, `Grok 4.7 High Fast`, `Claude Sonnet 5.5 High`, `Gemini 4 Pro`) |
-| **Invarian Fallback Ketersediaan** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6`; `Grok 4.7` -> `Grok 4.6 High Fast` (Bebas gagal saat model belum tersedia/kuota penuh) |
-| **Protokol Hemat Token & KV-Cache** | Kunci instruksi & skema statis di prefix awal (`kv-cache-prefix-optimizer`); kirim potongan `CONTEXT_MAP.md` (<250 token/panggilan) saat Fan-Out |
-| **Eksekusi SaaT CLI & MCP** | CLI: `vibes skill exec legacy-code-translator <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **Invarian NFR & Anti-Slop** | Latensi P99 API < 85ms, paritas skema ketat OpenAPI 3.1 / TypeSpec, kontrak error RFC 9457 Problem Details, penegakan Idempotency-Key; kode 100% tuntas tanpa placeholder diverifikasi melalui `node scripts/check-anti-slop.js --strict` |
+Panduan lengkap, pola produksi, dan contoh kode dalam Bahasa Indonesia untuk skill `legacy-code-translator` tersedia melalui Progressive Disclosure di [references/id.md](references/id.md).

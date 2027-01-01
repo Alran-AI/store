@@ -52,7 +52,6 @@ Use this router when:
 - Shader compilation errors
 - Wrong colors or coordinate systems
 - Performance regressions
-- Time-cost analysis per diagnostic path
 
 ### Rendering Surfaces Under Window Resizing
 
@@ -141,7 +140,7 @@ For 3D content in non-game SwiftUI apps, AR experiences, and spatial computing, 
 |---------|---------|
 | "I'll just translate the shaders line by line" | GLSL→MSL has type, coordinate, and precision differences. metal-migration-ref has conversion tables. |
 | "MetalANGLE will handle everything" | Translation layers have significant limitations for production. metal-migration evaluates the trade-offs. |
-| "It's just a black screen, probably a simple bug" | Black screen has 6 distinct causes. metal-migration-diag diagnoses in 5 min vs 30+ min. |
+| "It's just a black screen, probably a simple bug" | Black screen has 8 distinct checks. metal-migration-diag works through them in order. |
 | "My app runs at 60fps, that's fine" | ProMotion devices support 120Hz. display-performance configures the correct frame rate. |
 | "I'll just use SceneKit for the 3D model" | SceneKit is soft-deprecated. RealityView and Model3D are the modern path. `skills/realitykit.md` covers SwiftUI integration. |
 | "I don't need ECS for one 3D model" | Model3D shows one model with zero ECS. RealityView scales to complex scenes. `skills/realitykit.md` shows both paths. |
@@ -166,7 +165,7 @@ For 3D content in non-game SwiftUI apps, AR experiences, and spatial computing, 
 - Render pipeline setup patterns
 
 **metal-migration-diag**:
-- GPU Frame Capture workflow (2-5 min vs 30+ min guessing)
+- GPU Frame Capture workflow
 - Shader debugger for variable inspection
 - Metal validation layer for API misuse
 - Performance regression diagnosis
@@ -174,7 +173,7 @@ For 3D content in non-game SwiftUI apps, AR experiences, and spatial computing, 
 **display-performance**:
 - MTKView defaults to 60fps (must set preferredFramesPerSecond = 120)
 - CADisplayLink preferredFrameRateRange for explicit rate control
-- System caps: Low Power Mode, Limit Frame Rate, Thermal, Adaptive Power (iOS 26)
+- System caps: Low Power Mode, Limit Frame Rate, Thermal, Adaptive Power
 - 8.33ms frame budget for 120Hz
 - UIScreen.maximumFramesPerSecond lies; CADisplayLink tells truth
 

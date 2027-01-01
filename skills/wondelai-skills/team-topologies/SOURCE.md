@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `/team-topologies` from https://github.com/wondelai/skills
-at commit c5265583b1a9740f06831e1d3e89b35bba3eb430 (2026-11-13), under the MIT licence.
+at commit b42b7c3fe20682c33d7153d81cfb7eb880394479 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2025 Wondel.ai sp. z o.o.
 

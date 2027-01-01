@@ -1,10 +1,13 @@
 ---
 name: outlook-calendar-automation
 description: 'Automate Outlook Calendar tasks via Rube MCP (Composio): create events, manage attendees, find meeting times, and handle invitations. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/outlook-calendar-automation/SKILL.md. See LICENSE.'
 ---
 
 # Outlook Calendar Automation via Rube MCP
@@ -117,20 +120,20 @@ Discover current tool schemas and resolve the exact mailbox/calendar/event occur
 **When to use**: User wants to remove an event or decline a meeting invitation
 
 **Tool sequence**:
-1. `OUTLOOK_DELETE_EVENT` - Delete an event [Optional]
+1. `OUTLOOK_DELETE_CALENDAR_EVENT` - Delete only the confirmed event or occurrence in the selected mailbox [Optional]
 2. `OUTLOOK_DECLINE_EVENT` - Decline a meeting invitation [Optional]
 
 **Key parameters**:
 - `event_id`: Event to delete or decline
-- `send_notifications`: Send cancellation notices to attendees (default true)
+- `user_id`: Use `me` for the signed-in mailbox or the authorized mailbox ID or principal name.
 - `comment`: Reason for declining (for DECLINE_EVENT)
-- `proposedNewTime`: Suggest alternative time when declining
+- `proposed_new_time`: Suggest an alternative time when declining.
 
 **Pitfalls**:
-- Deletion with send_notifications=true sends cancellation emails
+- Deleting a meeting as organizer may notify attendees. The delete tool has no notification switch. Confirm the impact before proceeding.
 - Declining supports proposing a new time with start/end in ISO 8601 format
 - Deleting a recurring event master deletes all occurrences
-- sendResponse in DECLINE_EVENT controls whether the organizer is notified
+- `send_response` controls the reply to the organizer when declining an invitation.
 
 ### 5. Find Available Meeting Times
 
@@ -234,7 +237,7 @@ filter: "contains(subject, 'Review') and categories/any(c:c eq 'Work')"
 | Get event details | OUTLOOK_GET_EVENT | event_id |
 | Calendar view | OUTLOOK_GET_CALENDAR_VIEW | start_datetime, end_datetime |
 | Update event | OUTLOOK_UPDATE_CALENDAR_EVENT | event_id, subject, start_datetime |
-| Delete event | OUTLOOK_DELETE_EVENT | event_id, send_notifications |
+| Delete event | OUTLOOK_DELETE_CALENDAR_EVENT | event_id, user_id |
 | Decline event | OUTLOOK_DECLINE_EVENT | event_id, comment |
 | Find meeting times | OUTLOOK_FIND_MEETING_TIMES | attendees, meetingDuration |
 | Get schedule | OUTLOOK_GET_SCHEDULE | Schedules, StartTime, EndTime |
@@ -242,7 +245,7 @@ filter: "contains(subject, 'Review') and categories/any(c:c eq 'Work')"
 | Mailbox settings | OUTLOOK_GET_MAILBOX_SETTINGS | select |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Outlook Calendar connection in Rube MCP to inspect availability or prepare an event for an approved set of attendees. Confirm the account and scope before making changes.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

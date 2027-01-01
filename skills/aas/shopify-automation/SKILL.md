@@ -1,10 +1,13 @@
 ---
 name: shopify-automation
 description: 'Automate Shopify tasks via Rube MCP (Composio): products, orders, customers, inventory, collections. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/shopify-automation/SKILL.md. See LICENSE.'
 ---
 
 # Shopify Automation via Rube MCP
@@ -38,7 +41,7 @@ Resolve the exact workspace/store and target IDs. Reading data does not authoriz
 **When to use**: User wants to list, search, create, or manage products
 
 **Tool sequence**:
-1. `SHOPIFY_GET_PRODUCTS` / `SHOPIFY_GET_PRODUCTS_PAGINATED` - List products [Optional]
+1. `SHOPIFY_GET_PRODUCTS_PAGINATED` - List products using `limit` and optional `fields` [Optional]
 2. `SHOPIFY_GET_PRODUCT` - Get single product details [Optional]
 3. `SHOPIFY_BULK_CREATE_PRODUCTS` - Create products in bulk [Optional]
 4. `SHOPIFY_GET_PRODUCTS_COUNT` - Get product count [Optional]
@@ -97,8 +100,8 @@ Resolve the exact workspace/store and target IDs. Reading data does not authoriz
 1. `SHOPIFY_GET_SMART_COLLECTIONS` - List smart collections [Optional]
 2. `SHOPIFY_GET_SMART_COLLECTION_BY_ID` - Get collection details [Optional]
 3. `SHOPIFY_CREATE_SMART_COLLECTIONS` - Create a smart collection [Optional]
-4. `SHOPIFY_ADD_PRODUCT_TO_COLLECTION` - Add product to collection [Optional]
-5. `SHOPIFY_GET_PRODUCTS_IN_COLLECTION` - List products in collection [Optional]
+4. `SHOPIFY_ADD_PRODUCT_TO_CUSTOM_COLLECTION` - Add an approved product to a verified manual collection only [Optional]
+5. `SHOPIFY_LIST_COLLECTION_PRODUCTS` - List products in collection [Optional]
 
 **Key parameters**:
 - `collection_id`: Collection ID
@@ -129,9 +132,8 @@ Resolve the exact workspace/store and target IDs. Reading data does not authoriz
 
 ### Pagination
 
-- Use `limit` and `page_info` cursor for paginated results
-- Check response for `next` link header
-- Continue until no more pages available
+- For `SHOPIFY_GET_PRODUCTS_PAGINATED`, pass `next_page_info` as `page_info` until the returned cursor is null.
+- `SHOPIFY_LIST_COLLECTION_PRODUCTS` omits the Link header. Use `since_id` only where ID ordering is appropriate. Report incomplete coverage if no reliable continuation is available.
 
 ### GraphQL Queries
 
@@ -155,18 +157,18 @@ For advanced operations:
 
 | Task | Tool Slug | Key Params |
 |------|-----------|------------|
-| List products | SHOPIFY_GET_PRODUCTS | (filters) |
+| List products | SHOPIFY_GET_PRODUCTS_PAGINATED | limit, fields, page_info |
 | Get product | SHOPIFY_GET_PRODUCT | product_id |
-| Products paginated | SHOPIFY_GET_PRODUCTS_PAGINATED | limit, page_info |
 | Bulk create | SHOPIFY_BULK_CREATE_PRODUCTS | products |
 | Product count | SHOPIFY_GET_PRODUCTS_COUNT | (none) |
 | List orders | SHOPIFY_GET_ORDERS_WITH_FILTERS | status, financial_status |
 | Get order | SHOPIFY_GET_ORDER | order_id |
 | List customers | SHOPIFY_GET_ALL_CUSTOMERS | limit |
-| Shop details | SHOPIFY_GET_SHOP_DETAILS | (none) |
+| Shop details | SHOPIFY_GET_SHOP_INFO | (none) |
 | Validate access | SHOPIFY_VALIDATE_ACCESS | (none) |
 | Smart collections | SHOPIFY_GET_SMART_COLLECTIONS | (none) |
-| Products in collection | SHOPIFY_GET_PRODUCTS_IN_COLLECTION | collection_id |
+| Products in collection | SHOPIFY_LIST_COLLECTION_PRODUCTS | collection_id, limit, since_id |
+| Add to manual collection | SHOPIFY_ADD_PRODUCT_TO_CUSTOM_COLLECTION | collection_id, product_id |
 | Inventory levels | SHOPIFY_GET_INVENTORY_LEVELS | inventory_item_ids |
 | Locations | SHOPIFY_LIST_LOCATION | (none) |
 | Fulfillment | SHOPIFY_GET_FULFILLMENT | order_id, fulfillment_id |
@@ -174,7 +176,7 @@ For advanced operations:
 | Bulk query | SHOPIFY_BULK_QUERY_OPERATION | query |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Shopify connection in Rube MCP to review products or orders in a connected store. Confirm the account and scope before making changes.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

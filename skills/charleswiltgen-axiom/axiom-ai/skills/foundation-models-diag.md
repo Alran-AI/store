@@ -3,12 +3,12 @@
 
 ## Overview
 
-Foundation Models issues manifest as context window exceeded errors, guardrail violations, slow generation, availability failures, and unexpected output. **Core principle** 80% of Foundation Models problems stem from misunderstanding model capabilities (3B parameter device-scale model, not world knowledge), context limits (8,192 tokens on the 27 on-device model, 4,096 on 26 — always read `SystemLanguageModel().contextSize`), or availability requirements—not framework bugs.
+Foundation Models issues manifest as context window exceeded errors, guardrail violations, slow generation, availability failures, and unexpected output. **Core principle** Before suspecting a framework bug, check model capabilities (small device-scale model, not world knowledge), context limits (4K tokens on 26, 4K or 8K on 27 depending on the device and OS version — always read `SystemLanguageModel.default.contextSize`), and availability requirements.
 
 ## Red Flags — Suspect Foundation Models Issue
 
 If you see ANY of these, suspect a Foundation Models misunderstanding, not framework breakage:
-- Generation takes >5 seconds
+- Generation is slow
 - Error: `LanguageModelError.contextSizeExceeded`
 - Error: `LanguageModelError.guardrailViolation` / `.refusal`
 - Error: `unsupportedLanguageOrLocale`
@@ -20,7 +20,7 @@ If you see ANY of these, suspect a Foundation Models misunderstanding, not frame
   - Wrong output = wrong use case (world knowledge vs summarization)
   - Do not rationalize away the issue—diagnose it
 
-**Critical distinction** Foundation Models is a **device-scale model** (3B parameters) optimized for summarization, extraction, classification—NOT world knowledge or complex reasoning. Using it for the wrong task guarantees poor results.
+**Critical distinction** Foundation Models runs a **device-scale model** (3 billion parameters on most devices, 20 billion on the newest) optimized for summarization, extraction, classification—NOT world knowledge or complex reasoning. Using it for the wrong task guarantees poor results.
 
 ## Mandatory First Steps
 
@@ -36,20 +36,19 @@ case .available:
 case .unavailable(let reason):
     print("❌ Unavailable: \(reason)")
     // The only three reasons the API surfaces (UnavailableReason):
-    // - .deviceNotEligible — device not Apple Intelligence-capable
-    // - .appleIntelligenceNotEnabled — user hasn't turned on Apple Intelligence
+    // - .deviceNotEligible — usually hardware; sometimes settings or free storage
+    // - .appleIntelligenceNotEnabled — 26 only: user hasn't turned on Apple Intelligence
     // - .modelNotReady — model still downloading / not yet ready; retry later
 }
 
 // Record: "Available? Yes/no, reason if not"
 
-// 2. Check supported languages
-let supported = SystemLanguageModel.default.supportedLanguages
-print("Supported languages: \(supported)")
-print("Current locale: \(Locale.current.language)")
+// 2. Check the current locale (supportsLocale accounts for language fallbacks)
+print("Supported languages: \(SystemLanguageModel.default.supportedLanguages)")
+print("Current locale: \(Locale.current.identifier)")
 
-if !supported.contains(Locale.current.language) {
-    print("⚠️ Current language not supported!")
+if !SystemLanguageModel.default.supportsLocale() {
+    print("⚠️ Current locale not supported!")
 }
 
 // Record: "Language supported? Yes/no"
@@ -61,8 +60,9 @@ let session = LanguageModelSession()
 print("Transcript entries: \(session.transcript.count)")
 
 // Rough estimation (not exact). Entry is an enum (.instructions / .prompt /
-// .toolCalls / .toolOutput / .response); text lives in each case's Segments,
-// so reconstruct prompt/response text from those rather than a `.content` property:
+// .toolCalls / .toolOutput / .response, plus .reasoning on 27 and .data from 27.2);
+// text lives in each case's Segments, so reconstruct prompt/response text from
+// those rather than a `.content` property:
 func text(in entry: Transcript.Entry) -> String {
     let segments: [Transcript.Segment]
     switch entry {
@@ -70,8 +70,7 @@ func text(in entry: Transcript.Entry) -> String {
     case .prompt(let p):       segments = p.segments
     case .toolOutput(let o):   segments = o.segments
     case .response(let r):     segments = r.segments
-    case .toolCalls:           segments = []
-    @unknown default:          segments = []
+    default:                   segments = []   // .toolCalls, .reasoning, .data
     }
     return segments.compactMap { segment in
         if case .text(let textSegment) = segment { return textSegment.content }
@@ -81,8 +80,9 @@ func text(in entry: Transcript.Entry) -> String {
 
 let transcriptText = session.transcript.map(text(in:)).joined()
 print("Approximate chars: \(transcriptText.count)")
-print("Rough token estimate: \(transcriptText.count / 3)")
-// 8,192-token window (27 model) ≈ 24,000 characters; 4,096 on 26. Read contextSize.
+print("Rough token estimate: \(transcriptText.count / 3)")   // Chinese, Japanese, Korean: use .count
+print("Context window: \(SystemLanguageModel.default.contextSize)")
+// Exact counts on 26.4+: SystemLanguageModel.default.tokenCount(for: session.transcript)
 
 // Record: "Approaching context limit? Yes/no"
 
@@ -118,12 +118,12 @@ for entry in session.transcript {
 
 Before changing ANY code, identify ONE of these:
 
-1. If `availability = .unavailable` → Read the `UnavailableReason`: `.deviceNotEligible` (device), `.appleIntelligenceNotEnabled` (opt-in), or `.modelNotReady` (still downloading — retry later). Not a code bug.
+1. If `availability = .unavailable` → Read the `UnavailableReason`: `.deviceNotEligible` (device), `.appleIntelligenceNotEnabled` (opt-in, 26 only), or `.modelNotReady` (still downloading — retry later). Not a code bug.
 2. If error is `LanguageModelError.contextSizeExceeded` → Too many tokens (condense transcript)
 3. If error is `LanguageModelError.guardrailViolation` → Safety guardrail (not a model failure). `.refusal` is the model itself declining — a different case, different UX
-4. If error is `unsupportedLanguageOrLocale` → Language not supported (check supported list)
+4. If error is `unsupportedLanguageOrLocale` → Language not supported (check `supportsLocale(_:)`)
 5. If output is hallucinated → Wrong use case (world knowledge vs extraction)
-6. If generation >5 seconds → Not streaming or need optimization
+6. If generation is slow → Not streaming or need optimization
 7. If UI frozen → Synchronous work on the main actor around generation; awaiting `respond()` suspends, it doesn't block
 
 #### If diagnostics are contradictory or unclear
@@ -141,7 +141,7 @@ Foundation Models problem?
 │  ├─ .unavailable → Availability issue
 │  │  ├─ .deviceNotEligible? → Pattern 1a (device requirement)
 │  │  ├─ .modelNotReady? → Pattern 1b (model not yet ready — retry later)
-│  │  └─ .appleIntelligenceNotEnabled? → Pattern 1c (Settings check)
+│  │  └─ .appleIntelligenceNotEnabled? → Pattern 1c (Settings check, 26 only)
 │  │
 ├─ Generation fails?
 │  ├─ contextSizeExceeded → Context limit
@@ -170,11 +170,11 @@ Foundation Models problem?
 │     └─ Different results each time? → Pattern 3d (temperature/greedy)
 │
 ├─ Too slow?
-│  ├─ Initial delay (1-2s) → Model loading
+│  ├─ Initial delay → Model loading
 │  │  └─ First request slow? → Pattern 4a (prewarm)
 │  │
 │  ├─ Long wait for results → Not streaming
-│  │  └─ User waits 3-5s? → Pattern 4b (streaming)
+│  │  └─ User waits for the whole result? → Pattern 4b (streaming)
 │  │
 │  ├─ Verbose schema → Token overhead
 │  │  └─ Large @Generable type? → Pattern 4c (includeSchemaInPrompt)
@@ -211,7 +211,7 @@ case .unavailable(let reason):
 **Fix**:
 ```swift
 // ❌ BAD - No availability UI
-let session = LanguageModelSession() // Crashes on unsupported devices
+let session = LanguageModelSession() // respond() throws assetsUnavailable on unsupported devices
 
 // ✅ GOOD - Graceful UI
 struct AIFeatureView: View {
@@ -235,25 +235,23 @@ struct AIFeatureView: View {
 }
 ```
 
-**Time cost**: 5-10 minutes to add UI
-
 ---
 
 ### Pattern 1b: Model Not Ready
 
 **Symptom**:
-- Device is eligible and Apple Intelligence is enabled, but `.unavailable(.modelNotReady)`
-- Often transient right after enabling Apple Intelligence or after an OS update — the model assets are still downloading
+- Device is eligible, but `.unavailable(.modelNotReady)`
+- Often transient after an OS update, or on 26 right after enabling Apple Intelligence — the model assets are still downloading
 
 **Diagnosis**:
-`UnavailableReason.modelNotReady` means the device qualifies but the model isn't ready yet (still downloading or preparing). There is NO region/locale reason in the API — `UnavailableReason` has exactly three cases: `.deviceNotEligible`, `.appleIntelligenceNotEnabled`, `.modelNotReady`.
+`UnavailableReason.modelNotReady` means the device qualifies but the model isn't ready yet (still downloading or preparing). It resolves on its own. There is NO region/locale reason in the API, although region and language settings do affect availability — `UnavailableReason` has exactly three cases: `.deviceNotEligible`, `.appleIntelligenceNotEnabled`, `.modelNotReady`.
 
 **Fix**:
 ```swift
 // ✅ GOOD - Tell the user it's coming, offer retry
 switch SystemLanguageModel.default.availability {
 case .available:
-    // proceed
+    EmptyView()   // proceed
 case .unavailable(.modelNotReady):
     Text("AI features are getting ready")
     Text("The on-device model is still downloading. Try again in a little while.")
@@ -264,39 +262,38 @@ case .unavailable:
 }
 ```
 
-**Time cost**: 5 minutes
-
 ---
 
-### Pattern 1c: User Not Opted In
+### Pattern 1c: User Not Opted In (26 Only)
 
 **Symptom**:
-- Device capable, model ready
-- Still `.unavailable(.appleIntelligenceNotEnabled)`
+- Device capable, on a 26-cycle OS
+- `.unavailable(.appleIntelligenceNotEnabled)`
 
 **Diagnosis**:
-User must turn on Apple Intelligence in Settings (`.appleIntelligenceNotEnabled`)
+The user must turn on Apple Intelligence in Settings. This reason occurs only on iOS, iPadOS, macOS and visionOS 26: from 27, Apple Intelligence is on by default and can't be turned off, so an app that requires 27 won't see it.
 
 **Fix**:
 ```swift
 // ✅ GOOD - Direct user to settings
 switch SystemLanguageModel.default.availability {
 case .available:
-    // proceed
-case .unavailable:
+    EmptyView()   // proceed
+case .unavailable(.appleIntelligenceNotEnabled):
     VStack {
-        Text("Enable Apple Intelligence")
-        Text("Settings → Apple Intelligence → Enable")
-        Button("Open Settings") {
+        Text("Turn On Apple Intelligence")
+        Text("This feature needs Apple Intelligence. You can turn it on in Settings.")
+        Button("Open Settings") {   // opens this app's page in Settings
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(url)
             }
         }
     }
+case .unavailable:
+    // .deviceNotEligible or .modelNotReady — see Patterns 1a / 1b
+    EmptyView()
 }
 ```
-
-**Time cost**: 10 minutes
 
 ---
 
@@ -308,16 +305,16 @@ Error: LanguageModelError.contextSizeExceeded
 ```
 
 **Diagnosis**:
-- Token limit is `SystemLanguageModel.default.contextSize` (8,192 on the 27 on-device model, 4,096 on 26; input + output combined)
+- Token limit is `SystemLanguageModel.default.contextSize` (4K tokens on 26; 4K or 8K on 27, by device and OS version; input + output combined)
 - Long conversations accumulate tokens
 - Verbose prompts eat into limit
-- On iOS 26.4+, use `try await SystemLanguageModel.default.tokenCount(for: instructions)` to verify the instructions budget *before* composing a session; for prompt and transcript sizing, fall back to the ~3 chars/token heuristic (see `axiom-ai (skills/foundation-models-ref.md)` "Token Sizing and Context Size")
+- On iOS 26.4+, `SystemLanguageModel.default.tokenCount(for:)` gives exact counts for instructions, prompts, tools, schemas, and transcript entries (`try await model.tokenCount(for: session.transcript)`) — measure against `contextSize` *before* composing a turn instead of estimating (see `axiom-ai (skills/foundation-models-ref.md)` "Token Sizing and Context Size")
 
 **Fix**:
 ```swift
 // ❌ BAD - Unhandled error
 let response = try await session.respond(to: prompt)
-// Crashes after ~10-15 turns
+// Throws contextSizeExceeded once the transcript outgrows contextSize
 
 // ✅ GOOD - Condense transcript
 var session = LanguageModelSession()
@@ -346,8 +343,6 @@ func condensedSession(from previous: LanguageModelSession) -> LanguageModelSessi
 }
 ```
 
-**Time cost**: 15-20 minutes to implement condensing
-
 ---
 
 ### Pattern 2b: Guardrail Violation
@@ -358,9 +353,8 @@ Error: LanguageModelError.guardrailViolation
 ```
 
 **Diagnosis**:
-- User input triggered content policy
-- Violence, hate speech, illegal activities
-- Model refuses to generate
+- Apple's safety classifier flagged the prompt or the response — legitimate prompts can trigger it too
+- This isn't the model declining. That surfaces as `.refusal` for guided generation; a plain `String` response can come back as ordinary text that declines, with no error thrown
 
 **Fix**:
 ```swift
@@ -375,9 +369,7 @@ do {
 }
 ```
 
-**If the refusal is on content you believe is legitimate** (news summarization, faithful transformation, a real place name), don't reflexively flip to `permissiveContentTransformations`. The decision — is this refusal correct or over-restrictive, is permissive appropriate, how do you prove it's safe — lives in `axiom-ai (skills/foundation-models-guardrails.md)`.
-
-**Time cost**: 5-10 minutes
+**If the violation is on content you believe is legitimate** (news summarization, faithful transformation, a real place name), don't reflexively flip to `permissiveContentTransformations`. The decision — is this block correct or over-restrictive, is permissive appropriate, how do you prove it's safe — lives in `axiom-ai (skills/foundation-models-guardrails.md)`.
 
 ---
 
@@ -395,14 +387,13 @@ User input in language model doesn't support
 ```swift
 // ❌ BAD - No language check
 let response = try await session.respond(to: userInput)
-// Crashes if unsupported language
+// Throws unsupportedLanguageOrLocale for an unsupported language
 
 // ✅ GOOD - Check first
-let supported = SystemLanguageModel.default.supportedLanguages
-
-guard supported.contains(Locale.current.language) else {
+// supportsLocale() defaults to Locale.current and accounts for language fallbacks
+guard SystemLanguageModel.default.supportsLocale() else {
     // Show disclaimer
-    print("Language not supported. Currently supports: \(supported)")
+    print("Language not supported. Currently supports: \(SystemLanguageModel.default.supportedLanguages)")
     return
 }
 
@@ -413,8 +404,6 @@ do {
     print("Please use English or another supported language")
 }
 ```
-
-**Time cost**: 10 minutes
 
 ---
 
@@ -467,7 +456,7 @@ do {
     // Inference took too long — retryable
     showMessage("That took too long. Try again.")
 } catch SystemLanguageModel.Error.assetsUnavailable {
-    // Model assets not on device yet (downloading or evicted) — LEFT the old enum
+    // Model assets not on device (unavailable, or removed while running) — LEFT the old enum
     showMessage("AI model isn't ready yet. Please try again shortly.")
 } catch LanguageModelSession.Error.concurrentRequests {
     // A second request while session.isResponding == true — LEFT the old enum.
@@ -481,6 +470,7 @@ do {
     // Output didn't decode into the requested @Generable type — LEFT the old enum,
     // and it's a STRUCT now, not an enum case. Inspect error.rawContent to see what
     // the model actually emitted, and error.underlyingError for the decode failure.
+    print("Unparseable output: \(error.rawContent)")
     showMessage("Couldn't parse the response. Try again.")
 } catch let error as LanguageModelSession.ToolCallError {
     // A tool threw. ToolCallError exposes { tool, underlyingError } so you can
@@ -493,8 +483,6 @@ do {
     showMessage("Something went wrong. Please try again.")
 }
 ```
-
-**Time cost**: 10-15 minutes
 
 ---
 
@@ -541,8 +529,6 @@ struct GetFactTool: Tool {
 }
 ```
 
-**Time cost**: 20-30 minutes to implement tool OR switch to appropriate AI
-
 ---
 
 ### Pattern 3b: Wrong Structure (Not Using @Generable)
@@ -561,7 +547,7 @@ Manual JSON parsing instead of @Generable
 let prompt = "Generate person as JSON"
 let response = try await session.respond(to: prompt)
 let data = response.content.data(using: .utf8)!
-let person = try JSONDecoder().decode(Person.self, from: data) // CRASHES
+let person = try JSONDecoder().decode(Person.self, from: data) // throws on prose or malformed JSON
 
 // ✅ GOOD - @Generable
 @Generable
@@ -576,8 +562,6 @@ let response = try await session.respond(
 )
 // response.content is type-safe Person, guaranteed structure
 ```
-
-**Time cost**: 10 minutes to convert to @Generable
 
 ---
 
@@ -600,6 +584,7 @@ let response = try await session.respond(
 
 // ✅ GOOD - Tool calling
 import WeatherKit
+import MapKit
 
 struct GetWeatherTool: Tool {
     let name = "getWeather"
@@ -612,9 +597,13 @@ struct GetWeatherTool: Tool {
 
     // Return a String directly — Tool.Output just needs to be PromptRepresentable.
     func call(arguments: Arguments) async throws -> String {
-        // Fetch real weather
-        let weather = await WeatherService.shared.weather(for: arguments.city)
-        return "Temperature: \(weather.temperature)°F"
+        // WeatherKit takes a CLLocation, so geocode the city name first
+        guard let request = MKGeocodingRequest(addressString: arguments.city),
+              let location = try await request.mapItems.first?.location else {
+            return "Couldn't find \(arguments.city)."
+        }
+        let weather = try await WeatherService.shared.weather(for: location)
+        return "Temperature: \(weather.currentWeather.temperature.formatted())"
     }
 }
 
@@ -622,8 +611,6 @@ let session = LanguageModelSession(tools: [GetWeatherTool()])
 let response = try await session.respond(to: "What's the weather in Tokyo?")
 // Uses real weather data
 ```
-
-**Time cost**: 20-30 minutes to implement tool
 
 ---
 
@@ -657,22 +644,20 @@ let response = try await session.respond(
 )
 // Slightly varied but focused
 
-// ✅ For high creativity
+// ✅ For high creativity (temperature must be within 0...1)
 let response = try await session.respond(
     to: "Write a creative story",
-    options: GenerationOptions(temperature: 2.0)
+    options: GenerationOptions(temperature: 1.0)
 )
-// Very diverse output
+// Most diverse output the documented range allows
 ```
-
-**Time cost**: 2-5 minutes
 
 ---
 
 ### Pattern 4a: Initial Latency (Prewarm)
 
 **Symptom**:
-- First generation takes 1-2 seconds to start
+- First generation is slow to start
 - Subsequent requests faster
 
 **Diagnosis**:
@@ -683,42 +668,38 @@ Model loading time
 // ❌ BAD - Load on user interaction
 Button("Generate") {
     Task {
-        let session = LanguageModelSession() // 1-2s delay here
-        let response = try await session.respond(to: prompt)
+        let session = LanguageModelSession() // created at the tap, never prewarmed
+        let response = try await session.respond(to: prompt) // model loads here
     }
 }
 
-// ✅ GOOD - Prewarm on init
-class ViewModel: ObservableObject {
-    private var session: LanguageModelSession?
+// ✅ GOOD - Prewarm on init. Creating a session doesn't load the model;
+// prewarm() loads its resources ahead of the first request.
+// Reusing one session suits a multi-turn feature. For single-turn requests Apple's guidance
+// is a new session each time: create and prewarm the next one before the user acts.
+@MainActor
+final class ViewModel: ObservableObject {
+    private let session = LanguageModelSession(instructions: "...")
 
     init() {
-        // Prewarm before user interaction
-        Task {
-            self.session = LanguageModelSession(instructions: "...")
-        }
+        // Prewarm before user interaction (Apple: when you have ≥1 s before the request)
+        session.prewarm()
     }
 
     func generate(prompt: String) async throws -> String {
-        guard let session = session else {
-            // Fallback if not ready
-            self.session = LanguageModelSession()
-            return try await self.session!.respond(to: prompt).content
-        }
-        return try await session.respond(to: prompt).content
+        try await session.respond(to: prompt).content
     }
 }
 ```
 
-**Time cost**: 10 minutes
-**Latency saved**: 1-2 seconds on first request
+**Latency saved**: the model load time on the first request — measure it with the Foundation Models instrument
 
 ---
 
 ### Pattern 4b: Long Generation (Streaming)
 
 **Symptom**:
-- User waits 3-5 seconds seeing nothing
+- User waits for seconds seeing nothing
 - Then entire result appears at once
 
 **Diagnosis**:
@@ -731,7 +712,7 @@ let response = try await session.respond(
     to: "Generate 5-day itinerary",
     generating: Itinerary.self
 )
-// User waits 4 seconds seeing nothing
+// User sees nothing until the whole itinerary is generated
 
 // ✅ GOOD - Streaming
 @Generable
@@ -753,11 +734,10 @@ for try await snapshot in stream {
     // Update UI incrementally
     self.itinerary = snapshot.content
 }
-// User sees destination in 0.5s, then days progressively
+// User sees the destination first, then days progressively
 ```
 
-**Time cost**: 15-20 minutes
-**Perceived latency**: 0.5s vs 4s
+**Perceived latency**: time to the first snapshot instead of the full generation
 
 ---
 
@@ -787,15 +767,14 @@ let second = try await session.respond(
 )
 ```
 
-**Time cost**: 2 minutes
-**Latency saved**: 10-20% per request
+**Tokens saved**: the size of the schema on each request, which Apple says can be hundreds of tokens
 
 ---
 
 ### Pattern 4d: Complex Prompt (Break Down)
 
 **Symptom**:
-- Generation takes >5 seconds
+- Generation takes a long time
 - Poor quality results
 
 **Diagnosis**:
@@ -808,7 +787,7 @@ let prompt = """
     Generate complete 7-day itinerary with hotels, restaurants,
     activities, transportation, budget, tips, and local customs
     """
-// 5-8 seconds, poor quality
+// Slow, and a small model handles many goals at once poorly
 
 // ✅ GOOD - Break into steps
 let overview = try await session.respond(
@@ -823,11 +802,8 @@ for day in 1...7 {
     )
     dayDetails.append(detail.content)
 }
-// Total time similar, but better quality and progressive results
+// More requests can take longer in total, but each task is simpler and results arrive progressively
 ```
-
-**Time cost**: 20-30 minutes
-**Quality improvement**: Significantly better
 
 ---
 
@@ -880,8 +856,7 @@ nonisolated static func expensiveParse(_ text: String) -> String {
 }
 ```
 
-**Time cost**: 5 minutes
-**UX improvement**: Massive (no frozen UI)
+**UX improvement**: The UI stays responsive during generation
 
 ---
 
@@ -895,18 +870,18 @@ external macro implementation type 'FoundationModelsMacros.GenerableMacro' could
 The same `@Generable` struct that compiles in Xcode fails in a Swift Playground.
 
 **Diagnosis**:
-Swift Playgrounds (the iPad app) resolves macros differently than Xcode. The `FoundationModelsMacros` plugin used by `@Generable` is not exposed to the Playgrounds runtime.
+The compiler can't find the `FoundationModelsMacros` plugin that expands `@Generable`. Xcode's iOS, macOS, visionOS, watchOS and tvOS platforms ship it; developers report this error in standalone Swift Playgrounds.
 
 **Fix**:
-- For prototyping, use an Xcode Playground inside an Xcode project rather than a standalone Swift Playground
-- For Playgrounds-only workflows, avoid `@Generable` and use `DynamicGenerationSchema` instead
+- For prototyping, use a `#Playground { }` block (`import Playgrounds`) in a file of an Xcode project rather than a standalone Swift Playground
+- Where the macro can't expand, avoid `@Generable` and use `DynamicGenerationSchema` instead
 
 ```swift
-// ❌ Won't resolve in Swift Playgrounds
+// ❌ Needs the macro plugin
 @Generable
 struct Person { let name: String; let age: Int }
 
-// ✅ Works in Swift Playgrounds (runtime schema, not macro)
+// ✅ Runtime schema, no macro to expand
 let nameProp = DynamicGenerationSchema.Property(
     name: "name",
     schema: DynamicGenerationSchema(type: String.self)
@@ -922,34 +897,32 @@ let personSchema = DynamicGenerationSchema(
 let schema = try GenerationSchema(root: personSchema, dependencies: [])
 ```
 
-**Time cost**: 10-15 minutes to switch to dynamic schema in Playgrounds; not applicable in Xcode (use Xcode instead).
-
 ---
 
-### Pattern 6b: Recursive @Generable Types Crash
+### Pattern 6b: Recursive @Generable Type Crashes on an Early 26 Beta
 
 **Symptom**:
 ```
-Fatal error in SchemaAugmentor.swift:209
+FoundationModels/SchemaAugmentor.swift:209: Fatal error: 'try!' expression unexpectedly raised an error
 ```
 
-A `@Generable` type that references itself (directly or via a nested type) crashes when used with `respond(to:generating:)`.
+A `@Generable` type that references itself crashed when used for generation.
 
 **Diagnosis**:
-The schema augmentor cannot resolve cycles via the `@Generable` macro path. Recursive-type support only works via `DynamicGenerationSchema(referenceTo:)`.
+Recursion is supported: Apple said at WWDC 2025 that "Generable even supports recursive types". This crash was reported on an early iOS 26 beta, and Apple answered that it was a bug.
 
 **Fix**:
-Use dynamic schemas for any recursive or cyclic graph:
+Keep the recursive `@Generable` type, and check that the crash isn't from an OS 26 beta. If you do hit it on a release OS, the same shape can be built as a dynamic schema:
 
 ```swift
-// ❌ Crashes — SchemaAugmentor doesn't resolve the cycle
+// ✅ Supported
 @Generable
 struct Tree {
     let value: String
     let children: [Tree]
 }
 
-// ✅ Use DynamicGenerationSchema with referenceTo
+// Same shape as a dynamic schema, with referenceTo
 let valueProp = DynamicGenerationSchema.Property(
     name: "value",
     schema: DynamicGenerationSchema(type: String.self)
@@ -967,7 +940,7 @@ let treeSchema = DynamicGenerationSchema(
 let schema = try GenerationSchema(root: treeSchema, dependencies: [])
 ```
 
-**Time cost**: 20-30 minutes to convert recursive types to dynamic schemas.
+**Scope**: Nothing to change on a release OS.
 
 ---
 
@@ -997,7 +970,7 @@ let riddleSchema = DynamicGenerationSchema(
     properties: [answers]
 )
 let schema = try GenerationSchema(root: riddleSchema, dependencies: [])
-// throws SchemaError.undefinedReferences("Answer")
+// throws SchemaError.undefinedReferences — its references: list names "Answer"
 
 // ✅ Include every referenced schema
 let answerSchema = DynamicGenerationSchema(
@@ -1009,8 +982,6 @@ let schema = try GenerationSchema(
     dependencies: [answerSchema]
 )
 ```
-
-**Time cost**: 5-10 minutes once the missing reference is identified.
 
 ---
 
@@ -1040,7 +1011,7 @@ let schema = try GenerationSchema(
    - Doesn't learn what went wrong
 
 2. **"Roll back to previous version"**
-   - Loses weeks of work
+   - Loses the work in that release
    - Doesn't fix root cause
    - Users still angry
 
@@ -1050,13 +1021,13 @@ let schema = try GenerationSchema(
    - Ignores real problem
 
 4. **"Switch to ChatGPT API"**
-   - Violates privacy
-   - Expensive at scale
-   - Doesn't address availability issue
+   - Sends user content to a third-party server
+   - Adds per-request costs
+   - Changes your privacy story, under pressure, to solve a missing availability check
 
 ### MANDATORY Protocol
 
-#### Phase 1: Identify (5 minutes)
+#### Phase 1: Identify
 
 ```swift
 // Check error distribution
@@ -1074,7 +1045,7 @@ case .unavailable(let reason):
 
 // Hypothesis:
 // - If 20% unavailable → Availability issue. Read the UnavailableReason:
-//   .deviceNotEligible (device), .appleIntelligenceNotEnabled (opt-in),
+//   .deviceNotEligible (device), .appleIntelligenceNotEnabled (opt-in, 26 only),
 //   or .modelNotReady (still downloading). There is no region reason.
 // - If 20% getting errors → Code bug
 // - If 20% seeing wrong results → Use case mismatch
@@ -1084,7 +1055,7 @@ case .unavailable(let reason):
 
 ---
 
-#### Phase 2: Confirm (5 minutes)
+#### Phase 2: Confirm
 
 ```swift
 // Check which devices affected
@@ -1099,18 +1070,19 @@ case .unavailable(let reason):
 
 ---
 
-#### Phase 3: Device Requirements (5 minutes)
+#### Phase 3: Device Requirements
 
 Verify:
 - Apple Intelligence requires iPhone 15 Pro or later
-- Or iPad with M1+ chip
+- Or iPad with M1 or later, or iPad mini (A17 Pro or later)
 - Or Mac with Apple Silicon
+- Or Apple Vision Pro
 
 #### 20% of user base = older devices
 
 ---
 
-#### Phase 4: Implement Fix (15 minutes)
+#### Phase 4: Implement Fix
 
 ```swift
 // ✅ Add availability check + graceful UI
@@ -1150,14 +1122,14 @@ struct AIFeatureView: View {
 
 ---
 
-#### Phase 5: Deploy (20 minutes)
+#### Phase 5: Deploy
 
-1. Test on multiple devices (15 min)
+1. Test on multiple devices
    - iPhone 15 Pro: ✅ Shows AI feature
    - iPhone 14: ✅ Shows graceful message
    - iPad Pro M1: ✅ Shows AI feature
 
-2. Submit hotfix build (5 min)
+2. Submit hotfix build
 
 ---
 
@@ -1173,10 +1145,9 @@ The AI feature requires Apple Intelligence (iPhone 15 Pro+).
 Fix: Added availability check with graceful fallback UI.
 
 Timeline:
-- Hotfix ready: Now
-- TestFlight: 10 minutes
-- App Store submission: 30 minutes
-- Review: 24-48 hours (requesting expedited)
+- Hotfix: ready, going to TestFlight now
+- App Store submission: today, after the TestFlight check
+- Review: requesting expedited (Apple typically reviews at least 90% of submissions in under 48 hours)
 
 Impact mitigation:
 - 80% of users see working AI feature
@@ -1188,23 +1159,24 @@ Impact mitigation:
 ```
 Post-mortem items:
 1. Add availability check to launch checklist
-2. Test each .unavailable branch using Xcode's Foundation Models
-   Availability override (Scheme > Edit Scheme > Run > Options) —
+2. Test the Device Not Eligible and Model Not Ready branches using
+   Xcode's Simulated Apple Foundation Models Availability override
+   (Product > Scheme > Edit Scheme > Run > Options) —
    prevents the no-non-AI-devices-on-the-bench excuse
 3. Document device requirements clearly
 4. Add analytics for availability status
 ```
 
-### Time Saved
+### What Each Path Costs
 
-- **Panic path (disable/rollback)**: 2 hours of meetings + lost work
-- **Proper diagnosis**: 45 minutes root cause → fix → deploy
-- **Prevention via Xcode scheme override**: zero — the test loop is part of normal development if the team knows the override exists. See `axiom-ai (skills/foundation-models.md)` "Testing Availability Paths".
+- **Panic path (disable/rollback)**: lost work, and the cause is still there
+- **Proper diagnosis**: one fix and one review
+- **Prevention via Xcode scheme override**: no crisis — the test loop is part of normal development if the team knows the override exists. See `axiom-ai (skills/foundation-models.md)` "Testing Availability Paths".
 
 ### What We Learned
 
 1. **Always check availability** before creating session
-2. **Test every `.unavailable` branch using the Xcode scheme override** (`axiom-ai (skills/foundation-models.md)` "Testing Availability Paths") — the override forces each unavailable reason on an AI-capable device without disabling Apple Intelligence
+2. **Test the `.unavailable` branches using the Xcode scheme override** (`axiom-ai (skills/foundation-models.md)` "Testing Availability Paths") — the override simulates `.deviceNotEligible` and `.modelNotReady` on an AI-capable device. It has no option for `.appleIntelligenceNotEnabled`
 3. **Graceful degradation** better than feature removal
 4. **Clear messaging** to users about requirements
 
@@ -1212,26 +1184,26 @@ Post-mortem items:
 
 ## Quick Reference Table
 
-| Symptom | Cause | Check | Pattern | Time |
-|---------|-------|-------|---------|------|
-| Won't start | .unavailable(.deviceNotEligible) | SystemLanguageModel.default.availability | 1a | 5 min |
-| Model not ready | .unavailable(.modelNotReady) | Still downloading — retry later | 1b | 5 min |
-| Not opted in | .unavailable(.appleIntelligenceNotEnabled) | Settings check | 1c | 10 min |
-| Context exceeded | > contextSize (8,192 on 27) | Transcript length | 2a | 15 min |
-| Guardrail error | Content policy | User input type | 2b | 10 min |
-| Language error | Unsupported language | supportedLanguages | 2c | 10 min |
-| Hallucinated output | Wrong use case | Task type check | 3a | 20 min |
-| Wrong structure | No @Generable | Manual parsing? | 3b | 10 min |
-| Missing data | No tool | External data needed? | 3c | 30 min |
-| Inconsistent | Random sampling | Need deterministic? | 3d | 5 min |
-| Initial delay | Model loading | First request slow? | 4a | 10 min |
-| Long wait | No streaming | >1s generation? | 4b | 20 min |
-| Schema overhead | Re-inserting schema | Subsequent requests? | 4c | 2 min |
-| Complex prompt | Too much at once | >5s generation? | 4d | 30 min |
-| UI frozen | Main-actor work around generation | Hangs instrument | 5a | 5 min |
-| `@Generable` macro not found | Swift Playgrounds runtime | Xcode vs Playgrounds? | 6a | 15 min |
-| `SchemaAugmentor.swift:209` crash | Recursive `@Generable` types | Self-referencing struct? | 6b | 30 min |
-| `SchemaError.undefinedReferences` | Missing schema in `dependencies:` | All `referenceTo:` names declared? | 6c | 10 min |
+| Symptom | Cause | Check | Pattern |
+|---------|-------|-------|---------|
+| Won't start | .unavailable(.deviceNotEligible) | SystemLanguageModel.default.availability | 1a |
+| Model not ready | .unavailable(.modelNotReady) | Still downloading — retry later | 1b |
+| Not opted in | .unavailable(.appleIntelligenceNotEnabled) | Settings check (26 only) | 1c |
+| Context exceeded | > `contextSize` | Transcript length | 2a |
+| Guardrail error | Content policy | User input type | 2b |
+| Language error | Unsupported language | supportsLocale() | 2c |
+| Hallucinated output | Wrong use case | Task type check | 3a |
+| Wrong structure | No @Generable | Manual parsing? | 3b |
+| Missing data | No tool | External data needed? | 3c |
+| Inconsistent | Random sampling | Need deterministic? | 3d |
+| Initial delay | Model loading | First request slow? | 4a |
+| Long wait | No streaming | Long generation? | 4b |
+| Schema overhead | Re-inserting schema | Subsequent requests? | 4c |
+| Complex prompt | Too much at once | Many goals in one prompt? | 4d |
+| UI frozen | Main-actor work around generation | Hangs instrument | 5a |
+| `@Generable` macro not found | Macro plugin missing in Swift Playgrounds | Xcode vs Playgrounds? | 6a |
+| `SchemaAugmentor.swift:209` crash | Early 26 beta bug with recursive types | OS build? | 6b |
+| `SchemaError.undefinedReferences` | Missing schema in `dependencies:` | All `referenceTo:` names declared? | 6c |
 
 ---
 
@@ -1239,7 +1211,7 @@ Post-mortem items:
 
 **Related Axiom Skills**:
 - `axiom-ai (skills/foundation-models.md)` — Discipline skill for anti-patterns, proper usage patterns, pressure scenarios
-- `axiom-ai (skills/foundation-models-ref.md)` — Complete API reference with all WWDC 2025 code examples
+- `axiom-ai (skills/foundation-models-ref.md)` — API reference with WWDC 2025 and 2026 code examples
 
 **Apple Resources**:
 - Foundation Models Framework Documentation

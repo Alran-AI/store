@@ -15,7 +15,7 @@ license: MIT
 >
 > Available here: `skills/energy-auditor.md`, `skills/memory-auditor.md`, `skills/swift-performance-analyzer.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## When to Use
@@ -36,7 +36,7 @@ Use this router when:
 
 **Memory leaks (Swift)** → See skills/memory-debugging.md
 - Systematic leak diagnosis
-- 5 common leak patterns
+- 6 common leak patterns
 - Instruments workflows
 - deinit not called
 
@@ -75,7 +75,7 @@ Use this router when:
 ### Hang/Freeze Issues
 
 **App hangs or freezes** → See skills/hang-diagnostics.md
-- UI unresponsive for >1 second
+- UI unresponsive for >250 ms (Apple's hang threshold)
 - Main thread blocked (busy or waiting)
 - Decision tree: busy vs blocked diagnosis
 - Time Profiler vs System Trace selection
@@ -85,7 +85,7 @@ Use this router when:
 **Corpus/aggregate hang triage (Sentry, ASC)** → `axiom-shipping (skills/production-triage.md)` + `triage-analyzer` agent
 - Multiple grouped hang reports from an aggregator, not a single .ips file
 - Classify `anr_idle_runloop` vs `anr_main_thread_block` across the corpus
-- Flag suspension/idle-runloop false-positives (the #1 hang by user count is often noise)
+- Flag likely suspension/idle-runloop noise for review, never for dismissal (a real, growing hang can have the same shape)
 - Cluster into root-cause families and rank by impact
 
 ### App Launch
@@ -97,7 +97,7 @@ Use this router when:
 - App Launch instrument workflow, `dyld Activity`, measurement hygiene
 - Pre-main fixes: linkage strategy (static vs dynamic vs mergeable, `MERGED_BINARY_TYPE`/`MERGEABLE_LIBRARY`), `+load`, main-thread deferral, priority inversion
 - `XCTApplicationLaunchMetric` regression test, `MXAppLaunchMetric` field histograms, custom "app is interactive" signpost
-- Push-notification launch path (tap→first pixel / tap→interactive targets)
+- Push-notification launch path
 
 ### Energy Issues
 
@@ -111,12 +111,12 @@ Use this router when:
 - "App at top of Battery Settings"
 - "Device gets hot"
 - "Background battery drain"
-- Time-cost analysis for each path
+- What each diagnostic approach can and can't show
 
 **API reference with code** → See skills/energy-ref.md
 - Complete WWDC code examples
 - Timer, network, location efficiency
-- BGContinuedProcessingTask (iOS 26)
+- BGContinuedProcessingTask
 - MetricKit setup
 
 **Energy scan** → Launch `energy-auditor` agent or `/axiom:audit energy` (8 anti-patterns: timer abuse, polling, continuous location, animation leaks, background mode misuse, network inefficiency, GPU waste, disk I/O)
@@ -132,7 +132,7 @@ Use this router when:
 **Timer API reference** → See `axiom-integration` (skills/timer-patterns-ref.md)
 - Timer, DispatchSourceTimer, Combine, AsyncTimerSequence APIs
 - Lifecycle diagrams
-- Platform availability
+- LLDB timer inspection
 
 ### Swift Performance
 
@@ -154,7 +154,7 @@ Use this router when:
 - New Swift-first API (`OS27`): MetricManager AsyncSequence streams, typed MetricResult metrics (incl. Metal frame rate, storage), typed diagnostics with termination categories, launch-task tracking
 - Per-state metrics (StateReporting framework, `OS27`): split hitch/hang/memory metrics by tab, mode, or experiment
 - Crash reporter extensions (CrashReportExtension framework, `OS27`): process crashes at crash time with in-extension symbolication (Part 10)
-- MXMetricPayload / MXDiagnosticPayload parsing (legacy, iOS 13–26)
+- MXMetricPayload / MXDiagnosticPayload parsing (legacy; the only MetricKit API on 26)
 - Field performance data collection
 - Integration with crash reporting
 
@@ -181,7 +181,7 @@ Use this router when:
 
 ## Decision Tree
 
-1. Memory climbing + UI stutter/jank? → memory-debugging FIRST (memory pressure causes GC pauses that drop frames), then performance-profiling if memory is fixed but stutter remains
+1. Memory climbing + UI stutter/jank? → memory-debugging FIRST (one leak can cause both), then performance-profiling if memory is fixed but stutter remains
 2. Memory leak (Swift)? → memory-debugging
 3. Memory leak (Objective-C blocks)? → objc-block-retain-cycles
 4. App hang/freeze — is UI completely unresponsive (can't tap, no feedback)?
@@ -200,7 +200,8 @@ Use this router when:
 10c. Building a crash reporter extension (process crashes at crash time)? → metrickit-ref (Part 10)
 11. Profile with GUI (Instruments)? → performance-profiling
 12. Profile with CLI (xctrace)? → xctrace-ref
-13. Run automated profile now? → performance-profiler agent
+13. Run automated profile now? → performance-profiler agent (SwiftUI views and body updates too: it records the SwiftUI template)
+13a. Slow SwiftUI views, body updates, janky scrolling? → See axiom-swiftui (skills/swiftui-performance.md), which covers reading the SwiftUI template headless with `xcprof`
 14. General slow/lag? → performance-profiling
 14a. Slow GRDB/SQLite queries (EXPLAIN QUERY PLAN, index design, cursors)? → See axiom-data (skills/grdb-performance.md)
 15. Want proactive memory leak scan? → memory-auditor (Agent)
@@ -208,37 +209,37 @@ Use this router when:
 17. Want Swift performance audit (ARC, generics, collections)? → swift-performance-analyzer (Agent)
 18. Need to inspect variable/thread state at runtime? → See axiom-build (skills/lldb.md)
 19. Need exact LLDB command syntax? → See axiom-build (skills/lldb-ref.md)
-20. Timer stops during scrolling? → timer-patterns (RunLoop mode)
-21. EXC_BREAKPOINT (SIGTRAP) crash with DispatchSourceTimer — `BUG IN CLIENT OF LIBDISPATCH`? → timer-patterns (4 crash patterns)
-22. Choosing between Timer, DispatchSourceTimer, Combine timer, async timer? → timer-patterns
-23. Need timer API syntax/lifecycle? → timer-patterns-ref
-24. Code review for outdated Swift patterns? → swift-modern
-25. Claude generating legacy APIs (DateFormatter, CGFloat, DispatchQueue)? → swift-modern
+20. Timer stops during scrolling? → See axiom-integration (skills/timer-patterns.md) (RunLoop mode)
+21. EXC_BREAKPOINT (SIGTRAP) crash with DispatchSourceTimer — `BUG IN CLIENT OF LIBDISPATCH`? → See axiom-integration (skills/timer-patterns.md) (4 crash patterns)
+22. Choosing between Timer, DispatchSourceTimer, Combine timer, async timer? → See axiom-integration (skills/timer-patterns.md)
+23. Need timer API syntax/lifecycle? → See axiom-integration (skills/timer-patterns-ref.md)
+24. Code review for outdated Swift patterns? → See axiom-swift (skills/swift-modern.md)
+25. Claude generating legacy APIs (DateFormatter, CGFloat, DispatchQueue)? → See axiom-swift (skills/swift-modern.md)
 26. Need to see runtime console output before profiling? → axiom-tools (skills/xclog-ref.md) or `/axiom:console`
-27. Have an `.ips`, MetricKit, or legacy `.crash` text file to symbolicate/triage? → axiom-tools (skills/xcsym-ref.md) or `/axiom:analyze-crash`
+27. Have an `.ips`, MetricKit, or legacy `.crash` text file to symbolicate/triage? → axiom-tools (skills/axsym-ref.md) or `/axiom:analyze-crash`
 
 ## Anti-Rationalization
 
 | Thought | Reality |
 |---------|---------|
-| "I know it's a memory leak, let me find it" | Memory leaks have 6 patterns. memory-debugging diagnoses the right one in 15 min vs 2 hours. |
+| "I know it's a memory leak, let me find it" | Memory leaks have 6 patterns. memory-debugging diagnoses the right one. |
 | "I'll just run Time Profiler" | Wrong Instruments template wastes time. performance-profiling selects the right tool first. |
-| "Battery drain is probably the network layer" | Energy issues span 8 subsystems. energy skill diagnoses the actual cause. |
+| "Battery drain is probably the network layer" | Energy issues have 8 distinct anti-patterns (timers, polling, location, animation, background modes, network, GPU, disk I/O). energy skill diagnoses the actual cause. |
 | "App feels slow, I'll optimize later" | Performance issues compound. Profiling now saves exponentially more time later. |
 | "It's just a UI freeze, probably a slow API call" | Freezes have busy vs blocked causes. hang-diagnostics has a decision tree for both. |
-| "Memory is climbing AND scrolling stutters — two separate bugs" | Memory pressure causes GC pauses that drop frames. Fix the leak first, then re-check scroll performance. |
-| "It only freezes on first launch, must be loading something" | First-launch hangs have 3 patterns: synchronous I/O, lazy initialization, main thread contention. hang-diagnostics diagnoses which. |
+| "Memory is climbing AND scrolling stutters — two separate bugs" | Often one bug, not two (and not GC pauses: Swift uses ARC, with no garbage collector). Fix the leak first, then re-check scroll performance. |
+| "It only freezes on first launch, must be loading something" | A first-launch freeze is usually too much synchronous work before the first frame, and the watchdog can kill the app for it. hang-diagnostics' decision tree confirms busy vs blocked (Pattern 7 and Watchdog Terminations cover launch); app-launch tells you which phase to fix. |
 | "Launch feels slow — I'll trim some startup code" | Launch has 3 phases (pre-main / main→first frame / extended) and a watchdog. app-launch tells you which phase to profile, with measurement hygiene so the number means something. |
 | "Launch is fine, it's fast on my phone" | Measure on your oldest supported device with a Release build. app-launch has the full hygiene checklist — newest-device numbers hide the regression. |
 | "Resume from the app switcher is slow too" | Resume isn't a launch — never measure it as one. app-launch distinguishes cold/warm/hot/notification and how to reproduce each. |
-| "Too many frameworks — I'll just statically link everything" | Static copies the library into every binary that links it (app + each extension), duplicates its global state, and breaks on Obj-C categories without `-ObjC`. app-launch has the static/dynamic/mergeable tradeoff and the `DYLD_PRINT_STATISTICS` check that tells you whether pre-main is even your problem. |
+| "Too many frameworks — I'll just statically link everything" | Static copies the library into every binary that links it (app + each extension), duplicates its global state, and breaks on Obj-C categories without `-ObjC`. app-launch has the static/dynamic/mergeable tradeoff and the `dyld Activity` check that tells you whether pre-main is even your problem. |
 | "UI locks up when network requests finish — that's slow" | Multiple callbacks completing at once = main thread contention = concurrency issue. Cross-route to axiom-concurrency. |
-| "I'll just add print statements to debug this" | Print-debug cycles cost 3-5 min each (build + run + reproduce). An LLDB breakpoint costs 30 seconds. axiom-build (skills/lldb.md) has the commands. |
+| "I'll just add print statements to debug this" | Every print-debug cycle is another build, run and reproduce. An LLDB breakpoint needs no rebuild. axiom-build (skills/lldb.md) has the commands. |
 | "I can't see what the app is logging" | xclog captures print() + os_log from the simulator with structured JSON. `/axiom:console`. |
-| "I'll hand-parse this .ips JSON to see the top frame" | xcsym parses, discovers dSYMs, symbolicates, and categorizes in one call — structured JSON with pattern_tag. `/axiom:analyze-crash`. |
-| "I'll just use Timer.scheduledTimer, it's simpler" | Timer stops during scrolling (`.default` mode), retains its target (leak). timer-patterns has the decision tree. |
-| "DispatchSourceTimer crashed but it's intermittent, let's ship" | DispatchSourceTimer has 4 crash patterns that are ALL deterministic. timer-patterns diagnoses which one. |
-| "Claude already knows modern Swift" | Claude defaults to pre-5.5 patterns (Date(), CGFloat, filter().count). swift-modern has the correction table. |
+| "I'll hand-parse this .ips JSON to see the top frame" | axsym parses, discovers dSYMs, symbolicates, and categorizes in one call — structured JSON with pattern_tag. `/axiom:analyze-crash`. |
+| "I'll just use Timer.scheduledTimer, it's simpler" | Timer stops during scrolling (`.default` mode), retains its target (leak). axiom-integration (skills/timer-patterns.md) has the decision tree. |
+| "DispatchSourceTimer crashed but it's intermittent, let's ship" | DispatchSourceTimer has 4 crash patterns that are ALL deterministic. axiom-integration (skills/timer-patterns.md) diagnoses which one. |
+| "Claude already knows modern Swift" | Claude defaults to pre-5.5 patterns (Date(), CGFloat, filter().count). axiom-swift (skills/swift-modern.md) has the correction table. |
 | "MetricKit is that old MX delegate API" | The 27 cycle rebuilt it: MetricManager AsyncSequence streams, typed metrics, per-state aggregation. metrickit-ref Part 1 has the new surface. |
 | "My field metrics are one blended average, can't tell which screen is slow" | StateReporting splits every metric by app state you define (per-tab, per-experiment). metrickit-ref Part 1. |
 | "No single function is hot, so the profile is useless" | Scattered overhead (dynamic dispatch, retain/release, existentials) hides in flame graphs. Top Functions mode merges it. performance-profiling. |

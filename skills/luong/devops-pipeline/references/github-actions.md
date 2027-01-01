@@ -33,6 +33,140 @@ Beyond running both stages, three more details are load-bearing, and dropping an
 
 Scoping to the diff with `--from-ref`/`--to-ref` is what keeps the guard cheap. Running `--all-files` in CI re-checks the entire repository on every push and is the cost blow-up this skill exists to avoid. The one approved exception is `security-setup`'s offline security workflow (`security_check.py --all`), which that skill owns; leave it in place. `filter: blob:none` is a speed detail, not a load-bearing one; see [Blobless checkout](#blobless-checkout).
 
+## The base branch judges hook changes
+
+The guard runs `pre-commit` with the pull request's own `.pre-commit-config.yaml` and hook scripts, so a pull request that deletes a hook, moves it to `manual`, or rewrites its script to `exit 0` passes a guard it has just weakened. Keep the rules that judge a change where the change cannot edit them. Every guard template has a step, just before the guard's own hook run, that runs `scripts/base-hook-gate.py` when the pull request's diff touches the hook config, a workflow (`.github/workflows/`), or a hook script (anything under `scripts/`, or a file that a `repo: local` hook's `entry` or `args` names). The script:
+
+1. Fails, with a `::error::` annotation, on every hook id that the base branch's config runs in the leg's stage and the pull request's config no longer runs there: deleted, renamed, or moved to another stage.
+2. Restores the base branch's config, and the scripts its `repo: local` hooks name, in the runner's checkout (`git restore --source=<base>`). Every other file, `scripts/` included, keeps the pull request's content, so the base branch's hooks check it.
+3. Re-runs the leg's stage(s) over the same pull request diff, so the changed files meet the rules the base branch enforces.
+
+It then puts the pull request's config and scripts back for the guard's own run. A pull request that touches none of those paths skips the step in about a second. One that does runs its stages twice, once per config; only a change to the gate itself pays that.
+
+- **Before any hook the pull request controls.** A hook the pull request adds could otherwise write a fake `python` to `$GITHUB_PATH` or a `SKIP` to `$GITHUB_ENV`, or create a `git replace` ref that redirects the base branch's files, and every later step would inherit it. `GIT_NO_REPLACE_OBJECTS=1` makes the gate's git ignore replace refs.
+- **Same job, same check name.** It is a step inside the `hooks` job, not a new job, so the job name `Verify hooks were not bypassed` and every required status check name stay unchanged; branch protection needs no update.
+- **Read from the base branch.** The step runs the base branch's copy of the script (`git show "$base:scripts/base-hook-gate.py"`), so a pull request's edit to the script does not take effect. Only the pull request that first adds it, which the base branch lacks, runs its own copy.
+- **A deliberate removal fails too.** Dropping or relaxing a hook on purpose is a maintainer's decision: the step fails, and a maintainer merges past it or lands the change by another reviewed route. Later pull requests are judged by the new base config.
+- **`SKIP`.** A hook skipped on the guard step (see [Skipping specific pre-commit hooks in CI](#skipping-specific-pre-commit-hooks-in-ci)) needs the same `SKIP` on this step.
+- **What it cannot stop.** On `pull_request`, GitHub runs the workflow file from the pull request itself, so a pull request can still delete this step or the whole guard. The toolchain install that runs before the step executes the pull request's package scripts (an npm `postinstall`, a build backend), which can change what later steps run. A hook whose logic lives outside a file its `entry` or `args` names, such as `npm test` (the `test` script in `package.json`), `pytest` (its settings in `pyproject.toml` or `conftest.py`), or a `make` or `mvn` target, runs the pull request's copy of that file, and a change to it alone does not trigger the step. Only review stops these, which is why the final report proposes CODEOWNERS entries for test, CI and hook config ([final-report.md](final-report.md)). They bind only once branch protection requires code-owner review, a setting this skill never changes. Never move the guard to `pull_request_target` to run the base branch's workflow: it runs pull request code with a write token and the repository's secrets.
+
+```python
+"""scripts/base-hook-gate.py: judge a change to the hooks with the base branch's hooks.
+
+Usage: python scripts/base-hook-gate.py --base <sha> <stage> [<stage> ...]
+
+Does nothing unless the diff from <base> to HEAD touches .pre-commit-config.yaml,
+a workflow, or a hook script (anything under scripts/, or a file a local hook's
+entry or args names). Then it fails on every hook id the base config runs in a
+given stage that the PR's config no longer runs there, restores the base's config
+and the scripts its local hooks name, re-runs each stage over the PR diff, then
+puts the PR's files back for the guard's own run.
+The CI guard reads this file from the base branch, so a PR cannot edit it either.
+"""
+
+import shlex
+import subprocess
+import sys
+
+import yaml  # installed with pre-commit
+
+sys.stdout.reconfigure(line_buffering=True)  # keep our lines in order with pre-commit's
+
+CONFIG = ".pre-commit-config.yaml"
+LEGACY = {"commit": "pre-commit", "push": "pre-push", "merge-commit": "pre-merge-commit"}
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True)
+
+
+def config_at(rev):
+    shown = git("show", f"{rev}:{CONFIG}")
+    return (yaml.safe_load(shown.stdout) or {}) if shown.returncode == 0 else None
+
+
+def hooks(cfg):
+    for repo in cfg.get("repos") or []:
+        for hook in repo.get("hooks") or []:
+            yield repo.get("repo"), hook
+
+
+def ids_in_stage(cfg, stage):
+    default = cfg.get("default_stages")
+    found = set()
+    for _, hook in hooks(cfg):
+        stages = hook.get("stages") or default
+        if stages is None or stage in {LEGACY.get(s, s) for s in stages}:
+            found.add(hook["id"])
+    return found
+
+
+def named_files(cfg):
+    names = set()
+    for repo, hook in hooks(cfg):
+        if repo == "local":
+            for arg in [*shlex.split(str(hook.get("entry", ""))), *map(str, hook.get("args") or [])]:
+                names.add(arg.removeprefix("./"))
+    return names
+
+
+args = sys.argv[1:]
+if args[:1] != ["--base"] or len(args) < 3:
+    sys.exit("usage: base-hook-gate.py --base <sha> <stage> [<stage> ...]")
+base, stages = args[1], args[2:]
+
+base_cfg = config_at(base)
+if base_cfg is None:
+    print(f"base-hook-gate: {base} has no {CONFIG}; nothing to compare.")
+    sys.exit(0)
+head_cfg = config_at("HEAD") or {}
+
+diff = git("diff", "--name-only", "-z", base, "HEAD")
+if diff.returncode != 0:
+    sys.exit(f"base-hook-gate: git diff failed: {diff.stderr.strip()}")
+scripts = named_files(base_cfg) | named_files(head_cfg)
+gated = [
+    p for p in diff.stdout.split("\0") if p and (
+        p == CONFIG or p.startswith((".github/workflows/", "scripts/")) or p in scripts
+    )
+]
+if not gated:
+    print("base-hook-gate: no hook config, workflow or hook script changed; skipped.")
+    sys.exit(0)
+print("base-hook-gate: the PR changes " + ", ".join(gated))
+
+failed = False
+for stage in stages:
+    for hook_id in sorted(ids_in_stage(base_cfg, stage) - ids_in_stage(head_cfg, stage)):
+        print(f"::error::The base branch runs hook '{hook_id}' on {stage}; this PR removes it.")
+        failed = True
+
+# The base's config and the scripts its local hooks name; every other file keeps
+# the PR's content, so the base hooks still check it. Files only: a directory
+# such as `src` in `mypy src` keeps the PR's content too. A file the base lacks
+# has no base version to restore.
+restore = [p for p in [CONFIG, *sorted(named_files(base_cfg))]
+           if git("cat-file", "-t", f"{base}:{p}").stdout.strip() == "blob"]
+
+
+def checkout(source):
+    if restore and subprocess.call(["git", "restore", f"--source={source}", "--staged", "--worktree", "--", *restore]):
+        sys.exit(f"base-hook-gate: could not restore the hook files from {source}.")
+
+
+checkout(base)
+try:
+    for stage in stages:
+        print(f"base-hook-gate: {stage} stage, base branch's hooks, PR diff")
+        run = ["pre-commit", "run", "--hook-stage", stage, "--from-ref", base, "--to-ref", "HEAD"]
+        failed |= subprocess.call(run) != 0
+finally:
+    checkout("HEAD")  # the guard's own run, next, uses the PR's config
+sys.exit(1 if failed else 0)
+```
+
+Checked with pre-commit 4.7.0 on a scratch repository, with the step run as written: a pull request that changed only source files skipped the gate; one that removed a hook and added code that hook rejects passed the PR's own config and failed the gate on both the removed hook and the base config's run; one that rewrote a hook script to `exit 0` failed on the base branch's script; one that narrowed a hook's `files` and put a violation in another file under `scripts/`, or pointed a hook's `entry` from `src` to `docs` and put a violation in `src/`, failed on the base branch's hook; and one that added a hook with clean code passed.
+
 ## Table of Contents
 
 - [Fast CI at no extra cost](#fast-ci-at-no-extra-cost)
@@ -60,9 +194,12 @@ Every workflow Step 3 writes or merges applies all of these:
 - **Generated for the recorded visibility.** Only the guard's leg split reads visibility at run time: one leg per hook stage on public repos, otherwise one leg, commit stage first. `seed-cache`, macOS legs, and the matrix trigger are written in or left out for Step 1's answer. Coverage goes to `$GITHUB_STEP_SUMMARY` on every repo, never to a third-party service.
 - **Caches seeded from the default branch.** A pull request's caches serve only that pull request. Seed from the default-branch matrix (Minimal: a per-merge `seed-cache` on public repos), cache `~/.cache/pre-commit`, and cache `node_modules` only when measured.
 - **Blobless full history** in the guard: `fetch-depth: 0` plus `filter: blob:none`. Never shallow where history is read.
+- **The base-branch gate step** in the guard job, unchanged and just before the guard's own run ([The base branch judges hook changes](#the-base-branch-judges-hook-changes)), plus `scripts/base-hook-gate.py`.
 - **`concurrency`** on the pull request number (fallback `github.run_id`) with `cancel-in-progress`.
 - **Affected-only on pull requests once the suite is too slow to run whole, full suite on the default branch**. Filters list what may be skipped; skip with job-level `if:`, not workflow `paths:`; selection fails when source changed but no test ran.
 - **Workers matched to cores** (4 public, 2 private), **`timeout-minutes`** on every job (about 3× typical; default 360), and **shards only on public repos**.
+- **No test retries.** No step, runner config or action reruns a failing test (`--reruns`, `retryTimes`, Vitest `retry`, Playwright `retries` above 0, a retry action or shell loop). A flaky test is root-caused or deleted with a written reason: [Find test retries](#3-find-test-retries).
+- **Image builds cached.** A job that builds a container image reads `cache-from: type=gha` and writes `cache-to: type=gha,mode=max` on default-branch pushes only, one `scope` per image; a quality-lane build does not push, so it needs no login or `packages: write`: [docker-builds.md](docker-builds.md#ci-give-the-builder-a-cache).
 
 ### Who pays
 
@@ -98,6 +235,7 @@ Billed minutes per runner OS, the monthly estimate and the minutes-cutting mode:
 | Guard split into parallel jobs by hook stage | Yes | No: one job, commit stage first | `matrix.stages` |
 | Slow suite sharded across standard runners | Yes, below the concurrency limit | No | `--shard` |
 | Test workers matched to runner cores | 4 | 2 | Runner default |
+| Container image layers cached between runs | Yes | Yes, within the free 10 GB | `docker/build-push-action`: [docker-builds.md](docker-builds.md) |
 
 The JavaScript/TypeScript, Python, and Minimal templates carry the full set; affected-test selection exists for Vitest (`scripts/affected-tests.sh`) and for monorepo tools, so other suites run whole in the guard, in parallel. Go, Rust, Java, and Multi-language carry the universal ones (concurrency, blobless guard, timeouts) and keep the matrix on every merge (Multi-language: every merge that touches that language); on a private repository, move it to `schedule:` the same way when the default branch gets 30 or more commits a month. Multi-language counts each language's paths separately (`git rev-list --count --first-parent --since=30.days origin/main -- frontend/`): a nightly schedule runs every night whatever changed, so it saves minutes only for a language that itself gets 30 or more merges a month.
 
@@ -239,6 +377,19 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
 
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff. Every stage must run in some leg — `pre-commit run`
@@ -402,6 +553,19 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
 
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff (a slow suite's test hook selects affected tests). Every
@@ -576,6 +740,19 @@ jobs:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ env.pythonLocation }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
+
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff. Every stage must run in some leg — `pre-commit run`
       # alone executes commit-stage hooks and silently skips the pre-push suite and E2E.
@@ -739,6 +916,19 @@ jobs:
         with:
           python-version: '3.12'
 
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
+
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff. Both invocations are required — `pre-commit run` alone
       # executes commit-stage hooks and silently skips the pre-push suite and E2E.
@@ -831,6 +1021,19 @@ jobs:
         with:
           python-version: '3.12'
 
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
+
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff. Both invocations are required — `pre-commit run` alone
       # executes commit-stage hooks and silently skips the pre-push suite and E2E.
@@ -922,6 +1125,19 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
 
       # The ONLY overlap with pre-commit, and it costs seconds because the run is
       # scoped to the diff. Both invocations are required — `pre-commit run` alone
@@ -1038,6 +1254,19 @@ jobs:
           python-version: '3.12'
       - if: steps.changes.outputs.backend == 'true'
         run: pip install -e "backend/[dev]"
+
+      # A PR must not loosen the rules that judge it. When it changes hook
+      # config, a workflow or a hook script, run the stage(s) with the base
+      # branch's config first, before any hook the PR controls can run
+      # ("The base branch judges hook changes").
+      - name: Re-run the base branch's hooks if the PR changes them
+        run: |
+          export GIT_NO_REPLACE_OBJECTS=1
+          pip install pre-commit
+          base="${{ github.event.pull_request.base.sha }}"
+          gate="$RUNNER_TEMP/base-hook-gate.py"
+          git show "$base:scripts/base-hook-gate.py" > "$gate" 2>/dev/null || cp scripts/base-hook-gate.py "$gate"
+          python "$gate" --base "$base" ${{ matrix.stages || 'pre-commit pre-push' }}
 
       - name: Run both hook stages over the PR diff
         run: |
@@ -1170,7 +1399,7 @@ run, or move the matrix back to `push` when every merge deploys.
 
 ### Skipping specific pre-commit hooks in CI
 
-Some hooks (like interactive formatters) may not make sense in CI. Skip them with the `SKIP` env var, on the guard job's run step:
+Some hooks (like interactive formatters) may not make sense in CI. Skip them with the `SKIP` env var, on the guard job's run step and on its base-branch gate step:
 
 ```yaml
       - name: Run the hook stage(s) over the PR diff
@@ -1192,7 +1421,7 @@ Every template here keeps `matrix-test` off pull requests: it runs on merges to 
 
 ## CI speed audit
 
-Audit mode for an existing pipeline. The audit is read-only: it needs an authenticated `gh` and `jq`, writes two scratch files (`runs.json`, `jobs.jsonl`) to the current directory, and changes nothing on GitHub or in the repository. Each `jobs.jsonl` line also carries the job's runner `labels` and per-step seconds, which [ci-minutes.md](ci-minutes.md) prices and reads for the critical path. Run it from a fresh scratch directory (`cd "$(mktemp -d)"`), never inside the audited repository, and run no hooks: an audit only reads.
+Audit mode for an existing pipeline. The audit is read-only: it needs an authenticated `gh` and `jq`, writes two scratch files (`runs.json`, `jobs.jsonl`) to the current directory, and changes nothing on GitHub or in the repository. Each `jobs.jsonl` line also carries the job's runner `labels` and per-step seconds, which [ci-minutes.md](ci-minutes.md) prices and reads for the critical path. Run it from a fresh scratch directory (`dir="$(mktemp -d "${TMPDIR:-/tmp}/devops-pipeline.XXXXXX")" && cd "$dir" && pwd`), never inside the audited repository, and run no hooks: an audit only reads. Delete that directory at the end, also when nothing was measured ([cleanup.md](cleanup.md)).
 
 ### 1. Split every job into queue, setup, and work
 
@@ -1275,7 +1504,30 @@ for id in $(gh run list --repo "$repo" --workflow "$workflow" --event pull_reque
 done
 ```
 
-### 3. Read the numbers
+If the repository has a Dockerfile, also run the read-only [Dockerfile check](docker-builds.md#audit-check-read-only): a layer order that reinstalls dependencies on every source change, or an image build with no external cache, shows up here as slow `work` in the build job.
+
+### 3. Find test retries
+
+A retry turns a failing test green by running it again, so the flaky test is never fixed and every rerun is billed. List each retry setting in the audited repository's local checkout; `git grep` only reads tracked files:
+
+```bash
+repo_dir=/path/to/checkout   # the audited repository, not the scratch directory
+git -C "$repo_dir" grep -n -I -E \
+  -e 'rerunfailures|--reruns|reruns *=|retryTimes|--rerun-fails|rerunFailingTestsCount|test-retry|nick-fields/retry|wretry' \
+  -e '(^|[^A-Za-z_])retr(y|ies)"? *[:=] *[^0 ]|(^|[^A-Za-z_])retries\( *[1-9]|--retr(y|ies)[= ]+[1-9]' \
+  -- ':!*.lock' ':!package-lock.json' ':!pnpm-lock.yaml'
+```
+
+It catches pytest `--reruns` and `@pytest.mark.flaky(reruns=…)`, `pytest-rerunfailures`, `jest.retryTimes`, Vitest `retry`, Playwright, Cypress and Mocha `retries` (`process.env.CI ? 2 : 0` and JSON config included), Mocha `this.retries()`, nextest `retries`, `gotestsum --rerun-fails`, Maven `rerunFailingTestsCount`, the Gradle test-retry plugin and retry actions; a setting of 0 is not a match. Each match is a candidate: read it, and drop it when it retries no test (an HTTP client's `retry: false`). Also read each workflow `run:` step that runs tests for a loop or `||` that runs the command again. Verified with git 2.43 on a scratch repository holding one of each.
+
+Each retry setting is one named finding, `Test retries: <file>:<line>`, giving the setting, the tests it covers, and any test the run logs show passing only on a retry. Its fix is one of two:
+
+- **Root cause.** Find why the test fails intermittently (shared state, order, timing, the network, an unseeded random value) and fix that, so it passes without a retry.
+- **Approved deletion.** Delete the test, with a written reason in the commit message that names what still covers its behaviour.
+
+Either way the retry setting goes too, and only after the user approves that finding by name: removing a user's retry config is a change like deleting a test, and a blanket "make CI green" approves nothing. Never lower a retry count as the fix, or move a retry somewhere else. Once the setting is gone, a red run is the flaky test showing itself: report it, never rerun until green.
+
+### 4. Read the numbers
 
 | Signal | Likely cause | Free fix |
 |---|---|---|
@@ -1287,10 +1539,12 @@ done
 | The same step in several jobs | Duplicated work | Run it once; hook checks belong to the guard (`security-setup`'s offline security workflow is an approved exception) |
 | Matrix legs on `pull_request` | Version matrix on the hot path | Default branch only: per merge, or nightly on a busy private repository |
 | No `timeout-minutes` | 360-minute default | About three times the typical duration |
+| A retry setting (step 3) | A flaky test passes on a rerun | Root-cause it, or delete it with a written reason; either only after the user approves that finding |
+| An image build reinstalls dependencies when only source changed | The Dockerfile check finds a copy before the install, or no `cache-from` in CI | Manifests before the install; a `type=gha` cache ([docker-builds.md](docker-builds.md)) |
 
-Measure before cutting. Deleting tests is rarely the fix: the split shows whether the time is in queue, setup, or the slowest job's work, as in the example below. Never propose a paid runner, a larger runner, sharding on a private repository, a cache limit above 10 GB, or deleting or skipping tests. The only exception is a named test-scope finding the user approves, in [ci-minutes.md](ci-minutes.md#4-test-scope).
+Measure before cutting. Deleting tests is rarely the fix: the split shows whether the time is in queue, setup, or the slowest job's work, as in the example below. Never propose a paid runner, a larger runner, sharding on a private repository, a cache limit above 10 GB, or deleting or skipping tests. The only exceptions are a named finding the user approves: test scope, in [ci-minutes.md](ci-minutes.md#4-test-scope), and a flaky test's deletion ([Find test retries](#3-find-test-retries)).
 
-### 4. Report
+### 5. Report
 
 Report one row per finding, each tied to the audit output, then the proposed diff through the Safety Rails merge procedure. Example from a real run against the public `luongnv89/asm` repository (50 runs of `ci.yml`, 2026-11-01):
 

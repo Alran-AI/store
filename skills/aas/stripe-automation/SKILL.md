@@ -1,10 +1,13 @@
 ---
 name: stripe-automation
 description: 'Automate Stripe tasks via Rube MCP (Composio): customers, charges, subscriptions, invoices, products, refunds. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/stripe-automation/SKILL.md. See LICENSE.'
 ---
 
 # Stripe Automation via Rube MCP
@@ -199,7 +202,7 @@ Stripe uses smallest currency unit:
 | List payment intents | STRIPE_LIST_PAYMENT_INTENTS | customer |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Stripe connection in Rube MCP to review customer, charge and payment records in the intended account and mode. Confirm the account and scope before making changes.
 
 ## Example
 

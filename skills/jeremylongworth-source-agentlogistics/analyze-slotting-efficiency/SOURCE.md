@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/storage-warehousing/analyze-slotting-efficiency` from https://github.com/jeremylongworth-source/AgentLogistics
-at commit 509e6cf0429c5a2c2ae74a4043fea4e90d2386ee (2026-11-03), under the MIT licence.
+at commit cbad55b0edad5e9e3d827d0d10e351a23a5a1589 (2026-12-05), under the MIT licence.
 
 Copyright (c) 2026 Jeremy Longworth
 

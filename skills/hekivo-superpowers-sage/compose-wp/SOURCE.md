@@ -1,0 +1,8 @@
+# Source
+
+Unmodified copy of `plugins/kivo-wise/skills/compose-wp` from https://github.com/hekivo/superpowers-sage
+at commit a343350d81e00d0574c05c3b7678d6d7d971bc12 (2026-11-24), under the MIT licence.
+
+Copyright (c) 2026 Leonardo Gobatto
+
+The licence text is in LICENSE.txt. Nothing in this folder was edited.

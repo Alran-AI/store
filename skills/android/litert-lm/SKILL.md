@@ -1,18 +1,19 @@
 ---
 name: litert-lm
-description: Builds an Android app that runs an open text LLM on the device, on the
-  CPU or the GPU, with the LiteRT-LM Kotlin API (com.google.ai.edge.litertlm:litertlm-android).
-  Use this skill when creating a chat, summarization, or extraction feature with a
-  .litertlm model from Hugging Face litert-community (Gemma, Qwen, Llama, Phi), including
-  the Gradle dependency, the GPU manifest entries, getting the model file onto the
-  device, Engine initialization off the main thread, a streamed multi-turn Conversation
-  with sendMessageAsync, and the AndroidViewModel and Compose screen. Don't use for
-  running .tflite vision, audio, or embedding models with the CompiledModel API, for
-  image or audio input, tool calling, or NPU backends, or for converting models.
+description: Builds an Android app running an open text LLM on-device (CPU or GPU)
+  with the LiteRT-LM Kotlin API (com.google.ai.edge.litertlm:litertlm-android). Use
+  it for a chat, summarization, or extraction feature with a .litertlm model from
+  Hugging Face litert-community (Gemma, Qwen, Llama, Phi), including the Gradle dependency,
+  GPU manifest entries, getting the model onto the device, Engine initialization off
+  the main thread, streamed multi-turn Conversation (sendMessageAsync), and the AndroidViewModel
+  and Compose screen. Also fixes chat apps that create a new Engine and Conversation
+  per message (slow-starting replies, growing memory, forgotten earlier messages).
+  Don't use for .tflite vision, audio, or embedding models (CompiledModel API), image
+  or audio input, tool calling, NPU backends, or converting models.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  last-updated: '2026-11-10'
+  last-updated: '2026-12-18'
   keywords:
   - LiteRT-LM
   - litertlm
@@ -35,8 +36,8 @@ changing the code.
 
 ## Prerequisites
 
-- A Kotlin Android project (the Android Studio Empty Activity template is enough). The `litertlm-android` 0.18.0 AAR declares `minSdk` 24.
-- The dependency in the app-level `build.gradle.kts` file from Google Maven: `implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")`. Google Maven lists the later releases.
+- A Kotlin Android project (the Android Studio Empty Activity template is enough). The `litertlm-android` 0.20.0 AAR declares `minSdk` 24.
+- The dependency in the app-level `build.gradle.kts` file from Google Maven: `implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")`. Google Maven lists the later releases.
 - For the GPU backend, two `uses-native-library` entries inside `<application>` in `AndroidManifest.xml`. Add the `INTERNET` permission if the app downloads the model.
 - The model file lives on the device's file system (hundreds of MB to a few GB), never in `assets/` or in the APK.
 
@@ -66,12 +67,12 @@ android {
 }
 
 dependencies {
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
 }
 ```
 
 If the project uses Hilt, check the Dagger version first. `litertlm-android`
-0.18.0 carries Kotlin 2.4 metadata, which Hilt 2.59.2 can't read. The build
+0.20.0 carries Kotlin 2.4 metadata, which Hilt 2.59.2 can't read. The build
 then fails in `hiltJavaCompileDebug` with `Provided Metadata instance has
 version 2.4.0, while maximum supported version is 2.3.0`. Pick one fix:
 
@@ -130,7 +131,15 @@ Pick one path:
   and `<package>` with the app's application ID:
 
   1. `adb push <path> /data/local/tmp/model.litertlm`
-  2. `adb shell run-as <package> cp /data/local/tmp/model.litertlm files/`
+  2. `adb shell run-as <package> mkdir -p files`
+  3. `adb shell run-as <package> cp /data/local/tmp/model.litertlm files/`
+  4. `adb shell rm /data/local/tmp/model.litertlm`
+
+  The app's `files/` directory doesn't exist until the app first uses
+  `filesDir`, so step 2 creates it: right after an install, step 3 alone fails
+  with `cp: files/: Is a directory`. In the app, the path of the file is
+  `File(context.filesDir, "model.litertlm").absolutePath`. Step 4 frees the
+  storage of the first copy.
 - **Path B (in-app download)** : Write the download code in the app. Use the
   app's HTTP client to write into `filesDir`, or `DownloadManager` to write
   into `getExternalFilesDir(null)`. `DownloadManager` can't write to internal
@@ -153,8 +162,7 @@ Create the engine with `EngineConfig(modelPath = ..., backend = ...,
 cacheDir = ...)` and call `initialize` on a background thread:
 
 - `Backend.CPU()` is the default of `EngineConfig` and needs nothing from the device.
-- `Backend.GPU()` needs the two manifest lines from Step 1. Without them, the engine initializes, and the first reply ends in the error `Can not find
-  OpenCL library on this device`.
+- `Backend.GPU()` uses the OpenCL library that the two manifest lines from Step 1 declare.
 - `cacheDir` speeds up the second load.
 
 ### Step 5: Implement the conversation ViewModel
@@ -350,7 +358,7 @@ fun ChatScreen(modelPath: String, viewModel: ChatViewModel = viewModel()) {
 
 Report the steps that apply to the user after the code compiles:
 
-- When Path A in Step 3 didn't run, copy the model to the device with the two `adb` commands from Path A.
+- When Path A in Step 3 didn't run, copy the model to the device with the `adb` commands from Path A.
 - When the app uses Path C in Step 3, create the AI pack module that holds the `.litertlm` file and upload the app to Play Console.
 - When no `.litertlm` file exists for the model, convert the model on a workstation. This skill doesn't convert models.
 - When the user asks for a complete reference app, point them to [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery/blob/main/README.md).
@@ -362,11 +370,11 @@ Report the steps that apply to the user after the code compiles:
 | First reply is slow. | `initialize` ran on first use. | Load at app start and set `cacheDir`. |
 | First GPU reply ends in `Can not find OpenCL library on this device`. | The manifest lacks the `uses-native-library` entries. | Add both entries from Step 1 inside `<application>`. |
 | `close` throws `IllegalStateException`. | The engine or conversation was closed twice, or `initialize` threw. | Store the engine only after `initialize` returns, and set each field to `null` after `close`. |
-| Build fails with `[Hilt] Provided Metadata instance has version 2.4.0`. | Hilt 2.59.2 can't read the Kotlin 2.4 metadata in `litertlm-android` 0.18.0. | Follow Path A or Path B in Step 1. |
+| Build fails with `[Hilt] Provided Metadata instance has version 2.4.0`. | Hilt 2.59.2 can't read the Kotlin 2.4 metadata in `litertlm-android` 0.20.0. | Follow Path A or Path B in Step 1. |
 
 ## Checklist
 
-- \[ \] Is `minSdk` set to `24` or higher and is `com.google.ai.edge.litertlm:litertlm-android:0.18.0` added in `app/build.gradle.kts`?
+- \[ \] Is `minSdk` set to `24` or higher and is `com.google.ai.edge.litertlm:litertlm-android:0.20.0` added in `app/build.gradle.kts`?
 - \[ \] For the GPU backend, does `AndroidManifest.xml` declare `libvndksupport.so` and `libOpenCL.so` with `android:required="false"` inside `<application>`?
 - \[ \] Is the `.litertlm` file loaded from an absolute path on the device's file system, never from `assets/`?
 - \[ \] Do `initialize`, `sendMessageAsync`, `cancelProcess`, and `close` all run on the same single-thread background executor?

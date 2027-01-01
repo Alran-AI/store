@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/openclaw-greek-accounting-meta` from https://github.com/LeoYeAI/agent-master-skills
-at commit 90f95204adef528b4248213d7d78e0b62af4c497 (2026-11-19), under the MIT licence.
+at commit eb8652dcd7ebd0111072ac47a14b6e9889664d74 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 MyClaw.ai (LeoYeAI)
 

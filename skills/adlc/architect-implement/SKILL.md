@@ -176,7 +176,7 @@ You are acting as an **Architecture Orchestrator** managing a multi-phase docume
 **IMPORTANT - Path Resolution**:
 - The setup script outputs `REPO_ROOT` - use this to determine the correct paths
 - REPO_ROOT is found by searching upward from current directory for `.adlc` directory
-- NEVER use relative paths like `.adlc/drafts/adr.md` - always use `{REPO_ROOT}/.adlc/drafts/adr/ADR-{NNN}.md`
+- NEVER use relative paths like `.adlc/drafts/adr.md` - always use `{REPO_ROOT}/.adlc/drafts/adr/ADR-{slug}.md`
 - The setup script reads individual ADR files from the `adr/` directory
 - When running from a subdirectory (e.g., a subproject directory), `.adlc` may be in the parent directory
 
@@ -453,9 +453,9 @@ a deliberate act, never the next free slot. The PRD.md counterparts
 ```markdown
 | ID | Sub-System | Decision | Status | Date | Owner |
 |----|------------|----------|--------|------|-------|
-| ADR-001 | Core | Microservices architecture | Accepted | 2024-01-15 | @architect |
-| ADR-002 | Auth | OAuth2 with PKCE | Accepted | 2024-01-16 | @security |
-| ADR-003 | Data | PostgreSQL primary store | Accepted | 2024-01-17 | @data |
+| ADR-agent-agnostic-process-engine-replaces-the-opencode-sdk-adap | Core | Microservices architecture | Accepted | 2024-01-15 | @architect |
+| ADR-agent-registry-and-multi-agent-image-support | Auth | OAuth2 with PKCE | Accepted | 2024-01-16 | @security |
+| ADR-environment-driven-configuration-replaces-config-yaml | Data | PostgreSQL primary store | Accepted | 2024-01-17 | @data |
 ```
 
 #### Step 1.2: Detect Sub-systems and Characteristics
@@ -520,17 +520,17 @@ Present the execution plan to the user:
 **Total views to generate**: 15 (5 views × 3 sub-systems)
 
 ### Sub-system: Core
-**ADRs**: ADR-001, ADR-005, ADR-008
+**ADRs**: ADR-agent-agnostic-process-engine-replaces-the-opencode-sdk-adap, ADR-host-side-lifecycle-cli-package, ADR-opencode-cli-pin-single-location-and-bump-policy
 **Characteristics**: Microservices, Event-driven
 **DAG**: Context → Functional → Information → Concurrency → Development → Deployment
 
 ### Sub-system: Auth
-**ADRs**: ADR-002, ADR-006
+**ADRs**: ADR-agent-registry-and-multi-agent-image-support, ADR-provider-fallback-resolution-no-generated-opencode-json-auth
 **Characteristics**: API-first
 **DAG**: Context → Functional → Information → Development → Deployment
 
 ### Sub-system: Data
-**ADRs**: ADR-003, ADR-004, ADR-007
+**ADRs**: ADR-environment-driven-configuration-replaces-config-yaml, ADR-baked-in-container-setup-skill-as-the-agent-init-path, ADR-opencode-cli-pin-single-location-and-bump-policy
 **Characteristics**: Data-intensive
 **DAG**: Context → Information → Functional → Development → Deployment
 
@@ -561,7 +561,7 @@ After user approval, write the execution plan to `{REPO_ROOT}/.adlc/architect/st
     {
       "id": "core",
       "name": "Core",
-      "adrs": ["ADR-001", "ADR-005", "ADR-008"],
+      "adrs": ["ADR-agent-agnostic-process-engine-replaces-the-opencode-sdk-adap", "ADR-host-side-lifecycle-cli-package", "ADR-opencode-cli-pin-single-location-and-bump-policy"],
       "characteristics": ["microservices", "event-driven"],
       "dag": ["context", "functional", "information", "concurrency", "development", "deployment"],
       "progress": {
@@ -576,7 +576,7 @@ After user approval, write the execution plan to `{REPO_ROOT}/.adlc/architect/st
     {
       "id": "auth",
       "name": "Auth",
-      "adrs": ["ADR-002", "ADR-006"],
+      "adrs": ["ADR-agent-registry-and-multi-agent-image-support", "ADR-provider-fallback-resolution-no-generated-opencode-json-auth"],
       "characteristics": ["api-first"],
       "dag": ["context", "functional", "information", "development", "deployment"],
       "progress": {
@@ -627,7 +627,7 @@ For each view in the DAG:
 **Dependencies loaded**:
 - Context View: {REPO_ROOT}/docs/adlc/architect/views/core/context.md (completed)
 
-**ADRs for this view**: ADR-001 (Microservices), ADR-005 (API Gateway)
+**ADRs for this view**: ADR-agent-agnostic-process-engine-replaces-the-opencode-sdk-adap (Microservices), ADR-host-side-lifecycle-cli-package (API Gateway)
 
 **Generating content...**
 ```
@@ -942,8 +942,8 @@ Compare views across sub-systems for:
 
 | Conflict | ADR Reference | Resolution |
 |----------|---------------|------------|
-| Auth component naming | ADR-002 | Standardized to "AuthService" per ADR-002 |
-| Database technology | ADR-003 | PostgreSQL confirmed as primary per ADR-003 |
+| Auth component naming | ADR-agent-registry-and-multi-agent-image-support | Standardized to "AuthService" per ADR-agent-registry-and-multi-agent-image-support |
+| Database technology | ADR-environment-driven-configuration-replaces-config-yaml | PostgreSQL confirmed as primary per ADR-environment-driven-configuration-replaces-config-yaml |
 ```
 
 #### Step 3.4: Aggregate into Unified AD.md
@@ -1095,63 +1095,9 @@ Load perspective templates and apply across all views:
 - Scalability model
 - Capacity planning
 
-#### Step 3.7: ADR Lifecycle Management (MANDATORY)
+#### Step 3.7: Derived Rendering (AD.md)
 
-After generating AD.md, perform ALL of the following steps:
-
-**Step 1: Filter Accepted ADRs**
-- Identify ADRs with **exact** status "Accepted" only
-- **MUST remain in drafts**: Any ADR with status "Proposed", "Discovered",
-  "Deprecated", or "Superseded" — these are NOT eligible for promotion
-- **Verification**: After filtering, count non-Accepted ADRs in the promotion
-  set. If >0, STOP and fix before proceeding.
-- **Superseded chain**: when a promoted ADR's frontmatter names `superseded-by` (or a draft supersedes a memory ADR), update the superseded record in place: set its `status` to `Superseded` and its `superseded-by` to the new ADR id, then regenerate the memory index. Never leave both the old and the new ADR as `Accepted`.
-
-**Step 2: Copy to Canonical Location (MANDATORY)**
-- Move Accepted ADR files into `{REPO_ROOT}/docs/adlc/memory/adr/` (the shared layout canonical memory root) — invoke the `architect-clarify` skill for each promotion (its `move_adr "<id>" drafts memory` operation; never a bulk `mv`), so each move regenerates both scopes' indexes
-- Create the file if it doesn't exist, or merge with existing content
-- **VERIFY**: Read the file back and confirm ADRs are present
-
-**Step 3: Clean Up Drafts (MANDATORY)**
- - Move each promoted ADR file from `{REPO_ROOT}/.adlc/drafts/adr/` to `{REPO_ROOT}/docs/adlc/memory/adr/`
- - If no ADRs remain in drafts → the setup script cleans up empty directories
- - **VERIFY**: Confirm:
-   - No duplicate ADRs exist (same ID in both locations)
-   - Remaining ADRs (if any) are Proposed/Discovered only
-   - `adr.md` index regenerated for both scopes (drafts + memory)
-
-**Step 3b: Generate Memory ADR Index (MANDATORY)**
-
-After moving Accepted ADRs to `docs/adlc/memory/adr/`, generate a memory index file at `{REPO_ROOT}/docs/adlc/memory/adr/adr.md` by invoking the `architect-clarify` skill and running its `generate_adr_index memory` operation (the same function that generates the drafts index, but with scope=memory — the memory scope writes the index to the docs root whenever it holds records).
-
-This writes `{REPO_ROOT}/docs/adlc/memory/adr/adr.md` with the 7-column schema, parsing YAML frontmatter via `parse_fm_field`. The index format:
-
-```markdown
-# Architecture Decision Records (Memory)
-
-> Auto-generated by /architect-implement. Accepted ADRs only.
-> Source: docs/adlc/memory/adr/ADR-*.md
-
-## ADR Index
-
-| ID | Sub-System | Decision | Status | Date |
-|----|------------|----------|--------|------|
-| ADR-009 | System | System Architecture Style | Completed | 2026-10-19 |
-```
-
-This index is consumed by `team-boot` for session-start injection and by `architect-analyze` for architecture review (similar to how `CDR.md` is used for team-level context).
-
-**Step 4: Report Lifecycle Changes (MANDATORY)**
-Output this summary to the user:
-```
-📋 ADR Lifecycle Summary:
-├── Promoted to memory: [N] Accepted ADRs
-├── Remaining in drafts: [M] ADRs (Proposed/Discovered)
-├── Duplicates found: [0] ✓
-└── Cleanup verified: ✓
-```
-
-**If ANY step fails**: STOP and fix before marking Phase 3 complete.
+AD.md is a derived view of the accepted records, regenerated on explicit call — this step never promotes records.
 
 #### Step 3.8: Generate Final Report
 
@@ -1176,9 +1122,9 @@ Output this summary to the user:
 **Conflicts Resolved**: M
 **ADR Coverage**: X/Y ADRs incorporated
 
-**ADR Lifecycle**:
-- Promoted to canonical: N ADRs
-- Remaining in drafts: M ADRs
+**ADR Source**:
+- Accepted ADRs in memory (source of AD.md): N
+- Drafts still awaiting clarification: M
 
 **Recommended Next Steps**:
 1. Review generated AD.md for accuracy
@@ -1199,8 +1145,8 @@ Run this 10-point verification checklist:
 | 2. AD.md exists | Yes, at project root | Check file existence | ☐ |
 | 3. AD.md content size | >200 lines | Count lines in AD.md | ☐ |
 | 4. AD.md has all views | N sections (## 3.x headers) | Parse AD.md headers | ☐ |
-| 5. Memory ADRs promoted | N Accepted ADRs | Count files in `{REPO_ROOT}/docs/adlc/memory/adr/` | ☐ |
-| 6. Drafts cleaned | No duplicates | Compare drafts vs memory | ☐ |
+| 5. Memory ADRs present (precondition) | N Accepted ADRs | Count files in `{REPO_ROOT}/docs/adlc/memory/adr/` — promoted by `/architect-clarify`; this phase never promotes | ☐ |
+| 6. Draft/memory consistency | No duplicates | Compare drafts vs memory read-only — this phase never moves or deletes drafts | ☐ |
 | 7. state.json consistent | All views "completed" | Verify progress field | ☐ |
 | 8. Subsystem links (if applicable) | Links in AD.md (if 2+ subsystems) | Scan AD.md for "Subsystem Details" | ☐ |
 | 9. Viewpoint-organized (Constraint 8) | No `## N. Sub-System:` sections | Scan AD.md for per-subsystem top-level headers | ☐ |
@@ -1208,7 +1154,7 @@ Run this 10-point verification checklist:
 
 **Gate Rule:**
 - If **ALL checks pass** (☑): Mark phase as "completed" in state.json
-- If **ANY check fails** (☒): Do NOT mark as completed. Fix the issue and re-verify.
+- If **ANY check fails** (☒): Do NOT mark as completed. Fix the issue and re-verify. A missing memory record means the records were not clarified yet: return to `/architect-clarify`; this phase never promotes.
 
 **Output to User:**
 ```
@@ -1220,8 +1166,8 @@ Verification Results:
 ├── Subsystem links: [N] links (if applicable) ✓
 ├── Viewpoint-organized: ✓
 ├── Mermaid diagrams: ✓
-├── ADRs promoted: [N] to memory ✓
-├── Drafts cleaned: [N] remaining ✓
+├── ADRs in memory: [N] (promoted by architect-clarify) ✓
+├── Draft/memory duplicates: none ✓
 └── State consistent: ✓
 
 Status: READY FOR USE
@@ -1242,7 +1188,7 @@ Status: READY FOR USE
     {
       "id": "lowercase-kebab-case",
       "name": "Display Name",
-      "adrs": ["ADR-001", "ADR-002"],
+      "adrs": ["ADR-agent-agnostic-process-engine-replaces-the-opencode-sdk-adap", "ADR-agent-registry-and-multi-agent-image-support"],
       "characteristics": ["microservices", "event-driven"],
       "dag": ["context", "functional", "information", "development", "deployment"],
       "progress": {
@@ -1297,8 +1243,8 @@ After implement completes, run `/architect-analyze` to validate consistency and 
 - **AD.md exists** at `{REPO_ROOT}/docs/adlc/architect/AD.md` with more than 200 lines and all viewpoint sections (`## 3.x` headers).
 - **Per-subsystem view files** exist at `{REPO_ROOT}/docs/adlc/architect/views/{subsystem}/{view}.md` for every completed view.
 - **state.json is consistent**: all generated views are marked `"completed"` and the phase is `"completed"`.
-- **Accepted ADRs promoted**: all ADRs with status `"Accepted"` are moved to `{REPO_ROOT}/docs/adlc/memory/adr/`; the memory index is regenerated at `{REPO_ROOT}/docs/adlc/memory/adr/adr.md`.
-- **Drafts cleaned up**: promoted ADR files moved from `{REPO_ROOT}/.adlc/drafts/adr/` to `{REPO_ROOT}/docs/adlc/memory/adr/`; no duplicates remain; any remaining drafts are Proposed/Discovered only.
+- **Accepted ADRs are already in memory**: `{REPO_ROOT}/docs/adlc/memory/adr/` holds the accepted records (promoted by `/architect-clarify`); implement reads them to render AD.md and never moves or deletes drafts.
+- **No draft/memory duplicates**: compare `{REPO_ROOT}/.adlc/drafts/adr/` with `{REPO_ROOT}/docs/adlc/memory/adr/` read-only; remaining drafts are Proposed/Discovered and stay untouched.
 - **AD.md is viewpoint-organized**: sections are grouped by viewpoint (`## 3. Architectural Views → ### 3.1 Context View`, etc.), not by subsystem.
 - **Mermaid-only diagrams**: no ASCII box-drawing characters (`┌`, `└`, `├`, `│`, `═`, `───`) are used for architectural diagrams.
 - **Placeholder validation passed**: no critical placeholders (`[TBD]`, `[STAKEHOLDER_*]`, `[ENTITY_*]`, `[COMPONENT_*]`, `[SUB_SYSTEM_NAME]`) remain unfilled in view files.

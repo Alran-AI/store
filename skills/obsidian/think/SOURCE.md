@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/think` from https://github.com/AgriciDaniel/claude-obsidian
-at commit 2e545563172f97f02ecaaaab376ceea1246a0583 (2026-10-22), under the MIT licence.
+at commit fa71569952a20445cf2b46a35812e593fe7da8f8 (2026-12-17), under the MIT licence.
 
 Copyright (c) 2026 AgriciDaniel (AI Marketing Hub)
 

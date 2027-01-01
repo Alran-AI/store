@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `./shopify-email-flows` from https://github.com/nexscope-ai/eCommerce-Skills
-at commit c5ba892a1cc3178626577aed1dbde5e62a82f1ac (2026-11-11), under the MIT licence.
+at commit dac94bc9f9d79def23a306738f3762d1ff834fe3 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Nexscope AI
 

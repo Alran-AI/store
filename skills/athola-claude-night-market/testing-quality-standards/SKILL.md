@@ -29,7 +29,7 @@ modules:
 ---
 # Testing Quality Standards
 
-Shared quality standards and metrics for testing across all plugins in the Claude Night Market ecosystem.
+Shared quality standards and metrics for testing across all plugins in the Night Market Flow ecosystem.
 
 
 ## When To Use
@@ -90,8 +90,8 @@ For implementation patterns and examples:
   conftest.py fixtures and test markers
 - **[Git Testing Fixtures](modules/git-testing-fixtures.md)** - Load when a
   test needs a throwaway git repository
-- **[Mock Fixtures](modules/mock-fixtures.md)** - Load when mocking Bash,
-  TodoWrite, or other Claude Code tools
+- **[Mock Fixtures](modules/mock-fixtures.md)** - Load when mocking the
+  shell, the task list or other agent tools
 - **[CI Integration](modules/ci-integration.md)** - Load when wiring pytest
   into GitHub Actions
 
@@ -125,8 +125,8 @@ Install pytest-asyncio and decorate test functions with `@pytest.mark.asyncio`
 
 - [ ] Coverage threshold met for the project tier: 60% minimum for
   legacy code, 80% for normal development, 90% for critical
-  systems, 95%+ for safety-critical; measured with
-  `pytest --cov` and threshold enforced in `pyproject.toml`
+  systems, 95%+ for safety-critical. Coverage is measured with
+  `pytest --cov` and the threshold enforced in `pyproject.toml`
 - [ ] All four quality metric checklists pass: Structure (clear
   organization, meaningful names, setup/teardown, isolation),
   Coverage (critical paths, edge cases, error conditions,
@@ -136,5 +136,5 @@ Install pytest-asyncio and decorate test functions with `@pytest.mark.asyncio`
 - [ ] Test files match discovery pattern `test_*.py` or `*_test.py`
   confirmed by `pytest --collect-only` returning no errors
 - [ ] No snapshot tests present on non-deterministic output (hash
-  maps, timestamps, UUIDs); any found flagged as anti-patterns
+  maps, timestamps, UUIDs). Any found are flagged as anti-patterns
   per `modules/anti-patterns.md`

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/debug-ops` from https://github.com/0xDarkMatter/claude-mods
-at commit 25a03abe26f6c595243a81104e831ab8c597bdbf (2026-11-20), under the MIT licence.
+at commit d15079fc3345d228f916de98cd7b9e1be68ce5f9 (2026-12-23), under the MIT licence.
 
 Copyright (c) 2025-2026 0xDarkMatter
 

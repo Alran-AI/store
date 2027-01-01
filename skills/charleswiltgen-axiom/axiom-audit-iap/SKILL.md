@@ -27,7 +27,7 @@ Skip: `*Tests.swift`, `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*
 Glob: **/*.swift (excluding test/vendor paths)
 Grep for:
   - `import StoreKit` — StoreKit usage
-  - `Product.products(for:)` — StoreKit 2 product loading
+  - `Product\.products\(for:` — StoreKit 2 product loading
   - `SKProductsRequest`, `SKPaymentQueue` — StoreKit 1 (deprecated at iOS 18.0)
   - `Transaction.updates`, `Transaction.all`, `Transaction.currentEntitlements` — StoreKit 2 lifecycle
   - `SKPaymentTransactionObserver` — StoreKit 1 transaction observer
@@ -35,7 +35,7 @@ Grep for:
   - `shouldAddStorePayment` — promoted-purchase handler (StoreKit 1, deprecated at iOS 18.0)
 ```
 
-StoreKit 1 is deprecated as of iOS 18.0 — `SKPaymentQueue`, `SKProductsRequest`, `SKProduct`, `SKPaymentTransaction`, and `SKPaymentTransactionObserver` all carry `API_DEPRECATED(…, ios(x, 18.0))` and warn when compiled against a modern SDK. Note if the codebase mixes both. Also note whether the app consumes `PurchaseIntent.intents` — the promoted-purchase entry point for StoreKit 2, added in iOS 16.4 — and whether any class adopting `SKPaymentTransactionObserver` implements the optional `shouldAddStorePayment` method (the StoreKit 1 entry point for promoted purchases from the App Store product page, itself deprecated at iOS 18.0 in favour of `PurchaseIntent.intents`).
+StoreKit 1 is deprecated as of iOS 18.0 — `SKPaymentQueue`, `SKProductsRequest`, `SKProduct`, `SKPaymentTransaction`, and `SKPaymentTransactionObserver` all carry `API_DEPRECATED(…, ios(x, 18.0))` and warn when compiled against a modern SDK. Note if the codebase mixes both. Also note whether the app consumes `PurchaseIntent.intents` — the promoted-purchase entry point for StoreKit 2 — and whether any class adopting `SKPaymentTransactionObserver` implements the optional `shouldAddStorePayment` method (the StoreKit 1 entry point for promoted purchases from the App Store product page, itself deprecated at iOS 18.0 in favour of `PurchaseIntent.intents`).
 
 ### Step 2: Identify Product Types in Use
 
@@ -45,7 +45,7 @@ Grep for:
   - `.autoRenewable`, `.nonRenewable` — Subscription types
   - `SubscriptionInfo`, `subscriptionGroupID` — Subscription group usage
   - `RenewalInfo`, `renewalInfo` — Renewal metadata access
-  - `subscription\?\.status`, `\.subscriptionStatus`, `Product\.SubscriptionInfo\.Status` — subscription-state read sites
+  - `subscription\?\.status`, `SubscriptionInfo\.status\(for:`, `\.subscriptionStatus`, `Product\.SubscriptionInfo\.Status` — subscription-state read sites
   - `scenePhase`, `\.onChange\(of: scenePhase`, `willEnterForegroundNotification` — foreground re-check triggers
 ```
 
@@ -57,7 +57,7 @@ Read 2-3 key IAP files to understand:
 - Where products are loaded (single StoreManager vs scattered views)
 - How `Transaction.updates` listener is wired (app launch, Task lifetime)
 - Where `.finish()` is called relative to entitlement granting
-- Whether verification (`VerificationResult.verified`) happens before granting
+- Whether verification (`VerificationResult.verified` or `payloadValue`) happens before granting
 - Whether server-side validation is involved (appAccountToken, server URL)
 - Whether restore purchases is wired to a UI control
 
@@ -80,35 +80,41 @@ Run all 13 detection patterns. For every grep match, use Read to verify the surr
 ### 1. Missing transaction.finish() (CRITICAL/HIGH — Revenue Impact)
 
 **Pattern**: Transaction handling without finish()
-**Search**: `Transaction\.updates`, `PurchaseResult`, `handleTransaction` — Read 20 lines after each match, check for `.finish()`
+**Search**:
+- `Transaction\.updates`, `PurchaseResult`, `\.purchase\(`, `handleTransaction` — Read 20 lines after each match, check for `.finish()` (the `.purchase(` call precedes every `.success` spelling: `.success(let v)`, `.success(.verified(let t))`, `let .success(v)`)
+- `@Environment\(\\\.purchase\)`, `onInAppPurchaseCompletion` — SwiftUI purchase paths. The environment action is called without a dot (`purchase(product)`), so Read the whole file for its calls and check each result for `.finish()`
+- `updatedTransactions` — StoreKit 1; Read the method and check that `.purchased`, `.restored` and `.failed` transactions all reach `finishTransaction`
 **Issue**: Transactions remain in queue, re-delivered on next launch, duplicate entitlements
-**Fix**: `await transaction.finish()` after granting entitlement
+**Fix**: `await transaction.finish()` after granting entitlement (StoreKit 1: `queue.finishTransaction(transaction)`)
 
 ### 2. Missing VerificationResult Check (CRITICAL/HIGH — Security)
 
 **Pattern**: Direct transaction use without verification
-**Search**: `for await .* in Transaction\.updates`, `Transaction\.currentEntitlements` — Read surrounding context, check for `VerificationResult`, `.verified`, `.unverified`
+**Search**: `Transaction\.(updates|currentEntitlement|unfinished|all|latest)`, `\.purchase\(`, `@Environment\(\\\.purchase\)`, `onInAppPurchaseCompletion`, `unsafePayloadValue`, `\.unverified` — Read surrounding context
+**Verify**: Matching `.verified` and reading `payloadValue` (which throws for an unverified result) both count as verification. Flag access granted from `unsafePayloadValue` (it ignores verification errors) or from a `.unverified` case
 **Issue**: Fraudulent receipts granted entitlements; jailbreak exploit surface
-**Fix**: `if case .verified(let transaction) = result` before granting
+**Fix**: `if case .verified(let transaction) = result`, or `try result.payloadValue`, before granting
 
 ### 3. Missing Transaction.updates Listener (CRITICAL/HIGH — Missing Purchases)
 
-**Pattern**: No long-running `Transaction.updates` consumer
-**Search**: `Transaction\.updates` — verify at least one `for await` loop exists, typically in StoreManager.init() or a Task detached at app launch
+**Pattern**: No long-running `Transaction.updates` consumer in an app that uses StoreKit 2; in a StoreKit 1-only app, no `SKPaymentTransactionObserver` added to the payment queue
+**Search**:
+- `Transaction\.updates` — verify at least one `for await` loop exists, typically in StoreManager.init() or a Task detached at app launch
+- StoreKit 1-only app: `updatedTransactions`, and `\.add\(` in files that mention `SKPaymentQueue` (the queue is often stored, as in `queue.add(self)`) — an observer added at launch is that app's listener, so don't report a missing `Transaction.updates`. Read each `add(` match: on a payment queue it takes an observer or a payment
 **Issue**: Renewals, Family Sharing, offer codes, interrupted purchases are silently lost
 **Fix**: Start a Task in StoreManager init that iterates `Transaction.updates` for app lifetime
 
 ### 4. Missing Restore Functionality (CRITICAL/HIGH — App Store Rejection)
 
 **Pattern**: No restore path wired to UI
-**Search**: `AppStore\.sync`, `Transaction\.all`, `restorePurchases`, `Restore.*Purchase`
-**Issue**: Guideline 3.1.1 requires restore for non-consumables and subscriptions
+**Search**: `AppStore\.sync`, `Transaction\.all`, `restorePurchases`, `Restore.*Purchase`, `restoreCompletedTransactions` (StoreKit 1)
+**Issue**: Guideline 3.1.1: "you should make sure you have a restore mechanism for any restorable in-app purchases" (non-consumables and subscriptions)
 **Fix**: Add "Restore Purchases" button calling `try await AppStore.sync()`
 
 ### 5. Scattered Purchase Calls (MEDIUM/MEDIUM — Architecture)
 
 **Pattern**: `Product.purchase()` called from multiple views instead of a single manager
-**Search**: `product\.purchase`, `Product\.purchase` — collect all files with hits
+**Search**: `\.purchase\(`, `@Environment\(\\\.purchase\)` — Read each hit and collect the files that purchase directly, through a `Product` or the SwiftUI purchase action. A view calling the manager's own method (`store.purchase(product)`) is the centralized form, not a hit
 **Issue**: Duplicate verification logic, inconsistent error handling, harder to test
 **Fix**: Centralize in a single `StoreManager` (actor or `@MainActor` observable)
 
@@ -117,7 +123,7 @@ Run all 13 detection patterns. For every grep match, use Read to verify the surr
 **Pattern**: No `.storekit` file in project
 **Search**: Glob `**/*.storekit`
 **Issue**: No local testing; every IAP change requires App Store Connect round-trip
-**Fix**: File → New → File → StoreKit Configuration File (sync with App Store Connect if available)
+**Fix**: File → New → File from Template → StoreKit Configuration File (sync with App Store Connect if available)
 
 ### 7. Missing appAccountToken (MEDIUM/MEDIUM — Server Integration)
 
@@ -129,35 +135,35 @@ Run all 13 detection patterns. For every grep match, use Read to verify the surr
 ### 8. Missing Subscription Status Tracking (HIGH/HIGH — Subscriber UX)
 
 **Pattern**: Subscription products used but no state lookup
-**Search**: `\.autoRenewable` present, but no `subscriptionStatus`, `SubscriptionInfo\.Status`, `\.subscribed`, `\.expired`, `\.inGracePeriod`, `\.inBillingRetryPeriod`
-**Issue**: Grace period invisible; billing retry users lose access unnecessarily
+**Search**: `\.autoRenewable` present, but no `subscriptionStatus`, `SubscriptionInfo\.Status`, `SubscriptionInfo\.status\(for:`, `\.subscribed`, `\.expired`, `\.inGracePeriod`, `\.inBillingRetryPeriod`
+**Issue**: The app can't tell the grace period (still entitled) from billing retry (not entitled), so it can't explain the payment problem or the lost access. StoreKit shows its own Billing Problem sheet by default on iOS, iPadOS, Mac Catalyst and visionOS; its `Message` API is unavailable on macOS, tvOS and watchOS
 **Fix**: `try await product.subscription?.status` → handle each status case
 
 ### 9. Missing Loot Box Odds Disclosure (HIGH/MEDIUM — App Store Rejection)
 
 **Pattern**: Randomized rewards without odds UI
-**Search**: `random`, `shuffle`, `arc4random`, `\.random`, `loot`, `mystery`, `gacha`, `crate`, `pack`, `reward.*box` — Read surrounding context for purchase flow proximity; then grep for `odds`, `probability`, `chance`, `percent`, `drop.*rate`
+**Search** (both lists case-insensitive, `-i`, to reach type names and UI copy): `random`, `shuffle`, `arc4random`, `loot`, `mystery`, `gacha`, `crate`, `pack`, `reward.*box` — Read surrounding context for purchase flow proximity; then grep for `odds`, `probability`, `chance`, `percent`, `\d%`, `drop.*rate`
 **Issue**: Guideline 3.1.1 requires odds disclosed before purchase
 **Fix**: Show odds UI on the purchase sheet (e.g., "Epic: 2%, Rare: 18%, Common: 80%")
 
 ### 10. Missing Subscription Terms Display (HIGH/MEDIUM — App Store Rejection)
 
-**Pattern**: Subscription purchase UI without price/duration/auto-renewal terms
-**Search**: `subscribe`, `subscription`, `SubscriptionView`, `PaywallView`, `SubscriptionGroup` — then grep for `auto.renew`, `cancellation`, `per month`, `per year`, `/month`, `/year`, `billed`, `renews`
-**Issue**: Guideline 3.1.2(c) "Subscription Information" (reinforced by Apple Developer Program License Agreement Schedule 2) requires price, duration, auto-renewal, cancellation info visible before purchase button
-**Fix**: Show terms block adjacent to subscribe button with all four disclosures
+**Pattern**: Subscription purchase UI without title/length/price terms or Privacy Policy and Terms of Use links
+**Search**: `subscribe`, `subscription`, `SubscriptionView`, `SubscriptionStoreView`, `PaywallView`, `SubscriptionGroup` — then grep case-insensitively (`-i`; paywall copy is capitalized) for `per month`, `per year`, `/month`, `/year`, `billed`, `renews`, `auto-renew`, `privacy.?policy`, `terms.?of.?(use|service)|EULA`, `\.policies\b` (not bare `renew` or `privacy`, which match `.autoRenewable`, `renewalInfo` and `Logger`'s `privacy: .public` in any subscription codebase)
+**Issue**: Guideline 3.1.2(c) "Subscription Information" requires describing what the user gets for the price and defers to Schedule 2 of the Apple Developer Program License Agreement, whose section 3.8(b) requires clearly and conspicuously disclosing the subscription's title, length and price (per unit where appropriate), with Privacy Policy and Terms of Use links accessible in the app
+**Fix**: Show title, length and price adjacent to the subscribe button, with Privacy Policy and Terms of Use links reachable from the paywall. For `SubscriptionStoreView`, add `.storeButton(.visible, for: .policies)`, which links the policies submitted in App Store Connect
 
 ### 11. Generic Error Messaging (MEDIUM/LOW — User Experience)
 
 **Pattern**: Purchase errors shown as raw error or "Purchase failed"
-**Search**: `purchase.*failed`, `purchase.*error` — Read surrounding context for catch handlers
+**Search** (case-insensitive, `-i`, so "Purchase failed" matches): `purchase.*failed`, `purchase.*error` — Read surrounding context for catch handlers
 **Issue**: Users cannot self-resolve (parental controls, pending approval, region mismatch)
 **Fix**: Map `Product.PurchaseError` and `StoreKitError` to actionable messages
 
 ### 12. Missing IAP Tests (MEDIUM/MEDIUM — Regression Risk)
 
 **Pattern**: StoreKit code with no test coverage
-**Search**: Glob `**/*Tests.swift` — grep for `StoreManager`, `Purchase.*Test`, `Transaction.*Test`
+**Search**: Glob `**/*Tests.swift` — grep for `StoreManager`, `Purchase.*Test`, `Transaction.*Test`; then grep every `.swift` file, test files included, for `StoreKitTest`, `SKTestSession`
 **Issue**: IAP regressions reach production; refactoring risky
 **Fix**: Unit tests against `.storekit` test file using `Testing` or `XCTest` with `StoreKitTest`
 
@@ -171,7 +177,7 @@ Run all 13 detection patterns. For every grep match, use Read to verify the surr
 - Read each conforming class file; flag classes with the conformance but no `shouldAddStorePayment` method
 - If the codebase has no `SKPaymentTransactionObserver` conformance anywhere it is StoreKit 2-only: report the missing `PurchaseIntent.intents` consumer only when promoted IAPs are known to be listed, and never alongside a working SK1 handler
 **Issue**: Promoted IAPs initiated from the App Store product page are delivered to the app as purchase intents. With no consumer they are silently dropped. Marketing dollars spent on App Store promotion buy nothing — the user taps "Buy" on the product page, the app launches, and nothing happens. There is no error surfaced anywhere.
-**Fix** (StoreKit 2 — `PurchaseIntent.intents` is iOS 16.4+; start the task at app launch):
+**Fix** (StoreKit 2 — start the task at app launch):
 ```swift
 Task {
     for await intent in PurchaseIntent.intents {
@@ -203,16 +209,16 @@ Using the IAP Architecture Map from Phase 1 and your domain knowledge, check for
 
 | Question | What it detects | Why it matters |
 |----------|----------------|----------------|
-| Are all subscription lifecycle states (active, expired, inGracePeriod, inBillingRetryPeriod, revoked) handled with user-facing responses? | Partial state coverage | Billing retry users silently lose access; refunded users keep entitlements |
+| Are all subscription lifecycle states (active, expired, inGracePeriod, inBillingRetryPeriod, revoked) handled with user-facing responses? | Partial state coverage | Billing retry users, who aren't entitled, lose access and the app doesn't explain why; refunded users keep entitlements |
 | Is `SubscriptionInfo.status` read once at launch, or is it re-observed on triggers that signal state may have changed (app foreground, `Transaction.updates` fires, after `AppStore.sync()`)? | Subscription observer lifecycle gap | One-shot reads miss mid-session expiry, mid-session renewal, mid-session refund. Users whose subscription lapses during a long session keep accessing Pro until relaunch; users who renew mid-session see the old "expired" state until relaunch. The user-visible bug: "I paid and the app still says I haven't." |
 | Is server-side receipt validation in place for high-value entitlements, or is validation purely client-side? | Weak entitlement enforcement | Jailbreak/emulator bypass grants paid features for free |
 | Is introductory offer eligibility checked (`Product.SubscriptionInfo.isEligibleForIntroOffer`) before showing intro pricing? | Ineligible users shown intro price | Users charged full price after seeing "$0.99 first month" — refund requests and 1-star reviews |
-| Are offer codes and promotional offers handled (Transaction.updates with offerType=.promotional)? | Missing redemption paths | Marketing campaigns fail silently; codes appear to "not work" |
+| Are offer codes and promotional offers handled (Transaction.updates with `transaction.offer?.type` `.code` / `.promotional`; `offerType` is deprecated since iOS 17.2)? | Missing redemption paths | Marketing campaigns fail silently; codes appear to "not work" |
 | Is pricing localized using `product.displayPrice` (not hardcoded strings or manual formatting)? | Hardcoded prices | Wrong currency shown to international users → purchase abandonment and Guideline 3.1.x rejection |
-| Are upgrade/downgrade/crossgrade paths within a subscription group handled (comparing product.subscription?.subscriptionPeriod across group)? | Single-tier subscription UX | Users cannot move between tiers; churn increases |
+| Are upgrade/downgrade/crossgrade paths within a subscription group handled (comparing `product.subscription?.groupLevel`, the level of service ranked in App Store Connect, across the group)? | Single-tier subscription UX | Users cannot move between tiers; churn increases |
 | Is Family Sharing supported (checking `transaction.ownershipType == .familyShared`) for non-consumables and subscriptions? | All-or-nothing family handling | Shared entitlements either granted incorrectly or blocked entirely |
-| Is refund handling implemented (Transaction.updates with revocationDate, or `Transaction.beginRefundRequest(in:)` / the SwiftUI `.refundRequestSheet(for:isPresented:)` modifier for self-service)? | Revoked entitlements still active | Users keep access after refund; merchant fraud score affected |
-| Is the encryption export declaration (`ITSAppUsesNonExemptEncryption` in Info.plist) set if the app uses crypto for IAP validation? | Missing export compliance | App Store Connect submission blocked pending manual review |
+| Is refund handling implemented (Transaction.updates with revocationDate, or `transaction.beginRefundRequest(in:)` / the SwiftUI `.refundRequestSheet(for:isPresented:)` modifier for self-service)? | Revoked entitlements still active | Users keep access after refund |
+| Is the encryption export declaration set — `ITSAppUsesNonExemptEncryption` in Info.plist, or `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption` for a generated Info.plist (grep `ITSAppUsesNonExemptEncryption` across `**/*.plist`, `**/*.pbxproj`, `**/project.xcproj`, `**/*.xcconfig`, `**/project.yml`, `**/Project.swift`) — with `NO` when the app uses only exempt encryption such as the OS's HTTPS? | Missing export compliance | App Store Connect walks you through the export compliance questionnaire on every upload |
 
 Require evidence from the Phase 1 map — don't speculate without reading the code.
 
@@ -224,7 +230,7 @@ Bump severity for these combinations:
 |-----------|------------|-----------|----------|
 | Missing finish() | Missing Transaction.updates listener | Queue fills permanently; transactions re-deliver every launch but never clear | CRITICAL |
 | Missing VerificationResult check | No server-side validation | Full client-side bypass: fake receipt grants entitlement forever | CRITICAL |
-| Missing restore | Missing Transaction.updates | Purchased users on new device have no recovery path | CRITICAL |
+| Missing restore | Missing Transaction.updates, and no read of `Transaction.currentEntitlements`, `Transaction.all`, `Transaction.latest(for:)` or subscription status | Purchased users on new device have no recovery path (an app that reads `currentEntitlements` at launch recovers without a restore) | CRITICAL |
 | Missing subscription terms | Missing loot box odds | Multiple Guideline 3.1.x rejections in one submission | HIGH |
 | Scattered purchase calls | Missing tests | Every refactor risks revenue regression; no safety net | HIGH |
 | Missing appAccountToken | Server-side validation used | Server has no reliable way to tie transactions to users | HIGH |
@@ -250,10 +256,12 @@ Cross-auditor overlap notes:
 | Test coverage | PRESENT / ABSENT (IAP unit tests against .storekit file) |
 | **Health** | **READY / NEEDS WORK / NOT READY** |
 
-Scoring:
-- **READY**: 0 CRITICAL, restore + terms + odds all present, all subscription states handled, verification on every granting path, .storekit file committed
-- **NEEDS WORK**: No CRITICAL, but HIGH issues present (partial subscription state coverage, missing intro eligibility, missing appAccountToken when server-side validates)
-- **NOT READY**: Any CRITICAL — missing finish() / missing listener / missing verification / missing restore / missing subscription terms / missing loot box odds
+Scoring (use the first grade that applies):
+- **NOT READY**: Any CRITICAL — missing finish() / missing listener / missing verification / missing restore
+- **NEEDS WORK**: Any HIGH issue (missing subscription terms or loot box odds, partial subscription state coverage, missing intro eligibility, missing appAccountToken when server-side validates, no .storekit file)
+- **READY**: None of the above
+
+Count only what the app sells: an app with no subscriptions needs no subscription terms, one with no loot boxes needs no odds, and one that sells only consumables needs no restore.
 
 ## Output Format
 
@@ -303,6 +311,8 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details
 - `Product.purchase()` in a single StoreManager even if referenced from many views (check if the call site is the manager or the view)
 - Missing restore button when app sells only consumables (restore not required by guideline)
 - Missing subscription terms when products are non-consumable only
+- No name or price copy in code around a `SubscriptionStoreView`, which displays each plan's localized name, description and price itself. Policy links still need checking: `.storeButton(.visible, for: .policies)`, also when `.policies` is one of several kinds listed, or a `subscriptionStorePolicyDestination` settles it. With neither, report LOW and ask for a check on the running paywall, because Apple's documentation contradicts itself on whether those buttons show by default
+- No `Transaction.updates`, `AppStore.sync()` or `VerificationResult` in a StoreKit 1-only app that adds an observer at launch, finishes its transactions and calls `restoreCompletedTransactions()`
 - appAccountToken omitted when there is no server backend
 - Missing loot box odds when random patterns are unrelated to purchases (e.g., random animation variant)
 - Missing `shouldAddStorePayment` in a StoreKit 2-only app (no `SKPaymentTransactionObserver` conformance anywhere — the SK1 delegate method is only meaningful when the SK1 observer path exists, and it is deprecated at iOS 18.0; the StoreKit 2 equivalent is a `PurchaseIntent.intents` consumer)
@@ -351,4 +361,4 @@ Explicit command: Users can also invoke this agent directly with `axiom-audit-ia
 
 ## Scope
 
-Automatically audits existing IAP code to detect missing transaction.finish() calls, weak receipt validation, missing restore functionality, subscription status tracking issues, and StoreKit testing configuration gaps - prevents revenue loss, App Store rejections, and customer support issues.
+Automatically audits existing IAP code to detect missing transaction.finish() calls, unchecked transaction verification, missing restore functionality, subscription status tracking issues, and StoreKit testing configuration gaps - prevents revenue loss, App Store rejections, and customer support issues.

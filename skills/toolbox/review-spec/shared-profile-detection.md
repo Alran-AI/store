@@ -1,7 +1,7 @@
 ## Profile detection procedure
 
 Single source of truth for computing the set of profiles active in the current context.
-Consumed by six skills: `$kk:review-code`, `$kk:review-spec`, `$kk:design`, `$kk:implement`, `$kk:test`, and `$kk:document`.
+The skills below use this procedure to select their own phase guidance.
 
 Every profile under `klaude-plugin/profiles/<name>/` declares its own trigger rule in `DETECTION.md` using the mandatory three-section schema (`## Path signals`, `## Filename signals`, `## Content signals`).
 The shared procedure below applies the same algorithm against every profile's declared values.
@@ -10,11 +10,10 @@ The shared procedure below applies the same algorithm against every profile's de
 
 Not every consumer has a diff available. Use the input listed for your skill:
 
-- **`$kk:review-code`** — git diff (staged, or an explicit commit range). Scope is
-  the set of files the diff touches.
-- **`$kk:review-spec`** — git diff when invoked standalone; the feature directory's
-  full file list when invoked by `$kk:implement` (spec review runs over the whole
-  feature, not just the current task's diff).
+- **`$kk:review-code`, `$kk:review-behavior` and `$kk:review-security`** — use the original paths and
+  revisions of the selected change. Resolve guidance for the invoking skill’s
+  phase only. An absent phase contributes no checklists and preserves the match.
+- **`$kk:review-spec`** — use the caller’s explicit implementation inventory when supplied. Otherwise use the Git diff for a direct call or the full feature file list for feature verification.
 - **`$kk:test`** — git diff mid-feature, OR the feature directory's file list
   post-implementation.
 - **`$kk:implement`** — the current sub-task's target file list, augmented by the
@@ -139,7 +138,7 @@ Field semantics:
 - `profile` — the directory name under `profiles/` (e.g., `go`, `python`, `k8s`).
   Used downstream to resolve `profiles/<profile>/<phase>/index.md`,
   where `<phase>` is the profile phase subdirectory named identically to the calling skill:
-  `review-code/`, `review-spec/`, `design/`, `implement/`, `test/`, or `document/`.
+  `review-code/`, `review-behavior/`, `review-security/`, `review-spec/`, `design/`, `implement/`, `test/`, or `document/`.
 - `triggered_by` — which signal type fired and the specific value that matched.
   For debugging and for explaining detection to the user; never used as the key for profile lookup.
 - `files` — the subset of input files that activated this profile.

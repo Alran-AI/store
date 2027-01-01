@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `archives/user-installed-skills/session-resume/25179664192836dd/session-resume` from https://github.com/EthanYoQ/Skill-hub
-at commit 1e7390741dffd3d5041fca4ebc056071ee3ba137 (2026-11-07), under the MIT licence.
+at commit 8cec09f47225568be1196f55f4f17fa3c25d5086 (2026-12-20), under the MIT licence.
 
 Copyright (c) 2026 EthanYoQ
 

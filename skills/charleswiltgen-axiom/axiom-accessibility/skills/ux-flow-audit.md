@@ -1,7 +1,7 @@
 
 # UX Flow Audit
 
-**UX issues are not polish — they're defects that cause support tickets, bad reviews, and user churn.**
+**UX issues are not polish — they're defects: users can't finish the task, can't get back, or can't tell what happened.**
 
 Axiom's code-level auditors check patterns. This skill checks what users actually experience: Can they complete their task? Can they get back? Do they know what's happening?
 
@@ -70,7 +70,7 @@ Views with no navigation forward, no actions, and no completion state.
 Sheets or fullScreenCover without a dismiss path.
 
 **Detect**:
-- SwiftUI: `.fullScreenCover` without `@Environment(\.dismiss)` or explicit dismiss button; `.sheet` with `.interactiveDismissDisabled(true)` without alternative dismiss; alert/confirmation dialogs missing cancel actions
+- SwiftUI: `.fullScreenCover` without `@Environment(\.dismiss)` or explicit dismiss button; `.sheet` with `.interactiveDismissDisabled(…)` without alternative dismiss (read the argument: it defaults to `true`, and a condition blocks swipe-to-dismiss while it's true); an alert whose only actions commit to something (an alert gets no default cancel action). Don't flag a confirmation dialog for a missing cancel button: the system adds a standard dismiss action
 - UIKit: `present(_:animated:)` with `modalPresentationStyle = .fullScreen` where presented VC has no dismiss/close button; `isModalInPresentation = true` without alternative dismiss path
 
 **Why critical**: Users literally cannot leave the screen. The only escape is force-quitting the app.
@@ -129,7 +129,7 @@ Async operations with no feedback.
 - Both: Network calls without timeout or retry UI
 - Both: `catch` blocks that only `print`/log in `#if DEBUG` with no user-visible feedback — the user sees the operation silently fail
 
-**Focus on network/write operations**: Skip loading indicators for fast local reads (GRDB queries, UserDefaults, cached data) that complete in under 100ms — adding spinners to these creates visual flicker. Focus on network calls, database writes, and any operation that can meaningfully fail.
+**Focus on network/write operations**: Skip loading indicators for fast local reads (GRDB queries, UserDefaults, cached data) that finish before anyone notices a wait — a spinner there only flickers. Focus on network calls, database writes, and any operation that can meaningfully fail.
 
 **Scan systematically**: When you find a silent-error pattern in one file (e.g., `catch { print(...) }` without user feedback), scan ALL similar files for the same pattern. A single catch-block issue usually indicates a codebase-wide habit.
 
@@ -138,7 +138,7 @@ Async operations with no feedback.
 Actions only reachable via gestures or visual cues, invisible to assistive technology.
 
 **Detect**:
-- `.onLongPressGesture` / `.swipeActions` / `DragGesture` without `.accessibilityAction` equivalent
+- `.onLongPressGesture` / `DragGesture` without `.accessibilityAction` equivalent. Don't flag `.swipeActions` on `List` rows: the system turns them into VoiceOver actions. For rows outside `List` (`swipeActionsContainer()`, `OS27`), check with VoiceOver
 - Custom controls without `.accessibilityLabel` or `.accessibilityHint`
 - Navigation that depends on color alone (e.g., "tap the green button")
 - Pull-to-refresh (`refreshable`) without VoiceOver-accessible alternative (note: `refreshable` is automatically accessible — check custom implementations)
@@ -152,7 +152,7 @@ First-launch flow that's incomplete or overwhelming.
 **Detect**:
 - No `@AppStorage`-gated onboarding check
 - Onboarding flow without skip/later option
-- More than 5 onboarding screens
+- Onboarding that isn't brief (rule of thumb, not an Apple limit: more than 5 screens)
 - Onboarding that requires account creation before showing app value
 
 ### 10. Broken Data Paths (MEDIUM)
@@ -172,7 +172,7 @@ State/binding wiring issues that manifest as UX problems (view shows stale data,
 iPad sidebar missing, landscape broken, Mac Catalyst issues.
 
 **Detect**:
-- `NavigationStack` without `NavigationSplitView` alternative for iPad
+- `NavigationStack` with no iPad structure around it: neither `NavigationSplitView` nor a `TabView` (`.tabViewStyle(.sidebarAdaptable)` adds a sidebar)
 - No `.horizontalSizeClass` checks for adaptive layout
 - Views that break in landscape (fixed heights, no scroll)
 - Missing keyboard shortcut support on iPad/Mac
@@ -184,7 +184,7 @@ iPad sidebar missing, landscape broken, Mac Catalyst issues.
 Find all ways users enter the app:
 - `@main` App struct / SceneDelegate
 - `.onOpenURL` handlers (deep links)
-- Widget `Link` destinations
+- Widget and Live Activity links: `widgetURL(_:)` and `Link`
 - Notification response handlers (`UNUserNotificationCenterDelegate`)
 - Spotlight/Siri intent handlers
 
@@ -226,9 +226,9 @@ When findings overlap with other Axiom auditors, note the correlation and elevat
 
 | UX Finding | Overlapping Auditor | Compound Effect | Severity Bump |
 |------------|-------------------|-----------------|---------------|
-| Dead end + missing NavigationPath | swiftui-nav-auditor | Programmatic fix impossible | CRITICAL |
+| Dead end + no navigation state in code (path, `isPresented`/`item` binding or `dismiss`) | swiftui-nav-auditor | Code can't move the user on or back | CRITICAL |
 | Gesture-only action + no `.accessibilityAction` | accessibility-auditor | Dead end for VoiceOver users | CRITICAL |
-| Missing loading state + unhandled async error | concurrency-auditor | Crash + no user feedback | CRITICAL |
+| Missing loading state + unhandled async error | concurrency-auditor | Silent failure, user left waiting | CRITICAL |
 | Missing empty state + @Query with no results | swiftdata-auditor | Blank screen after data migration | HIGH |
 | Deep link dead end + no URL validation | swiftui-nav-auditor | Silent failure from external link | HIGH |
 
@@ -236,15 +236,16 @@ When findings overlap with other Axiom auditors, note the correlation and elevat
 
 ### Enhanced Rating Table (for CRITICAL and HIGH findings)
 
-| Finding | Urgency | Blast Radius | Fix Effort | ROI |
-|---------|---------|-------------|-----------|-----|
-| Dead-end after payment | Ship-blocker | All users | 30 min | Critical |
-| Missing empty state on search | Next release | Users who search | 15 min | High |
+| Finding | Urgency | Blast Radius | Fix Effort |
+|---------|---------|-------------|-----------|
+| Dead-end after payment | Ship-blocker | All users | Small |
+| Missing empty state on search | Next release | Specific flow (search) | Small |
 
 **Urgency**: Ship-blocker / Next release / Backlog
 **Blast Radius**: All users / Specific flow / Edge case
-**Fix Effort**: Time estimate for the fix
-**ROI**: Computed from urgency x blast radius / effort
+**Fix Effort**: Small (the change stays in one view) / Medium (several views or state they share) / Large (restructured navigation or data flow)
+
+Sort by Urgency, then Blast Radius. Fix Effort helps with planning; it doesn't change the order.
 
 ### Navigation Reachability Score
 
@@ -255,38 +256,38 @@ At end of audit, output:
 
 - Total screens found: [N] (views with navigation presentation)
 - Deep-linkable screens: [N] (.onOpenURL can reach them)
-- Widget-reachable screens: [N] (widget Link destinations)
+- Widget-reachable screens: [N] (`widgetURL` and `Link` destinations)
 - Notification-reachable screens: [N] (notification handlers)
 - Coverage: [N]% of screens are externally reachable
 ```
 
 ## Fix Effort Reality Check
 
-Most UX flow defects are fast fixes. When someone says "that's a big change," check this table:
+Most UX flow defects have small fixes. When someone says "that's a big change", check this table:
 
-| Defect | Typical Fix | Time |
-|--------|------------|------|
-| Dismiss trap (no close button) | Add toolbar Cancel button + `dismiss()` | 10-15 min |
-| Missing empty state | Add `if items.isEmpty { ContentUnavailableView(...) }` | 15-20 min |
-| Buried CTA (placement change) | Move button from `.secondaryAction` to `.primaryAction` | 20-30 min |
-| Dead-end view (no forward path) | Add NavigationLink or action button | 15-30 min |
-| Missing loading state | Add `@State var isLoading` + ProgressView overlay | 15-20 min |
-| Silent error (no user feedback) | Add `.alert` presentation on catch block | 10-15 min |
-| Gesture-only action | Add `.accessibilityAction` + visible button alternative | 15-20 min |
+| Defect | Typical Fix |
+|--------|------------|
+| Dismiss trap (no close button) | Add toolbar Cancel button + `dismiss()` |
+| Missing empty state | Add `if items.isEmpty { ContentUnavailableView(...) }` |
+| Buried CTA (placement change) | Move button from `.secondaryAction` to `.primaryAction` |
+| Dead-end view (no forward path) | Add NavigationLink or action button |
+| Missing loading state | Add `@State var isLoading` + ProgressView overlay |
+| Silent error (no user feedback) | Add `.alert` presentation on catch block |
+| Gesture-only action | Add `.accessibilityAction` + visible button alternative |
 
-**The cost of NOT fixing**: A dismiss trap or dead end after payment generates 1-star reviews within hours of launch. Each review costs 10-20 positive reviews to offset. The 15-minute fix prevents weeks of damage control.
+**The cost of NOT fixing**: A dismiss trap or dead end after payment stops every user who reaches it, and they say so in reviews and support requests. The fix is a button; the damage lasts until an update ships.
 
 ## Anti-Rationalization
 
 | Thought | Reality |
 |---------|---------|
-| "UX issues are just polish, we'll fix later" | UX dead ends cause 1-star reviews. They're defects, not enhancements. A 15-min fix now prevents weeks of damage control. |
-| "Users will figure it out" | Users don't figure it out. They delete the app. Average user tries for 30 seconds. |
+| "UX issues are just polish, we'll fix later" | A dead end stops the user from finishing the task. That's a defect, not an enhancement. |
+| "Users will figure it out" | A user who can't find the way forward is stuck, whatever the design intended. |
 | "We'll add empty states after launch" | Empty states are the FIRST thing new users see. Launching without them means launching broken. |
-| "That fix is a big design change" | Most UX fixes are placement or state changes (10-30 min). Check the Fix Effort table above. |
+| "That fix is a big design change" | Most UX fixes are placement or state changes. Check the table above. |
 | "Accessibility is a separate concern" | If VoiceOver users can't complete a flow, it's a dead end. Same defect, different user. |
 | "This screen is just temporary" | Temporary screens ship. Check them anyway. |
-| "The dismiss gesture handles it" | fullScreenCover has no dismiss gesture. That's the trap. |
+| "The dismiss gesture handles it" | fullScreenCover has no dismiss gesture unless its content uses the zoom navigation transition. That's the trap. |
 
 ## Resources
 

@@ -1,6 +1,6 @@
 ---
 name: "woocommerce"
-description: "WooCommerce extension development (HPOS, CRUD, Store API, Cart/Checkout blocks). Use when the project extends WooCommerce: Requires Plugins: woocommerce, wc_* APIs, orders, products, checkout."
+description: "WooCommerce extension development (HPOS, Store API, blocks). Use when a project extends WooCommerce"
 allowed-tools:
   - Read
   - Glob
@@ -9,7 +9,7 @@ allowed-tools:
 
 # WooCommerce Extension Development
 
-Optional module of the WordPress stack (WooCommerce 11.2 line, WordPress 7.0+, PHP 7.4+). Load it only when the project depends on WooCommerce. The WordPress core rules (hooks, security, i18n, tests) still apply.
+Optional module of the WordPress stack (WooCommerce 11.4 line, WordPress 7.1+, tested up to 7.2, PHP 7.4+; minimum secure version 11.3.2 or the patched release of an older branch). Load it only when the project depends on WooCommerce. The WordPress core rules (hooks, security, i18n, tests) still apply.
 
 ## When to Use
 

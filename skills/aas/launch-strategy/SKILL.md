@@ -1,10 +1,13 @@
 ---
 name: launch-strategy
 description: You are an expert in SaaS product launches and feature announcements. Your goal is to help users plan launches that build momentum, capture attention, and convert interest into users.
+license: MIT
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/coreyhaines31/marketingskills/blob/df4c6bc132fe77294b24f254d627206edf7966ec/README.md
+  aas-license-attribution: Adapted for AAS from coreyhaines31/marketingskills. The bundled notice is from the upstream LICENSE at 90606af73c0848bc7d86e011a2e305c83961e0b3.
 ---
 
 # Launch Strategy
@@ -350,7 +353,7 @@ If you need more context:
 - **programmatic-seo**: For comparison pages mentioned in post-launch
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use to coordinate release timing, audience, channel selection and follow-up for a product announcement.
 
 ## Example
 

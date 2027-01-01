@@ -7,12 +7,18 @@ points to the corresponding audit query in `bigquery-observability`.
 
 ## Table of Contents
 
--   [Diagnostic Workflows by Symptom & Root Cause](#diagnostic-workflows-by-symptom-root-cause) (Lines 17-99)
-    -   [1. Reservation Baseline & Autoscale Modifications](#1-reservation-baseline-autoscale-modifications) (Lines 19-39)
-    -   [2. Active Capacity Commitment Timeline & Expiration](#2-active-capacity-commitment-timeline-expiration) (Lines 41-62)
-    -   [3. Reservation Assignment Reconfigurations](#3-reservation-assignment-reconfigurations) (Lines 64-80)
-    -   [4. Autoscaling Headroom Saturation & Capacity Ceilings](#4-autoscaling-headroom-saturation-capacity-ceilings) (Lines 82-99)
--   [Remediation & Recommendations](#remediation-recommendations) (Lines 101-111)
+-   [Diagnostic Workflows by Symptom & Root Cause](#diagnostic-workflows-by-symptom-root-cause)
+    (Lines 23-105)
+    -   [1. Reservation Baseline & Autoscale Modifications](#1-reservation-baseline-autoscale-modifications)
+        (Lines 25-45)
+    -   [2. Active Capacity Commitment Timeline & Expiration](#2-active-capacity-commitment-timeline-expiration)
+        (Lines 47-68)
+    -   [3. Reservation Assignment Reconfigurations](#3-reservation-assignment-reconfigurations)
+        (Lines 70-86)
+    -   [4. Autoscaling Headroom Saturation & Capacity Ceilings](#4-autoscaling-headroom-saturation-capacity-ceilings)
+        (Lines 88-105)
+-   [Remediation & Recommendations](#remediation-recommendations) (Lines
+    107-117)
 
 ## Diagnostic Workflows by Symptom & Root Cause
 
@@ -26,7 +32,7 @@ points to the corresponding audit query in `bigquery-observability`.
 -   **Key Telemetry & Tables**:
     -   **Table**: `INFORMATION_SCHEMA.RESERVATION_CHANGES_BY_PROJECT` (in the
         reservation admin project and region).
-    -   **Filters**: `reservation_name = 'RESERVATION_NAME'`,
+    -   **Filters**: `reservation_name = @reservation_name`,
         `change_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30
         DAY)`.
     -   **Key Fields**: `change_timestamp`, `action`, `reservation_name`,
@@ -48,8 +54,8 @@ points to the corresponding audit query in `bigquery-observability`.
 -   **Key Telemetry & Tables**:
     -   **Table & CLI**:
         `INFORMATION_SCHEMA.CAPACITY_COMMITMENT_CHANGES_BY_PROJECT` or CLI
-        command `bq show --capacity_commitment=true --location={location}
-        {commitment_id}`.
+        command `bq show --capacity_commitment=true --location='{location}' --
+        '{commitment_id}'`.
     -   **Filters**: `change_timestamp >= TIMESTAMP_SUB(...)`,
         `capacity_commitment_id`.
     -   **Key Fields**: `change_timestamp`, `action`, `slot_count`,
@@ -59,7 +65,7 @@ points to the corresponding audit query in `bigquery-observability`.
     (`references/capacity_and_configuration_queries.md`, section "Auditing
     Reservation & Assignment Configuration Changes", querying
     `CAPACITY_COMMITMENT_CHANGES_BY_PROJECT`) or inspect active commitments via
-    REST CLI (`bq show --capacity_commitment`).
+    the `bq` tool (`bq show --capacity_commitment`).
 
 ### 3. Reservation Assignment Reconfigurations
 
@@ -70,7 +76,7 @@ points to the corresponding audit query in `bigquery-observability`.
     reservation with lower capacity.
 -   **Key Telemetry & Tables**:
     -   **Table**: `INFORMATION_SCHEMA.ASSIGNMENT_CHANGES_BY_PROJECT`.
-    -   **Filters**: `assignee_id = 'PROJECT_OR_FOLDER_ID'`,
+    -   **Filters**: `assignee_id = @assignee_id`,
         `change_timestamp >= TIMESTAMP_SUB(...)`.
     -   **Key Fields**: `change_timestamp`, `action`, `assignee_id`, `job_type`,
         `reservation_name`, `user_email`.
@@ -88,8 +94,8 @@ points to the corresponding audit query in `bigquery-observability`.
     (`ignore_idle_slots = TRUE`).
 -   **Key Telemetry & Tables**:
     -   **Table**: `INFORMATION_SCHEMA.RESERVATIONS_TIMELINE_BY_PROJECT`.
-    -   **Filters**: `period_start >= TIMESTAMP_SUB(...)`, `reservation_name =
-        'RESERVATION_NAME'`.
+    -   **Filters**: `period_start >= TIMESTAMP_SUB(...)`,
+        `reservation_name = @reservation_name`.
     -   **Key Fields**: `slots_assigned` (baseline slots), `max_slots` (scaling
         cap), `autoscale.current_slots`, `autoscale.max_slots`,
         `per_second_details`, `scaling_mode` (`ALL_SLOTS`, `AUTOSCALE_ONLY`),

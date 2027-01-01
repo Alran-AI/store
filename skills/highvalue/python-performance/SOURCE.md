@@ -1,7 +1,7 @@
 # Source
 
-Unmodified copy of `openclaw-skills/python-performance` from https://github.com/seaworld008/Commonly-used-high-value-skills
-at commit a7c12c2f80ad445aa111ece272c9e91ef04e6845 (2026-11-18), under the MIT licence.
+Unmodified copy of `skills/developer-engineering/python-performance` from https://github.com/seaworld008/Commonly-used-high-value-skills
+at commit b9c7c33edf4e94f8bd064db342b881120aa1d471 (2026-12-27), under the MIT licence.
 
 Copyright (c) 2026 seaworld008
 

@@ -2,21 +2,21 @@
 
 > **Sentry or App Store Connect corpus triage?** This skill covers the Xcode Organizer workflow — a single crash file, a TestFlight feedback session, or the **local on-disk Organizer corpus** (`.xccrashpoint` bundles on your Mac; see "The On-Disk Organizer Corpus" below). For triage of grouped production issues from Sentry or App Store Connect (dozens of issues, aggregator-level), use `axiom-shipping (skills/production-triage.md)` and the `triage-analyzer` agent (`/axiom:triage`).
 
-## First Step: Run xcsym
+## First Step: Run axsym
 
 When a TestFlight crash comes in (downloaded from App Store Connect), run:
 
 ```bash
-xcsym crash path/to/crash.ips --format=standard
+axsym crash path/to/crash.ips --format=standard
 ```
 
-xcsym discovers dSYMs from Archives, DerivedData, and `~/Downloads` automatically — no configuration needed. If symbolication is incomplete, use `xcsym verify` to pinpoint which images need dSYMs (the classic bitcode-rebuild UUID mismatch issue lives there). See `axiom-tools (skills/xcsym-ref.md)` for the full subcommand reference and exit-code table.
+axsym discovers dSYMs from Archives, DerivedData, and `~/Downloads` automatically — no configuration needed. If symbolication is incomplete, use `axsym verify` to pinpoint which images need dSYMs (a UUID mismatch between the crash and its dSYM shows up there). See `axiom-tools (skills/axsym-ref.md)` for the full subcommand reference and exit-code table.
 
-The rest of this skill covers the Organizer-centric workflow, common crash patterns, and pre-xcsym fallbacks.
+The rest of this skill covers the Organizer-centric workflow, common crash patterns, and pre-axsym fallbacks.
 
 ## Overview
 
-Systematic workflow for investigating TestFlight crashes and reviewing beta feedback using Xcode Organizer. **Core principle:** Understand the crash before writing any fix — 15 minutes of triage prevents hours of debugging.
+Systematic workflow for investigating TestFlight crashes and reviewing beta feedback using Xcode Organizer. **Core principle:** Understand the crash before writing any fix.
 
 ## Red Flags — Use This Skill When
 
@@ -48,11 +48,11 @@ Systematic workflow for investigating TestFlight crashes and reviewing beta feed
 Not all terminations produce crash reports. Check for:
 
 1. **Jetsam reports** — System killed app due to memory pressure
-   - Organizer shows these separately from crashes
-   - Look for high `pageOuts` value
+   - No crash report: the Organizer's Terminations pane counts these under Memory Limit or Memory Pressure, and the device keeps a JSON jetsam event report
+   - In that report, the `reason` key (`per-process-limit`, `vm-pageshortage`) says why; `rpages` × `pageSize` is the footprint; `axsym crash <file>` prints both
 2. **Watchdog termination** — Main thread blocked too long
-   - Exception code `0x8badf00d` ("ate bad food")
-   - Happens during launch (>20s) or background tasks (>10s)
+   - Termination code `0x8badf00d` ("ate bad food")
+   - At launch (`scene-create`; Apple's example allowance is ~20 s) or when a blocked main thread stops UI updates (`scene-update`); a background task that runs out of time is a different code, `0x2182bad2`
 3. **MetricKit diagnostics** — On-device termination reasons
    - Requires MetricKit integration in your app
 
@@ -61,7 +61,7 @@ Not all terminations produce crash reports. Check for:
 ### "I want to review TestFlight feedback"
 
 1. **Xcode Organizer** → Feedback tab (next to Crashes)
-2. **Or** App Store Connect → My Apps → [App] → TestFlight → Feedback
+2. **Or** App Store Connect → Apps → [App] → TestFlight → Feedback (Screenshots or Crashes)
 
 → See [Feedback Triage Workflow](#feedback-triage-workflow)
 
@@ -71,7 +71,7 @@ Not all terminations produce crash reports. Check for:
 
 ### Opening the Organizer
 
-**Window → Organizer** (or ⌘⇧O from Xcode)
+**Window → Organizer** (or ⌥⇧⌘O from Xcode)
 
 ### UI Layout
 
@@ -231,7 +231,8 @@ xcrun crashlog MyCrash.ips
 |---------|-------|-----|
 | System frames OK, app frames hex | Missing dSYM for your app | Find dSYM in Archives folder, or re-archive with symbols |
 | Nothing symbolicated | UUID mismatch between crash and dSYM | Verify UUIDs match; rebuild exact same commit |
-| "No such file" from atos | dSYM not in Spotlight index | Run `mdimport /path/to/MyApp.dSYM` |
+| `mdfind` finds no dSYM for the UUID | dSYM not in Spotlight index | Run `mdimport /path/to/MyApp.dSYM` |
+| "atos cannot load symbols for the file …" | Wrong `-o` path, or the dSYM lacks that architecture | Point `-o` at `MyApp.app.dSYM/Contents/Resources/DWARF/MyApp`; check `dwarfdump --uuid` |
 | Can't find dSYM anywhere | Archived without symbols | Enable "Debug Information Format = DWARF with dSYM" in build settings |
 
 ### Preventing Symbolication Issues
@@ -253,7 +254,7 @@ dwarfdump --uuid MyApp.app.dSYM
 | Field | What It Tells You |
 |-------|-------------------|
 | **Exception Type** | Category of crash (EXC_BAD_ACCESS, EXC_CRASH, etc.) |
-| **Exception Codes** | Specific error (KERN_INVALID_ADDRESS = null pointer) |
+| **Exception Codes** | Specific error (KERN_INVALID_ADDRESS = unmapped memory, often a near-null dereference) |
 | **Termination Reason** | Why the system killed the process |
 | **Crashed Thread** | Which thread died (Thread 0 = main thread) |
 | **Application Specific Information** | Often contains the actual error message |
@@ -281,7 +282,7 @@ Thread 0 Crashed:
 
 #### Statically linked SPM packages are invisible by name
 
-A Swift package linked into the app binary surfaces frames attributed to the **app's** binary, carrying the **package's source filenames**. Grepping a report — or a whole corpus — for the package or library name finds nothing even when its frames dominate. Measured over 370 `.crash` logs from a GRDB-backed app: `GRDB` hit 0 logs, `sqlite3` only 80 (just the stalls inside `libsqlite3.dylib`), while the package's source filenames found the real set (`Database.swift` 132, `SerializedDatabase.swift` 130, `Statement.swift` 88). To test a report for a vendored package's involvement, grep its **source filenames**. Absence of the library name is not evidence of absence.
+A Swift package linked into the app binary surfaces frames attributed to the **app's** binary, carrying the **package's source filenames**. Grepping a report — or a whole corpus — for the package or library name finds nothing even when its frames dominate. Measured over 370 `.crash` logs from a GRDB-backed app: `GRDB` hit 0 logs and `sqlite3` only the stalls inside `libsqlite3.dylib`, while the package's source filenames (`Database.swift`, `SerializedDatabase.swift`, `Statement.swift`) found the real set. To test a report for a vendored package's involvement, grep its **source filenames**. Absence of the library name is not evidence of absence.
 
 ### Example: Interpreting a Real Crash
 
@@ -302,7 +303,7 @@ Thread 0 Crashed:
 - Crashed in `currentUser.getter` = Accessing a property that was nil
 - Called from `ProfileViewController.viewDidLoad()` = During view setup
 
-**Likely cause:** Force-unwrapping an optional that was nil, or accessing a deallocated object.
+**Likely cause:** Accessing a deallocated object or a nil/bad pointer outside Swift's checks (`unowned(unsafe)`, `Unmanaged`, C or Objective-C interop). A Swift force-unwrap of nil traps as `EXC_BREAKPOINT` instead, so it isn't this crash.
 
 ---
 
@@ -316,10 +317,10 @@ Thread 0 Crashed:
 
 | Pattern | Example | Fix |
 |---------|---------|-----|
-| Force-unwrap nil | `user!.name` | Use `guard let` or `if let` |
-| Deallocated object | Accessing `self` in escaped closure after dealloc | Use `[weak self]` |
-| Array out of bounds | `array[index]` where index >= count | Check bounds first |
+| Deallocated object | `unowned(unsafe)` or `Unmanaged` reference, or an Objective-C object messaged after release | Use `weak`, or fix the object's lifetime |
 | Uninitialized pointer | C interop with bad pointer | Validate pointer before use |
+
+Swift's own checks — force-unwrapping nil, an index out of range, `fatalError`/`precondition` — are not EXC_BAD_ACCESS: they trap as `EXC_BREAKPOINT (SIGTRAP)` on ARM. The usual fix for a force-unwrap trap:
 
 ```swift
 // Before (crashes if user is nil)
@@ -341,9 +342,10 @@ let name = user.name
 
 | Pattern | Clue in Crash Report |
 |---------|---------------------|
-| `fatalError()` / `preconditionFailure()` | Your assertion message in Application Specific Info |
-| Uncaught Objective-C exception | `NSException` type and reason in report |
-| Swift runtime error | "Fatal error: ..." message |
+| Uncaught Objective-C or C++ exception | `NSException` type and reason in report |
+| `abort()` called by your code or a library | `abort` frame on the crashed thread |
+
+`fatalError()`, `preconditionFailure()`, a nil force-unwrap and an out-of-range index are `EXC_BREAKPOINT (SIGTRAP)` on ARM, not SIGABRT. Errors the Swift runtime library catches, such as reading an `unowned` reference to a deallocated object or an exclusivity violation ("Simultaneous accesses"), call `abort()` and do appear as SIGABRT, with the message in Application Specific Information.
 
 A same-queue `dispatch_sync` deadlock is **not** a SIGABRT: libdispatch traps the detected case as `EXC_BREAKPOINT` with "BUG IN CLIENT OF LIBDISPATCH" in Application Specific Information, and an undetected main-thread deadlock surfaces as a watchdog kill (0x8badf00d, next section).
 
@@ -353,13 +355,7 @@ A same-queue `dispatch_sync` deadlock is **not** a SIGABRT: libdispatch traps th
 
 **What it means:** Main thread was blocked too long and the system killed your app.
 
-**Time limits:**
-
-| Context | Limit |
-|---------|-------|
-| App launch | ~20 seconds |
-| Background task | ~10 seconds |
-| App going to background | ~5 seconds |
+**Time limits:** Apple's watchdog documentation gives no table of limits. The report's Termination Description states the allowance that ran out — Apple's launch example reads `scene-create watchdog transgression … exhausted real (wall clock) time allowance of 19.97 seconds`. A background task that outlives its time is a different code, `0x2182bad2`.
 
 **Common causes:**
 
@@ -373,13 +369,14 @@ A same-queue `dispatch_sync` deadlock is **not** a SIGABRT: libdispatch traps th
 let data = try Data(contentsOf: largeFileURL)
 processData(data)
 
-// After (offload to background)
-Task.detached {
-    let data = try Data(contentsOf: largeFileURL)
-    await MainActor.run {
-        self.processData(data)
-    }
+// After (read off the main actor)
+@concurrent
+func loadFile(at url: URL) async throws -> Data {
+    try Data(contentsOf: url)
 }
+
+let data = try await loadFile(at: largeFileURL)
+processData(data)
 ```
 
 ### Jetsam (Memory Pressure Kill)
@@ -389,8 +386,8 @@ Task.detached {
 **Symptoms:**
 
 - App "disappears" without any crash
-- Jetsam report in Organizer (separate from crashes)
-- High `pageOuts` value in report
+- Memory Limit or Memory Pressure rising in the Organizer's Terminations pane (no crash entry)
+- The device's JSON jetsam event report names your app with `reason` `per-process-limit` or `vm-pageshortage`
 - Often happens during photo/video processing or large data operations
 
 **Investigation:**
@@ -415,23 +412,27 @@ When users report "the app just closed" but you find no crash:
 
 ### The Terminations Organizer
 
-The **Terminations Organizer** (separate from Crashes) shows trends of app terminations that aren't programming crashes:
+The **Terminations Organizer** (separate from Crashes) shows trends of app terminations by the reasons Apple lists, crashes included. Aborts, Bad Access and Illegal Instruction are crashes; read their stack traces in the Crashes organizer.
 
 **Window → Organizer → Terminations** (in sidebar)
 
 | Termination Category | What It Means |
 |---------------------|---------------|
-| Launch timeout | App took too long to launch |
-| Memory limit | Hit system memory ceiling |
-| CPU limit (background) | Too much CPU while backgrounded |
-| Background task timeout | Background task exceeded time limit |
+| Aborts | `abort()`/SIGABRT, usually an uncaught exception or failed C `assert()` (a crash) |
+| Memory Limit | Foreground app used more memory than the system can provide |
+| Bad Access | Invalid memory access, such as a null dereference (a crash) |
+| Illegal Instruction | An instruction the system cannot interpret (a crash) |
+| App Watchdog | App took too long to launch (no launch limit on macOS) |
+| Memory Pressure | System reclaimed memory, usually from a backgrounded app; lower memory at suspension |
+| Task Timeout (background) | Background task did not finish in its allotted time |
+| File Lock (background) | App held a lock on a shared App Group file when backgrounded |
 
 **Key insight:** Compare termination rates against previous versions to find regressions. A spike in memory terminations after a release indicates a memory leak or increased footprint.
 
 ### Check for Jetsam
 
-1. Organizer → Select app → Look for "Disk Write Diagnostics" or "Hang Diagnostics"
-2. These aren't crashes but system-initiated terminations
+1. Organizer → Select app → Terminations → Memory Limit and Memory Pressure, for the trend
+2. For one kill, read the device's jetsam event report (JSON, no backtraces) with `axsym crash <file>` — the app's `reason` says why the system jettisoned it
 
 ### Check for Background Termination
 
@@ -457,19 +458,19 @@ MetricKit crash diagnostics are now delivered **on the next app launch** (not ag
 ```swift
 import MetricKit
 
-class MetricsManager: NSObject, MXMetricManagerSubscriber {
+final class MetricsManager: NSObject, MXMetricManagerSubscriber, Sendable {
 
     static let shared = MetricsManager()
 
     func startListening() {
-        MXMetricManager.shared.addSubscriber(self)
+        MXMetricManager.shared.add(self)
     }
 
-    func didReceiveMetricPayloads(_ payloads: [MXMetricPayload]) {
+    nonisolated func didReceive(_ payloads: [MXMetricPayload]) {
         // Process performance metrics
     }
 
-    func didReceiveDiagnosticPayloads(_ payloads: [MXDiagnosticPayload]) {
+    nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
         for payload in payloads {
             // Crash diagnostics — delivered on next launch
             if let crashDiagnostics = payload.crashDiagnostics {
@@ -490,6 +491,8 @@ class MetricsManager: NSObject, MXMetricManagerSubscriber {
 }
 ```
 
+`OS27` (not watchOS/tvOS; `metricReports` not on visionOS): `MetricManager`'s `metricReports` and `diagnosticReports` async sequences supersede this subscriber; see axiom-performance (skills/metrickit-ref.md).
+
 **When to use MetricKit vs Organizer:**
 
 | Use Case | Tool |
@@ -509,20 +512,22 @@ Everything the Organizer shows also lives on disk, and the on-disk form supports
 ~/Library/Developer/Xcode/Products/<bundle-id>/Crashes/Points/*.xccrashpoint
 ```
 
-Each `.xccrashpoint` bundle is one Organizer signature and can hold many `.crash` logs. `xcsym` accepts a single `.xccrashpoint` directly; for the corpus, collect the raw logs:
+Apple doesn't document this folder. If it isn't there, Control-click a crash in the Organizer and choose **Show in Finder**, which reveals that crash's `.xccrashpoint`.
+
+Each `.xccrashpoint` bundle is one Organizer signature and can hold many `.crash` logs. `axsym` accepts a single `.xccrashpoint` directly; for the corpus, collect the raw logs:
 
 ```bash
 find ~/Library/Developer/Xcode/Products/<bundle-id>/Crashes/Points -name '*.crash'
 ```
 
-**Do not scope the search to the `-Any-Any` filter directories.** Bundles are organized by version filter, and a meaningful fraction carry only version-pinned filters (e.g. `…-0.8.76-Any`) with no `-Any-Any` at all — measured on one corpus, 17 of 71 bundles had none, and the narrowed glob returned 249 logs where the plain `find` found 370. Enumerate every filter directory.
+**Do not scope the search to the `-Any-Any` filter directories.** Bundles are organized by version filter, and a meaningful fraction carry only version-pinned filters (e.g. `…-0.8.76-Any`) with no `-Any-Any` at all — measured on one corpus, 17 of 71 bundles had none, so the narrowed glob silently missed all their logs. Enumerate every filter directory.
 
-There is no raw-`.crash`-corpus input to `xcsym triage` (that subcommand takes NormalizedReport JSONL from an aggregator). Corpus triage here is two steps: **cluster by the crashed thread** — extract each log's `Thread N Crashed:` stack and group logs whose crashing stacks match — then run `xcsym crash` on one representative log per group for symbolication and pattern classification.
+There is no raw-`.crash`-corpus input to `axsym triage` (that subcommand takes NormalizedReport JSONL from an aggregator). Corpus triage here is two steps: **cluster by the crashed thread** — extract each log's `Thread N Crashed:` stack and group logs whose crashing stacks match — then run `axsym crash` on one representative log per group for symbolication and pattern classification.
 
 Two Organizer traps make signature-level triage unreliable:
 
 1. **Signature names come from an arbitrary non-crashing thread.** One bug fans out into many unrelated-looking signatures — on one real release, most signatures were a single bug (identical crashing stacks, one exception type), carrying names that implicated subsystems with no involvement at all. Triage by diffing the stack of the thread marked `Thread N Crashed:`, never by the signature name.
-2. **Per-version device counts hide cross-version history.** A signature showing "1 device" for the selected version held 27 logs spanning 12 releases once the bundle was opened. Open the bundle before judging reach.
+2. **Per-version device counts hide cross-version history.** A signature showing "1 device" for the selected version can hold logs from many releases. Open the bundle before judging reach.
 
 Also: a crash-looping install re-lands reports across capture sites, so summing per-signature `deviceCount` overstates reach — treat the sum as an upper bound.
 
@@ -544,9 +549,9 @@ Or trigger naturally:
 - "Why did my app crash? Here's the report..."
 
 The agent will:
-1. Parse the crash report (JSON .ips or text .crash format)
+1. Parse the crash report (JSON .ips, MetricKit JSON, .xccrashpoint bundle, or text .crash format)
 2. Check symbolication status
-3. Categorize by crash pattern (null pointer, Swift runtime, watchdog, jetsam, etc.)
+3. Categorize by crash pattern (force unwrap, bad memory access, concurrency violation, watchdog, jetsam, etc.)
 4. Generate actionable analysis with specific next steps
 
 ### Effective Prompts
@@ -611,7 +616,7 @@ The relevant code is in [file/class name]. Help me understand the cause.
 Window → Organizer → Select app → Feedback tab
 
 **App Store Connect:**
-My Apps → [App] → TestFlight → Feedback
+Apps → [App] → TestFlight → Feedback (Screenshots or Crashes)
 
 ### What's in Each Feedback Entry
 
@@ -640,7 +645,7 @@ My Apps → [App] → TestFlight → Feedback
 
 ### Limitations
 
-- **No direct reply** — TestFlight doesn't support responding to feedback
+- **No direct reply** — App Store Connect has no reply button. Feedback from a tester you invited by email shows their address, so write to them; a public-link tester is anonymous unless they gave one
 - **Screenshots only** — No video recordings
 - **Limited context** — Users often don't explain what they were trying to do
 
@@ -682,7 +687,7 @@ If feedback is unclear and the tester is reachable:
 **Correct approach:**
 
 1. Verify they're on TestFlight (not App Store, not dev build)
-2. Confirm they've consented to share diagnostics (Settings → Privacy → Analytics)
+2. Don't blame their analytics setting: TestFlight collects crash logs automatically and testers can't opt out. Check that you're looking at the right build and platform, and that the crash is recent (App Store Connect keeps them for 120 days)
 3. Check for jetsam reports (kills without crash reports)
 4. Check crash reports for their specific device/OS combination
 5. Ask for specific reproduction steps
@@ -707,7 +712,7 @@ If feedback is unclear and the tester is reachable:
 6. If possible, reproduce locally
 7. Fix the verified cause, not a guess
 
-**Why this matters:** Rushed guesses often introduce new bugs or miss the real issue. 15 minutes of proper triage prevents hours of misdirected debugging.
+**Why this matters:** Rushed guesses often introduce new bugs or miss the real issue.
 
 ### Scenario 3: "Crash report is symbolicated but I still don't understand it"
 
@@ -722,7 +727,7 @@ If feedback is unclear and the tester is reachable:
 
 ```swift
 func suspectFunction() {
-    logger.debug("Entering suspectFunction, state: \(debugDescription)")
+    logger.debug("Entering suspectFunction, state: \(self.debugDescription)")
     defer { logger.debug("Exiting suspectFunction") }
 
     // ... existing code ...
@@ -742,17 +747,18 @@ func suspectFunction() {
 
 | Action | Shortcut |
 |--------|----------|
-| Open Organizer | ⌘⇧O (from Xcode) |
-| Refresh | ⌘R |
+| Open Organizer | ⌥⇧⌘O (from Xcode) |
+| Reload Organizer | ⌃R |
 
 ### Common Exception Codes
 
 | Code | Meaning |
 |------|---------|
-| `KERN_INVALID_ADDRESS` | Null pointer / bad memory access |
+| `KERN_INVALID_ADDRESS` | Unmapped memory (often a near-null dereference) |
 | `KERN_PROTECTION_FAILURE` | Memory protection violation |
 | `0x8badf00d` | Watchdog timeout (main thread blocked) |
-| `0xdead10cc` | Data-protection violation — file or database lock held across suspension (RunningBoard), not a deadlock |
+| `0xdead10cc` | File or SQLite database lock held during suspension (RunningBoard), not a deadlock |
+| `0x2182bad2` | Background task didn't finish in time |
 | `0xc00010ff` | Thermal event (device too hot) |
 
 ### Crash Report Sections
@@ -771,7 +777,7 @@ func suspectFunction() {
 
 ## Resources
 
-**WWDC:** 2018-414, 2020-10076, 2020-10078, 2020-10081, 2021-10203, 2021-10258
+**WWDC:** 2018-414, 2020-10076, 2020-10081, 2021-10203, 2021-10258
 
 **Docs:** /xcode/diagnosing-issues-using-crash-reports-and-device-logs, /xcode/examining-the-fields-in-a-crash-report, /xcode/adding-identifiable-symbol-names-to-a-crash-report, /xcode/identifying-the-cause-of-common-crashes, /xcode/identifying-high-memory-use-with-jetsam-event-reports
 

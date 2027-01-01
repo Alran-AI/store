@@ -3,7 +3,6 @@ name: mcp-subagents
 description: Create focused, single-purpose subagents for complex workflow
   decomposition with MECW compliance.
 location: plugin
-token_budget: 80  # Optimized with modules
 progressive_loading: true
 dependencies:
   hub: [mcp-code-execution]
@@ -38,7 +37,7 @@ Efficiency = Task_Reasoning_Tokens / (Task_Reasoning_Tokens + Base_Overhead)
 
 ## CRITICAL: Check BEFORE Invoking
 
-**The complexity check MUST happen BEFORE calling the Task tool.**
+**The complexity check MUST happen BEFORE you dispatch a subagent.**
 
 ```
 ❌ WRONG: Invoke subagent → Subagent bails → 8k tokens wasted
@@ -47,10 +46,13 @@ Efficiency = Task_Reasoning_Tokens / (Task_Reasoning_Tokens + Base_Overhead)
 
 ### Pre-Invocation Checklist
 
-Before ANY Task invocation:
+Before ANY subagent dispatch:
 1. Can I do this in one command? → Do it directly
 2. Is reasoning < 500 tokens? → Do it directly
 3. Check agent's ⚠️ PRE-INVOCATION CHECK in description → Follow it
+
+The next four sections describe Claude Code behaviour, as one example.
+Check your own agent's docs for how it shares MCP tools with subagents.
 
 ## SDK MCP Tool Access Fix (Claude Code 2.1.30+)
 
@@ -91,7 +93,7 @@ Use for orchestrator agents that should only delegate to specific workers. Combi
 
 ## Background Agent MCP Restriction (Claude Code 2.1.49+)
 
-**Critical**: Agents launched with `background: true` **cannot use MCP tools**. This means any subagent that requires MCP tool access (code execution servers, external service connectors, SDK-provided tools) must NOT be backgrounded. If you need both parallel execution and MCP access, use foreground `Task` invocations or `isolation: worktree` without the `background` flag.
+**Critical**: Agents launched with `background: true` **cannot use MCP tools**. This means any subagent that requires MCP tool access (code execution servers, external service connectors, SDK-provided tools) must NOT be backgrounded. If you need both parallel execution and MCP access, use foreground subagent dispatch or `isolation: worktree` without the `background` flag.
 
 ## When to Use
 - **Automatic**: Keywords: `subagent`, `decompose`, `break down`, `modular`
@@ -100,7 +102,7 @@ Use for orchestrator agents that should only delegate to specific workers. Combi
 - **Task Specialization**: Different phases require different expertise
 - **NOT for simple tasks**: Parent should execute directly if reasoning < 2k tokens
 
-## Required TodoWrite Items
+## Required Progress Items
 1. `mcp-subagents:analyze-complexity`
 2. `mcp-subagents:create-subagents`
 3. `mcp-subagents:coordinate-execution`

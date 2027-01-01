@@ -19,17 +19,17 @@ Discipline skill for Core Location implementation decisions. Prevents common aut
 
 ---
 
-## Part 1: Anti-Patterns (with Time Costs)
+## Part 1: Anti-Patterns
 
 ### Anti-Pattern 1: Premature Always Authorization
 
-**Wrong** (30-60% denial rate):
+**Wrong** (Always prompt before the user knows why):
 ```swift
 // First launch: "Can we have Always access?"
 manager.requestAlwaysAuthorization()
 ```
 
-**Right** (5-10% denial rate):
+**Right** (escalate when a feature needs it):
 ```swift
 // Start with When In Use
 CLServiceSession(authorization: .whenInUse)
@@ -38,15 +38,15 @@ CLServiceSession(authorization: .whenInUse)
 CLServiceSession(authorization: .always)
 ```
 
-**Time cost**: 15 min to fix code, but 30-60% of users permanently denied = feature adoption destroyed.
+**Cost**: A user who denies can only re-enable it in Settings, so asking too early can lose the feature for good.
 
-**Why**: Users deny aggressive requests. Start minimal, upgrade when user understands value.
+**Why**: Users deny aggressive requests. Apple's own header says not to call `requestAlwaysAuthorization` "unless you think users will thank you for doing so" (CLLocationManager.h). Start minimal, upgrade when user understands value.
 
 ---
 
 ### Anti-Pattern 2: Continuous Updates for Geofencing
 
-**Wrong** (10x battery drain):
+**Wrong** (location runs the whole time to watch one place):
 ```swift
 for try await update in CLLocationUpdate.liveUpdates() {
     if isNearTarget(update.location) {
@@ -63,12 +63,12 @@ let condition = CLMonitor.CircularGeographicCondition(
 )
 await monitor.add(condition, identifier: "Target")
 
-for try await event in monitor.events {
+for try await event in await monitor.events {
     if event.state == .satisfied { triggerGeofence() }
 }
 ```
 
-**Time cost**: 5 min to refactor, saves 10x battery.
+**Cost**: Location stays on the whole time (it can drain the battery in a few hours), where `CLMonitor` lets the system watch the boundary while your app is suspended.
 
 ---
 
@@ -88,15 +88,13 @@ for try await update in CLLocationUpdate.liveUpdates() {
     if let location = update.location {
         processLocation(location)
     }
-    if update.isStationary, let location = update.location {
+    if update.stationary, let location = update.location {
         // Device stopped moving - updates pause automatically
         // Will resume when device moves again
         saveLastKnownLocation(location)
     }
 }
 ```
-
-**Time cost**: 2 min to add check, saves significant battery.
 
 ---
 
@@ -127,8 +125,6 @@ for try await update in CLLocationUpdate.liveUpdates() {
 }
 ```
 
-**Time cost**: 10 min to add handling, prevents confused users.
-
 ---
 
 ### Anti-Pattern 5: Wrong Accuracy for Use Case
@@ -148,14 +144,13 @@ CLLocationUpdate.liveUpdates(.default)  // or .fitness for runners
 CLLocationUpdate.liveUpdates(.automotiveNavigation)
 ```
 
-| Use Case | Configuration | Accuracy | Battery |
-|----------|---------------|----------|---------|
-| Navigation | `.automotiveNavigation` | ~5m | Highest |
-| Fitness tracking | `.fitness` | ~10m | High |
-| Store finder | `.default` | ~10-100m | Medium |
-| Weather | `.default` | ~100m+ | Low |
+| Use Case | Configuration | Relative battery use |
+|----------|---------------|---------|
+| Navigation | `.automotiveNavigation` | Highest |
+| Fitness tracking | `.fitness` | High |
+| Store finder, weather | `.default` | Lower |
 
-**Time cost**: 1 min to change, significant battery savings.
+These are relative, not measured. Read `horizontalAccuracy` on the updates you get, and measure energy on a device.
 
 ---
 
@@ -192,11 +187,9 @@ func stopTracking() {
 }
 ```
 
-**Time cost**: 5 min to add cancellation, stops battery drain.
-
 ---
 
-### Anti-Pattern 7: Ignoring CLServiceSession (iOS 18+)
+### Anti-Pattern 7: Ignoring CLServiceSession
 
 **Wrong** (procedural authorization juggling):
 ```swift
@@ -230,8 +223,6 @@ for try await diag in session.diagnostics {
 }
 ```
 
-**Time cost**: 30 min to migrate, simpler code, fewer bugs.
-
 ---
 
 ### Anti-Pattern 8: Treating Reduced Accuracy as a Toggle You Control
@@ -252,9 +243,9 @@ if manager.accuracyAuthorization == .reducedAccuracy {
 }
 ```
 
-The **user**, not you, chooses Precise vs Approximate at the auth prompt. With Approximate granted, Core Location fuzzes location to a large area, so geofencing, turn-by-turn, and any sub-kilometer feature break with no error. Check `accuracyAuthorization`, and escalate via `fullAccuracyPurposeKey` on a `CLServiceSession` (iOS 18+) or `requestTemporaryFullAccuracyAuthorization(withPurposeKey:)` only for the feature that needs it. The purpose key **must** have a matching `NSLocationTemporaryUsageDescriptionDictionary` entry in Info.plist or the request silently no-ops.
+The **user**, not you, chooses Precise vs Approximate at the auth prompt. With Approximate granted, Core Location fuzzes location to a large area, so geofencing, turn-by-turn, and any sub-kilometer feature break with no error. Check `accuracyAuthorization`, and escalate via `fullAccuracyPurposeKey` on a `CLServiceSession` or `requestTemporaryFullAccuracyAuthorization(withPurposeKey:)` only for the feature that needs it. The purpose key **must** have a matching `NSLocationTemporaryUsageDescriptionDictionary` entry in Info.plist or the request silently no-ops.
 
-**Time cost**: 10 min to add the check; without it, geofences fail for every Approximate-location user with no diagnostic.
+**Cost**: Without the check, geofences fail for every Approximate-location user with no diagnostic.
 
 ---
 
@@ -330,12 +321,12 @@ Always start with lowest acceptable accuracy. Higher accuracy = higher battery d
 **Pressure**: Ship fast, seems simpler.
 
 **Reality**:
-- 30-60% of users will deny Always authorization when asked upfront
-- Users who deny can only re-enable in Settings (most won't)
+- Users asked for Always before they see why tend to deny it — Apple's header says not to request it "unless you think users will thank you for doing so"
+- Users who deny can only re-enable in Settings
 - Feature adoption destroyed before users understand value
 
 **Response**:
-> "Always authorization has 30-60% denial rates when requested upfront. We should start with When In Use, then request Always upgrade when the user creates their first location reminder. This gives us a 5-10% denial rate because users understand why they need it."
+> "An up-front Always prompt asks before users know why, and a denial can only be undone in Settings. We should start with When In Use, then request the Always upgrade when the user creates their first location reminder — the moment they understand why they need it."
 
 **Evidence**: Apple's own guidance in WWDC 2024-10212: "CLServiceSessions should be taken proactively... hold one requiring full-accuracy when people engage a feature that would warrant a special ask for it."
 
@@ -427,7 +418,7 @@ for id in await monitor.identifiers {
 - [ ] `UIBackgroundModes` includes `location` if background tracking
 
 **Privacy manifest** (`PrivacyInfo.xcprivacy`):
-- [ ] Declare your location collection under `NSPrivacyCollectedDataTypes` with the correct purpose(s) and linkage/tracking flags. This feeds the App Store privacy label and must match what you disclose in App Store Connect — an inaccurate or missing entry is a disclosure-accuracy problem (and a possible manual App Review issue under 5.1.1), not a runtime crash. Core Location is **not** a required-reason API, so omitting it does **not** trigger the ITMS-91053 upload rejection — that hard gate (enforced since 2024-05-01) covers `NSPrivacyAccessedAPITypes` and listed third-party SDKs, so a bundled maps/analytics SDK shipping without its own manifest *can* still block your upload. Info.plist usage strings and the privacy manifest are separate requirements; you need both.
+- [ ] Declare your location collection under `NSPrivacyCollectedDataTypes` with the correct purpose(s) and linkage/tracking flags. This feeds the App Store privacy label and must match what you disclose in App Store Connect — an inaccurate or missing entry is a disclosure-accuracy problem (and a possible manual App Review issue under 2.3, which requires accurate privacy information), not a runtime crash. Core Location is **not** a required-reason API, so omitting it does **not** trigger the ITMS-91053 upload rejection — that gate (enforced since 2024-05-01) covers undeclared required-reason APIs (`NSPrivacyAccessedAPITypes`). A separate check, ITMS-91061, rejects a new app, or an update that adds an SDK, when an SDK on Apple's list of commonly used third-party SDKs has no manifest of its own, so check your maps and analytics SDKs against that list. Info.plist usage strings and the privacy manifest are separate requirements; you need both.
 
 **Authorization**:
 - [ ] Start with minimal authorization (.whenInUse)
@@ -438,7 +429,7 @@ for id in await monitor.identifiers {
 
 **Updates**:
 - [ ] Using appropriate LiveConfiguration for use case
-- [ ] Handling isStationary for pause/resume
+- [ ] Handling `stationary` for pause/resume
 - [ ] Cancelling location tasks when feature inactive
 - [ ] Not using continuous updates for geofencing
 
@@ -474,29 +465,10 @@ for id in await monitor.identifiers {
 
 ---
 
-## Part 5: iOS Version Considerations
-
-| Feature | iOS Version | Notes |
-|---------|-------------|-------|
-| CLLocationUpdate | iOS 17+ | AsyncSequence API |
-| CLMonitor | iOS 17+ | Replaces CLCircularRegion |
-| CLBackgroundActivitySession | iOS 17+ | Background with blue indicator |
-| CLServiceSession | iOS 18+ | Declarative authorization |
-| Implicit service sessions | iOS 18+ | From iterating liveUpdates |
-| CLLocationManager | iOS 2+ | Legacy but still works |
-
-**For iOS 14-16 support**: Use CLLocationManager delegate pattern (see core-location-ref Part 7).
-
-**For iOS 17+**: Prefer CLLocationUpdate and CLMonitor.
-
-**For iOS 18+**: Add CLServiceSession for declarative authorization.
-
----
-
 ## Resources
 
 **WWDC**: 2023-10180, 2023-10147, 2024-10212
 
-**Docs**: /corelocation, /corelocation/clmonitor, /corelocation/cllocationupdate, /corelocation/clservicesession
+**Docs**: /corelocation, /corelocation/clmonitor-2r51v, /corelocation/cllocationupdate, /corelocation/clservicesession-pt7n
 
 **Skills**: axiom-location (skills/core-location-ref.md), axiom-location (skills/core-location-diag.md), axiom-performance (skills/energy.md)

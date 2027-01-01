@@ -49,7 +49,7 @@ Trigger on questions like:
 
 - `references/troubleshooting.md` — common operator issues and solutions
 - `references/helm-values.md` — curated digest of the important chart values (auth, feature flags, agent, TLS, registry, platform)
-- `references/values.yaml` — verbatim upstream chart `values.yaml`, kept in sync automatically. **Read this for exact current defaults or any value the digest doesn't list.**
+- `references/values.yaml` — verbatim copy of the chart's `values.yaml`, which nothing updates automatically, so it can be older than the chart. **Read this for the defaults or any value the digest doesn't list, and check the [live source](https://raw.githubusercontent.com/metalbear-co/charts/main/mirrord-operator/values.yaml) when the exact current default matters.**
 
 Authoritative upstream sources:
 - [Operator install docs](https://metalbear.com/mirrord/docs/getting-started/quick-start/install-the-operator)
@@ -306,7 +306,7 @@ roleNamespaces:
   - development
 ```
 
-The chart also ships cluster roles: `mirrord-operator-user-basic`, `mirrord-operator-user`, and **`mirrord-operator-ci`** (scoped for CI — creating/deleting preview sessions plus the operator APIs the CLI needs; used by preview-environment CI, see the `mirrord-prev-env` skill). Bind the appropriate role to your users, groups, or service accounts. `roleNamespaces: []` (empty) creates no namespaced roles.
+The chart also ships cluster roles: `mirrord-operator-user-basic`, `mirrord-operator-user`, and **`mirrord-operator-ci`** (scoped for CI — creating/deleting preview sessions plus the operator APIs the CLI needs; used by preview-environment CI, see the `mirrord-prev-env` skill). From Operator 3.245.0 the preview's creator also needs `get` on the target workload and on every ConfigMap and Secret the target's pods read, which no chart role grants, so bind a Role with those reads too. In multi-cluster from Operator 3.248.0 with the default `operator.multiCluster.preview.creatorCheck: primary`, only clusters that check the creator themselves need these reads: a cluster, the Primary included, when it or the Primary is set to `eachCluster` or runs an older operator or chart, and every cluster for a preview created before the Primary's upgrade until the Primary records its check at a later update it sees, such as a spec edit. A copy whose record goes starts again and fails on a cluster where the creator has no binding. Bind the appropriate role to your users, groups, or service accounts. `roleNamespaces: []` (empty) creates no namespaced roles.
 
 ## User configuration
 

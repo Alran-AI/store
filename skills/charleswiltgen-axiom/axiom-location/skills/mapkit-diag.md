@@ -5,11 +5,11 @@ Symptom-based MapKit troubleshooting. Start with the symptom you're seeing, foll
 
 ## Red Flags
 
-Stop and fix these before anything else — they are the most common causes of "map is slow / search broken / pins are a mess" that look like other problems.
+Stop and fix these before anything else — they cause "map is slow / search broken / pins are a mess" while looking like other problems.
 
 | Red flag | Why it's wrong | Fix |
 |---|---|---|
-| `MKLocalSearch().start()` called in the search field's onChange / per keystroke | Apple rate-limits MKLocalSearch (~1/sec); type-ahead exhausts the budget and returns errors | Type-ahead = one long-lived `MKLocalSearchCompleter`; run MKLocalSearch only on the resolved selection via `MKLocalSearch.Request(completion:)` |
+| `MKLocalSearch().start()` called in the search field's onChange / per keystroke | Apple throttles frequent MapKit requests; type-ahead can trigger `MKError.loadingThrottled` | Type-ahead = one long-lived `MKLocalSearchCompleter`; run MKLocalSearch only on the resolved selection via `MKLocalSearch.Request(completion:)` |
 | New `MKLocalSearchCompleter()` created per query/keystroke | Loses internal throttling and warm state | Keep ONE completer for the field's lifetime; just set `queryFragment` |
 | Adding all annotations regardless of count | Memory ≈ N views with no reuse; 5K places = 5K live views | Three layers: reuse → clustering → visible-region filtering (see thresholds below) |
 | Loading every annotation even with clustering at 1000+ | Clustering thins the *display*, not the *working set* | Filter to `mapView.region` and refresh via `.onMapCameraChange(frequency: .onEnd)` |
@@ -27,7 +27,7 @@ Stop and fix these before anything else — they are the most common causes of "
 | Symptom | Check First | Common Fix |
 |---|---|---|
 | Annotations not appearing | Coordinate values (lat/lng swapped?) | Verify coordinate, check viewFor delegate |
-| Map region jumps/loops | updateUIView guard | Add region equality check |
+| Map region jumps/loops | updateUIView guard | Compare with the last region applied or reported, not `mapView.region` (Symptom 2) |
 | Slow with many annotations | Annotation count, view reuse | Enable clustering, implement view reuse |
 | Clustering not working | clusteringIdentifier set? | Set same identifier on all views |
 | Overlays not rendering | renderer delegate method | Return correct MKOverlayRenderer subclass |
@@ -91,29 +91,28 @@ Q7: (MKMapView) Is displayPriority too low?
 
 ---
 
-## Symptom 2: Map Region Jumping / Infinite Loops
+## Symptom 2: Map Region Jumping
 
 ### Decision Tree
 
 ```
 Q1: (UIViewRepresentable) Is setRegion called in updateUIView without guard?
-├─ YES → Classic infinite loop:
-│   1. SwiftUI state changes → updateUIView called
-│   2. updateUIView calls setRegion
-│   3. setRegion triggers regionDidChangeAnimated delegate
-│   4. Delegate updates SwiftUI state → back to step 1
+├─ YES → Every SwiftUI update resets the map:
+│   1. The user pans the map
+│   2. Unrelated state changes → updateUIView called
+│   3. updateUIView calls setRegion with the old region → the map jumps back
+│   (Writing the region back from regionDidChangeAnimated costs an extra
+│   setRegion or two per change, then settles; it doesn't loop forever)
 │
-│   Fix: Guard against unnecessary updates
-│   if mapView.region.center.latitude != region.center.latitude
-│      || mapView.region.center.longitude != region.center.longitude {
+│   Fix: Compare with the last region applied or reported, not mapView.region
+│   (MapKit adjusts the region you set, and the user changes it by panning)
+│   if context.coordinator.lastRegion != region.components {
+│       context.coordinator.lastRegion = region.components
 │       mapView.setRegion(region, animated: true)
 │   }
-│
-│   Alternative: Use a flag in coordinator
-│   coordinator.isUpdating = true
-│   mapView.setRegion(region, animated: true)
-│   coordinator.isUpdating = false
-│   // In regionDidChangeAnimated: guard !isUpdating
+│   // If regionDidChangeAnimated writes the region back to SwiftUI state, store it in
+│   // lastRegion there too. If the region only flows in, store only what you apply.
+│   // Full code, including `components`: mapkit-ref.md, Part 4
 │
 └─ NO → Check next
 
@@ -151,7 +150,9 @@ Q5: Is onMapCameraChange triggering state updates that move the camera?
 
 ### Three Scaling Layers (apply by count — they stack, not either/or)
 
-| Annotation count | Required layers |
+The counts are rules of thumb, not MapKit limits. Measure scrolling and memory on a device, and add a layer sooner if either suffers.
+
+| Annotation count | Suggested layers |
 |---|---|
 | < 500 | View reuse (dequeue with `for:`) |
 | 500–1000 | Reuse + clustering |
@@ -160,7 +161,7 @@ Q5: Is onMapCameraChange triggering state updates that move the camera?
 
 Clustering thins the *display*; visible-region filtering thins the *working set*. At 5K places you need both — clustering alone still holds 5K live annotation objects.
 
-**Memory cost without reuse**: ~N annotation views in memory ≈ N annotations (5K places → ~5K views, the laggy/memory-spike symptom). With reuse, MapKit recycles ~20–30 views as the user scrolls.
+**Memory cost without reuse**: ~N annotation views in memory ≈ N annotations (5K places → ~5K views, the laggy/memory-spike symptom). With reuse, MapKit keeps roughly the views on screen and recycles them as the user scrolls.
 
 **Let MapKit thin overlapping pins**: set `view.displayPriority` (`.required` only for must-show pins; `.defaultLow` lets MapKit drop them when crowded) and `view.collisionMode` (`.circle` collides on the glyph radius so dense pins drop instead of overlapping into a wall).
 
@@ -200,8 +201,8 @@ Q4: Overlays with many coordinates?
 └─ NO → Check next
 
 Q5: Geocoding in a loop?
-├─ YES → CLGeocoder has rate limit (~1/second)
-│   Fix: Batch geocoding, throttle requests, cache results
+├─ YES → Frequent requests over a short period can fail with MKError.loadingThrottled
+│   Fix: Await each request before starting the next, throttle, cache results
 │   Use MKLocalSearch for batch lookups instead of per-item geocoding
 │
 └─ NO → Profile with Instruments → Time Profiler for CPU, Allocations for memory
@@ -265,13 +266,13 @@ Q2: Is the correct renderer subclass returned?
 │   MKPolyline → MKPolylineRenderer
 │   MKPolygon → MKPolygonRenderer
 │   MKTileOverlay → MKTileOverlayRenderer
-│   Mismatch → Crash or silent failure
+│   Mismatch → Crash, except that MKCircleRenderer draws a circle for a polyline or polygon
 │
 └─ Correct → Check next
 
 Q3: Is renderer styled?
-├─ No strokeColor/fillColor/lineWidth set → Renderer exists but invisible
-│   Fix: Set at minimum strokeColor and lineWidth
+├─ No strokeColor or fillColor set → Renderer exists but invisible
+│   Fix: Set one of them (a polyline needs strokeColor); lineWidth alone draws nothing
 │   renderer.strokeColor = .systemBlue
 │   renderer.lineWidth = 2
 │
@@ -284,7 +285,9 @@ Q4: Overlay level wrong?
 └─ Check overlay coordinates match visible region
 
 Q5: (SwiftUI) Using MapCircle/MapPolyline without styling?
-├─ No .foregroundStyle or .stroke → May render transparent
+├─ MapPolyline without .stroke → Draws nothing, even with .foregroundStyle
+├─ MapCircle or MapPolygon without .foregroundStyle → Solid black fill (white in
+│   Dark Mode), even with .stroke
 │   Fix: MapCircle(center: coord, radius: 500)
 │            .foregroundStyle(.blue.opacity(0.3))
 │            .stroke(.blue, lineWidth: 2)
@@ -329,7 +332,7 @@ Q4: Natural language query format?
 └─ Natural language → Check next
 
 Q5: Rate limited? (search returns nothing after working briefly, or errors after many requests)
-├─ Firing MKLocalSearch per keystroke → Apple rate-limits MKLocalSearch (~1/sec); type-ahead blows the budget
+├─ Firing MKLocalSearch per keystroke → Apple throttles frequent requests (MKError.loadingThrottled)
 │   Fix: Split the work by responsibility —
 │     1. Type-ahead: ONE long-lived MKLocalSearchCompleter; set queryFragment each keystroke
 │        (it self-throttles; do NOT recreate it per query)
@@ -344,9 +347,9 @@ Q6: (Directions) Source and destination valid?
 │   Fix: Verify both are valid MKMapItem instances
 │   MKMapItem.forCurrentLocation() requires location authorization
 │
-└─ Both valid → Check transportType availability
-    Transit directions not available in all regions
-    Walking/driving available globally
+└─ Both valid → Check transportType
+    .transit is supported only for ETA (calculateETA()), not route calculation
+    For routes use .automobile, .walking or .cycling
 ```
 
 ---
@@ -386,8 +389,11 @@ Q4: Running in Simulator?
 │
 └─ Physical device → Check next
 
-Q5: MapKit implicitly requests authorization — was it previously denied?
-├─ MapKit shows no prompt if already denied
+Q5: Has the app requested authorization, and was it granted?
+├─ Never requested → MapKit doesn't ask for you, so no prompt and no dot
+│   Fix: Hold a CLServiceSession(authorization: .whenInUse) while the map shows
+│
+├─ Denied → No prompt and no dot
 │   Check: Settings → Privacy & Security → Location Services → Your App
 │   If "Never": User must manually re-enable
 │
@@ -417,7 +423,7 @@ Common coordinate mistakes that cause annotations to appear in wrong locations.
 | Google Maps | latitude, longitude | Same as MapKit |
 | PostGIS ST_MakePoint | longitude, latitude | Same as GeoJSON |
 
-**The #1 coordinate bug**: Swapping lat/lng when parsing GeoJSON.
+**Common coordinate bug**: Swapping lat/lng when parsing GeoJSON.
 
 ```swift
 // ❌ WRONG: Using GeoJSON order directly
@@ -463,22 +469,24 @@ If latitude > 90 or longitude > 180, coordinates are likely swapped or in wrong 
 log stream --predicate 'subsystem == "com.apple.MapKit"' --level debug
 
 # Filter for your app
-log stream --predicate 'process == "YourApp" AND (subsystem == "com.apple.MapKit" OR subsystem == "com.apple.CoreLocation")'
+log stream --predicate 'process == "YourApp" AND (subsystem == "com.apple.MapKit" OR subsystem BEGINSWITH "com.apple.locationd")'
 ```
 
 ### Common Console Messages
 
 | Message | Meaning |
 |---|---|
-| `No renderer for overlay` | Missing rendererFor delegate method |
-| `Reuse identifier not registered` | Call register before dequeue |
-| `CLLocationManager authorizationStatus is denied` | User denied location |
+| `Unable to dequeue an annotation view with identifier … - must register a class for the identifier` | Crash: call register before dequeue |
+| `unrecognized selector sent to instance` naming `MKCircle`, `MKPolyline` or `MKPolygon` | Crash: `rendererFor` returned the wrong renderer class |
+| `[MKCoreLocationProvider] CLLocationManager(…) … did fail with error: Error Domain=kCLErrorDomain Code=1` | The app never asked for location access, or the user denied it |
+
+A missing `rendererFor` method logs nothing.
 
 ---
 
 ## Resources
 
-**WWDC**: 2023-10043, 2024-10094
+**WWDC**: 2023-10043, 2024-10097
 
 **Docs**: /mapkit, /mapkit/mklocalsearch
 

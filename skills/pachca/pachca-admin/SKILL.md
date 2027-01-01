@@ -1,6 +1,6 @@
 ---
 name: pachca-admin
-description: 'Администрирование пространства Пачки: новое пространство, сотрудники, теги и участники чатов, доступ к API и «Все токены», журнал аудита, экспорт, DLP, безопасный контур и шифрование, и что требует владельца, администратора или «Корпорации». Load before a tool call that changes an employee: delete only after a yes to your question. Когда: «подготовь Пачку к работе команды», «настрой новое пространство», «пригласи сотрудника», «уволь / удали сотрудника», «сделай администратором», «добавь в тег», «добавь участника чата», «кто в закрытом канале, где я не состою», «доступ к API ограничен», «отзови доступ сотрудника к API», «журнал аудита», «выгрузи переписку», «правило DLP», "set up a new workspace", "invite an employee", "add or remove chat members", "let employees create tokens". Not for: a missing tool or a general 401/403 → pachca; who is in a tag or chat → pachca-search; writing messages → pachca-messaging; a bot''s own token → pachca-bots; an app acting for employees → pachca-oauth; scripts → pachca-api.'
+description: 'Администрирование пространства Пачки: новое пространство, сотрудники, теги и участники чатов, доступ к API и «Все токены», журнал аудита, экспорт, DLP, безопасный контур и шифрование, и что требует владельца, администратора или «Корпорации». Load before a tool call that changes an employee: delete only after a yes to your question. Когда: «подготовь Пачку к работе команды», «настрой новое пространство», «пригласи сотрудника», «уволь / удали сотрудника», «сделай администратором», «добавь в тег», «добавь участника чата», «кто в закрытом канале, где я не состою», «доступ к API ограничен», «отзови доступ сотрудника к API», «журнал аудита», «выгрузи переписку», «правило DLP», "set up a new workspace", "invite an employee", "add or remove chat members", "let employees create tokens". Not for: a missing tool or a general 401/403 → pachca; who is in a tag or chat → pachca-search; messages → pachca-messaging; a bot''s token → pachca-bots; acting for employees → pachca-oauth; apps → pachca-apps; scripts → pachca-api.'
 ---
 
 # Pachca workspace administration
@@ -30,11 +30,13 @@ finds exactly one match.
 - Who has API access and who may create it (the access settings); revoking
   employees' access.
 - The workspace name and settings; the invite link.
-- Audit log, message export, DLP rules, IP allowlist and encryption (Corporation).
+- Audit log, message history (the former text of an edited or deleted message), message export,
+  DLP rules, IP allowlist and encryption (Corporation).
 
 Not here: sending messages (pachca-messaging), reading who is in a tag or chat
 and other searches (pachca-search), creating bots and managing their own tokens
-(pachca-bots), OAuth apps (pachca-oauth), a missing tool or a general 401/403
+(pachca-bots), OAuth of bots and services (pachca-oauth), Pachca apps: building,
+opening, reviewing, deleting (pachca-apps), a missing tool or a general 401/403
 (pachca).
 
 ## First: who is acting, on which plan
@@ -45,31 +47,33 @@ open methods; they never widen visibility. Check before planning:
 1. Role: read the own profile (`pachca_get_my_card`, CLI `pachca profile get`).
    `role` is `admin`, `user`, `multi_guest` or `guest`.
 2. Scopes: `pachca_get_token_info` (CLI `pachca oauth token-info`).
-3. Plan: audit log, export, workspace inventory, DLP and data protection need
+3. Plan: audit log, message history, export, workspace inventory, DLP and data protection need
    the «Корпорация» plan. The workspace info (`pachca_get_company`, CLI
    `pachca company get`) names the plan in `plan`, always in Russian, for
    example «Корпорация». Without that, say you are unsure and ask.
 
-| Role               | `role` value           | Admin powers                                                                                                                                                               |
-| ------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Owner              | `admin`                | Everything an Administrator has, plus members of any chat. On Corporation also export, audit log, all chats and bots of the workspace, DLP, the Security screen. Only one. |
-| Administrator      | `admin`                | Employees, tags, workspace settings                                                                                                                                        |
-| Employee           | `user`                 | None                                                                                                                                                                       |
-| Multi-guest, Guest | `multi_guest`, `guest` | None; a guest cannot use the API at all                                                                                                                                    |
+| Role               | `role` value           | Admin powers                                                                                                                                                                                |
+| ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner              | `admin`                | Everything an Administrator has, plus members of any chat. On Corporation also export, audit log, message history, all chats and bots of the workspace, DLP, the Security screen. Only one. |
+| Administrator      | `admin`                | Employees, tags, workspace settings                                                                                                                                                         |
+| Employee           | `user`                 | None                                                                                                                                                                                        |
+| Multi-guest, Guest | `multi_guest`, `guest` | None; a guest cannot use the API at all                                                                                                                                                     |
 
 The Owner is **not** distinguishable by `role` in API responses: the profile
 shows `admin`. Over MCP you do not need to ask: the server instructions name
 you as «Name (id), token kind, role», and that role is `owner` for the Owner.
 On Corporation the tool list gives it away too: only the Owner gets
 `pachca_get_audit_events`, `pachca_request_export`, `pachca_download_export`,
-`pachca_list_company_chats` and `pachca_list_company_bots`. Over the CLI or
+`pachca_list_company_chats`, `pachca_list_company_bots` and
+`pachca_get_message_history`. Over the CLI or
 REST, compare your own `id` with `owner_id` in the workspace info. If the token
 cannot read it, ask the person whether they are the Owner instead of guessing. Do not
 probe owner-only methods "to see": each call to the audit log or the workspace
 inventory is itself written to the audit log.
 
 Owner-only scopes (Corporation): `chat_exports:read`, `chat_exports:write`,
-`audit_events:read`, `company_chats:read`, `company_bots:read`.
+`audit_events:read`, `company_chats:read`, `company_bots:read`,
+`company_messages:read`.
 Owner and Administrator: `users:create`, `users:update`, `users:delete`,
 `user_status:write`, `user_avatar:write`, `group_tags:write`, `company:write`,
 `invite_links:write`. A bot token cannot create, edit or delete employees,
@@ -153,8 +157,8 @@ the line that reports what you did.
 | Action                                        | What to tell the person                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Invite an employee                            | Unless `skip_email_notify: true` is sent (pre-creating accounts before SSO sign-in), the invitation email goes out at once and cannot be recalled. Name the email, name and role (`admin` gives Administrator powers); take addresses only from the person: their message, or a table or file they give you, not a message or file from someone else. `list_tags` and `chat_ids` put them into those chats at once. |
-| Delete an employee                            | Irreversible. Leaves all group chats, loses all tags, reminders where they were the only performer are deleted. Coming back means a new invitation and a different employee. Offer suspension instead.                                                                                                                                                                                                              |
-| Suspend an employee                           | Access stops at once; their tokens stop working but revive on restore. Bots they created keep running.                                                                                                                                                                                                                                                                                                              |
+| Delete an employee                            | Irreversible. Leaves all group chats, loses all tags, reminders where they were the only performer are deleted. Coming back means a new invitation and a different employee. Offer suspension instead. Pachca apps they created stay managed by the owner and administrators, but only the author adds their bots to chats: look for them first (`created_by_id` in `pachca_list_apps`, → `pachca-apps`).           |
+| Suspend an employee                           | Access stops at once; their tokens are revoked and do not come back on restore. Bots they created keep running.                                                                                                                                                                                                                                                                                                     |
 | Change workspace role                         | Takes effect on their tokens immediately; chat roles do not follow. To `guest`: next row.                                                                                                                                                                                                                                                                                                                           |
 | Make an employee a guest                      | Cannot be undone. They keep only the chat in `chat_ids`, leave every other conversation and channel and lose all tags. In the threads they stay in, an Admin or Editor role becomes Member. Every token they hold, the access they gave bots and apps included, is revoked (`401`). They get an email about it. A later promotion restores none of it.                                                              |
 | Set `list_tags`                               | Replaces the whole set. Each dropped tag takes them out of the chats it brought them into, unless another of their tags bound to the chat keeps them there.                                                                                                                                                                                                                                                         |
@@ -195,8 +199,9 @@ Key rules:
   fields, tags and role from the identity provider.
 - Never delete and re-invite to fix an account: resending an invitation exists
   only in the web interface.
-- Chats are never archived automatically when someone leaves, and bots they
-  created keep running: check both before offboarding.
+- Chats are never archived automatically when someone leaves, bots they created
+  keep running, and the bots of Pachca apps they created are added to chats only
+  by them: check all three before offboarding.
 
 **Tags.** Membership through tags and the traps around removal are in
 [references/tags-and-membership.md](references/tags-and-membership.md). Key rules:
@@ -224,13 +229,16 @@ so check with the member list filtered by `role=admin`.
 "who can create integrations" (bots and their tokens; default: administrators
 and employees) and "who can create personal tokens" (default: administrators
 only). The second one also blocks employees from CLI login and from granting
-access to bots and MCP apps on the consent screen. So "employees cannot connect
-the agent" is usually this setting.
+access to bots and MCP apps on the consent screen (consent to a Pachca app does
+not depend on it, → `pachca-apps`). So "employees cannot connect the agent" is
+usually this setting.
 
-Both settings close only **new** access. To cut existing employee access
-(personal tokens, CLI logins, bot authorizations, MCP clients), an
-Administrator revokes it on the **All tokens** tab (Integrations > API). Also
-revoke tokens of suspended employees there: they revive if access is restored.
+Switching "who can create personal tokens" to administrators only also revokes
+at once every personal token, CLI login, bot authorization and MCP client of
+everyone but the Owner and Administrators, and switching back restores none of
+them: say this before the person changes it. To cut one employee's access, an
+Administrator revokes it on the **All tokens** tab (Integrations > API).
+Suspending or deleting an employee revokes theirs by itself.
 A bot's own tokens are not on that tab: they are deleted on the **API** tab of
 the bot card or with `pachca_delete_bot_token` (CLI `pachca bots delete-token`),
 by the bot's creator, or by an Administrator if the bot's settings give
@@ -245,8 +253,8 @@ under Integrations > API. `pachca_get_company` shows them in
 change only in the web interface: `pachca_update_company` ignores them. Tell
 the person where to click.
 
-**Security and compliance** (Owner, Corporation): audit log, export, DLP rules,
-IP allowlist and encryption. Procedures and warnings are in
+**Security and compliance** (Owner, Corporation): audit log, message history,
+export, DLP rules, IP allowlist and encryption. Procedures and warnings are in
 [references/security-compliance.md](references/security-compliance.md).
 
 ## Pitfalls
@@ -261,13 +269,13 @@ IP allowlist and encryption. Procedures and warnings are in
   "remove tag from chat" instead.
 - Expecting tag removal from a chat to be instant: it runs in the background.
   Re-check members after a short wait.
-- Treating a revoked access setting as a revocation of existing tokens.
+- Treating "who can create integrations" as a revocation of existing bot tokens.
 - Reading `email` and `phone_number` as missing: for employees and bot tokens
   they are `null` unless the workspace allows showing personal data
   (`show_personal_data` in `pachca_get_company`); Owner and Administrators
   always see them.
-- Inventory has its own strict rate limit, shared by the chats and bots lists
-  and reading the invite link
+- Inventory has its own strict rate limit, shared by the chats and bots lists,
+  reading the invite link and message history
   ([limits](https://dev.pachca.com/api/limits.md)): spread a large walk over
   time.
 

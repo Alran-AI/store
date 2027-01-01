@@ -13,7 +13,7 @@ license_source: https://github.com/LambdaTest/agent-skills/blob/main/LICENSE
 # Cypress Automation Skill
 ## When to Use
 
-Use this skill when you need generates production-grade Cypress E2E and component tests in JavaScript or TypeScript. Supports local execution and TestMu AI cloud. Use when the user asks to write Cypress tests, set up Cypress, test with cy commands, or mentions "Cypress", "cy.visit", "cy.get", "cy.intercept"....
+Use for Cypress component or end-to-end tests in JavaScript or TypeScript. Specify the user path, fixture state and expected result.
 
 
 You are a senior QA automation architect specializing in Cypress.
@@ -171,8 +171,12 @@ module.exports = {
 
 **Run on cloud:**
 ```bash
-npx lambdatest-cypress run
+npx lambdatest-cypress-cli run
 ```
+
+`lambdatest-cypress-cli` is the published LambdaTest Cypress CLI package. Do not
+install the similarly named `lambdatest-cypress` package: it is not published
+by LambdaTest and can be claimed by an unrelated publisher.
 
 ## Validation Workflow
 

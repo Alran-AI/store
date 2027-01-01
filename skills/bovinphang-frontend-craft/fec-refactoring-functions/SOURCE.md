@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `localized/zh-CN/skills/fec-refactoring-functions` from https://github.com/bovinphang/frontend-craft
-at commit 54a7f70673b19804b319782edc8c105503495046 (2026-11-17), under the MIT licence.
+at commit f48f72b47ed39f5eea62ff5911ee5624706bbe72 (2026-12-07), under the MIT licence.
 
 Copyright (c) 2025 Bovin Phang
 

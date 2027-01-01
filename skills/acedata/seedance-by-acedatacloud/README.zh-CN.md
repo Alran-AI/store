@@ -1,6 +1,6 @@
 # Amp 的 Seedance by Ace Data Cloud
 
-独立安装的 **Seedance** 品牌 Skill，工具由 Ace Data Cloud 提供；不冒充服务方官方插件，也不新增 Amp 默认模型服务商。[English](README.md) · [当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=seedance_amp_pricing)
+独立安装的 **Seedance** 品牌 Skill，工具由 Ace Data Cloud 提供；不冒充服务方官方插件，也不新增 Amp 默认模型服务商。[English](README.md) · [当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)
 
 ## 1. 只安装本服务
 
@@ -14,14 +14,12 @@ amp skill add AceDataCloud/Skills/platforms/amp/skills/seedance-by-acedatacloud
 
 ## 2. 获取专用 API Token
 
-1. [注册或登录 Ace → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=seedance_amp_api_key)，打开 **General application**；没有时先 **Initialize General Application**。
-2. 核对 Seedance 权限、余额与[当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=seedance_amp_pricing)，复制 API Key，或 **Manage Keys → Create** 创建 `Amp Seedance` 专用 Key。
+1. [注册或登录 Ace → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)，打开 **General application**；没有时先 **Initialize General Application**。
+2. 核对 Seedance 权限、余额与[当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)，复制 API Key，或 **Manage Keys → Create** 创建 `Amp Seedance` 专用 Key。
 3. 按需设到期、用量和 Allowed APIs；限制时放行所需生成/编辑和查询：`/seedance/videos, /seedance/tasks`。是否有试用额度以账户显示为准。
 4. 仅复制 Key 本体，不带引号、空格或 `Bearer `；`platform-...` 管理 Token 不可替代。
 
 ![真实脱敏控制台：复制Key或管理Key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
-
-![真实脱敏控制台：创建专用Key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
 
 以上复用 Dify 教程的 Ace 控制台真图（源修订 `8d3d035`，2026-10-18 核）；图中示例名称并非 Amp 配置项。
 

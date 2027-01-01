@@ -17,7 +17,7 @@ mint install zelentsov-dev/asc-mcp@v4.1.6   # the tag includes the v
 
 | Requirement | Detail |
 |-------------|--------|
-| Toolchain | Swift 6.2+ (Mint builds from source) — Xcode 26.x |
+| Toolchain | Swift 6.2+ (Mint builds from source) |
 | macOS | 15.6+ recommended and CI-tested; 14.0–15.5 is the declared target only, unverified |
 | Runtime | Local stdio server on a Mac. No Linux or Windows; web and cloud sessions don't inherit a local MCP config |
 
@@ -103,7 +103,7 @@ No `--workers` flag → all 35 workers, 502 tools, ~60K tokens of schema when th
 | `xcode_cloud_products_delete`, `xcode_cloud_workflows_delete` | default preview → latest receipt + exact name and counts from that preview + `confirm_permanent_deletion: true` |
 
 - A failed write with `retrySafe: false`, `operationCommitState: unknown | committed_unverified`, or `write_outcome: not_confirmed` may already be applied → run the returned inspection step before retrying. A blind retry duplicates versions, submissions, or build runs.
-- POST, PATCH, DELETE retry only on 401 (after a token refresh) and 429 — never after an ambiguous transport or 5xx failure. GET and PUT also retry 408 and 5xx.
+- POST, PATCH, DELETE retry only on 401 (after a token refresh) and 429 — never after an ambiguous transport or 5xx failure. GET and PUT also retry transport failures and 408, 500, 502, 503 and 504.
 
 ## Workflow: Release Pipeline
 
@@ -123,7 +123,7 @@ No `--workers` flag → all 35 workers, 502 tools, ~60K tokens of schema when th
 ```
 
 - **Step 0**: needs `build_uploads` in `--workers`; file path must be absolute. Or upload from Xcode or Xcode Cloud.
-- **Step 2**: processing typically takes 5–30 min, longer at peak → poll `builds_get_processing_status` (non-blocking). Missing encryption answer → `builds_update_encryption(build_id, uses_non_exempt_encryption: false)` or `ITSAppUsesNonExemptEncryption` in Info.plist. `builds_check_readiness` doesn't judge version-level submission readiness.
+- **Step 2**: processing usually takes 5-30 min, occasionally several hours (not an Apple figure) → poll `builds_get_processing_status` (non-blocking), and contact Apple if it stays in processing for more than 24 hours. Missing encryption answer → `builds_update_encryption(build_id, uses_non_exempt_encryption: false)` or `ITSAppUsesNonExemptEncryption` in Info.plist. `builds_check_readiness` doesn't judge version-level submission readiness.
 - **Step 5**: `attachment_file_id` is rejected → `review_attachments_upload` after review details exist.
 - **Step 7**: wraps the Review Submissions API (create → add item → confirm). Partial failure returns `submission_id` + `recovery_tools` → `app_versions_cancel_review(review_submission_id)` before retrying. Cancel takes the submission ID, not the version ID.
 - **Step 8**: the version must be in `PENDING_DEVELOPER_RELEASE`. Without `confirm_version_string` the tool returns an error naming the exact string.
@@ -165,7 +165,7 @@ No `--workers` flag → all 35 workers, 502 tools, ~60K tokens of schema when th
 ```
 
 - One response per review; a new response replaces the old one (users see "Developer Response")
-- Respond to negative reviews within 24–48 hours, professionally, with specific help
+- Respond to negative reviews within a day or two, professionally, with specific help
 
 ## Workflow: TestFlight Feedback and Crash Triage
 
@@ -273,7 +273,7 @@ API 4.4.1 versions IAP and subscription metadata. The legacy `iap_submit_for_rev
 
 ## When asc-mcp is NOT Available
 
-- **Crash analysis**: Xcode Organizer (`axiom-shipping (skills/testflight-triage.md)`) or the App Store Connect web dashboard (`axiom-shipping (skills/app-store-connect-ref.md)`)
+- **Crash analysis**: Xcode Organizer (`axiom-shipping (skills/testflight-triage.md)`); TestFlight crash feedback and per-version crash counts are in the App Store Connect website (`axiom-shipping (skills/app-store-connect-ref.md)`)
 - **TestFlight distribution**: Xcode → Product → Archive → Distribute, or `xcodebuild` + `altool`
 - **Review management**: App Store Connect web dashboard
 - **Submission**: Xcode → Product → Archive → Distribute to App Store

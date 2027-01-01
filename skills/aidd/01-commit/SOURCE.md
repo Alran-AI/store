@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/aidd-vcs/skills/01-commit` from https://github.com/ai-driven-dev/framework
-at commit ae29e69aa08c1274592fcab675b713b0d5331caf (2026-11-13), under the MIT licence.
+at commit 5bf007dab3eba780be20ff72f477c26607398f53 (2026-11-30), under the MIT licence.
 
 Copyright (c) 2026 AI-Driven Dev contributors
 

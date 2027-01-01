@@ -16,7 +16,7 @@ license: MIT
 > Available here: `skills/modernization-helper.md`.
 > Homed in another suite: `axiom-security/skills/security-privacy-scanner.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Capture Build and Test Diagnostics
@@ -70,7 +70,7 @@ This router invokes specialized skills based on the specific issue:
 - Device Hub / predicted-vs-built issues in Xcode 27 (`OS27`)
 - Reproducing a device-only bug on a simulator (Device Hub) (`OS27`)
 
-**Why xcode-debugging first**: 90% of mysterious issues are environment, not code. Check this BEFORE debugging code.
+**Why xcode-debugging first**: Many mysterious issues are environment, not code. Check this BEFORE debugging code.
 
 **Invoke**: `skills/xcode-debugging.md`
 
@@ -105,7 +105,7 @@ This router invokes specialized skills based on the specific issue:
 ### 4. Security & Privacy Audit → **security-privacy-scanner** (Agent)
 **Triggers**:
 - App Store submission prep
-- Privacy Manifest requirements (iOS 17+)
+- Privacy Manifest requirements
 - Hardcoded credentials in code
 - Sensitive data storage concerns
 - ATS violations
@@ -117,13 +117,12 @@ This router invokes specialized skills based on the specific issue:
 
 ---
 
-### 5. iOS 17→18 Modernization → **modernization-helper** (Agent)
+### 5. Modernization → **modernization-helper** (Agent)
 **Triggers**:
 - Migrate ObservableObject to @Observable
 - Update @StateObject to @State
 - Adopt modern SwiftUI patterns
 - Deprecated API cleanup
-- iOS 17+ migration
 
 **Why modernization-helper**: Specialized agent that scans for legacy patterns and provides migration paths with code examples.
 
@@ -139,7 +138,7 @@ This router invokes specialized skills based on the specific issue:
 - "Unable to boot simulator" error
 - Want automated environment-first diagnostics
 
-**Why build-fixer**: Autonomous agent that checks zombie processes, Derived Data, SPM cache, and simulator state before investigating code. Saves 30+ minutes on environment issues.
+**Why build-fixer**: Autonomous agent that checks zombie processes, Derived Data, SPM cache, and simulator state before investigating code.
 
 **Invoke**: Launch `build-fixer` agent or `/axiom:fix-build`
 
@@ -153,7 +152,7 @@ This router invokes specialized skills based on the specific issue:
 - Suboptimal build settings
 - Want parallelization opportunities
 
-**Why build-optimizer**: Scans Xcode projects for build performance optimizations — slow type checking, expensive scripts, suboptimal settings — to reduce build times by 30-50%.
+**Why build-optimizer**: Scans Xcode projects for build performance optimizations — slow type checking, expensive scripts, suboptimal settings — with a measurement plan for each finding.
 
 **Invoke**: Launch `build-optimizer` agent or `/axiom:optimize-build`
 
@@ -163,6 +162,7 @@ This router invokes specialized skills based on the specific issue:
 **Triggers**:
 - CocoaPods resolution failures
 - "Multiple commands produce" errors
+- Linker errors (framework not found, `-ld_classic` ignored in Xcode 27); duplicate symbols from packages go to spm-conflict-resolver
 - Framework version mismatches
 - Non-SPM dependency graph conflicts
 
@@ -188,12 +188,11 @@ This router invokes specialized skills based on the specific issue:
 **Triggers**:
 - How to find crashes in App Store Connect
 - ASC metrics dashboard navigation
-- Understanding crash-free users percentage
-- Comparing crash rates between versions
+- Comparing crash counts between versions
 - Exporting crash data from ASC
 - App Store Connect API for crash data
 
-**Why app-store-connect-ref**: Reference for navigating ASC crash analysis, metrics dashboards, and data export workflows.
+**Why app-store-connect-ref**: Where crash reports, TestFlight feedback, and performance metrics live (Xcode Organizer and ASC), and data export workflows.
 
 **Invoke**: See axiom-shipping (skills/app-store-connect-ref.md)
 
@@ -207,7 +206,7 @@ This router invokes specialized skills based on the specific issue:
 - Identify crash pattern from exception type
 - Check symbolication status
 
-**Why crash-analyzer**: Autonomous agent that parses crash reports, identifies patterns (null pointer, Swift runtime, watchdog, jetsam), and generates actionable analysis.
+**Why crash-analyzer**: Autonomous agent that parses crash reports, identifies patterns (force unwrap, bad memory access, concurrency violation, watchdog, jetsam), and generates actionable analysis.
 
 **Invoke**: Launch `crash-analyzer` agent or `/axiom:analyze-crash`
 
@@ -219,6 +218,7 @@ This router invokes specialized skills based on the specific issue:
 - MXMetricPayload parsing (CPU, memory, launches, hitches)
 - MXDiagnosticPayload parsing (crashes, hangs, disk writes)
 - MXCallStackTree decoding and symbolication
+- `MetricManager`, the Swift replacement for `MXMetricManager` (`OS27`)
 - Field crash/hang collection
 - Background exit metrics
 
@@ -231,7 +231,7 @@ This router invokes specialized skills based on the specific issue:
 ### 13. Hang Diagnostics → **hang-diagnostics**
 **Triggers**:
 - App hangs or freezes
-- Main thread blocked for >1 second
+- Main thread blocked for >250 ms
 - UI unresponsive to touches
 - Xcode Organizer shows hang diagnostics
 - MXHangDiagnostic from MetricKit
@@ -267,7 +267,7 @@ This router invokes specialized skills based on the specific issue:
 
 **Why xclog-ref**: Xcode's debug console isn't accessible externally. xclog combines simctl stdout/stderr with `log stream` JSON to capture everything print(), NSLog(), os_log(), and Logger emit — with structured fields (level, subsystem, category) for automated analysis.
 
-**Invoke**: `/axiom:console`
+**Invoke**: `/axiom:console`, or read axiom-tools (skills/xclog-ref.md)
 
 ---
 
@@ -282,7 +282,7 @@ This router invokes specialized skills based on the specific issue:
 - Setting up CI/CD code signing (GitHub Actions, fastlane match)
 - Certificate expired or revoked
 
-**Why code-signing**: Code signing errors are NEVER code bugs — they are 100% configuration (certificates, profiles, entitlements, keychains). Diagnosing with CLI tools takes 5 minutes vs hours of guessing.
+**Why code-signing**: Code signing errors don't come from your Swift code. They come from configuration: certificates, profiles, entitlements, keychains, a Run Script phase that changes signed content, or a step that changes the app after the build. CLI tools show which one.
 
 **Invoke**: See axiom-security (skills/code-signing.md) (workflows) or See axiom-security (skills/code-signing-diag.md) (troubleshooting)
 
@@ -298,26 +298,26 @@ This router invokes specialized skills based on the specific issue:
 6. Want automated build fix (environment-first diagnostics)? → build-fixer (Agent)
 7. Want build time optimization scan? → build-optimizer (Agent)
 8. Modernization/deprecated APIs? → modernization-helper (Agent)
-9. TestFlight crash/feedback? → testflight-triage
-10. Navigating App Store Connect? → app-store-connect-ref
+9. TestFlight crash/feedback? → See axiom-shipping (skills/testflight-triage.md)
+10. Navigating App Store Connect? → See axiom-shipping (skills/app-store-connect-ref.md)
 11. Have a crash log (.ips/.crash)? → crash-analyzer (Agent)
-12. MetricKit setup/parsing? → metrickit-ref
-13. App hang/freeze/watchdog? → hang-diagnostics
+12. MetricKit setup/parsing? → See axiom-performance (skills/metrickit-ref.md)
+13. App hang/freeze/watchdog? → See axiom-performance (skills/hang-diagnostics.md)
 14. Need to reproduce crash interactively / inspect runtime state? → lldb
-15. Code signing error (certificate, profile, entitlement, Keychain)? → code-signing / code-signing-diag
-16. Need to see runtime console output (print/os_log)? → xclog-ref or `/axiom:console`
+15. Code signing error (certificate, profile, entitlement, Keychain)? → See axiom-security (skills/code-signing.md) / axiom-security (skills/code-signing-diag.md)
+16. Need to see runtime console output (print/os_log)? → axiom-tools (skills/xclog-ref.md) or `/axiom:console`
 
 ## Anti-Rationalization
 
 | Thought | Reality |
 |---------|---------|
-| "I know how to fix this linker error" | Linker errors have 4+ root causes. xcode-debugging diagnoses all in 2 min. |
+| "I know how to fix this linker error" | Linker errors have several root causes. build-debugging covers missing frameworks and removed linker flags; spm-conflict-resolver covers duplicate symbols. |
 | "Let me just clean the build folder" | Clean builds mask the real issue. xcode-debugging finds the root cause. |
 | "It's just an SPM issue, I'll fix Package.swift" | SPM conflicts cascade. spm-conflict-resolver analyzes the full dependency graph. |
 | "The simulator is just slow today" | Simulator issues indicate environment corruption. xcode-debugging checks systematically. |
-| "I'll skip environment checks, it compiles locally" | Environment-first saves 30+ min. Every time. |
+| "I'll skip environment checks, it compiles locally" | The checks are quick, and no code change fixes an environment problem. |
 | "I'll read the crash report more carefully instead of reproducing" | Crash reports show WHAT crashed, not WHY. Reproducing in LLDB with breakpoints reveals the actual state. `skills/lldb.md` has the workflow. |
-| "I know my certificate is fine, let me check the code" | Code signing errors are NEVER code bugs. 100% configuration. code-signing diagnoses with CLI in 5 min. |
+| "I know my certificate is fine, let me check the code" | Code signing errors come from configuration, not your Swift code. code-signing shows which part with CLI tools. |
 | "I can't see what the app is logging without Xcode" | xclog captures print() + os_log from the simulator. Structured JSON output with level, subsystem, category. `/axiom:console`. |
 
 ## When NOT to Use (Conflict Resolution)
@@ -328,7 +328,7 @@ This router invokes specialized skills based on the specific issue:
 |------------|----------------|-------------------|
 | Swift 6 concurrency errors | `/skill axiom-concurrency` | Code error, not environment |
 | SwiftData migration errors | `/skill axiom-data` | Schema issue, not build environment |
-| "Sending 'self' risks data race" | `/skill axiom-concurrency` | Language error, not Xcode issue |
+| `sending 'self' risks causing data races` | `/skill axiom-concurrency` | Language error, not Xcode issue |
 | Type mismatch / compilation errors | Fix the code | These are code bugs |
 
 **axiom-build is for environment mysteries**, not code errors:
@@ -343,7 +343,7 @@ This router invokes specialized skills based on the specific issue:
 ## Example Invocations
 
 User: "My build failed with a linker error"
-→ Invoke: `skills/xcode-debugging.md` (environment-first diagnostic)
+→ Invoke: `skills/build-debugging.md` (framework search paths, linker flags); duplicate symbols → `spm-conflict-resolver` agent
 
 User: "Builds are taking 10 minutes"
 → Invoke: `skills/build-performance.md`
@@ -390,7 +390,7 @@ User: "I need to review TestFlight feedback"
 User: "How do I find crashes in App Store Connect?"
 → Invoke: See axiom-shipping (skills/app-store-connect-ref.md)
 
-User: "Where's the crash-free users metric in ASC?"
+User: "Where do I see crash counts by version in App Store Connect?"
 → Invoke: See axiom-shipping (skills/app-store-connect-ref.md)
 
 User: "How do I export crash data from App Store Connect?"

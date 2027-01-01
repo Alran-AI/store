@@ -40,7 +40,7 @@ Prefer the repository's installed versions and configuration over generic latest
 
 Use this sequence:
 
-```
+```text
 inspect dependencies
   -> identify actual frameworks/libraries
   -> select only matching plugins
@@ -87,6 +87,9 @@ The current RuboCop documentation lists:
 - `rubocop-graphql` — GraphQL-specific analysis
 - `rubocop-changed` — changed-files-only analysis
 - `rubocop-sketchup` — SketchUp Ruby API analysis
+- `rubocop-exception_messages` — raised exception message style (conditional)
+- `rubocop-spellcheck` — offline spell-checking for comments, strings, and docs (conditional)
+- `rubocop-guardrails` — opinionated Rails golden-path convention cops (conditional)
 
 Keep this list synchronized with `data/rubocop/plugins.yml` and the current upstream documentation.
 
@@ -279,13 +282,13 @@ Rails/Output:
 
 ## Verification
 
-Use the repository's configured RuboCop command first. When no command exists, prefer `bundle exec rubocop` for bundled applications.
+Use the repository's configured RuboCop command first. For pack-managed Rails repositories that is the pack lint command (`agentic-rails-pack#commands.lint`, resolved from `stack-pack/agentic-rails-pack/profile.json`).
 
 For plugin-specific work, verify both:
 
 ```bash
-bundle exec rubocop --show-cops
-bundle exec rubocop path/to/changed/files
+<pack lint command> --show-cops
+<pack lint command> path/to/changed/files
 ```
 
 Then run the repository's full lint/test checks.
@@ -298,6 +301,6 @@ RSpec Style Guide: https://rspec.rubystyle.guide/
 
 RuboCop RSpec extension: https://docs.rubocop.org/rubocop-rspec/
 
-Current upstream plugin taxonomy and loading guidance: RuboCop documentation, version 1.89, Plugins page. The page states that RuboCop 1.72 introduced the plugin system and recommends it for extensions that support it; it lists the official and third-party plugins catalogued by this repository.
+Current upstream plugin taxonomy and loading guidance: RuboCop documentation, version 1.91 (the version pinned in this repository's Gemfile.lock), Plugins page. The page states that RuboCop 1.72 introduced the plugin system and recommends it for extensions that support it; it lists the official and third-party plugins catalogued by this repository.
 
 Source: https://docs.rubocop.org/rubocop/latest/plugins.html

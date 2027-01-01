@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/fill-translations` from https://github.com/reactive-resume/reactive-resume
-at commit df77d6a479f89b1554a46c0e2e7b0bbaac8b676e (2026-11-19), under the MIT licence.
+at commit d7c902319476e79859281678d5dfef2f4325ede7 (2026-12-28), under the MIT licence.
 
 Copyright (c) 2026 Amruth Pillai
 

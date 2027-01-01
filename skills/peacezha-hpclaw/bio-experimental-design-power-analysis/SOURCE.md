@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/bioSkills/experimental-design/power-analysis` from https://github.com/peacezha/HPClaw
-at commit 00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5 (2026-11-02), under the MIT licence.
+at commit 54a16c786fd723b18e91d9114c89900ae2402a64 (2026-12-20), under the MIT licence.
 
 Copyright (c) 2026 peacezha
 

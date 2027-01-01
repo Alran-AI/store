@@ -59,7 +59,7 @@ This only applies to the source — the branch connection your app receives carr
 If you expect a branch to persist and be reused but a new one is created each time, check:
 
 1. The `id` field must be set and identical between sessions.
-2. The branch TTL hasn't expired. TTL is counted from when no session is using the branch. Default is 5 minutes and it **caps at 15 minutes**. Set `ttl_secs` or `ttl_mins` (mutually exclusive).
+2. The branch TTL hasn't expired. TTL is counted from when no session is using the branch. Default is 5 minutes; operators before 3.156.0 cap it at 15 minutes. Set `ttl_secs` or `ttl_mins` (mutually exclusive).
 
 ```json mirrord
 {
@@ -116,7 +116,7 @@ DynamoDB has no password-based auth. `"copy": { "mode": "all" }` **requires** `i
 **Solution:**
 
 ```json mirrord=feature.db_branches[]
-{ "type": "dynamodb", "iam_auth": { "type": "aws_rds" }, "copy": { "mode": "all" } }
+{ "type": "dynamodb", "connection": { "url": "AWS_ENDPOINT_URL_DYNAMODB" }, "iam_auth": { "type": "aws_rds" }, "copy": { "mode": "all" } }
 ```
 
 Also note: DynamoDB `filter` strings can't use `ExpressionAttributeValues`/`Names` placeholders; only self-contained expressions work. LSIs are not copied; branch tables use PayPerRequest billing.
@@ -139,7 +139,7 @@ MongoDB uses JSON-based filter syntax, not SQL. Filters must be valid MongoDB qu
 
 ## Schema migrations rejected
 
-`migrations` requires the branch `name` to be set and is only available for MySQL, MariaDB, PostgreSQL, and MSSQL. A migration that conflicts with one already applied to the branch fails your session only; the branch stays usable.
+`migrations` requires the branch `name` to be set and is only available for MySQL, MariaDB, PostgreSQL, CockroachDB, and MSSQL, and for ClickHouse with the `container` flavor. A migration that conflicts with one already applied to the branch fails your session only; the branch stays usable.
 
 ## Flyway/Liquibase refuses to migrate a schema-mode branch
 

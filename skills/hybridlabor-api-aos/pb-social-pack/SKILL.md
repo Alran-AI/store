@@ -21,7 +21,7 @@ est_time: 30-60 min
 ---
 
 # Release social pack
-Part of pb-content-studio (step f: social pack).
+Part of pb-content-studio (step f: social pack). For the craft of one post, hook or platform, open the matching guide in the `social-media` skill.
 What you get: posts per platform and clip cut-downs from your release recap, every claim traceable to a fact, handed off for publishing after your GO.
 
 ## Inputs
@@ -37,6 +37,7 @@ What you get: posts per platform and clip cut-downs from your release recap, eve
 4. content-engine (if present) or copywriting — facts.md → `social/<slug>/posts.md` per platform, each claim tagged `[F<n>]` — every claim has a tag that exists in facts.md — stops for approval
 5. ffmpeg — launch_video → `social/<slug>/clips/<name>_<WxH>.mp4` per format and per requested cut, for example `ffmpeg -ss <start> -t <seconds> -i <video> -vf "scale=<W>:<H>:force_original_aspect_ratio=increase,crop=<W>:<H>" -c:a copy <out>`, then `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 <out>` — ffprobe equals the asked WxH for every clip; on a mismatch stop with "clip <file> has WxH, expected ...", do not publish
 6. [GO] publish — platforms, post texts and the full clip list shown. The run stops here until the human types GO. No publish MCP exists, so the GO releases the hand-off: posts, clips and captions in `social/<slug>/publish.md`; upload is manual unless the human named a tool in step 2 — hand-off file written
+7. Optional (opt-in only) Upload-Post publish — finished, ffprobe-checked clips and posts from `publish.md` may be published via the user's own Upload-Post account only after this step's own explicit human GO for that batch and a dry-run/preview where supported; see `references/publish-social-upload-post.md` — per-platform result recorded in the run log, partial publish reported per platform, never retried blindly
 
 Run log: `production_artifacts/pb-social-pack-<date>.md` in the start directory, never committed
 
@@ -50,5 +51,6 @@ Run log: `production_artifacts/pb-social-pack-<date>.md` in the start directory,
 Rules
 - Anything other than the literal GO (case-insensitive) is not a GO; a GO covers only that one step, one time.
 - A failed check stops the run: write the failure into the run log and report. No silent retries.
+- Before the step 6 GO, check each post against its platform's text limit and media rules (for example the YouTube title length in the upload reference); a violation stops the run, and the agent never trims a post silently.
 - GO is by contract in every harness. The go-gate hook is only a backstop on Claude Code, OpenCode and agy (Codex: unverified; Cursor, Kimi: none). A missing hook is never permission to proceed.
 - Write one run-log line per step as it completes (`N. done|skipped|failed — artifact — check result`) and `WAITING FOR GO: <step>` at each gate.

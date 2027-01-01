@@ -1,11 +1,14 @@
 ---
 name: makepad-2-0-widgets
-description: Makepad 2.0 guidance for widgets; use when building or debugging Makepad UI code.
+description: "Choose and configure Makepad 2.0 widgets, including virtualized lists, using the installed widget API."
 source_repo: zhanghandong/makepad-skills
 source_type: community
 source: community
 date_added: '2026-09-21'
 risk: unknown
+license: MIT
+license_source: "https://github.com/zhanghandong/makepad-skills/blob/6e16c8d5beefcb410d57e83a799014beb2957977/README.md"
+license_attribution: "Adapted from zhanghandong/makepad-skills (skills/makepad-2.0-widgets/SKILL.md). License declared in the upstream README."
 ---
 ## When to Use
 - Choose Makepad widgets or diagnose widget properties, list virtualization, dialogs or custom drawing in an existing Makepad project.
@@ -252,10 +255,9 @@ ScrollYView{
 
 ## Examples
 
-```text
-User: Apply this skill to my current task.
-Assistant: Follow the workflow in this skill, cite limitations, and ask before risky steps.
-```
+> A large list loses the selected row when it scrolls out of view.
+
+Inspect the installed list widget's reuse model. Keep selection keyed by a stable record ID and verify it after scrolling away, returning and reordering rows.
 
 ## Limitations
 

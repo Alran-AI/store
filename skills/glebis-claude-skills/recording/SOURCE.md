@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `/recording` from https://github.com/glebis/claude-skills
-at commit 4d37d3b0af1f98cb4ac820d9abbce95e38e909fb (2026-11-10), under the MIT licence.
+at commit faf36db8254247226cb8a185db01a3f963b76295 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2025-2026 Gleb Kalinin
 

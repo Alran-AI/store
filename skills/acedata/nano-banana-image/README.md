@@ -2,7 +2,7 @@
 
 Use Nano Banana through the **Ace Data Cloud** API from an Agent Skills-compatible coding assistant. This Skill is maintained by Ace Data Cloud and uses your Ace service API key; it does not claim to be published by Nano Banana. Install it independently; the account Skill and an MCP server are optional.
 
-[简体中文](readme.zh-CN.md) · [skills.sh installation page](https://skills.sh/acedatacloud/skills/nano-banana-image) · [current models and pricing](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=nano_banana_image_pricing)
+[简体中文](readme.zh-CN.md) · [skills.sh installation page](https://skills.sh/acedatacloud/skills/nano-banana-image) · [current models and pricing](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen)
 
 ## 1. Install this service only
 
@@ -23,16 +23,14 @@ Actual account-Skill page captured on 2026-10-17, showing the same installation 
 
 ## 2. Register, sign in and get the correct API key
 
-1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=nano_banana_image_api_key); register and sign in if needed.
+1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen); register and sign in if needed.
 2. Open **General application**. If absent, choose **Initialize General Application**. Check **Nano Banana** access, current balance and price before submitting anything.
-3. Copy the key on the application card, or open **Manage Keys → Create** to create a separate key such as `skills.sh Nano Banana`. Set expiry and API/usage limits as needed. If **Allowed APIs** is enabled, include `/nano-banana/images` and `/nano-banana/tasks`. Other actions in SKILL.md may need extra routes.
+3. Click the copy button beside **API KEY** on the General application card (marked **1** below). If **Allowed APIs** is enabled, include `/nano-banana/images` and `/nano-banana/tasks`.
 4. Copy only the key value. Do not include `Bearer ` or screenshot redaction characters. A `platform-...` management token is not the service key.
 
-![Copy API key or open Manage Keys](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
+![General application API KEY copy button, marked 1](https://raw.githubusercontent.com/AceDataCloud/NanoBananaDify/2522b2f57210597af2db866445319334a1677a23/_assets/tutorial/get-api-key-en.png)
 
-![Create an optional dedicated key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
-
-These are existing, redacted **Ace console** screenshots from the [Suno Dify guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md), checked on 2026-10-18. They illustrate the shared key controls, not a Nano Banana run in skills.sh. The example name “Dify tutorial” is illustrative; use your own name. Menu labels may change.
+[Detailed key guide](https://platform.acedata.cloud/documents/platform-credential-create) · [Current Nano Banana pricing](https://platform.acedata.cloud/services/nano-banana?tab=pricing)
 
 ## 3. Put the key in the assistant's execution environment
 
@@ -46,31 +44,45 @@ For an already running IDE, restart it from the configured environment or use th
 
 ## 4. Submit once and inspect the result
 
-Read [SKILL.md](SKILL.md) and its exact request shape first. Ask your assistant to use **Nano Banana by Ace Data Cloud**, inspect the current price, and prepare a single image request using `nano-banana-2.1`. Approve the intended cost before it submits `/nano-banana/images`. Installation and a prepared request do not prove that generation ran.
-
-Run the existing Quick Start only after the key and intended cost are correct. For an asynchronous response, save its task ID and query **that same ID** at `/nano-banana/tasks`. Do not resubmit generation to check progress. Read the image URL from the completed result. Keep this endpoint's schema separate from the OpenAI-compatible image schema.
-
-Example request copied from this Skill's current Quick Start. **Billable: run only after confirming the service, price and intended request.** It has not been executed for this guide:
+Read [SKILL.md](SKILL.md) and check [current Nano Banana pricing](https://platform.acedata.cloud/services/nano-banana?tab=pricing). Approve one billable image before submitting. The synchronous Pro request and matching response excerpt below come from the Backend [integration guide (简体中文)](https://platform.acedata.cloud/documents/nano-banana-images-integration?lang=zh-CN); no generation was performed for this tutorial. The source has no Nano Banana 3 response example, so it is not relabeled as one.
 
 ```bash
 curl -X POST https://api.acedata.cloud/nano-banana/images \
   -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"action": "generate", "prompt": "a watercolor painting of a French countryside village", "model": "nano-banana"}'
+  -d '{"action":"generate","model":"nano-banana-pro","prompt":"A photorealistic close-up portrait of an elderly Japanese ceramicist with deep, sun-etched wrinkles and a warm, knowing smile. He is carefully inspecting a freshly glazed tea bowl. The setting is his rustic, sun-drenched workshop. The scene is illuminated by soft, golden hour light streaming through a window, highlighting the fine texture of the clay. Captured with an 85mm portrait lens, resulting in a soft, blurred background (bokeh). The overall mood is serene and masterful. Vertical portrait orientation.","count":1}'
 ```
 
-If the response returns a task ID, query that ID with the following command; replace `YOUR_TASK_ID` with the existing ID.
-
-```bash
-curl -X POST https://api.acedata.cloud/nano-banana/tasks \
-  -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"id":"YOUR_TASK_ID"}'
+```json
+{
+  "success": true,
+  "task_id": "70e6931b-6e34-43db-9e36-8765e2809d04",
+  "trace_id": "60df8d38-f265-4986-aec7-75c9220bced2",
+  "data": [
+    {
+      "image_url": "https://cdn.acedata.cloud/assets/examples/nanobanana/1d0160b4-93f9-4229-8926-ea9ef0bed336-34b3dc2195e8.png"
+    }
+  ]
+}
 ```
 
-The expected output is an actual returned audio/video/image URL after terminal success, not a URL copied from this guide. Keep the same task ID while pending.
+Open your actual returned `data[].image_url`; this excerpt omits the echoed `prompt`. New calls return their own IDs and images. Keep `task_id` and `trace_id`. For asynchronous submission or an interrupted connection, follow [the same-task completion procedure](SKILL.md#retrieve-the-same-task-to-completion) at `/nano-banana/tasks`. Missing/empty `finished_at` is pending, even with a preview URL; require a nonempty `finished_at` and `response.success=true` before returning `response.data[].image_url`. Do not resubmit generation to check progress. Check the original request's usage record for the final charge.
 
-Use the exact task response fields and terminal states in SKILL.md. A URL in this guide would be illustrative; no media generation was performed for this tutorial. Check the request/task history for one intended charge; a completed media link alone does not prove the final bill.
+## Advanced: Nano Banana 3
+
+Explicitly select `model:"nano-banana-3"` on `/nano-banana/images` for text-to-image or reference-image editing. Both support 1K, 2K, 4K and 8K; long ratios include `1:4`, `4:1`, `1:8` and `8:1`. Ratio availability is model-dependent; for any Nano Banana model, omit `aspect_ratio` when editing to let the model use input-image framing. `resolution` selects a tier independently, not guaranteed final pixel dimensions. Explicit `auto` follows recognized prompt layout instructions; without them, edits use reference-image framing (also for sharpness-only or “2K” prompts). An explicit ratio reframes and may redraw the image. See the complete [generation and editing procedures](SKILL.md#3-nano-banana-3-generation-and-editing).
+
+Nano Banana 3 costs 0.28 Credits per successful image at 1K/2K, 0.44 at 4K and 0.71 at 8K. Request `count` 1–4 (default 1); partial success bills only returned images. Check live pricing before a paid request. There is no `nano-banana-3:official` variant, and native availability does not establish OpenAI-compatible image-route support. Keep this endpoint's schema separate from the OpenAI-compatible image schema. [Public API document](https://platform.acedata.cloud/documents/nano-banana-images)
+
+For a transparent PNG, use `background:"transparent"` with `nano-banana-3`. To split an authorized reference image into aligned raster layers, use `action:"edit"`, a prompt, `image_urls`, `layers:true` and `count:1`; omit `background` or use `auto`/`opaque`, not `transparent`. On terminal success, stack `data[].image_url` in ascending `z_index`: 0 is the opaque base, followed by transparent foreground PNGs on the same canvas. One successful layer group is billed once at the selected resolution, not per returned layer. See [transparent-background and layer procedures](SKILL.md#4-nano-banana-3-transparent-backgrounds-and-raster-layers); use the same task to completion for asynchronous work.
+
+## Gemini-native clients
+
+For clients already using Gemini `generateContent`, put the Gemini model ID in the URL (for example, `gemini-nano-banana-3`), not `nano-banana-3` in the body. The result is image bytes in `candidates[].content.parts[].inlineData`, not an image URL or a task ID. See the [request, model sizes and result handling](SKILL.md#gemini-native-image-generation-and-editing) and the [public Gemini guide (简体中文)](https://platform.acedata.cloud/documents/gemini-generate-content-api?lang=zh-CN).
+
+## Optional: create a dedicated credential
+
+After the first run, use **Manage Keys → Create** if you need a separate scope, expiry or spending limit. It is not a prerequisite for the General application key. Follow the [detailed key guide](https://platform.acedata.cloud/documents/platform-credential-create) and include both `/nano-banana/images` and `/nano-banana/tasks` in any **Allowed APIs** restrictions.
 
 ## Troubleshooting
 
@@ -83,4 +95,4 @@ Use the exact task response fields and terminal states in SKILL.md. A URL in thi
 | Pending / timeout / 5xx | Read the same task or request history before considering a new submit. |
 | Media URL unavailable | Confirm terminal success and use the actual returned URL; share only task/trace ID with support. |
 
-Support: [dev@acedata.cloud](mailto:dev@acedata.cloud). Source: [AceDataCloud/Skills](https://github.com/AceDataCloud/Skills). skills.sh installation counters are not unique users or revenue. Source links use the four supported UTM fields for this skills.sh guide; they do not prove a registration or payment.
+Support: [dev@acedata.cloud](mailto:dev@acedata.cloud). Source: [AceDataCloud/Skills](https://github.com/AceDataCloud/Skills). skills.sh installation counters are not unique users or revenue. Source links use the three supported UTM fields for this skills.sh guide; they do not prove a registration or payment.

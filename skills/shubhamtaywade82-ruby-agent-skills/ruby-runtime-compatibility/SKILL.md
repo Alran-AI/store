@@ -2,6 +2,7 @@
 name: ruby-runtime-compatibility
 description: Use when determining or enforcing Ruby, Rails, Bundler, and runtime-version compatibility before implementing, upgrading, linting, debugging, or reviewing Ruby/Rails code.
 license: MIT
+compatibility: "MRI Ruby >= 3.2, Rails >= 7.1; flags Ruby 3.3/3.4/4.0 traps and Bundler lockfile parity."
 ---
 
 # Ruby Runtime Compatibility
@@ -152,6 +153,12 @@ baseline
 
 Treat major/minor framework upgrades as migration projects, not dependency-edit-only tasks.
 
+## Ruby 3.4 / 4.0 compatibility traps (with Ruby 3.2+ fallbacks)
+
+- **Promoted bundled gems**: Ruby 3.4 promoted `base64`, `csv`, `bigdecimal`, `mutex_m`, and `drb` out of default gems, and Ruby 4.0 promoted `ostruct`, `benchmark`, `logger`, and `pstore`. Add explicit `Gemfile`/gemspec dependencies before requiring them instead of assuming stdlib availability.
+- **Removed `CGI` library (Ruby 4.0+)**: Ruby 4.0 removed the full `CGI` library from default gems; use `require "cgi/escape"` (`CGI.escape` / `CGI.unescape` / `CGI.escapeHTML`) or `Rack::Request` / `URI` instead (keep full `CGI` only on verified Ruby < 4.0 constraints).
+- **URL and OpenSSL boundaries**: `URI.parse("http:///").hostname` returns `""` on Ruby 3.4+ (was `nil`), so treat both blank and `nil` hostnames as invalid; on Ruby 4.0 OpenSSL, reject legacy symbol SSL versions (`:TLSv1_2`) in favor of `OpenSSL::SSL::TLS1_2_VERSION` constants.
+
 ## CI and deployment
 CI matrices and deployment configurations are evidence of supported/runtime targets.
 
@@ -169,11 +176,13 @@ Version gates decide between APIs instead of rescue-ing NoMethodError; requireme
 ```ruby
 require "rubygems/version"
 
-RUBY_FLOOR = Gem::Version.new("3.1")
+RUBY_FLOOR = Gem::Version.new("2.6")
 raise "requires Ruby >= #{RUBY_FLOOR}" if Gem::Version.new(RUBY_VERSION) < RUBY_FLOOR
 
 def filter_present(list)
-  if RUBY_VERSION >= "3.4"          # targeted adoption of newer stdlib
+  # filter_map ships in Ruby 2.7; always compare versions with Gem::Version,
+  # never the String form ("2.10" < "2.7" lexicographically):
+  if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("2.7")
     list.filter_map { |v| v unless v.empty? }
   else                              # documented fallback for the floor
     list.reject(&:empty?)
@@ -208,7 +217,7 @@ When available, verify:
 ruby --version
 bundle --version
 bundle exec rails --version
-bundle exec rubocop --version
+<pack lint command> --version   # agentic-rails-pack#commands.lint
 ```
 
 For the repository-independent profile generator, use:
@@ -221,4 +230,25 @@ It must report evidence and conflicts rather than silently selecting a version.
 Never claim compatibility has been established unless the relevant runtime/tool evidence was actually observed.
 
 ## Source foundation
-This skill is repository-process guidance synthesized for AI coding agents. It intentionally does not hard-code a single Ruby or Rails version. Runtime truth comes from the target application's configuration, lockfile, CI, and deployment evidence.
+This skill is repository-process guidance synthesized for AI coding agents. It intentionally does not hard-code a single Ruby or Rails version. Runtime truth comes from the target application's configuration, lockfile, CI, and deployment evidence. For Rails upgrade mechanics (`app:update`, upgrade report, deprecation remediation), follow the official Upgrading Ruby on Rails guide: https://guides.rubyonrails.org/upgrading_ruby_on_rails.html
+## Static typing end-to-end
+
+Use RBS/Steep/Sorbet only when the repository already commits to typed Ruby; verify tool availability before assuming it.
+
+- Check for `sig/`, `RBS` files, `Steepfile`, or Sorbet configuration before adding types.
+- Keep type annotations and runtime behavior aligned; types are a development aid, not a runtime guarantee.
+- Run the type checker in CI with the same Ruby version as the application.
+- Prefer gradual typing at boundaries and public APIs before annotating every internal method.
+
+## Agent review checklist additions
+
+- [ ] type tooling is actually configured
+- [ ] annotations match runtime behavior
+- [ ] type checks run in CI
+- [ ] typing scope is justified
+
+## References
+
+| Load when | Reference | Covers | Patterns |
+|---|---|---|---|
+| static typing, RBS, Steep, or Sorbet work | [references/static-typing.md](references/static-typing.md) | Tool availability; gradual typing; runtime alignment; CI | none |

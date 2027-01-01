@@ -4,6 +4,9 @@ description: "Expert guidance for crafting effective prompts in Google Stitch, t
 risk: safe
 source: self
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/cf8b63cd153358b03833aff0d1f038c67317f10c/LICENSE"
+license_attribution: "Guide submitted by ALEKGG1 in PR #45. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # Stitch UI Design Prompting
@@ -383,7 +386,7 @@ Effective Stitch prompts are specific, context-rich, and visually descriptive. B
 **Remember:** Stitch is a starting point, not a final product. Use it to accelerate the design process, explore ideas quickly, and establish visual direction—then refine with human judgment and production standards.
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when translating a screen brief into a design workflow in Google Stitch.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

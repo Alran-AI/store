@@ -31,14 +31,14 @@ Signs you're making this harder than it needs to be:
 - ❌ Using UIImagePickerController (deprecated for photo selection)
 - ❌ Requesting full library access when picker suffices (privacy violation)
 - ❌ Ignoring `.limited` authorization status (users can't expand selection)
-- ❌ Not handling Transferable loading failures (the load returns nil)
+- ❌ Not handling Transferable loading failures (the load throws, or returns `nil` when no supported content type is found)
 - ❌ Synchronously loading images from picker results (blocks UI)
 - ❌ Decoding a full-resolution image into memory — a 48MP / RAW / panorama photo is a ~190 MB decompressed bitmap; loading it whole gets the app jetsammed (the "crashes on big photos" report). Downsample with ImageIO.
 - ❌ Using PhotoKit APIs when you only need to pick photos (over-engineering)
 - ❌ Assuming `.authorized` after user grants access (could be `.limited`)
 - ❌ Wrapping `PHAsset` / `PHFetchResult` / `PHChange` / `PHPhotoLibrary` in an `@unchecked Sendable` box, or adding a `@retroactive` conformance — **they are already `NS_SWIFT_SENDABLE` as of the iOS 26 SDK**. The compiler will NOT stop you: a redundant `extension` conformance is only a *warning* (the module's own conformance wins), and a wrapper `struct Box: @unchecked Sendable` compiles with **zero diagnostics**. So this merges silently and teaches the team to reach for `@unchecked` on PhotoKit types — the next one that genuinely isn't `Sendable` gets the same treatment and suppresses a real diagnostic
 - ❌ Conforming a `@MainActor` type to `PHPhotoLibraryChangeObserver` without `nonisolated` on the method — and silencing the resulting error with `@preconcurrency` or an isolated conformance, both of which build clean and trap at runtime
-- ❌ Passing a `@MainActor`-isolated closure to `performChanges` — it inherits isolation and traps on PhotoKit's serial queue; write `{ @Sendable in }`
+- ❌ Passing a `@MainActor`-isolated closure to `performChanges` — it inherits isolation but runs on PhotoKit's serial queue, a silent data race (with the 27.3 SDK there is no diagnostic and no trap); write `{ @Sendable in }`
 - ❌ Wrapping `PHImageManager.requestImage(for:targetSize:contentMode:options:)` in `withCheckedContinuation` — its handler is documented "called one or more times", so the second call is a double-resume crash. Not a blanket ban: `requestImageDataAndOrientation` is documented "called exactly once" and *is* continuation-safe
 
 ## Mandatory First Steps
@@ -51,8 +51,8 @@ Before implementing photo library features:
 What do you need?
 
 ┌─ User picks photos (no library browsing)?
-│  ├─ SwiftUI app → PhotosPicker (iOS 16+)
-│  └─ UIKit app → PHPickerViewController (iOS 14+)
+│  ├─ SwiftUI app → PhotosPicker
+│  └─ UIKit app → PHPickerViewController
 │  └─ NO library permission needed! Picker handles it.
 │
 ├─ Display user's full photo library (gallery UI)?
@@ -93,7 +93,7 @@ What do you need?
 
 ## Core Patterns
 
-### Pattern 1: SwiftUI PhotosPicker (iOS 17+)
+### Pattern 1: SwiftUI PhotosPicker
 
 **Use case**: Let users select photos in a SwiftUI app.
 
@@ -155,7 +155,7 @@ PhotosPicker(
 }
 ```
 
-#### Advanced Filters (iOS 15+/16+)
+#### Advanced Filters
 
 ```swift
 // Screenshots only
@@ -167,7 +167,7 @@ matching: .screenRecordings
 // Slo-mo videos
 matching: .slomoVideos
 
-// Cinematic videos (iOS 16+)
+// Cinematic videos
 matching: .cinematicVideos
 
 // Depth effect photos
@@ -187,9 +187,9 @@ matching: .all(of: [.images, .not(.screenshots)])
 matching: .all(of: [.images, .not(.any(of: [.screenshots, .panoramas]))])
 ```
 
-**Cost**: 15 min implementation, no permissions required
+**Permissions**: none required
 
-### Pattern 1b: Embedded PhotosPicker (iOS 17+)
+### Pattern 1b: Embedded PhotosPicker
 
 **Use case**: Embed picker inline in your UI instead of presenting as sheet.
 
@@ -216,7 +216,7 @@ struct EmbeddedPickerView: View {
                 Text("Select")
             }
             .photosPickerStyle(.inline)  // Embed instead of present
-            .photosPickerDisabledCapabilities([.selectionActions])  // Hide Add/Cancel buttons
+            .photosPickerDisabledCapabilities([.selectionActions])  // Hide Add and Cancel (both, because selection is .continuous)
             .photosPickerAccessoryVisibility(.hidden, edges: .all)  // Hide nav/toolbar
             .frame(height: 300)  // Control picker height
             .ignoresSafeArea(.container, edges: .bottom)  // Extend to bottom edge
@@ -245,7 +245,7 @@ struct EmbeddedPickerView: View {
 .photosPickerDisabledCapabilities([.search])  // Hide search
 .photosPickerDisabledCapabilities([.collectionNavigation])  // Hide albums
 .photosPickerDisabledCapabilities([.stagingArea])  // Hide selection review
-.photosPickerDisabledCapabilities([.selectionActions])  // Hide Add/Cancel
+.photosPickerDisabledCapabilities([.selectionActions])  // Hide Cancel, and Add too if selection is .continuous
 
 // Continuous selection for live updates
 selectionBehavior: .continuous
@@ -253,7 +253,7 @@ selectionBehavior: .continuous
 
 **Privacy note**: First time an embedded picker appears, iOS shows an onboarding UI explaining your app can only access selected photos. A privacy badge indicates the picker is out-of-process.
 
-### Pattern 2: UIKit PHPickerViewController (iOS 14+)
+### Pattern 2: UIKit PHPickerViewController
 
 **Use case**: Photo selection in UIKit apps.
 
@@ -303,20 +303,21 @@ config.filter = .livePhotos
 // Images and videos
 config.filter = .any(of: [.images, .videos])
 
-// Exclude screenshots (iOS 15+)
+// Exclude screenshots
 config.filter = .all(of: [.images, .not(.screenshots)])
 
-// iOS 16+ filters
+// More filters
 config.filter = .cinematicVideos
 config.filter = .depthEffectPhotos
 config.filter = .bursts
 ```
 
-#### UIKit Embedded Picker (iOS 17+)
+#### UIKit Embedded Picker
 
 ```swift
-// Configure for embedded use
-var config = PHPickerConfiguration()
+// Configure for embedded use. photoLibrary: makes the picker return asset identifiers;
+// without it, deselectAssets and moveAsset (below) do nothing
+var config = PHPickerConfiguration(photoLibrary: .shared())
 config.selection = .continuous  // Live updates instead of waiting for Add button
 // Note: `PHPickerMode.compact` (config.mode = .compact) is a `static var` in the SDK, so
 // Swift 6 language mode rejects it as shared mutable state. For a single-row picker use
@@ -339,18 +340,18 @@ picker.view.frame = containerView.bounds
 picker.didMove(toParent: self)
 ```
 
-**Updating picker while displayed (iOS 17+)**:
+**Updating picker while displayed**:
 ```swift
-// Deselect assets by their identifiers
+// Deselect assets by their identifiers (PHPickerResult.assetIdentifier)
 picker.deselectAssets(withIdentifiers: ["assetID1", "assetID2"])
 
 // Reorder assets in selection
 picker.moveAsset(withIdentifier: "assetID", afterAssetWithIdentifier: "otherID")
 ```
 
-**Cost**: 20 min implementation, no permissions required
+**Permissions**: none required
 
-### Pattern 2b: Options Menu & HDR Support (iOS 16+)
+### Pattern 2b: Options Menu & HDR Support
 
 The picker now exposes a location control (labelled `Location Included` on iOS 27) letting users choose to include or strip location metadata from photos. This works automatically with PhotosPicker and PHPicker. It is **user**-controlled — to strip metadata unconditionally, see Pattern 2c.
 
@@ -417,21 +418,21 @@ config.metadataOptions = [.removeLocation, .removeCaptions]
 // UIKit
 config.searchText = PHPickerSearchText("beach sunset")
 
-// Live update on an already-presented picker (extends the iOS 17 updatePicker path)
+// Live update on an already-presented picker (extends the updatePicker path)
 var update = PHPickerConfiguration.Update()
 update.searchText = PHPickerSearchText("golden retriever")
 picker.updatePicker(using: update)
 ```
 
-**Cost**: 2 min. One line to remove location metadata from every picked asset.
+One line to remove location metadata from every picked asset.
 
 ### Pattern 3: Handling Limited Library Access
 
 **Use case**: User granted limited access; let them add more photos.
 
-**Suppressing automatic prompt** (iOS 14+):
+**Suppressing automatic prompt**:
 
-By default, iOS shows "Select More Photos" prompt when `.limited` is detected. To handle it yourself:
+By default, a user who granted `.limited` access gets a system prompt to keep or change their selection, once per app launch, when your app first fetches assets. To handle it yourself:
 
 ```xml
 <!-- Info.plist - Add this to handle limited access UI yourself -->
@@ -498,14 +499,13 @@ nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
 }
 ```
 
-**Cost**: 30 min implementation
-
 ### Pattern 4: Saving Photos to Camera Roll
 
 **Use case**: Save captured or edited photos.
 
 ```swift
 import Photos
+import UIKit
 
 func saveImageToLibrary(_ image: UIImage) async throws {
     // Request add-only permission (minimal access)
@@ -515,45 +515,37 @@ func saveImageToLibrary(_ image: UIImage) async throws {
         throw PhotoError.permissionDenied
     }
 
-    // @Sendable is required if this is ever called from a @MainActor context —
-    // a bare block inherits the caller's isolation and traps on PhotoKit's queue
+    // Keep @Sendable: written inside a @MainActor type, a bare block inherits that
+    // isolation but runs on PhotoKit's queue, a silent data race
     try await PHPhotoLibrary.shared().performChanges { @Sendable in
         PHAssetCreationRequest.creationRequestForAsset(from: image)
     }
 }
 
-// With metadata preservation
-func savePhotoData(_ data: Data, metadata: [String: Any]? = nil) async throws {
+// Saving the original file data keeps its metadata; a UIImage does not carry it
+func savePhotoData(_ data: Data) async throws {
     try await PHPhotoLibrary.shared().performChanges { @Sendable in
         let request = PHAssetCreationRequest.forAsset()
-
-        // Write data to temp file for addResource
-        let tempURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("jpg")
-        try? data.write(to: tempURL)
-
-        request.addResource(with: .photo, fileURL: tempURL, options: nil)
+        request.addResource(with: .photo, data: data, options: nil)
     }
 }
 ```
-
-**Cost**: 15 min implementation
 
 ### Pattern 4b: Shared Albums `OS27`
 
 Three system sheets for creating, posting to, and customizing shared albums — iOS/macOS/visionOS 27, **not tvOS/watchOS**. Each has a SwiftUI modifier and a UIKit view controller.
 
 ```swift
-// Create — onCompletion receives PHSharedAlbumCreationResult? (albumIdentifier + albumURL)
+// Create — onCompletion receives PHSharedAlbumCreationResult? (albumIdentifier + albumURL, or error)
 .photosSharedAlbumCreationSheet(
     isPresented: $creating,
     defaultTitle: "Trip Photos",
     defaultSharingPolicy: .private,
     photoLibrary: .shared()
 ) { result in
-    guard let result else { return }   // nil == user cancelled
-    albumID = result.albumIdentifier
+    // Failure arrives as result.error; cancelling never calls this closure
+    if let error = result?.error { print("Album creation failed: \(error)"); return }
+    albumID = result?.albumIdentifier
 }
 
 // Post — completion is Result<String, any Error>; the String is the album identifier
@@ -579,7 +571,7 @@ Three system sheets for creating, posting to, and customizing shared albums — 
 | Cancel is **silent** on the creation and customization sheets | `isPresented` → false, `onCompletion` never fires. Teardown in the completion handler never runs. (The posting sheet documents no cancel behavior, and its `Result<String, _>` has no channel to signal one — treat it as unspecified) |
 | Completion/dismiss ordering is **inverted between siblings** | Creation: `onCompletion` fires *before* `isPresented` → false. Customization: `isPresented` → false *before* `onCompletion`. Code assuming one ordering breaks on the other |
 | Customization no-ops on a nil identifier | Both `isPresented == true` AND a non-nil `albumIdentifier` are required, and the id must be set *by the time* the sheet presents |
-| Customization is system-photo-library-only | Stated repeatedly in the ObjC header (not in the SwiftUI modifier's doc comment); a custom `PHPhotoLibrary` silently does nothing |
+| Customization is system-photo-library-only | Stated repeatedly in the ObjC header (not in the SwiftUI modifier's doc comment); for an album in any other library, "showing a customization sheet will fail" |
 | UIKit VCs never self-dismiss | All three delegates. You dismiss |
 | The UIKit creation delegate is **tri-state** | success = `creationResult` non-nil; failure = `error` non-nil; **cancel = both nil** |
 
@@ -637,7 +629,7 @@ func loadImage(from item: PhotosPickerItem) async -> UIImage? {
 
 **Loading with progress**:
 
-`loadTransferable`'s handler fires **exactly once**, so wrapping it in a continuation is safe. `PHImageManager.requestImage` is the opposite — it can call back repeatedly, and the same wrapper double-resumes and crashes (see Red Flags).
+`loadTransferable`'s handler is documented as called when the object loads or an error occurs, and the async overload covers the plain case, so reach for the handler only when you need its `Progress`. Never put `PHImageManager.requestImage` in a continuation: it can call back repeatedly, and the wrapper double-resumes and crashes (see Red Flags).
 
 ```swift
 func loadImage(
@@ -659,13 +651,11 @@ func loadImage(
 }
 ```
 
-**Cost**: 20 min implementation
-
 ### Pattern 6: Observing Photo Library Changes
 
 **Use case**: Keep your gallery UI in sync with Photos app.
 
-`PHPhotoLibraryChangeObserver` is **nonisolated** — the callback arrives on an arbitrary serial queue. Under Swift 6, conforming a `@MainActor` type without marking the method `nonisolated` is a compile error, and two of the compiler's three fix-its (`@preconcurrency`, isolated conformance) build clean but crash on device with `_dispatch_assert_queue_fail`. See axiom-concurrency (skills/isolation-inheritance-diag.md).
+`PHPhotoLibraryChangeObserver` is **nonisolated** — the callback arrives on an arbitrary serial queue. Without `InferIsolatedConformances`, conforming a `@MainActor` type without marking the method `nonisolated` is a Swift 6 compile error, and two of the compiler's three fix-its (`@preconcurrency`, isolated conformance) build clean but crash on device with `_dispatch_assert_queue_fail`. With `InferIsolatedConformances` on (`SWIFT_APPROACHABLE_CONCURRENCY = YES`, which new Xcode projects set), there is no error: the compiler silently infers the isolated conformance, which crashes the same way. See axiom-concurrency (skills/isolation-inheritance-diag.md).
 
 ```swift
 import Photos
@@ -713,8 +703,6 @@ The example replaces the whole array for clarity. Three things to change for a r
 - **Don't materialize the whole library.** `result.objects(at:)` allocates every `PHAsset` up front — a large spike on a 50k-photo library (see Anti-Pattern 5). `PHFetchResult` is already a lazy random-access collection that fetches in chunks; hold it and index into it from your cell provider, or set `options.fetchLimit`.
 - **If you drive a collection view with `insertedIndexes` / `removedIndexes` / `changedIndexes`,** assign `fetchResultAfterChanges` to your stored result *before* applying those deltas, or the data source and the batch update disagree.
 - **`Task { @MainActor in }` does not guarantee ordering.** Two rapid library changes can land out of order. If you apply incremental deltas rather than replacing wholesale, serialize the hops (an `AsyncStream` consumed by one task) so they cannot interleave.
-
-**Cost**: 30 min implementation
 
 ## Anti-Patterns
 
@@ -771,14 +759,16 @@ case .notDetermined:
 }
 ```
 
-**Why it matters**: iOS 14+ users can grant limited access. Treating it as denied frustrates users.
+**Why it matters**: Users can grant limited access. Treating it as denied frustrates users.
 
 ### Anti-Pattern 3: Synchronous Image Loading
 
 **Wrong**:
 ```swift
-// Blocks UI thread
-let data = try! selectedItem.loadTransferable(type: Data.self)
+// Blocks the main thread until the photo loads
+let done = DispatchSemaphore(value: 0)
+_ = selectedItem.loadTransferable(type: Data.self) { _ in done.signal() }
+done.wait()
 ```
 
 **Right**:
@@ -790,7 +780,7 @@ Task {
 }
 ```
 
-**Why it matters**: Large photos (RAW, panoramas) take seconds to load. Blocking UI causes ANR.
+**Why it matters**: Large photos (RAW, panoramas) take seconds to load. Blocking the main thread that long hangs the app.
 
 ### Anti-Pattern 4: Using UIImagePickerController for Photo Selection
 
@@ -853,7 +843,7 @@ let src = CGImageSourceCreateWithData(untrustedData as CFData, [
 - Unknown UTIs are **silently ignored** — a typo does not error, it just fails to widen the allowlist. Verify against the system-declared identifiers.
 - Unspecified = every supported format (today's behavior).
 - **Intersects** with the process-wide `CGImageSourceSetAllowableTypes`: only formats permitted by *both* get decoded.
-- Not to be confused with that function, which dates to iOS 17.2, applies process-wide, and can only be called once. The 27 addition is the **per-source** key — the first way to harden a single untrusted asset without committing the whole process.
+- Not to be confused with that function, which applies process-wide, and can only be called once. The 27 addition is the **per-source** key — the first way to harden a single untrusted asset without committing the whole process.
 
 There is no Swift-native ImageIO to migrate to: the `ImageIO.swiftmodule` added in 27 exposes **zero** public API. Keep writing the C-style `CGImageSource` calls.
 
@@ -867,7 +857,7 @@ There is no Swift-native ImageIO to migrate to: the `ImageIO.swiftmodule` added 
 
 **Pressure**: "Users will just tap Allow anyway."
 
-**Reality**: Since iOS 14, users can grant limited access. Full access request triggers additional privacy prompt. App Store Review may reject unnecessary permission requests.
+**Reality**: Users can grant limited access. Full access request triggers additional privacy prompt. App Store Review may reject unnecessary permission requests.
 
 **Correct action**:
 1. Use PhotosPicker or PHPicker (no permission needed)

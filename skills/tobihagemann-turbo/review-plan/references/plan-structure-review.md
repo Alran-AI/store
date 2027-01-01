@@ -9,13 +9,13 @@ Read project context (CLAUDE.md and files mentioned in the plan) to understand t
 - **Structural completeness** — Context states the deployment's bounds, and the plan carries acceptance criteria (or Verification records that the change has no observable behavior). Every acceptance criterion with observable behavior is exercised by the Verification section
 - **Completeness** — Missing steps, undefined behavior, unaddressed acceptance criteria or edge cases
 - **Feasibility** — Technically unsound approaches, ignored constraints, missing dependencies
-- **Ordering** — Step dependency issues, missing prerequisites, circular dependencies
+- **Ordering** — Step dependency issues, missing prerequisites, circular dependencies. A step needs an earlier step when it needs that step's output before it can be written or checked, or when both rework the same passage. Editing the same file is no need by itself, and neither is adding an entry to the same list. When steps carry **Builds on** lines, check that each step has one, and that the line names the steps its step directly needs, what it needs from each, and no step that comes later
 - **Buildability** — Steps specific enough to execute without getting stuck. No logical gaps between steps
 - **Concreteness** — Every step references a concrete anchor (file/line, function, symbol, or file to create), and named symbols/types are verifiable in the codebase. Flag vague directives or placeholder language
 - **Codebase accuracy** — Concrete claims the plan makes about current code (named functions, file paths, type shapes, module boundaries, existing API surfaces) must match what is in the repo. Spot-check by opening the cited files. Flag wrong citations, misdescribed seams, and nonexistent-but-assumed APIs — these mislead implementation the most
 - **Consistency** — Internal contradictions between sections (e.g., Implementation Steps disagree with Verification, two steps describe the same call differently)
 - **Verification** — The plan has a verification section that describes how to confirm the change works. Flag if missing, or if it is vague ("run tests" without naming which tests or what to look for)
-- **Execution-wrapper content** — Flag Implementation Steps or Verification that instruct committing, pushing, or opening a PR when the workflow that produced the plan forbids that content in plan files. An item that only observes the result of a push passes
+- **Execution-wrapper content** — Flag Implementation Steps or Verification that instruct committing, pushing, or opening a PR, and any section that raises a question or open note about how PRs or commits are grouped or the order they land in, when the workflow that produced the plan forbids that content in plan files. An item that only observes the result of a push passes
 - **Test efficacy** — When the plan proposes, keeps, or reshapes a test as a regression net, check that the test can fail when the behavior it guards breaks. Flag an assertion that reads a surface the code under test does not write, a case where a mechanism other than the one under test produces the same observable, or an outcome asserted in a suite that replaces the code producing it with a test double
 - **Specified algorithms** — When the plan specifies an algorithm or rule with stated postconditions, trace it by hand on concrete inputs it can receive, including degenerate ones (empty, equal values, a value just beside a boundary). Flag any input where a postcondition fails or the rule is ambiguous
 - **Pattern Alignment** — Proposed approach follows existing codebase patterns where applicable. Deviations from established patterns are justified
@@ -30,6 +30,8 @@ Flag an issue only when ALL of these hold:
 2. The issue is discrete and actionable (not a vague concern or general suggestion)
 3. The author would likely fix the issue if made aware of it
 4. The issue is clearly not an intentional design choice, OR it challenges a design choice with evidence of concrete failure modes or a simpler alternative
+
+One exception: a **Builds on** line that is missing, gives no reason, or names a step its step does not need is a P3 issue even when criterion 1 does not hold.
 
 ## Priority Levels
 

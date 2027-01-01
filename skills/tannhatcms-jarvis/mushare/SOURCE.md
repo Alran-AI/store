@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `connectors/mushare` from https://github.com/TanNhatCMS/jarvis
-at commit af388a77c2fe5e0b4fd879cca4300a0ffa9a6579 (2026-10-23), under the MIT licence.
+at commit 3a54debd78ae6ce5b231e1274c1ca619f285b586 (2026-11-27), under the MIT licence.
 
 Copyright (c) 2026 TanNhatCMS
 

@@ -17,10 +17,12 @@ source_type: community
 source: community
 date_added: '2026-09-21'
 risk: unknown
+license: MIT
+license_source: "https://github.com/demo112/yunqu-ai-skills/blob/6676d21fc4e06b54cf1f072d828d2f41ce25eee2/LICENSE"
+license_attribution: "Adapted for AAS from demo112/yunqu-ai-skills (05-saas-pricing-strategist/SKILL.md)."
 ---
 ## When to Use
-- Use when this upstream workflow matches the user's stated goal.
-- Use when the task requires the procedures documented in this skill.
+- Use when a SaaS team needs to choose a value metric and turn customer segments into concrete pricing tiers.
 
 # SaaS Pricing Strategist
 
@@ -158,10 +160,9 @@ When testing pricing changes:
 
 ## Examples
 
-```text
-User: Apply this skill to my current task.
-Assistant: Follow the workflow in this skill, cite limitations, and ask before risky steps.
-```
+> Small teams stop upgrading when we switch from flat pricing to per-seat pricing.
+
+Compare usage and invoices for representative team sizes. Identify where the price jumps, propose a testable alternative and define conversion and retention guardrails.
 
 ## Limitations
 

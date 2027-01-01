@@ -66,7 +66,7 @@ Content-Type: application/json
 
 | Header | Required | Values | Notes |
 |--------|----------|--------|-------|
-| apns-push-type | Required for watchOS 6+; recommended for macOS, iOS, tvOS, iPadOS | alert, background, complication, controls, fileprovider, liveactivity, location, mdm, pushtotalk, voip, widgets | Must match payload content |
+| apns-push-type | Required for watchOS; recommended for macOS, iOS, tvOS, iPadOS | accessory (iOS only), alert, background, complication, controls, fileprovider, liveactivity, location, mdm, pushtotalk, voip, widgets | Must match payload content |
 | apns-topic | Yes | Bundle ID (or .push-type.liveactivity suffix) | Required for token-based auth |
 | apns-priority | No | 10 (immediate), 5 (power-conscious), 1 (low) | Default: 10 when omitted — including for background pushes, where 10 is an error, so set 5 explicitly |
 | apns-expiration | No | UNIX timestamp or 0 | 0 = deliver once, don't store |
@@ -80,8 +80,8 @@ Content-Type: application/json
 | Status | Meaning | Common Cause |
 |--------|---------|--------------|
 | 200 | Success | |
-| 400 | Bad request | Malformed JSON, missing required header |
-| 403 | Forbidden | Expired JWT, wrong team/key, topic mismatch |
+| 400 | Bad request | Bad device token or wrong environment (`BadDeviceToken`), topic mismatch (`DeviceTokenNotForTopic`), bad or missing header |
+| 403 | Forbidden | Expired or invalid JWT, or a key for the other environment (`BadEnvironmentKeyIdInToken`) |
 | 404 | Not found | Invalid device token path |
 | 405 | Method not allowed | Not using POST |
 | 410 | Unregistered | Device token no longer active (app uninstalled) |
@@ -114,7 +114,7 @@ Content-Type: application/json
 | Signing key | APNs auth key (.p8 from developer portal) |
 | Token lifetime | Max 1 hour (403 ExpiredProviderToken if older) |
 | Refresh interval | Between 20 and 60 minutes |
-| Scope | One key works for all apps in team, both environments |
+| Scope | A team-scoped key covers every topic in the team, a topic-specific key only the topics you choose. New keys work in Sandbox or Production, not both; older team-scoped keys that work in both still do |
 
 ### Authorization Header Format
 
@@ -128,26 +128,26 @@ authorization: bearer eyAia2lkIjog...
 
 ### `aps` Dictionary Keys
 
-| Key | Type | Purpose | Since |
-|-----|------|---------|-------|
-| alert | Dict/String | Alert content | iOS 10 |
-| badge | Number | App icon badge (0 removes) | iOS 10 |
-| sound | String/Dict | Audio playback | iOS 10 |
-| thread-id | String | Notification grouping | iOS 10 |
-| category | String | Actionable notification type | iOS 10 |
-| content-available | Number (1) | Silent background push | iOS 10 |
-| mutable-content | Number (1) | Triggers service extension | iOS 10 |
-| target-content-id | String | Window/content identifier | iOS 13 |
-| interruption-level | String | passive/active/time-sensitive/critical | iOS 15 |
-| relevance-score | Number 0-1 | Notification summary sorting | iOS 15 |
-| filter-criteria | String | Focus filter matching | iOS 16 |
-| stale-date | Number | UNIX timestamp (Live Activity) | iOS 16.1 |
-| content-state | Dict | Live Activity content update | iOS 16.1 |
-| timestamp | Number | UNIX timestamp (Live Activity) | iOS 16.1 |
-| event | String | start/update/end (Live Activity) | iOS 16.1 |
-| dismissal-date | Number | UNIX timestamp (Live Activity) | iOS 16.1 |
-| attributes-type | String | Live Activity struct name | iOS 17 |
-| attributes | Dict | Live Activity init data | iOS 17 |
+| Key | Type | Purpose |
+|-----|------|---------|
+| alert | Dict/String | Alert content |
+| badge | Number | App icon badge (0 removes) |
+| sound | String/Dict | Audio playback |
+| thread-id | String | Notification grouping |
+| category | String | Actionable notification type |
+| content-available | Number (1) | Silent background push |
+| mutable-content | Number (1) | Triggers service extension |
+| target-content-id | String | Window/content identifier |
+| interruption-level | String | passive/active/time-sensitive/critical |
+| relevance-score | Number 0-1 | Notification summary sorting |
+| filter-criteria | String | Focus filter matching |
+| stale-date | Number | UNIX timestamp (Live Activity) |
+| content-state | Dict | Live Activity content update |
+| timestamp | Number | UNIX timestamp (Live Activity) |
+| event | String | start/update/end (Live Activity) |
+| dismissal-date | Number | UNIX timestamp (Live Activity) |
+| attributes-type | String | Live Activity struct name |
+| attributes | Dict | Live Activity init data |
 
 ### Alert Dictionary Keys
 
@@ -174,9 +174,9 @@ authorization: bearer eyAia2lkIjog...
 
 | Value | Behavior | Requires |
 |-------|----------|----------|
-| passive | No sound/wake. Notification summary only. | Nothing |
+| passive | Added to the notification list without sound or lighting the screen. | Nothing |
 | active | Default. Sound + banner. | Nothing |
-| time-sensitive | Breaks scheduled delivery. Banner persists. | Time Sensitive capability |
+| time-sensitive | Presented immediately. Breaks through scheduled delivery and Focus, unless the user turned that off. | Time Sensitive capability |
 | critical | Overrides DND and ringer switch. | Apple approval + entitlement |
 
 ### Example Payloads
@@ -288,7 +288,7 @@ authorization: bearer eyAia2lkIjog...
 | getDeliveredNotifications() | List in notification center |
 | removeDeliveredNotifications(withIdentifiers:) | Remove from center |
 | setNotificationCategories(_:) | Register actionable types |
-| setBadgeCount(_:) | Update badge (iOS 16+) |
+| setBadgeCount(_:) | Update badge |
 | supportsContentExtensions | Check content extension support |
 
 ### UNAuthorizationOptions
@@ -443,7 +443,7 @@ UNUserNotificationCenter.current().setNotificationCategories([messageCategory])
 | .hiddenPreviewsShowSubtitle | Show subtitle when previews hidden |
 | .allowAnnouncement | Siri can announce (deprecated iOS 15+) |
 
-### UNNotificationActionIcon (iOS 15+)
+### UNNotificationActionIcon
 
 ```swift
 let icon = UNNotificationActionIcon(systemImageName: "hand.thumbsup")
@@ -520,8 +520,8 @@ class NotificationService: UNNotificationServiceExtension {
 | Type | Extensions | Max Size |
 |------|-----------|----------|
 | Image | .jpg, .gif, .png | 10 MB |
-| Audio | .aif, .wav, .mp3 | 5 MB |
-| Video | .mp4, .mpeg | 50 MB |
+| Audio | .aif, .wav, .mp3, .m4a | 5 MB |
+| Video | .mp4, .mpeg (MPEG-1, MPEG-2), .avi | 50 MB |
 
 ### Payload Requirement
 
@@ -605,8 +605,30 @@ try await UNUserNotificationCenter.current().add(request)
 | Location authorization | Location trigger requires When In Use or Always authorization |
 | No service extensions | Local notifications do not trigger UNNotificationServiceExtension |
 | No background wake | Local notifications cannot use content-available for background processing |
-| App extensions | Local notifications cannot be scheduled from app extensions (use app group + main app) |
 | Pending limit | 64 pending notification requests per app |
+
+---
+
+## Notification Entities `OS27`
+
+Attach the app entities a notification is about, so Siri and Apple Intelligence can use them as context (Apple's "Providing contextual cues to Apple Intelligence and Siri"). The property is plural, `UNMutableNotificationContent.appEntityIdentifiers: [EntityIdentifier]`, from the UserNotifications–AppIntents cross-import overlay (import both); the article's singular `appEntityIdentifier` doesn't exist. Attach only entities the notification is about.
+
+```swift
+import AppIntents
+import UserNotifications
+
+func notifyShipped(_ order: OrderEntity) async throws {
+    let content = UNMutableNotificationContent()
+    content.title = "Your order shipped"
+    if #available(anyAppleOS 27, *) {
+        content.appEntityIdentifiers = [EntityIdentifier(for: order)]
+    }
+    let request = UNNotificationRequest(identifier: order.id, content: content, trigger: nil)
+    try await UNUserNotificationCenter.current().add(request)
+}
+```
+
+Remote notifications: Apple's APNs payload docs define no entity key. Send your own ID in the payload (with `"mutable-content": 1`) and set `EntityIdentifier(for: OrderEntity.self, identifier: id)` on the `mutableCopy()` in the service extension (unlike Now Playing's, this property isn't extension-unavailable). Whether the system resolves entities set there is unmeasured.
 
 ---
 
@@ -669,7 +691,7 @@ try await UNUserNotificationCenter.current().add(request)
 }
 ```
 
-### Start Payload (Channel-Connected, iOS 18+)
+### Start Payload (Channel-Connected)
 
 A broadcast (channel) push **cannot** start a Live Activity. You start it with a push-to-start payload sent to the device's push-to-start token, adding `input-push-channel` so the activity can then receive its updates over a channel:
 
@@ -697,7 +719,7 @@ A broadcast (channel) push **cannot** start a Live Activity. You start it with a
 }
 ```
 
-The channel must already exist and be valid before you send this payload, and a device not running iOS 18 or later won't start the activity from it.
+The channel must already exist and be valid before you send this payload.
 
 ### End Payload
 
@@ -719,7 +741,7 @@ The channel must already exist and be valid before you send this payload, and a 
 ### Push-to-Start Token
 
 ```swift
-// Observe push-to-start tokens (iOS 17.2+)
+// Observe push-to-start tokens
 for await token in Activity<GameAttributes>.pushToStartTokenUpdates {
     let tokenString = token.map { String(format: "%02x", $0) }.joined()
     sendPushToStartTokenToServer(tokenString)
@@ -736,11 +758,11 @@ for await tokenData in activity.pushTokenUpdates {
 }
 ```
 
-Content-state encoding rule: the system always uses default JSONDecoder — do not use custom encoding strategies in your ActivityAttributes.ContentState.
+Content-state encoding rule: the system always uses default JSONDecoder — do not use custom encoding strategies in your ActivityAttributes.ContentState. So a `Date` inside `content-state` or `attributes` is seconds since **2001** (Unix time minus 978307200), while `timestamp`, `stale-date` and `dismissal-date` are Unix time.
 
 ---
 
-## Broadcast Push API (iOS 18+)
+## Broadcast Push API
 
 Server-to-many push for Live Activities without tracking individual device tokens.
 
@@ -756,6 +778,8 @@ POST /4/broadcasts/apps/{TOPIC}
 |--------|-------|
 | apns-push-type | liveactivity |
 | apns-channel-id | {channelID} |
+| apns-expiration | UNIX timestamp or 0 (required here). A nonzero value on a No Storage channel is rejected |
+| apns-priority | 10, 5 or 1 (required here) |
 | authorization | bearer {JWT} |
 
 ### Subscribe via Channel

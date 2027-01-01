@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/plow-ahead` from https://github.com/BuilderIO/skills
-at commit d8e348172e25399b663b3f7ccb95ffe5a65720ef (2026-11-18), under the MIT licence.
+at commit 575d0376f8adf9bc87b2f5b1a18f3e2d3d7dde6d (2026-12-18), under the MIT licence.
 
 Copyright (c) 2026 Builder.io
 

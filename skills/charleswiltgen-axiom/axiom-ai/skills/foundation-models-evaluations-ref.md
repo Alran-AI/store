@@ -37,7 +37,7 @@ public protocol Evaluation: Sendable {
 
 `subject(from:)` is where you invoke the feature under test. Call the **real service you ship**, not a copy of its prompt.
 
-⚠️ **Do not let it throw for a failure your users will hit.** A throwing `subject(from:)` doesn't fail the sample — it makes every metric for that sample `.ignore`, and `.ignore` is excluded from aggregation. So the sample *leaves the denominator* and your pass rate goes **up**. A feature that trips guardrails on 20% of real inputs reports a better score than one that struggles through them. Catch, and score a sentinel.
+⚠️ **Do not let it throw for a failure your users will hit.** A throwing `subject(from:)` doesn't fail the sample — it makes every metric for that sample `.ignore`, and `.ignore` is excluded from aggregation. So the sample *leaves the denominator* and your pass rate reads **higher** than if the failure had counted. A feature that trips guardrails on 20% of real inputs reports a better score than one that struggles through them. Catch, and score a sentinel.
 
 ### A complete example
 
@@ -85,7 +85,7 @@ struct BookTaggingEvaluation: Evaluation {
 
     // Spell the concrete element type. Using the `Evaluators` typealias here compiles in
     // isolation but blows up with "unsupported recursion for reference to type alias
-    // 'Evaluators'" as soon as anything in the module touches inputColumn/responseColumn —
+    // 'Evaluators'" once code in another file touches inputColumn/responseColumn/expectedColumn,
     // which is exactly what result triage does. (Declaring `typealias Sample`/`Subject` on
     // the struct also fixes it.)
     @EvaluatorsBuilder<ModelSample<TaggingOutcome>, ModelSubject<TaggingOutcome>>
@@ -123,9 +123,10 @@ public struct Metric: Sendable, Equatable {
     public let name: String
     public let value: Metric.Value
     public let rationale: String?
+    public let metricDescription: String?
     public enum Value: Equatable, Sendable { case passing, failing, scoring(Double), ignore }
 
-    public init(_ name: String)
+    public init(_ name: String, description: String? = nil)
     public func passing(rationale: String? = nil) -> Metric
     public func failing(rationale: String? = nil) -> Metric
     public func scoring(_ value: Double, rationale: String? = nil) -> Metric   // numeric outcome
@@ -148,11 +149,11 @@ Evaluator { input, subject in
 | Trap | Reality |
 |---|---|
 | A bare `Metric("Accuracy")` | Has `value == .ignore` and `doubleValue == nil`. It's a **name token**, not a result — declare it once, use it both to produce results and to look them up. |
-| `Metric.==` | Compares name **and** value, so `Metric("A") != Metric("A").passing()`. Never use `==` to find a metric in a collection. |
+| `Metric.==` | A custom `==` whose compared fields the SDK doesn't document. Never use `==` to find a metric in a collection. |
 | `[Metric]` subscript and `DataFrame[metric:]` | Match by **name only** — these are what you look up with. |
 | `doubleValue` | `.passing → 1.0`, `.failing → 0.0`, `.scoring(x) → x`, `.ignore → nil`. |
 | `.ignore` | Excluded from every aggregation. Use it for samples with no ground truth. |
-| Conditionals or loops inside an `evaluators` block | **None of them compile.** `@EvaluatorsBuilder` has only `buildExpression`, a variadic `buildBlock`, and a `buildOptional` that returns an array nothing consumes. So no `if`, no `if/else`, no `for`, no `if #available`. Build the evaluator list outside the builder if you need branching. |
+| Conditionals or loops inside an `evaluators` block | `@EvaluatorsBuilder` has `buildExpression`, `buildOptional` and `buildPartialBlock`, but no `buildEither` or `buildArray`. So a bare `if` (and `if #available`) compiles; `if/else` and `for` fail with `closure containing control flow statement cannot be used with result builder 'EvaluatorsBuilder'`, and `switch` fails with a generic `failed to produce diagnostic for expression`. If you need any of them, build the list in a helper and write `return makeList()` in `evaluators`, without the `@EvaluatorsBuilder` attribute. Without `return`, the array goes through the builder and fails with the same generic diagnostic. |
 
 ## Datasets & Loaders
 
@@ -226,7 +227,7 @@ func bookTagging() async throws {
 }
 ```
 
-`.evaluates(_ evaluation:info:)` takes an `info: [String: String]` dictionary that labels the run (model, prompt version, dataset version) — it's what makes runs identifiable in Xcode's **Compare** view. The trait records the result as test **attachments**, which is also how you extract the raw input/response pairs for judge calibration.
+`.evaluates(_ evaluation:info:recordTranscripts:)` takes an `info: [String: String]` dictionary that labels the run (model, prompt version, dataset version) — it's what makes runs identifiable in Xcode's **Compare** view. The trait records the result as test **attachments**, which is also how you extract the raw input/response pairs for judge calibration. `recordTranscripts: true` also embeds each row's transcript in the `.xcevalresult` attachment (default `false`).
 
 **`EvaluationContext.current` outside an evaluation scope is a fatal error**, not an optional.
 
@@ -236,13 +237,13 @@ func bookTagging() async throws {
 let result = try await BookTaggingEvaluation().run(info: ["build": "1234"])
 ```
 
-**There are no run options.** No batch size, parallelism, timeout, or retry parameter exists anywhere on `Evaluation`, `EvaluationResult`, or `EvaluationTrait`. (The only `retries` in the framework is `SamplingStrategy.random(retries:)`, which is about *synthesizing* samples.) Don't invent them.
+**There are no execution options.** Beyond `info:` (and the trait's `recordTranscripts:`), no batch size, parallelism, timeout, or retry parameter exists anywhere on `Evaluation`, `EvaluationResult`, or `EvaluationTrait`. (The only `retries` in the framework is `SamplingStrategy.random(retries:)`, which is about *synthesizing* samples.) Don't invent them.
 
 ## Determinism, and where it runs
 
 A model is not a pure function, so an eval used as a CI gate flaps unless you pin what you can.
 
-**Pin the subject to greedy sampling.** `GenerationOptions(samplingMode: .greedy)` "always results in the same output for a given input" — verified byte-identical across runs on both device and simulator. This is set in *your* `subject(from:)`, since that's where you build the session:
+**Pin the subject to greedy sampling.** `GenerationOptions(samplingMode: .greedy)` "always produces the same output for a given input" — verified byte-identical across runs on both device and simulator. This is set in *your* `subject(from:)`, since that's where you build the session:
 
 ```swift
 let response = try await session.respond(
@@ -254,7 +255,7 @@ let response = try await session.respond(
 
 `GenerationOptions.sampling` is deprecated — the property is now **`samplingMode`**. Seeded sampling (`.random(top:seed:)`) is explicitly **"best effort"** per Apple and is *not* a determinism guarantee; use `.greedy` when you want reproducibility.
 
-⚠️ **You cannot pin the judge.** `ModelJudgeEvaluator` and `ToolCallEvaluator` accept only a `LanguageModel` — there is no public API to pass `GenerationOptions`, so a model-as-judge remains a nondeterminism source even when the subject is greedy. Report `computeStandardDeviation` on judge dimensions and size your gate above the noise.
+⚠️ **The evaluators do not pin the judge.** Neither `ModelJudgeEvaluator` nor `ToolCallEvaluator` has a `GenerationOptions` parameter, so nothing in their API pins a model-as-judge, which stays a nondeterminism source even when the subject is greedy. Report `computeStandardDeviation` on judge dimensions and size your gate above the noise.
 
 **Where it runs:**
 
@@ -262,9 +263,9 @@ let response = try await session.respond(
 |---|---|
 | Physical device with Apple Intelligence | Works. |
 | iOS Simulator | **Works — live inference**, using the *host Mac's* model (greedy output matches the Mac byte-for-byte). Requires the host Mac to have Apple Intelligence enabled. Claims that the Simulator can only compile, not run, models are wrong on Xcode 27. |
-| Xcode Cloud / hosted CI | **Unknown.** Apple documents nothing — the Xcode Cloud docs and Xcode 26/27 release notes never mention Apple Intelligence or Foundation Models. Assume unavailable until proven on your runner, and make the eval **skip** rather than fail. |
+| Xcode Cloud / hosted CI | **Unknown.** Neither the Xcode Cloud docs nor the Xcode release notes say whether Apple Intelligence models are available on Xcode Cloud. Assume unavailable until proven on your runner, and make the eval **skip** rather than fail. |
 
-⚠️ **`PrivateCloudComputeLanguageModel` will crash an unentitled process.** PCC requires the **managed** entitlement `com.apple.developer.private-cloud-compute`, which you must apply for — it is not self-serve. Worse, `availability` **reports `.available` without it**, and the subsequent `respond()` is a hard `Fatal error: Process is missing required entitlement` (SIGTRAP), not a thrown error. An availability check does not protect you. Its quota is also per-*person*, tied to the signed-in Apple Account, so a CI runner with no user signed in is a further unknown. Apple's own sample uses PCC for **offline dataset generation**, not as the model under test in CI.
+⚠️ **`PrivateCloudComputeLanguageModel` will crash an unentitled process.** PCC requires the **managed** entitlement `com.apple.developer.private-cloud-compute`, which you must apply for — it is not self-serve. Worse, `availability` **reports `.available` without it**, and the subsequent `respond()` is a **precondition failure** — a crash (SIGTRAP), not a thrown error. An availability check does not protect you. Its daily usage limits are also per-app and per-*user*, so a CI runner with no user signed in is a further unknown. Apple's own sample uses PCC for **offline dataset generation**, not as the model under test in CI.
 
 ## Aggregating metrics
 
@@ -277,7 +278,7 @@ public struct MetricsAggregator {
 }
 ```
 
-`custom(of:label:)` hands you `[Double]` — that metric's scores across all samples — and you return one number. This is the hook for any statistic the framework doesn't ship, notably **Cohen's kappa** for judge calibration.
+`custom(of:label:)` hands you `[Double]` — that metric's scores — and you return one number. It runs even when there are no scores: you get `[]`, and your return value is reported instead of `-1`. For `[]`, return a finite value that your gate rejects (`saveJSON` throws on infinity). This is the hook for any statistic the framework doesn't ship, notably **Cohen's kappa** for judge calibration.
 
 ```swift
 func aggregateMetrics(using aggregator: inout MetricsAggregator) {
@@ -308,13 +309,15 @@ func aggregateMetrics(using aggregator: inout MetricsAggregator) {
 ```swift
 public struct EvaluationResult: Sendable {
     public let resultID: UUID
-    public let evaluationID: String            // the evaluation's type name
+    public let evaluationID: String            // identifies the evaluation that produced the result
     public var summary: DataFrame { get }      // one row; columns are AggregateMetric
     public var detailed: DataFrame { get }     // one row per sample
     public let evaluationInfo: [String: String]
     public let startTime: Date
     public let endTime: Date
     public var duration: TimeInterval { get }
+    public let errors: EvaluationRunErrors     // failure summary for the run (see Error surface)
+    public var reportMetadata: [String: any Sendable] { get }
     public var groupedSummary: String { get }  // preformatted aggregates, by group
     public func aggregateValue(_ operation: AggregationOperation) -> Double
 }
@@ -364,12 +367,21 @@ for i in 0..<df.shape.rows {
 ```swift
 public enum EvaluationError: Error, LocalizedError {
     case missingTranscript(evaluatorType: String)
+    case duplicateMetricName(name: String)   // two metrics with one name for one sample
 }
 public enum SubjectInferenceError: Error, LocalizedError, Codable, Sendable, Hashable {
     case failed(reason: String)
 }
-public enum EvaluatorError: Error, LocalizedError, Codable, Sendable, Hashable {
-    case failed(evaluatorType: String, reason: String)
+public enum EvaluatorError: Error, LocalizedError, Sendable {
+    case failed(evaluator: (any EvaluatorProtocol)?, evaluatorType: String, reason: String)
+}
+public struct EvaluationRunErrors: Sendable, Codable, Hashable {   // result.errors
+    public var inferenceFailureCount: Int
+    public var evaluatorFailureCount: Int
+    public var failingEvaluatorTypes: Set<String>
+    public var anyInferenceProduced: Bool
+    public var metricsNotFound: [String]       // aggregator metrics no evaluator produced
+    public var hasFailures: Bool { get }
 }
 public enum EvaluationResultsError: LocalizedError, Equatable {
     case fileNotFound(URL), emptyJSONFile, invalidJSONFormat
@@ -392,13 +404,13 @@ A throwing **evaluator** only nullifies *its own* metric for that row — the ot
 
 ⚠️ **A throwing evaluator fails silently, and the wreckage *looks healthy*.** `EvaluationError.missingTranscript` and `ModelJudgeError` are **not** thrown out of `run()` — they're thrown from inside the evaluator, and the runner catches them like any other evaluator throw and records them in the `EvaluatorErrors` column.
 
-The deceptive part: the evaluator's metric column **still materializes** — as an all-`.ignore` column. So `containsColumn("ToolsAllPass", Metric.self)` returns **true** and everything looks fine. But an all-`.ignore` metric aggregates over an empty set, so **no aggregate row is emitted**, and `aggregateValue(.mean(of: toolsAllPass))` returns the not-found sentinel **-1**. Your suite goes green with no trajectory coverage whatsoever.
+The deceptive part: the evaluator's metric column **still materializes** — as an all-`.ignore` column. So `containsColumn("ToolsAllPass", Metric.self)` returns **true** and everything looks fine. But an all-`.ignore` metric aggregates over an empty set, so **no aggregate row is emitted**, and `aggregateValue(.mean(of: toolsAllPass))` returns the not-found sentinel **-1**. Unless a `>`, `>=` or `==` gate asserts on that metric, which `-1` fails, your suite goes green with no trajectory coverage whatsoever.
 
-Don't check for a missing column — check `EvaluatorErrors`. The only thing that reliably throws out of `run()` is the **loader** (a missing dataset file).
+Don't check for a missing column — check `EvaluatorErrors`. The **loader** (a missing dataset file) does throw out of `run()`.
 
 **Assert the error columns are absent** if you want a loud failure — see below.
 
-The two recorded errors surface as **conditionally present columns** in `result.detailed` (which is why they're `Codable`/`Sendable`/`Hashable` — they're cell values). They exist only if at least one failure occurred, and the string-typed TabularData subscript **traps on a missing column**, so guard:
+The two recorded errors surface as **conditionally present columns** in `result.detailed`. They exist only if at least one failure occurred, and the string-typed TabularData subscript **traps on a missing column**, so guard:
 
 ```swift
 if df.containsColumn("SubjectInferenceError", SubjectInferenceError.self) {
@@ -417,7 +429,7 @@ There is **no typed `ResultColumn` accessor for either error column** — use th
 
 The division: **`SubjectInferenceError` = your feature produced no output at all** (hence no `evaluatorType`). **`EvaluatorError` = your feature produced output but the scoring code blew up** (hence it carries `evaluatorType`).
 
-Because both failures are recorded rather than thrown, a wiring bug looks identical to a healthy run. Gate on it:
+Because both failures are recorded rather than thrown, a wiring bug fails nothing on its own. Gate on it:
 
 ```swift
 // Run this FIRST — otherwise every assertion below is computed over a phantom denominator.
@@ -425,31 +437,35 @@ Because both failures are recorded rather than thrown, a wiring bug looks identi
 #expect(!result.detailed.containsColumn("EvaluatorErrors", [EvaluatorError].self))
 ```
 
+`result.errors` (`EvaluationRunErrors`) summarizes the same run without a DataFrame lookup: `inferenceFailureCount`, `evaluatorFailureCount`, `anyInferenceProduced`, and `metricsNotFound` (metrics your aggregator names that no evaluator produced). `#expect(!result.errors.hasFailures)` fails on any of them.
+
 ## Persistence — and a trap
 
 ```swift
 // On a single result
-public func saveJSON(to directory: URL, includeReportMetadata: Bool = false) throws -> URL
-public func jsonData(includeReportMetadata: Bool = false, jsonOptions: …) throws -> Data
+public func saveJSON(to directory: URL, includeReportMetadata: Bool = false, includeTranscripts: Bool = false) throws -> URL
+public func jsonData(includeReportMetadata: Bool = false, includeTranscripts: Bool = false, jsonOptions: …) throws -> Data
 public init(jsonData: Data) throws
 public static func loadJSON(from url: URL) throws -> EvaluationResult
 public static func loadJSONLines(from url: URL) async throws -> [EvaluationResult]   // async
 
 // On a COLLECTION of results — not on a single one
 extension Collection where Element == EvaluationResult {
-    public func saveJSONLines(to url: URL, includeReportMetadata: Bool = false) throws -> URL
+    public func saveJSONLines(to url: URL, includeReportMetadata: Bool = false, includeTranscripts: Bool = false) throws -> URL
 }
 ```
 
 `saveJSON(to:)` takes a **directory** and returns the file URL it chose, naming the file `<evaluationID>-<resultID>.xcevalresult`. `loadJSON(from:)` takes a **file** URL and is static.
 
-⚠️ **JSON persistence is lossy, and the typed API traps on a reloaded result.** After `saveJSON` → `loadJSON` (or `init(jsonData:)` / `loadJSONLines`), *every* column comes back typed as `String`. Calling `aggregateValue(_:)`, `groupedSummary`, `detailed[metric:]`, or `detailed[someResultColumn]` on a reloaded result is an **uncatchable trap (SIGABRT)**, not a thrown error:
+⚠️ **JSON persistence is lossy, and some typed reads trap on a reloaded result.** After `saveJSON` → `loadJSON` (or `init(jsonData:)` / `loadJSONLines`) in Xcode 27.3, metric and aggregate columns keep their types, so `aggregateValue(_:)`, `groupedSummary`, and `detailed[metric:]` work. The input, response, expected and error columns come back as `String`, each cell holding the JSON text of the original value. Reading any column as the wrong type is an **uncatchable trap (SIGABRT)**, not a thrown error. `detailed[evaluation.inputColumn]` does it:
 
 ```
-Could not cast Column<Swift.String> to Column<Evaluations.AggregateMetric>
+Could not cast value of type 'TabularData.Column<Swift.String>' (0x…)
+                          to 'TabularData.Column<Evaluations.ModelSample<Swift.String>>' (0x…).
 ```
 
-On a reloaded result, only `resultID`, `evaluationID`, `evaluationInfo`, `startTime`, `endTime`, and `duration` are safe; cells must be read as `String` (each holds the JSON text of the original value). **The typed inspection API works only on the in-memory result returned by `run()`.** This looks like a beta defect — for now, do cross-run comparison in **Xcode's Compare view**, not by reloading persisted results in code.
+- **The error-column gate above always passes on a reloaded result**, even when samples failed, because those columns are no longer the types it asks for. Use `#expect(!result.errors.hasFailures)` (`errors` loads as `.clean` from a file that carries no `runErrors`).
+- Check `containsColumn(name, Type.self)` before you read any column. If a metric column isn't `Metric`, use the in-memory result from `run()` or **Xcode's Compare view**.
 
 ## Model-as-judge (open-ended output)
 
@@ -468,7 +484,7 @@ let coverage = ScoreDimension(
 )
 
 ModelJudgeEvaluator(
-    judge: PrivateCloudComputeLanguageModel(),   // default is SystemLanguageModel()
+    judge: PrivateCloudComputeLanguageModel(),   // default is SystemLanguageModel(); no default on watchOS
     dimensions: [coverage, groundedness],
     scoringMode: .discrete
 )
@@ -488,7 +504,7 @@ public struct ModelJudgePrompt<Input: ModelSampleProtocol>: Sendable {
 }
 ```
 
-Note `evaluationTarget` receives the **`ExpectedValue`**, not the `Subject`, and `reference` is `async throws` and returns a **`[String: String]`** of labelled context (source material, expected values). Omit `evaluationTarget` and the response is JSON-serialized for the judge.
+Note `evaluationTarget` receives the model's response as an **`Input.ExpectedValue`** (the subject's `value`, not the `Subject` wrapper), and `reference` is `async throws` and returns a **`[String: String]`** of labelled context (source material, expected values). Omit `evaluationTarget` and the response is JSON-serialized for the judge.
 
 - **Pairwise**: `ModelJudgeEvaluator.pairwise(_:scale:judge:scoringMode:evaluationTarget:)` compares against the sample's `expected` value as a baseline. It builds its own prompt, so `instructions:`/`reference:` don't apply. There is **no default scale** — you supply it, so the neutral point is whatever your scale's midpoint is. On the recommended 1–4 scale, mean **> 2.5** = better than baseline, **< 2.5** = regression. Run comparisons in **both orderings** and trust only verdicts that agree — pairwise judges carry position bias.
 - **`judgePrompt(for:output:)`** dumps the exact prompt the judge will receive — use it when a judge is behaving inexplicably.
@@ -497,7 +513,7 @@ A judge produces a numeric `Metric.scoring(_:rationale:)`, not pass/fail. **Cali
 
 ## Agentic / tool-call evaluation
 
-⚠️ **The subject must capture the transcript — and forgetting is silent.** `ToolCallEvaluator` throws `EvaluationError.missingTranscript`, but that throw is *caught by the runner and recorded*, not propagated. The `ToolsAllPass` / `ToolsPercentagePass` columns still appear — as all-`.ignore` columns, so they look present and healthy — but they aggregate over an empty set, `aggregateValue` on them returns **-1**, and the suite goes green with zero trajectory coverage. Assert the `EvaluatorErrors` column is absent; do not check for a missing column.
+⚠️ **The subject must capture the transcript — and forgetting is silent.** `ToolCallEvaluator` throws `EvaluationError.missingTranscript`, but that throw is *caught by the runner and recorded*, not propagated. The `ToolsAllPass` / `ToolsPercentagePass` columns still appear — as all-`.ignore` columns, so they look present and healthy — but they aggregate over an empty set, `aggregateValue` on them returns **-1**, and unless a `>`, `>=` or `==` gate asserts on them, the suite goes green with zero trajectory coverage. Assert the `EvaluatorErrors` column is absent; do not check for a missing column.
 
 ```swift
 func subject(from sample: ModelSample<String>) async throws -> ModelSubject<String> {
@@ -513,7 +529,7 @@ func subject(from sample: ModelSample<String>) async throws -> ModelSubject<Stri
 Tool evaluation measures **selection, not execution** — stub tools are correct and expected.
 
 ```swift
-// Declare metrics once, as properties — an inline Metric("…") can't be referenced from aggregateMetrics.
+// Declare metrics once, as properties, so evaluators, aggregateMetrics and assertions share one name.
 let toolsAllPass = Metric("ToolsAllPass")
 let toolsPercentagePass = Metric("ToolsPercentagePass")
 
@@ -541,12 +557,7 @@ init(unordered: [ToolExpectation])
 init(expected toolName: String, arguments: [ArgumentMatcher] = [])
 ```
 
-Note the init label is **`allowsAdditionalToolCalls:`** while the stored property is `allowsAdditionalCalls`. To get *both* `disallowed:` and no-additional-calls, use the `disallowed:` init and set the property afterward:
-
-```swift
-var expectation = TrajectoryExpectation(unordered: [...], disallowed: [ToolExpectation("sendEmail")])
-expectation.allowsAdditionalCalls = false
-```
+Note the init label is **`allowsAdditionalToolCalls:`** while the stored property is `allowsAdditionalCalls`. The two inits are alternatives: Apple's doc says "Using disallowed expectations always allows additional tool calls". To reject *every* call that matches no expectation instead, use `init(ordered:unordered:allowsAdditionalToolCalls:)` with `allowsAdditionalToolCalls: false`.
 
 | API | Detail |
 |---|---|
@@ -558,23 +569,23 @@ expectation.allowsAdditionalCalls = false
 
 `ArgumentMatcher` (9 cases): `.exact(argumentName:value:)`, `.keyOnly(argumentName:)`, `.oneOf(argumentName:allowedValues:)`, `.range(argumentName:minimum:maximum:)`, `.pattern(argumentName:regex:)`, `.contains(argumentName:substring:)`, `.hasPrefix(argumentName:prefix:)`, `.hasSuffix(argumentName:suffix:)`, `.naturalLanguage(argumentName:criteria:)` (semantic match — `uplifting` / `happy` / `cheerful` all satisfy one criterion). `ToolCallEvaluator(allPass:percentagePass:argumentMatchModel:)` takes the model that judges `.naturalLanguage` matches.
 
-⚠️ **watchOS**: the 2-argument `ToolCallEvaluator(allPass:percentagePass:)` is `@available(watchOS, unavailable)`. The 3-argument `argumentMatchModel:` initializer is available.
+⚠️ **watchOS**: the 2-argument `ToolCallEvaluator(allPass:percentagePass:)` is `@available(watchOS, unavailable)`. The 3-argument `argumentMatchModel:` initializer is available. The tool-calling subject above also fails there (`'init(model:tools:instructions:)' is unavailable in watchOS`), because its `model:` defaults to `SystemLanguageModel`; pass one explicitly, such as `LanguageModelSession(model: PrivateCloudComputeLanguageModel(), tools: …, instructions: …)` (PCC needs its managed entitlement; see above) or a custom `LanguageModel`.
 
 `TrajectoryExpectation` is `Generable`, so tool-eval samples can be synthesized — but the generator **doesn't know your tools exist**. Enumerate the tools, their purpose, the ordering rules, and which matchers to use, in its instructions.
 
 ## API Quick Reference
 
 - **`Evaluation`** — `dataset: some Loader`, `subject(from:) async throws -> Subject`, `@EvaluatorsBuilder var evaluators`, `aggregateMetrics(using:)` (required, no default); `run(info:) async throws -> EvaluationResult`.
-- **`Metric`** — `init(_:)`, `.passing/.failing/.scoring(_:)/.ignore(rationale:)`, `.value`, `.rationale`, `.doubleValue`.
-- **`Evaluator { (input, subject) async throws -> Metric }`**; `subject.value` is the output. No `if/else` in the builder.
+- **`Metric`** — `init(_:description:)`, `.passing/.failing/.scoring(_:)/.ignore(rationale:)`, `.value`, `.rationale`, `.doubleValue`.
+- **`Evaluator { (input, subject) async throws -> Metric }`**; `subject.value` is the output. No `if/else`, `switch` or `for` in the builder.
 - **Samples/loaders** — `ModelSample(prompt:expected:instructions:generationSchema:expectations:)`, `.promptDescription`; `ArrayLoader`, `JSONLoader`, `StreamLoader`, `Loader`.
 - **Synthesis** — `[ModelSample].makeSamples(_:targetCount:sessionProvider:validator:)`; `SampleGenerator` (`actor`; `run()`, `samples`, `invalidSamples`); `SamplingStrategy.random(retries:)` / `.slidingWindow`.
-- **Swift Testing** — `.evaluates(_:info:)`, `EvaluationContext.current.result`.
+- **Swift Testing** — `.evaluates(_:info:recordTranscripts:)`, `EvaluationContext.current.result`.
 - **Aggregation** — `MetricsAggregator.computeMean/Median/Mode/Minimum/Maximum/StandardDeviation/Variance(of:)`, `custom(of:label:_:)`, `group(_:_:)`; `AggregationOperation`; `aggregateValue(_:) -> Double` (**-1 if not found**).
-- **Results** — `EvaluationResult.summary/.detailed/.groupedSummary/.evaluationInfo/.duration`; `ResultColumn` via `inputColumn`/`responseColumn`/`expectedColumn`; `DataFrame[column]` and `DataFrame[metric:]`.
-- **Errors** — `EvaluationError.missingTranscript`, `SubjectInferenceError`, `EvaluatorError`, `EvaluationResultsError`, `ModelJudgeError`.
+- **Results** — `EvaluationResult.summary/.detailed/.groupedSummary/.evaluationInfo/.duration/.errors`; `ResultColumn` via `inputColumn`/`responseColumn`/`expectedColumn`; `DataFrame[column]` and `DataFrame[metric:]`.
+- **Errors** — `EvaluationError.missingTranscript/.duplicateMetricName`, `SubjectInferenceError`, `EvaluatorError`, `EvaluationRunErrors` (`result.errors`), `EvaluationResultsError`, `ModelJudgeError`.
 - **Judge** — `ModelJudgeEvaluator(_:scale:judge:scoringMode:)` / `(judge:dimensions:scoringMode:)` / `prompt:` overloads / `.pairwise(…)`; `ScoringScale.numeric/.passFail/.custom`; `ScoreDimension` (+ `.metric`); `ScoringMode.discrete/.continuous`; `ModelJudgePrompt`; `judgePrompt(for:output:)`.
-- **Tool calls** — `ToolCallEvaluator(allPass:percentagePass:argumentMatchModel:)`; `TrajectoryExpectation` has four inits — `(ordered:unordered:allowsAdditionalToolCalls:)`, `(ordered:unordered:disallowed:)`, `(unordered:)`, `(expected:arguments:)` — and `allowsAdditionalCalls` is a settable **property**, not an init label (`disallowed:` and `allowsAdditionalToolCalls:` are on different inits); `ToolExpectation(_:arguments:)` + `.anyOrder(_:)`; `ArgumentMatcher` (9 cases); `StructuredTranscript` via `session.transcript.structuredTranscript`.
+- **Tool calls** — `ToolCallEvaluator(allPass:percentagePass:argumentMatchModel:)`; `TrajectoryExpectation` has four inits — `(ordered:unordered:allowsAdditionalToolCalls:)`, `(ordered:unordered:disallowed:)`, `(unordered:)`, `(expected:arguments:)` — `allowsAdditionalCalls` is the property behind the `allowsAdditionalToolCalls:` label, and the `disallowed:` init always allows additional calls; `ToolExpectation(_:arguments:)` + `.anyOrder(_:)`; `ArgumentMatcher` (9 cases); `StructuredTranscript` via `session.transcript.structuredTranscript`.
 
 ## Resources
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `agent-plugins/ngautopilot-angular-architecture/skills/angular-components-shared-ui-library-contract` from https://github.com/janpereira-dev/ngAutoPilot
-at commit 10fb3bd5258977a9b0c98d5c1d2f3f2b62a5cf5d (2026-11-02), under the MIT licence.
+at commit b5522359c0ac92cf4e2e5b6a976f8fbef9f5e7f9 (2026-12-29), under the MIT licence.
 
 Copyright (c) 2026 NgAutoPilot contributors
 

@@ -9,7 +9,7 @@
 - Required bot scopes: `chat:write`, `im:write`, `users:read`, `users:read.email`. Add `chat:write.public` to post in channels the bot hasn't joined
 - Use Channel ID (starts with `C`), not channel name
 - Slack overrides go in `providers.slack.override.body`, which Courier passes to `chat.postMessage`. `message.channels` keys are channel ids such as `direct_message`, not `slack`
-- Journey send nodes: `access_token` must be a runtime reference, never a literal token — see [Slack in Journeys](#slack-in-journeys)
+- Journey send nodes: `access_token` must be a runtime reference, never a literal token. See [Slack in Journeys](#slack-in-journeys)
 
 ### Common Mistakes
 - Exceeding Slack's rate limits (about 1 message per second per channel). Set a [send rate limit](../guides/providers.md#send-rate-limits) on the Slack provider config and Courier queues the excess. It covers the whole config, not one channel
@@ -18,11 +18,15 @@
 
 **Send DM by Email (TypeScript):**
 ```typescript
+// access_token is a required string; fail loudly if the env var is missing
+const slackToken = process.env.SLACK_BOT_TOKEN;
+if (!slackToken) throw new Error("SLACK_BOT_TOKEN is not set");
+
 await client.send.message({
   message: {
     to: {
       slack: {
-        access_token: process.env.SLACK_BOT_TOKEN,
+        access_token: slackToken,
         email: "jane@acme.com"
       }
     },
@@ -33,11 +37,12 @@ await client.send.message({
 
 **Send to Channel (TypeScript):**
 ```typescript
+// slackToken: checked as in Send DM by Email
 await client.send.message({
   message: {
     to: {
       slack: {
-        access_token: process.env.SLACK_BOT_TOKEN,
+        access_token: slackToken,
         channel: "C0123ABCDEF"
       }
     },
@@ -110,7 +115,7 @@ A `ts` in the override doesn't edit anything. The override body goes to Slack's 
 // Schedule with Courier's delay. Slack's post_at isn't read by chat.postMessage
 await client.send.message({
   message: {
-    to: { slack: { access_token: process.env.SLACK_BOT_TOKEN, channel: "C0123ABCDEF" } },
+    to: { slack: { access_token: slackToken, channel: "C0123ABCDEF" } }, // slackToken: checked as in Send DM by Email
     content: { version: "2022-01-01", elements: [{ type: "text", content: "Daily standup reminder!" }] },
     delay: { until: new Date(Date.now() + 60 * 60 * 1000).toISOString() } // 1 hour from now
   }
@@ -130,7 +135,7 @@ A delay can run up to 31 days. See [scheduling.md](../guides/scheduling.md#times
 
 ## Slack in Journeys
 
-Journey send nodes deliver to Slack via the node's `to.slack` override — exactly one destination (`channel` ID, `user_id`, or `email`) plus an optional `access_token`. Two rules differ from the Send API: the token must be a **runtime reference** like `{{data.slack_token}}` (a literal `xoxb-...` is rejected; omit it to use the stored profile or tenant token), and the destination never falls back to the journey's user — always set it on the node. Full node shape, examples, and template channel values: [journeys.md](../guides/journeys.md#slack-and-teams-sends).
+Journey send nodes deliver to Slack via the node's `to.slack` override, with exactly one destination (`channel` ID, `user_id`, or `email`) plus an optional `access_token`. Two rules differ from the Send API: the token must be a **runtime reference** like `{{data.slack_token}}` (a literal `xoxb-...` is rejected; omit it to use the stored profile or tenant token), and the destination never falls back to the journey's user — always set it on the node. Full node shape, examples, and template channel values: [journeys.md](../guides/journeys.md#slack-and-teams-sends).
 
 ## Related
 

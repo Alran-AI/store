@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/qe-test-execution` from https://github.com/proffesor-for-testing/agentic-qe
-at commit 62eab1856ac23db18946e6a77a5ad3085fcaa3c9 (2026-11-18), under the MIT licence.
+at commit 8ada7398284a76d7e9711e7170f9f128c9e1536d (2026-12-31), under the MIT licence.
 
 Copyright (c) 2025 Agentic QE Contributors
 

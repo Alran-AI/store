@@ -1,7 +1,7 @@
 ---
 name: cloudbase-platform
 description: CloudBase platform overview and routing guide. This skill should be used when users need high-level capability selection, platform concepts, console navigation, realtime (broadcast / presence / live database changes), or cross-platform best practices before choosing a more specific implementation skill.
-version: 2.37.9
+version: 2.40.0
 license: MIT
 alwaysApply: false
 ---
@@ -43,8 +43,9 @@ If a referenced sibling skill file is missing from this environment, ask the use
 - Official HTTP API clients -> `../http-api-cloudbase/SKILL.md`
 - Document database -> `../cloudbase-document-database-web-sdk/SKILL.md` or `../cloudbase-document-database-in-wechat-miniprogram/SKILL.md`
 - CloudBase PostgreSQL / PG -> `../postgresql-development-cloudbase/SKILL.md`
+- **Document API carried by PostgreSQL (pgdoc / PG Document plugin)** -> `../postgresql-development-cloudbase/references/pgdoc.md` — a third option when an environment was created in PostgreSQL mode but the app already uses document-database SDK calls (`app.database()` / `db.collection()` / `wx.cloud.database()` / cloud functions). Enabling the plugin keeps those calls and their HTTP API unchanged; do not rebuild the environment or rewrite to `app.rdb()`. New PG business tables still use the PG path above.
 - Realtime / live push / channels / live table change subscriptions / multiplayer sync -> `../postgresql-development-cloudbase/references/realtime.md`
-  - **PG mode only.** Read its Step 0 before writing realtime code: `describeRealtime` only reads settings, so do not call `enableRealtime` as a routine step — ask the user before provisioning.
+  - **PG mode only.** Read its Step 0 before writing realtime code: Realtime uses a two-state model (`Suspend: false` enabled / `Suspend: true` disabled; first enable silently initializes). `describeRealtime` only reads state/settings — confirm with the user before calling `enableRealtime`.
   - `app.realtime()` (Broadcast / Presence / Postgres CDC) is **not** document-database `collection.watch()`. Do not answer a realtime request with `watch()` code, or the reverse.
 - PostgreSQL schema and data modeling -> `../postgresql-development-cloudbase/SKILL.md`; existing MySQL only -> `../relational-database-mcp-cloudbase/SKILL.md`
 - Cloud storage -> `../cloud-storage-web/SKILL.md`
@@ -118,18 +119,30 @@ When working with domain-related tasks, use the correct tool based on the requir
 |-------------|------|------------|---------|
 | **Security Domain (安全域名)** | `manageEnv(action="addSecurityDomain" \| "removeSecurityDomain")` | `domains` (array of host:port strings) | CORS/request source validation for browser uploads. No certificate involved. (Deprecated alias: `envDomainManagement`.) |
 | **Reuse existing Custom Domain** | `queryGateway(listCustomDomains)` → `manageGateway(createRoute)` | `domain` = existing custom domain; route fields | Expose a service/path on an already-bound custom domain. **No certificateId.** Prefer this when a custom domain already exists. |
-| **Bind new Custom Domain (自定义域名)** | `manageGateway(action="bindCustomDomain")` | `domain` (string), `certificateId` (string) | First-time bind of a new public HTTPS domain. Requires certId from SSL console. |
+| **Bind new Custom Domain (自定义域名)** | `manageGateway(action="bindCustomDomain")` | `domain` (string), `certificateId` (string) | First-time bind of a new public HTTPS domain **without a parent wildcard domain**. Requires certId from SSL console. |
+| **Bind a subdomain under an existing wildcard domain (继承泛域名)** | `manageGateway(action="bindCustomDomain")` | `domain` (string), `accessType="NONE"` | Platform edition already has a wildcard domain such as `*.example.com`. The precise subdomain inherits the parent certificate, protocol and DNS. **No certificateId; do not look up an SSL certificate.** |
 | **Delete Custom Domain** | `manageGateway(action="deleteCustomDomain")` | `domain` (string) | Remove custom domain binding (only after routes on that domain are deleted). |
 | **Disable / enable gateway route** | `manageGateway(action="disableRoute" \| "enableRoute")` | `path` (required), prefer explicit `domain` | Toggle `Routes[].Enable` via `ModifyHTTPServiceRoute` (not `ModifyGatewayRoute`). |
 | **Disable static hosting default domain** | `queryGateway(listRoutes)` → `manageGateway(disableRoute)` | `domain` = `*.tcloudbaseapp.com` (`DomainType=STATIC_STORE`, `IsDefault=true`), usually `path="/"` | Turns off public access on the shared hosting CDN default host. **Do not use `manageHosting`.** |
 
 **Key indicators for choosing the right tool:**
 - Task mentions "自定义域名访问" but env already has a custom domain → `listCustomDomains` then `createRoute(domain=...)` (no certificateId)
-- Task mentions "certificate ID" or "SSL" **and** needs to bind a **new** domain → `manageGateway(action="bindCustomDomain")`
+- Platform edition already has a wildcard domain and the task is to bind a precise subdomain → `manageGateway(action="bindCustomDomain", accessType="NONE")` (no certificateId, no protocol); do not look up a certificate in the SSL console
+- Task mentions "certificate ID" or "SSL" **and** needs to bind a **new** domain without a parent wildcard domain → `manageGateway(action="bindCustomDomain")`
 - Task mentions "浏览器上传" or "CORS" or "安全域名" → Use `manageEnv(action="addSecurityDomain" / "removeSecurityDomain")`
 - Task mentions "public access" or "HTTPS" with domain → Prefer reuse via `createRoute` when possible; only `bindCustomDomain` for first-time domain bind
 - Task mentions "关闭/禁用静态托管默认域名" / `*.tcloudbaseapp.com` → `queryGateway(listRoutes)` then `manageGateway(disableRoute)` with that STATIC_STORE domain; never invent `ModifyGatewayRoute`
 - Task asks about the **whole onboarding flow** (能不能绑、要等多久、解析怎么配、备案是不是前置) or a bound domain is not reachable → follow `../cloud-api-operations/references/recipes/custom-domain.md`: run the read-only `VerifyHTTPServiceRoute` pre-check first, then bind, then poll `Status` / `DNSStatus`. That recipe also covers why domain registration / DNS / ICP calls may return `UnauthorizedOperation` for an account-level identity.
+
+### Gateway authentication (path level)
+
+HTTP authentication is a switch on each route (`Routes[].EnableAuth`), not an environment-wide login mode. When the environment already has an enterprise identity source or authentication enabled on existing paths:
+
+- Before adding or changing a route, read current paths with `queryGateway(action="listRoutes")` and keep their authentication setting. `updateRoute` keeps `EnableAuth` when `auth` is omitted; do not pass `auth: false` only to make a browser request work.
+- Do not build a second login page in the app. With authentication enabled, a browser visiting the path is redirected to the hosted login page and returns after sign-in; a server-side call without credentials returns `MISSING_CREDENTIALS` and needs an `accessToken` from the Web SDK in the `Authorization` header.
+- Which paths require sign-in is the user's decision. Do not enable authentication on every new route (static assets, health checks and callback endpoints often need to stay public), and do not disable it on a protected path.
+
+See https://docs.cloudbase.net/service/authentication.
 
 ### Error Code Troubleshooting: Route Through Official Docs
 
@@ -254,7 +267,7 @@ When a task explicitly requires recording operation steps or results to a file (
 - **Session management**: For route guards and login proof, use `auth.getSession()` and require `data.session`; do not use deprecated `getLoginState()` or `auth.getUser()` / `auth.getCurrentUser()` as proof of real login.
 - **Provider and login-method setup**: Use `queryAppAuth` / `manageAppAuth`, not the MCP `auth` tool
 - **Anonymous login is disabled by default.** Publishable `accessKey` alone does **not** create a gateway-authenticated anonymous session. With `@cloudbase/js-sdk` **3.x**, call `await auth.signInAnonymously()` (or an equivalent authenticated session) **before** NoSQL `app.database()` CRUD, or the gateway returns **401**. If the app uses AuthGuard or RLS for access control, ensure `is_anonymous` checks are in place when anonymous access is allowed.
-- **⚠️ PG RLS: Use `auth.uid()`, NOT `current_user`.** When writing RLS policies for CloudBase PostgreSQL, the user identity must use `auth.uid()` (returns the JWT `sub` / actual user ID as **`text`**, not `uuid` — unlike Supabase). Prefer owner columns as `varchar(64)` / `text`; if the column is `uuid`, cast with `auth.uid()::uuid` or you get `operator does not exist: uuid = text`. Do NOT use `current_user` or `current_setting(...)` — these PostgreSQL built-in functions return the database role name (e.g. `authenticated`), not the CloudBase auth user ID. CloudBase PG provides four auth helper functions: `auth.uid()`, `auth.role()`, `auth.email()`, `auth.jwt()`. Verify availability with `SELECT proname FROM pg_proc WHERE pronamespace = 'auth'::regnamespace`.
+- **⚠️ PG RLS: Use `auth.uid()`, NOT `current_user`.** When writing RLS policies for CloudBase PostgreSQL, user identity must use `auth.uid()` — its return type depends on Auth version (**`text`** on Auth v3; **`uuid`** on Auth v4 / Supabase-compatible PG; verify via `SELECT pg_typeof(auth.uid());`). Match owner columns to that type (`varchar(64)` / `text` on Auth v3, or cast `auth.uid()::uuid` only for UUID `sub`; `uuid` on Auth v4, or cast `auth.uid()::text` against text columns). Do NOT use `current_user` or `current_setting(...)` — these PostgreSQL built-in functions return the database role name (e.g. `authenticated`), not the CloudBase auth user ID. CloudBase PG provides four auth helper functions: `auth.uid()`, `auth.role()`, `auth.email()`, `auth.jwt()`. Verify availability with `SELECT proname FROM pg_proc WHERE pronamespace = 'auth'::regnamespace`.
 
 ### Mini Program Authentication
 - **Login-free feature**: Mini program CloudBase is naturally login-free, no login flow needed

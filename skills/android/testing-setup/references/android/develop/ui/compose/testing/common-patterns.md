@@ -23,6 +23,7 @@ the activity already calls it.
 A common pattern to achieve this is to create an `AndroidComposeTestRule` using
 an empty activity such as [`ComponentActivity`](https://developer.android.com/reference/androidx/activity/ComponentActivity).
 
+
 ```kotlin
 class MyComposeTest {
 
@@ -31,7 +32,7 @@ class MyComposeTest {
 
     @Test
     fun myTest() {
-        // Start the app
+        // Start the app.
         composeTestRule.setContent {
             MyAppTheme {
                 MainScreen(uiState = exampleUiState, /*...*/)
@@ -43,12 +44,14 @@ class MyComposeTest {
 }
 ```
 
+<br />
+
 Note that `ComponentActivity` needs to be added to your app's
 `AndroidManifest.xml` file. Enable that by adding this dependency to your
-module:
+module (using the [Compose BOM](https://developer.android.com/develop/ui/compose/bom) to manage the version):
 
 ```kotlin
-debugImplementation("androidx.compose.ui:ui-test-manifest:$compose_version")
+debugImplementation("androidx.compose.ui:ui-test-manifest")
 ```
 
 ## Custom semantics properties
@@ -57,13 +60,17 @@ You can create custom [semantics](https://developer.android.com/develop/ui/compo
 To do this, define a new `SemanticsPropertyKey` and make it available using the
 `SemanticsPropertyReceiver`.
 
+
 ```kotlin
 // Creates a semantics property of type Long.
 val PickedDateKey = SemanticsPropertyKey<Long>("PickedDate")
 var SemanticsPropertyReceiver.pickedDate by PickedDateKey
 ```
 
+<br />
+
 Now use that property in the `semantics` modifier:
+
 
 ```kotlin
 val datePickerValue by remember { mutableStateOf(0L) }
@@ -72,14 +79,19 @@ MyCustomDatePicker(
 )
 ```
 
+<br />
+
 From tests, use `SemanticsMatcher.expectValue` to assert the value of the
 property:
+
 
 ```kotlin
 composeTestRule
     .onNode(SemanticsMatcher.expectValue(PickedDateKey, 1445378400)) // 2015-10-21
     .assertExists()
 ```
+
+<br />
 
 > [!WARNING]
 > **Warning:** You should only use custom Semantics properties when it's hard to match a specific item using the given finders and matchers. Using custom Semantics properties to expose visual properties such as colors, font size or rounded corner radius is not recommended, as it can pollute production code and wrong implementations can lead to bugs that are hard to find.
@@ -93,8 +105,8 @@ activity recreation with the [`StateRestorationTester`](https://developer.androi
 This class lets you simulate the recreation of a composable. It's especially
 useful to verify the implementation of [`rememberSaveable`](https://developer.android.com/reference/kotlin/androidx/compose/runtime/saveable/rememberSaveable.composable#rememberSaveable(kotlin.Array,androidx.compose.runtime.saveable.Saver,kotlin.String,kotlin.Function0)).
 
-```kotlin
 
+```kotlin
 class MyStateRestorationTests {
 
     @get:Rule
@@ -108,13 +120,15 @@ class MyStateRestorationTests {
 
         // TODO: Run actions that modify the state
 
-        // Trigger a recreation
+        // Trigger a recreation.
         restorationTester.emulateSavedInstanceStateRestore()
 
         // TODO: Verify that state has been correctly restored.
     }
 }
 ```
+
+<br />
 
 ## Test different device configurations
 
@@ -140,7 +154,7 @@ extension functions, which override device-level configuration properties:
 - [`DeviceConfigurationOverride.LayoutDirection()`](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/DeviceConfigurationOverride.Companion#(androidx.compose.ui.test.DeviceConfigurationOverride.Companion).LayoutDirection(androidx.compose.ui.unit.LayoutDirection)): Overrides the [layout
   direction](https://developer.android.com/training/basics/supporting-devices/languages#SupportLayoutMirroring) (left-to-right or right-to-left).
 - [`DeviceConfigurationOverride.Locales()`](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/DeviceConfigurationOverride.Companion#(androidx.compose.ui.test.DeviceConfigurationOverride.Companion).Locales(androidx.compose.ui.text.intl.LocaleList)): Overrides the [locale](https://developer.android.com/guide/topics/resources/localization).
-- [`DeviceConfigurationOverride.RoundScreen()`](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/DeviceConfigurationOverride.Companion#(androidx.compose.ui.test.DeviceConfigurationOverride.Companion).RoundScreen(kotlin.Boolean)): Overrides if the screen is [round](https://developer.android.com/design/ui/wear/guides/foundations/getting-started#design-for-round).
+- [`DeviceConfigurationOverride.RoundScreen()`](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/DeviceConfigurationOverride.Companion#(androidx.compose.ui.test.DeviceConfigurationOverride.Companion).RoundScreen(kotlin.Boolean)): Overrides if the screen is [round](https://developer.android.com/design/ui/wear/guides/get-started/design-for-wearables#round).
 
 To apply a specific override, wrap the content under test in a call to the
 [`DeviceConfigurationOverride()`](https://developer.android.com/reference/kotlin/androidx/compose/ui/test/DeviceConfigurationOverride.composable#DeviceConfigurationOverride(androidx.compose.ui.test.DeviceConfigurationOverride,kotlin.Function0)) top-level function, passing the override
@@ -282,12 +296,12 @@ runner arguments:
 - If you explicitly set a mode to `CaptureMode.Enabled`/`Disabled` in your test `failurePolicy`, this overrides the runner argument.
 - If you set a mode to `CaptureMode.Unspecified` (or leave `failurePolicy` as `null`), the framework falls back to the runner argument.
 
-## Additional Resources
+## Additional resources
 
 - **[Test apps on Android](https://developer.android.com/training/testing)**: The main Android testing landing page provides a broader view of testing fundamentals and techniques.
-- **[Fundamentals of testing](https://developer.android.com/training/testing/fundamentals):** Learn more about the core concepts behind testing an Android app.
-- **[Local tests](https://developer.android.com/training/testing/local-tests):** You can run some tests locally, on your own workstation.
-- **[Instrumented tests](https://developer.android.com/training/testing/instrumented-tests):** It is good practice to also run instrumented tests. That is, tests that run directly on-device.
-- **[Continuous integration](https://developer.android.com/training/testing/continuous-integration):** Continuous integration lets you integrate your tests into your deployment pipeline.
-- **[Test different screen sizes](https://developer.android.com/training/testing/different-screens):** With some many devices available to users, you should test for different screen sizes.
-- **[Espresso](https://developer.android.com/training/testing/espresso)**: While intended for View-based UIs, Espresso knowledge can still be helpful for some aspects of Compose testing.
+- **[Fundamentals of testing](https://developer.android.com/training/testing/fundamentals)**: Learn more about the core concepts behind testing an Android app.
+- **[Local tests](https://developer.android.com/training/testing/local-tests)**: You can run some tests locally, on your own workstation.
+- **[Instrumented tests](https://developer.android.com/training/testing/instrumented-tests)**: It's good practice to also run instrumented tests, which run directly on-device.
+- **[Continuous integration](https://developer.android.com/training/testing/continuous-integration)**: Continuous integration lets you integrate your tests into your deployment pipeline.
+- **[Test different screen sizes](https://developer.android.com/training/testing/different-screens)**: With so many devices available to users, you should test for different screen sizes.
+- **[Espresso](https://developer.android.com/training/testing/espresso)**: Although intended for View-based UIs, Espresso knowledge can still be helpful for some aspects of Compose testing.

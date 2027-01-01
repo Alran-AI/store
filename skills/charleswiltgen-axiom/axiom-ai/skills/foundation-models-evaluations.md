@@ -69,11 +69,11 @@ digraph edd {
 
 **Why it fails**: Five good results tell you nothing about the five hundred that fail. It produces no number, no dataset, and no gate, so the next prompt tweak or model release silently undoes your work and you learn about it from App Store reviews.
 
-**Instead**: Whatever you were about to eyeball, write down as 10–20 samples with expected values. That's your golden set and it's an afternoon of work.
+**Instead**: Whatever you were about to eyeball, write down as 10–20 samples with expected values. That's your golden set, and it's usually an afternoon's work or less.
 
 ### ❌ Trusting a model judge you haven't calibrated
 
-**Why it fails**: The judge follows *your words*, not your intent, and it carries four measurable biases (below). An uncalibrated judge produces confident noise. In Apple's own sample the *starting* alignment was **kappa = −0.037** — worse than chance.
+**Why it fails**: The judge follows *your words*, not your intent, and it carries four measurable biases (below). An uncalibrated judge produces confident noise. In Apple's WWDC demo the *starting* alignment was **kappa −0.04** for relevance and 0.05 for usefulness — no better than chance.
 
 **Instead**: Calibrate before you trust. Cohen's kappa against expert ratings, gated at **> 0.6**.
 
@@ -111,7 +111,7 @@ A throwing `subject(from:)` does not fail the sample. The runner logs the error,
 
 And the usual remedy doesn't save you. "Always inspect individual failures" fails here because an ignored sample is a **hole, not a failure row**. There is nothing to inspect.
 
-For Foundation Models this is not a corner case. `LanguageModelError.guardrailViolation`, `.contextSizeExceeded`, and `SystemLanguageModel.Error.assetsUnavailable` are the three most common real-world outcomes. (`OS27` renamed these — `LanguageModelSession.GenerationError` and its `exceededContextWindowSize` case are deprecated in 27.)
+For Foundation Models this is not a corner case. `LanguageModelError.guardrailViolation`, `.contextSizeExceeded`, and `SystemLanguageModel.Error.assetsUnavailable` are ordinary outcomes on real inputs and devices. (`OS27` renamed these — `LanguageModelSession.GenerationError` and its `exceededContextWindowSize` case are deprecated in 27.)
 
 **Instead**: catch inside `subject(from:)` — with a **bare `catch`**, not `catch let e as LanguageModelError`, which would rethrow `SystemLanguageModel.Error.assetsUnavailable` (a separate enum, and the model-unavailable case you most need to trap). Return a sentinel carrying the failure, and score it with a `Produced` guardrail metric asserted at 100%. Then assert the error columns are absent, so a wiring bug fails loudly:
 
@@ -122,7 +122,7 @@ For Foundation Models this is not a corner case. `LanguageModelError.guardrailVi
 
 **The two legitimate uses of `.ignore` are not the same thing.** "This sample has no ground truth for this metric" is correct. "The model didn't answer" is a bug in your evaluation.
 
-The same silence bites tool evaluation: forget the transcript and `ToolCallEvaluator` throws, the runner *records* the throw rather than propagating it, the trajectory metric column materializes as an all-`.ignore` column that **looks present and healthy**, `aggregateValue` on it returns **-1**, and the suite goes green with zero tool coverage.
+The same silence bites tool evaluation: forget the transcript and `ToolCallEvaluator` throws, the runner *records* the throw rather than propagating it, the trajectory metric column materializes as an all-`.ignore` column that **looks present and healthy**, `aggregateValue` on it returns **-1**, and unless a `>`, `>=` or `==` gate asserts on it, the suite goes green with zero tool coverage.
 
 ### ❌ Evaluating only the output of an agentic feature
 
@@ -183,7 +183,7 @@ Pick **one** optimization target per round; everything else is a guardrail. A su
 
 Aggregate correctly: **mean** of pass/fail metrics gives you a pass rate; **median** of scored metrics resists outlier skew. (In a *calibration* evaluation, report the judge's mean and standard deviation too — you're characterizing the judge's distribution, not gating on quality.)
 
-**Never gate on one global number.** An 87% average that is 97% on typical inputs and 40% on short ones is not an 87% feature — it is a feature that is broken for an entire input category, and the average is hiding it. Run each dataset category as its own suite with its own gate, and add a **worst-category** floor. `aggregator.group(_:_:)` gives you the per-category breakdown; the minimum across those groups is the number that actually tells you whether you can ship.
+**Never gate on one global number.** An 87% average that is 97% on typical inputs and 40% on short ones is not an 87% feature — it is a feature that is broken for an entire input category, and the average is hiding it. Run each dataset category as its own suite with its own gate, and add a **worst-category** floor: the minimum across those per-category results is the number that actually tells you whether you can ship. `aggregator.group(_:_:)` will not produce it — it groups *metrics* for display and does not partition samples by category.
 
 ---
 
@@ -251,7 +251,7 @@ A model judge applies a subjective, human-style judgment consistently across you
 
 `PrivateCloudComputeLanguageModel()` is the pragmatic default for a feature running on the on-device `SystemLanguageModel`, and it buys you the capability half. Be honest that it only *half* buys the family half: PCC is Apple's own server-side model, plausibly the same lineage and stylistic priors. If a dimension is high-stakes, judge with a genuinely foreign model through a custom `LanguageModel` provider — Evaluations accepts any `LanguageModel`.
 
-⚠️ **PCC will crash an unentitled process, and `availability` won't warn you.** It requires the *managed* entitlement `com.apple.developer.private-cloud-compute`, which you must apply for. Without it, `availability` still reports `.available` and the subsequent `respond()` is a hard `Fatal error: Process is missing required entitlement` — a SIGTRAP, not a thrown error you can catch. An availability check does not protect you. Its quota is also per-*person*, tied to a signed-in Apple Account, so a CI runner with nobody signed in is a further unknown. Confirm the entitlement before you design a judge around PCC.
+⚠️ **PCC will crash an unentitled process, and `availability` won't warn you.** It requires the *managed* entitlement `com.apple.developer.private-cloud-compute`, which you must apply for. Without it, `availability` still reports `.available` and the subsequent `respond()` is a precondition failure — a crash (SIGTRAP), not a thrown error you can catch. An availability check does not protect you. Its daily usage limits are also per-app and per-*user*, so a CI runner with nobody signed in is a further unknown. Confirm the entitlement before you design a judge around PCC.
 
 | Scale | Use for | Reliability |
 |---|---|---|
@@ -265,7 +265,7 @@ A model judge applies a subjective, human-style judgment consistently across you
 
 ### Write rubrics as observable features, not gradients
 
-The single most common rubric defect: levels that differ only in **degree**. A judge cannot reliably tell "excellent quality" from "good quality". It *can* tell "all key points addressed with supporting evidence" from "most key points addressed but missing supporting detail".
+The rubric defect to check for first: levels that differ only in **degree**. A judge cannot reliably tell "excellent quality" from "good quality". It *can* tell "all key points addressed with supporting evidence" from "most key points addressed but missing supporting detail".
 
 - **Describe features, not feelings.** "Perfect AABBA rhyme, strong meter, surprising punchline" is actionable. "Excellent limerick" is not.
 - **Make adjacent levels distinguishable** — two independent reviewers should agree on the 3-vs-4 boundary. If two levels blur, merge them or sharpen them.
@@ -334,14 +334,16 @@ func aggregateMetrics(using aggregator: inout MetricsAggregator) {
 #expect(result.aggregateValue(.standardDeviation(of: relevance.metric)) > 0.3)
 ```
 
+The 0.3 floor is a rule of thumb for a 1–4 scale, not an Apple figure: set yours from the spread your judge shows on samples you know differ in quality.
+
 Four things that will silently ruin this:
 
-- **Use quadratic-weighted kappa on an ordinal scale.** Plain Cohen's kappa is for *nominal* categories — it punishes a 3-vs-4 disagreement exactly as hard as a 1-vs-4, which systematically understates a judge that's directionally right, and pushes you to over-tune. Weighted kappa costs the same to write.
+- **Use quadratic-weighted kappa on an ordinal scale.** Plain Cohen's kappa is for *nominal* categories — it punishes a 3-vs-4 disagreement exactly as hard as a 1-vs-4, which systematically understates a judge that's directionally right, and pushes you to over-tune. Apple's sample uses plain Cohen's kappa, which is where the 0.6 bar comes from; weighted kappa costs the same to write.
 - **`scoringMode: .discrete` is mandatory here.** Kappa needs discrete categories; `.continuous` makes it meaningless.
 - **The `[Double]` excludes `.ignore`d samples**, so aligning it positionally with your expert array — which Apple's own sample does — misaligns the vectors the moment one sample is ignored, and yields a garbage kappa that still looks plausible. Guarantee every calibration sample scores.
 - **`aggregateValue` returns -1 on a label typo.** That fails a `> 0.6` gate looking exactly like a quality problem rather than a wiring bug. Share the label string as a constant.
 
-Expect to *fail* this on the first run. Apple's own sample starts at kappa = **−0.037**, worse than chance, while looking entirely reasonable.
+Expect to *fail* this on the first run. Apple's WWDC demo does: its first run scores −0.04 for relevance and 0.05 for usefulness, while the judge's average scores look entirely reasonable.
 
 ### The escape hatch — and you must take it rather than fake it
 
@@ -383,7 +385,7 @@ The inner loop:
 3. **Re-run the whole suite.** Not just the failures.
 4. **Compare.** Did the failures pass, *and* did everything else hold?
 
-Xcode 27's evaluation report has a **Compare** view for exactly this — baseline beside experimental, metric by metric. Pass `info:` to `.evaluates(_:info:)` to label what each run was testing; that dictionary is what makes a run identifiable a week later. Track the model name, dataset version, and prompt version there.
+Xcode 27's evaluation report has a **Compare** view for exactly this — baseline beside experimental, metric by metric. Pass `info:` to `.evaluates(_:info:recordTranscripts:)` to label what each run was testing; that dictionary is what makes a run identifiable a week later. Track the model name, dataset version, and prompt version there.
 
 **What to look for in results**, beyond the pass rate:
 - **Clusters of failure** — concentration means a systematic issue, not noise.
@@ -413,7 +415,7 @@ A model isn't a pure function, so a threshold gate flaps unless you pin what you
 
 **Pin the subject.** `GenerationOptions(samplingMode: .greedy)` produces the same output for the same input — verified byte-identical across runs. Use it in `subject(from:)` for a stable regression signal, even though production uses default sampling. (Seeded `.random(top:seed:)` is explicitly "best effort" per Apple, not a guarantee.) Then, separately, run the suite a few times at *production* settings once, to learn how much the user-visible output actually varies.
 
-**You cannot pin the judge.** `ModelJudgeEvaluator` accepts only a model — there is no public API to hand it `GenerationOptions`. A model-as-judge stays a nondeterminism source even when the subject is greedy. This is the honest headline: *the subject can be made deterministic; the judge cannot.*
+**The evaluator does not pin the judge.** `ModelJudgeEvaluator` has no `GenerationOptions` parameter, so nothing in its API pins the judge's sampling. Treat a model-as-judge as a nondeterminism source even when the subject is greedy. This is the honest headline: *the subject can be made deterministic; the judge has not been shown to be.*
 
 **So measure the noise floor before you pick a threshold.** Run the identical suite on unchanged code 5–10 times and look at the spread. If the metric's own standard deviation is 0.15, then 3.6 and 3.4 are the same build, and any gate finer than that will flap. Report `computeStandardDeviation` on every scored metric so the floor stays visible.
 
@@ -431,7 +433,7 @@ A model that picks the wrong tool, passes bad arguments, or calls tools out of o
 
 Three judgments matter here; the construct syntax lives in the reference.
 
-**Capture the transcript, or your tool metrics silently become nothing.** `ToolCallEvaluator` needs `session.transcript.structuredTranscript` on the `ModelSubject`. Forget it and the evaluator throws — but the runner *records* that throw instead of propagating it. The metric column still appears (all `.ignore`, so it looks healthy), aggregates over an empty set, and reads back as **-1**. Your suite goes green having measured no tool behavior at all. Assert the `EvaluatorErrors` column is absent.
+**Capture the transcript, or your tool metrics silently become nothing.** `ToolCallEvaluator` needs `session.transcript.structuredTranscript` on the `ModelSubject`. Forget it and the evaluator throws — but the runner *records* that throw instead of propagating it. The metric column still appears (all `.ignore`, so it looks healthy), aggregates over an empty set, and reads back as **-1**. Unless a `>`, `>=` or `==` gate asserts on it, your suite goes green having measured no tool behavior at all. Assert the `EvaluatorErrors` column is absent.
 
 **Enforce ordering only where ordering is genuinely required** (search must precede fetch-details, because otherwise there's no ID yet). Over-constraining a trajectory turns every legitimate model retry or exploratory call into a red build, and the team learns to ignore the suite.
 
@@ -445,7 +447,7 @@ If you synthesize tool-eval samples, the generator **does not know your tools ex
 
 `subject(from:)` must call the **real** service, not a copy of its prompt. If you evaluate a duplicate, you are measuring a thing you don't ship, and every conclusion you draw is about the wrong artifact.
 
-(Practical consequence: `Evaluations.framework` links into **test targets only**, so that service has to be reachable from your test target. If the feature is currently inlined in a view or view model, extracting it is the first thing to do — a 30-minute job that becomes a two-hour job if you discover it the afternoon before you ship.)
+(Practical consequence: `Evaluations.framework` links into **test targets** — a non-test target needs the testing search paths, see `axiom-ai (skills/foundation-models-evaluations-ref.md)` — so that service has to be reachable from your test target. If the feature is currently inlined in a view or view model, extracting it is the first thing to do, not something to discover the afternoon before you ship.)
 
 ---
 
@@ -455,11 +457,11 @@ The checklist below is what a mature suite looks like, and read as a to-do list 
 
 1. **Type up the prompts you've been testing by hand** as `ModelSample`s with expected values. You probably already have 10–20. That's your golden set — this is transcription, not authoring.
 2. **Write the checks you were making in your head while eyeballing** as code `Evaluator`s. Right count? No duplicates? Correct category? Two or three of these is a real suite.
-3. **Add the `Produced` guardrail with a non-throwing `subject(from:)`.** Without it, the inputs your feature *refuses* silently leave the aggregate and your score goes up. This is the one that ships bugs.
+3. **Add the `Produced` guardrail with a non-throwing `subject(from:)`.** Without it, the inputs your feature *refuses* silently leave the aggregate and your score hides them. This is the one that ships bugs.
 4. **Add a distribution metric beside every range check.** One extra `.scoring()` line; it's what catches a model that satisfies the range degenerately.
 5. **Write down the thresholds before you tune anything**, and gate them. The moment you start tweaking, an un-named threshold drifts down to meet whatever you got.
 
-That is one long afternoon and it is the difference between shipping with a number and shipping with a hunch.
+That short list is the difference between shipping with a number and shipping with a hunch.
 
 **Cut, in this order, if you fall behind**: synthetic dataset expansion (it's week three — stabilize evaluators first); extra judge dimensions; **the judge entirely** if kappa won't converge (and say out loud that the subjective dimension is unmeasured); the holdout — but only if you did fewer than two tuning rounds, since with one round there is little to overfit *to*.
 
@@ -477,13 +479,13 @@ That is one long afternoon and it is the difference between shipping with a numb
 
 **Correct action**: Turn the prompts already tried by hand into `ModelSample`s with expected values (10–20 is a real golden set). Add the two or three checks you were *implicitly* making while eyeballing — right number of items? no duplicates? correct category? — as `Evaluator`s. Gate the mean at the level you're already tolerating.
 
-**Push-back template**: "The examples we've been testing by hand are the dataset — I'll spend the afternoon encoding them plus the checks we're already doing in our heads. We ship with a number instead of a hunch, and it re-runs on every prompt change and every OS update for free."
+**Push-back template**: "The examples we've been testing by hand are the dataset — I'll encode them, plus the checks we're already doing in our heads. Then we ship with a number instead of a hunch, and it re-runs on every prompt change and every OS update for free."
 
 ### Scenario: "The judge agreed with me on the ten I checked — good enough"
 
 **Trigger**: A model judge about to grade thousands of samples after an informal agreement check.
 
-**Reality**: Your data skews toward decent output, so your ratings skew high, so a judge that *always* scores high looks perfectly aligned on ten samples. That is exactly the judge that drifts hardest as the dataset grows, and every number downstream of it is noise with a decimal point. Apple's own sample judge started at kappa = −0.037 — worse than chance — while looking entirely reasonable.
+**Reality**: Your data skews toward decent output, so your ratings skew high, so a judge that *always* scores high looks perfectly aligned on ten samples. That is exactly the judge that drifts hardest as the dataset grows, and every number downstream of it is noise with a decimal point. The judge in Apple's WWDC demo averaged 3.7 out of 4 for relevance on its first run, with a kappa of −0.04.
 
 **Correct action**: 2–3 annotators, 20–50 responses, Cohen's kappa (not raw agreement), gate at 0.6, and fix the judge by adding app context, sharpening dimensions, and adding a *few* worked examples.
 
@@ -530,9 +532,9 @@ That is one long afternoon and it is the difference between shipping with a numb
 | "I changed the prompt, the tools, and the model, and it got better" | You now know nothing about why. One variable per round. |
 | "The agent gives the right answer, so the tools are fine" | The output can be right while the path is wrong. Evaluate the trajectory. |
 | "Evaluating our evaluator is overkill" | It's the cheapest thing in the loop, and everything downstream depends on it. |
-| "The refusals aren't our problem — they're the model's guardrails, not our bug" | They're *your users' experience*, and a throwing `subject(from:)` deletes them from your denominator. Your score goes **up** as your feature refuses more people. |
+| "The refusals aren't our problem — they're the model's guardrails, not our bug" | They're *your users' experience*, and a throwing `subject(from:)` deletes them from your denominator. Your score stays high while your feature refuses more people. |
 | "The eval gate keeps flapping, let's loosen the threshold" | You're tuning against noise you never measured. Pin the subject to greedy, measure the run-to-run spread, then set a threshold coarser than it. |
-| "CI is green, so the model is fine" | Check that the model was *available* on the runner. Every sample erroring produces an empty aggregate, which is not a failing gate — it's a passing one. |
+| "CI is green, so the model is fine" | Check that the model was *available* on the runner. When every sample errors, no aggregate is computed and `aggregateValue` returns `-1`: a `>=` floor fails as if quality collapsed, and a `<=` ceiling (error or refusal rate) passes. |
 
 ---
 
@@ -583,7 +585,7 @@ That is one long afternoon and it is the difference between shipping with a numb
 - [ ] `subject(from:)` captures `session.transcript.structuredTranscript` (forget it and the tool metrics vanish silently)
 - [ ] Ordering enforced only where it's a real requirement
 - [ ] `disallowed:` covers negative instructions and side-effectful tools
-- [ ] `allowsAdditionalCalls` set deliberately (and its denominator effect understood)
+- [ ] `allowsAdditionalToolCalls:` chosen deliberately on the init that takes it — the `disallowed:` init always allows additional calls — and its denominator effect understood
 - [ ] Output quality scored alongside the trajectory
 
 **Gate**:

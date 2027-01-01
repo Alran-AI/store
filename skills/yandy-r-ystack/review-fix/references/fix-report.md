@@ -11,7 +11,7 @@
 Write the fix report to `$FIX_REPORT`, resolved in SKILL.md Phase 6 with kind `review-fixes-<REVIEW_ID>` from the active checkout root (its parent created there with `mkdir -p "$(dirname "$FIX_REPORT")"`).
 
 - **Local mode** — unchanged: `$(git rev-parse --show-toplevel)/docs/prps/reviews/fixes/`. When in a worktree this resolves to the worktree top-level; otherwise to the main repo. A review whose id the resolver rejects (renamed or legacy name) keeps this path without the resolver: `<source-name>-fixes.md`.
-- **Linear mode** — `.ycc/artifacts/<slug>/reviews/<REVIEW_ID>-fixes.md` (gitignored), saved per `~/.agents/ycc-shared/references/artifact-store.md` > Review and report skills > Review fixes as Document `<slug> · <REVIEW_ID>-fixes`, parented like the review Document (none → local only).
+- **Linear mode** — `.ycc/artifacts/<slug>/reviews/<REVIEW_ID>-fixes.md` (gitignored), saved per `~/.agents/ycc-shared/references/artifact-store.md` > Review and report skills > Review fixes as Document `<slug> · <REVIEW_ID>-fixes`, parented like the review Document (none → local only). Keep the template heading and follow `~/.agents/ycc-shared/references/review-artifact-format.md` > Linear PR references: never write a bare `#<N>`.
 
 Derive the report filename from the source review:
 
@@ -111,6 +111,12 @@ At the end of REPORT, append to the fix report:
 - Push to update the PR: `git -C <PARENT_PATH> push origin HEAD`
 - Clean up when done: `git worktree remove <PARENT_PATH>`
 ```
+
+For a fork PR, replace `origin HEAD` in the push line with the fork that hosts
+the PR head: `<fork remote or URL> HEAD:<headRefName>`.
+
+Omit the clean-up line when `<PARENT_PATH>` is a checkout that already existed
+(the resolver's note says so), not a worktree made for this review.
 
 Populate the `<output of list-worktrees.sh>` block by running:
 

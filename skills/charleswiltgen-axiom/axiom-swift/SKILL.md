@@ -13,7 +13,7 @@ license: MIT
 >
 > Available here: `skills/swift-simplifier.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -36,7 +36,7 @@ license: MIT
 | Debug-only deep links for simulator testing | See `skills/deep-link-debugging.md` |
 | Navigate to specific screens for screenshots | See `skills/deep-link-debugging.md` |
 | tvOS Focus Engine, Siri Remote input | See `skills/tvos.md` |
-| tvOS storage constraints (no guaranteed-persistent local storage) | See `skills/tvos.md` |
+| tvOS storage constraints (purgeable local files, 1 MB `UserDefaults` limit) | See `skills/tvos.md` |
 | tvOS text input, AVPlayer tuning | See `skills/tvos.md` |
 | TVUIKit components | See `skills/tvos.md` |
 | Simplify Swift for clarity (behavior-preserving cleanups) | `swift-simplifier` agent — `/axiom:audit swift-simplify` |
@@ -116,12 +116,12 @@ digraph swift {
 - NavigationPath integration for robust routing
 - State configuration links (error states, empty states)
 - Integration with /axiom:screenshot and simulator-tester agent
-- 60-75% faster iteration with visual verification
+- Visual verification without tapping through the app
 
 **tvOS Development** (`skills/tvos.md`):
 - Dual focus system (UIKit Focus Engine + SwiftUI @FocusState)
 - Siri Remote input (two generations, three input layers)
-- Storage constraints (no guaranteed-persistent local storage; iCloud required)
+- Storage constraints (local files purgeable; only `UserDefaults` persists, with a warning at 512 KB and the app terminated at 1 MB; iCloud for the rest)
 - No WebView (JavaScriptCore only, no DOM)
 - AVPlayer tuning, Menu button state machine
 - TVUIKit components
@@ -130,13 +130,13 @@ digraph swift {
 
 | Thought | Reality |
 |---------|---------|
-| "Date() is fine, everyone uses it" | `Date.now` has been the modern pattern since Swift 5.6. `skills/swift-modern.md` lists 12+ patterns Claude gets wrong. |
+| "Date() is fine, everyone uses it" | `Date.now` has been the modern pattern since Swift 5.5. `skills/swift-modern.md` lists 12+ patterns Claude gets wrong. |
 | "I don't need ownership modifiers" | For most code, correct. But ~Copyable types *require* them, and large value types in hot paths benefit measurably. |
 | "Transferable is just Codable for drag and drop" | Transferable has 4 representation types, ordering rules, and Info.plist requirements. Getting it wrong causes silent cross-app failures. |
-| "I'll just use the same code as iOS for tvOS" | tvOS has no guaranteed-persistent local storage, no WebView, a dual focus system, and two generations of remote hardware. It compiles fine and fails at runtime. |
-| "Debug deep links are overkill" | Manual navigation costs 2-3 minutes per iteration. Deep links cut it to 45 seconds. Over a debugging session, that's hours saved. |
+| "I'll just use the same code as iOS for tvOS" | tvOS can purge every local file (only `UserDefaults` persists, and the app is terminated if it reaches 1 MB), has no WebView, and has a dual focus system and two generations of remote hardware. It compiles fine and fails at runtime. |
+| "Debug deep links are overkill" | Without one, you tap through to the same screen after every rebuild. A deep link opens it directly, in the state you need. |
 | "CGFloat is what SwiftUI uses" | Swift 5.5+ has implicit Double-CGFloat bridging. Use Double everywhere except optionals, inout, and ObjC-bridged APIs. |
-| "I'll add the Info.plist entry later" | Custom UTTypes work in-app without Info.plist but silently fail cross-app. This is the #1 "works in dev, fails in prod" Transferable issue. |
+| "I'll add the Info.plist entry later" | Without it, the custom UTType works only where the receiver asks for that exact type; an app that accepts a broader type, such as `.data`, silently ignores the item. |
 | "FormatStyle is too verbose" | `val.formatted(.number.precision(.fractionLength(2)))` is type-safe and localized. `String(format:)` is neither. |
 
 ## Example Invocations

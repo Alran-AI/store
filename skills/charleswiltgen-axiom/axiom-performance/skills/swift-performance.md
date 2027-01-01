@@ -6,8 +6,7 @@
 **Core Principle**: Optimize Swift code by understanding language-level performance characteristics—value semantics, ARC behavior, generic specialization, and memory layout—to write fast, efficient code without premature micro-optimization.
 
 **Swift Version**: Swift 6.2+ (for InlineArray, Span, `@concurrent`)
-**Xcode**: 16+
-**Platforms**: iOS 18+, macOS 15+
+**Xcode**: 26+
 
 **Related Skills**:
 - `axiom-performance (skills/performance-profiling.md)` — Use Instruments to measure (do this first!)
@@ -74,12 +73,12 @@ Understanding which principle is causing your bottleneck determines which Part t
 
 ## Part 1: Noncopyable Types (~Copyable)
 
-**Swift 6.0+** introduces noncopyable types for performance-critical scenarios where you want to avoid implicit copies.
+**Swift 5.9+** introduces noncopyable types (noncopyable generics: Swift 6.0) for performance-critical scenarios where you want to avoid implicit copies.
 
 ### When to Use
 
 - Large types that should never be copied (file handles, GPU buffers)
-- Types with ownership semantics (must be explicitly consumed)
+- Types with ownership semantics (one owner at a time; moved, never copied)
 - Performance-critical code where copies are expensive
 
 ### Basic Pattern
@@ -95,10 +94,10 @@ struct FileHandle: ~Copyable {
     }
 
     deinit {
-        close(fd)
+        Darwin.close(fd)  // module-qualified: bare close(fd) resolves to the method below
     }
 
-    // Must explicitly consume
+    // Optional: ends the handle's lifetime early (deinit closes fd)
     consuming func close() {
         _ = consume self
     }
@@ -115,19 +114,20 @@ func processFile() throws {
 ### Ownership Annotations
 
 ```swift
-// consuming - takes ownership, caller cannot use after
-func process(consuming data: [UInt8]) {
-    // data is consumed
+// consuming - the callee owns the value; a caller passing its last use moves it
+// in, otherwise the caller copies (a copyable value stays usable by the caller)
+func process(_ data: consuming [UInt8]) {
+    data.append(0)  // a consuming parameter is mutable in the callee
 }
 
-// borrowing - temporary access without ownership
-func validate(borrowing data: [UInt8]) -> Bool {
-    // data can still be used by caller
-    return data.count > 0
+// borrowing - read-only access with the default calling convention, but the
+// body cannot implicitly copy `data` (write `copy data` when a copy is intended)
+func validate(_ data: borrowing [UInt8]) -> Bool {
+    data.count > 0
 }
 
-// inout - mutable access
-func modify(inout data: [UInt8]) {
+// inout - mutable access, written back to the caller
+func modify(_ data: inout [UInt8]) {
     data.append(0)
 }
 ```
@@ -135,8 +135,8 @@ func modify(inout data: [UInt8]) {
 ### Performance Impact
 
 - **Eliminates implicit copies**: Compiler error instead of runtime copy
-- **Zero-cost abstraction**: Same performance as manual memory management
-- **Use when**: Type is expensive to copy (>64 bytes) and copies are rare
+- **No class overhead**: Unique ownership without the heap allocation and reference counting a class would need
+- **Use when**: Type is expensive to copy (rule of thumb: >64 bytes) and copies are rare
 
 ---
 
@@ -149,7 +149,7 @@ Swift collections use COW for efficient memory sharing. Understanding when copie
 ```swift
 var array1 = [1, 2, 3]  // Single allocation
 var array2 = array1     // Share storage (no copy)
-array2.append(4)        // Now copies (array1 modified array2)
+array2.append(4)        // Now copies: array2 gets its own storage, array1 is unchanged
 ```
 
 For custom COW implementation, see Copy-Paste Pattern 1 (COW Wrapper) below.
@@ -157,15 +157,9 @@ For custom COW implementation, see Copy-Paste Pattern 1 (COW Wrapper) below.
 ### Performance Tips
 
 ```swift
-// ❌ Accidental copy in loop
+// A mutation copies only when the storage is shared, and only once:
 for i in 0..<array.count {
-    array[i] = transform(array[i])  // Copy on first mutation if shared!
-}
-
-// ✅ Reserve capacity first (ensures unique)
-array.reserveCapacity(array.count)
-for i in 0..<array.count {
-    array[i] = transform(array[i])
+    array[i] = transform(array[i])  // first write copies if shared; later writes don't
 }
 
 // ❌ Multiple mutations trigger multiple uniqueness checks
@@ -173,10 +167,11 @@ array.append(1)
 array.append(2)
 array.append(3)
 
-// ✅ Single reservation
-array.reserveCapacity(array.count + 3)
+// ✅ One call: one uniqueness check, at most one reallocation
 array.append(contentsOf: [1, 2, 3])
 ```
+
+Don't call `reserveCapacity(count + n)` before each small append: it allocates only what you ask for (padded to a round value), defeating the array's geometric growth (Apple's `reserveCapacity(_:)` docs warn about this).
 
 ### Defensive Copies
 
@@ -197,18 +192,9 @@ func process(_ store: DataStore) {
 }
 ```
 
-**How to avoid**: Copy to a local variable first — one explicit copy instead of repeated defensive copies:
+**What it costs**: copying a COW collection copies its inline representation — a retain of the buffer, not of the elements. `for-in` reads `store.items` once, so hoisting it into a local `let` first compiles to the same code at `-O`; it is not a fix.
 
-```swift
-func process(_ store: DataStore) {
-    let items = store.items  // One copy
-    for item in items {
-        handle(item)  // No more defensive copies
-    }
-}
-```
-
-**In profiler**: Defensive copies appear as unexpected `swift_retain`/`swift_release` pairs or `Array.__allocating_init` calls when you didn't expect allocation.
+**In profiler**: Defensive copies appear as unexpected `swift_retain`/`swift_release` pairs.
 
 ---
 
@@ -218,9 +204,11 @@ Choosing between `struct` and `class` has significant performance implications.
 
 ### Decision Matrix
 
+The 64-byte line is a rule of thumb, not a compiler or ABI limit. If a type near it is on a hot path, compare both versions in Time Profiler.
+
 | Factor | Use Struct | Use Class |
 |--------|-----------|-----------|
-| **Size** | ≤ 64 bytes | > 64 bytes or contains large data |
+| **Size** | ≤ 64 bytes inline | > 64 bytes inline (an `Array` counts 8 bytes, a `String` 16, whatever they hold) |
 | **Identity** | No identity needed | Needs identity (===) |
 | **Inheritance** | Not needed | Inheritance required |
 | **Mutation** | Infrequent | Frequent in-place updates |
@@ -240,29 +228,22 @@ struct Color {
 }
 ```
 
-### Large Structs (Slow)
+### Large Structs
+
+A struct's copy cost is its inline size, not the size of the storage its COW properties point to:
 
 ```swift
-// ❌ Slow - excessive copying
 struct HugeData {
-    var buffer: [UInt8]  // 1MB
-    var metadata: String
-}
+    var buffer: [UInt8]  // 1MB of elements, but 8 bytes inline: a reference to COW storage
+    var metadata: String // 16 bytes inline
+}  // MemoryLayout<HugeData>.size == 24: a copy is 24 bytes plus retains, never the 1MB
 
-func process(_ data: HugeData) {  // Copies 1MB!
-    // ...
-}
-
-// ✅ Use reference semantics for large data
-final class HugeData {
-    var buffer: [UInt8]
-    var metadata: String
-}
-
-func process(_ data: HugeData) {  // Only copies pointer (8 bytes)
+func process(_ data: HugeData) {  // parameters are borrowed by default
     // ...
 }
 ```
+
+Inline size grows with what a struct stores directly — many stored properties, tuples, `InlineArray`. When a struct like that is copied often (assigned, captured, mutated through a copy), use a `final class` or the COW Wrapper below.
 
 ### Indirect Storage for Flexibility
 
@@ -288,11 +269,11 @@ class Child {
 
 // ✅ Unowned when you know lifetime guarantees
 class Child {
-    unowned let parent: Parent  // No overhead, crashes if parent deallocated
+    unowned let parent: Parent  // No side table; traps if parent deallocated
 }
 ```
 
-**Performance**: `unowned` is ~2x faster than `weak` (no atomic operations).
+**Performance**: `unowned` is cheaper than `weak` — no side-table entry for the object and no `swift_weakLoadStrong` on each read — but not free: it still does atomic reference counting (`swift_unownedRetain` when stored, `swift_unownedRetainStrong` on each read).
 
 **Use when**: Child lifetime < Parent lifetime (guaranteed).
 
@@ -302,7 +283,7 @@ class Child {
 class DataProcessor {
     var data: [Int]
 
-    // ❌ Captures self strongly, then uses weak - unnecessary weak overhead
+    // ❌ Captures self (weakly) just to read one property - weak-reference overhead
     func process(completion: @escaping () -> Void) {
         DispatchQueue.global().async { [weak self] in
             guard let self else { return }
@@ -340,7 +321,7 @@ func processItemsLater(_ items: [Item], transform: @escaping (Item) -> Result) {
 }
 ```
 
-**Why this matters**: `@Sendable` closures are always escaping, meaning every Task closure heap-allocates its capture context.
+**Why this matters**: `Task { }` takes an `@escaping` operation closure, so every Task heap-allocates its capture context. (`@Sendable` alone does not make a closure escaping.)
 
 **In hot paths**: Prefer non-escaping closures. If you see `swift_allocObject` in Time Profiler for closure contexts, look for escaping closures that could be non-escaping.
 
@@ -351,11 +332,15 @@ func processItemsLater(_ items: [Item], transform: @escaping (Item) -> Result) {
 ```swift
 // ❌ Relying on observed lifetime is fragile
 class Traveler {
-    weak var account: Account?
-
     deinit {
         print("Deinitialized")  // May run BEFORE expected with ARC optimizations!
     }
+}
+
+class Account {
+    weak var traveler: Traveler?  // weak: doesn't keep traveler alive
+    init(traveler: Traveler) { self.traveler = traveler }
+    func printSummary() { print(traveler != nil ? "traveler alive" : "traveler gone") }
 }
 
 func test() {
@@ -376,7 +361,7 @@ func test() {
 }
 ```
 
-Object lifetimes can change between Xcode versions, Debug vs Release, and unrelated code changes. Enable "Optimize Object Lifetimes" (Xcode 13+) during development to expose hidden lifetime bugs early.
+Object lifetimes can change between Xcode versions, Debug vs Release, and unrelated code changes.
 
 ---
 
@@ -419,14 +404,14 @@ func drawAll<T: Drawable>(shapes: [T]) {
 }
 ```
 
-**Performance**: Generic version ~10x faster (eliminates witness table overhead).
+**Performance**: the specialized generic version dispatches statically and can inline `draw()`; measure the gain in your hot path rather than assuming one.
 
 ### Existential Container Overhead
 
-**From WWDC 2016-416**: `any Protocol` uses a 40-byte existential container (5 words on 64-bit). The container stores type metadata + protocol witness table (16 bytes) plus a 24-byte inline value buffer. Types ≤24 bytes are stored directly in the buffer (fast, ~5ns access); larger types require a heap allocation with pointer indirection (slower, ~15ns). `some Protocol` eliminates all container overhead (~2ns).
+**From WWDC 2016-416**: `any Protocol` uses a 40-byte existential container (5 words on 64-bit). The container stores type metadata + protocol witness table (16 bytes) plus a 24-byte inline value buffer; values that fit in it are stored inline, larger ones are boxed on the heap behind a pointer. The runtime's full rule is stricter than the session's: inline storage needs ≤24 bytes, at most 8-byte alignment, and a bitwise-takable type, which a `weak` reference rules out. `some Protocol` (not covered in that 2016 session) avoids the container entirely.
 
 **When `some` isn't available** (heterogeneous collections require `any`):
-- **Reduce type sizes to ≤24 bytes** — keep protocol-conforming types small enough for inline storage (3 words: e.g., `Point { x, y, z: Double }` fits exactly)
+- **Reduce type sizes to ≤24 bytes** — keep protocol-conforming types small enough for inline storage (3 words: e.g., `Point { x, y, z: Double }` fits exactly; a 16-byte `SIMD4<Float>` is 16-aligned and still boxed, and so is an 8-byte struct holding a `weak var`)
 - **Use enum dispatch instead** — eliminates containers entirely, trades open extensibility for performance:
 
 ```swift
@@ -444,7 +429,7 @@ func draw(_ shape: Shape) {
 ```
 
 - **Batch operations** — amortize per-element existential overhead by processing in chunks rather than one-at-a-time
-- **Measure first** — existential overhead (~10ns/access) only matters in tight loops; for UI-level code it's negligible
+- **Measure first** — existential overhead only matters in tight loops; for UI-level code it's negligible
 
 ### `@_specialize` Attribute
 
@@ -487,6 +472,9 @@ public struct Point {
     public var x: Double
     public var y: Double
 
+    // A public struct's memberwise init is internal; clients need a public one
+    public init(x: Double, y: Double) { self.x = x; self.y = y }
+
     // ✅ Inlinable for cross-module optimization
     @inlinable
     public func distance(to other: Point) -> Double {
@@ -527,14 +515,14 @@ Choosing the right collection and using it correctly matters.
 ### Array vs ContiguousArray
 
 ```swift
-// ❌ Array<T> - may use NSArray bridging (Swift/ObjC interop)
-let array: Array<Int> = [1, 2, 3]
+// Array<T> - may be backed by an NSArray when T is a class or @objc protocol
+let array: Array<MyClass> = [a, b, c]
 
-// ✅ ContiguousArray<T> - guaranteed contiguous memory (no bridging)
-let array: ContiguousArray<Int> = [1, 2, 3]
+// ContiguousArray<T> - always native contiguous storage (no bridging checks)
+let array: ContiguousArray<MyClass> = [a, b, c]
 ```
 
-**Use `ContiguousArray` when**: No ObjC bridging needed (pure Swift), ~15% faster.
+**Use `ContiguousArray` when**: the element is a class or `@objc` protocol and the array never bridges to `NSArray`. For struct and enum elements (`Int`, `String`, your structs) Apple's docs say `Array` and `ContiguousArray` have similar efficiency.
 
 ### Reserve Capacity
 
@@ -580,31 +568,31 @@ struct GoodKey: Hashable {
 
 ### InlineArray (Swift 6.2)
 
-Fixed-size arrays stored directly on the stack—no heap allocation, no COW overhead. Uses value generics to encode size in the type.
+Fixed-size arrays stored inline (on the stack for a local, inside the enclosing value otherwise)—no separate heap allocation, no COW overhead. Uses value generics to encode size in the type.
 
 ```swift
 // Traditional Array - heap allocated, COW overhead
 var sprites: [Sprite] = Array(repeating: .default, count: 40)
 
-// InlineArray - stack allocated, no COW (value generic syntax)
+// InlineArray - stored inline, no COW (value generic syntax)
 var sprites = InlineArray<40, Sprite>(repeating: .default)
 ```
 
-**Conformances**: `BitwiseCopyable`, `Sendable` (both conditional). Supports `~Copyable` element types. InlineArray is **not** a `Collection`/`Sequence` — those conformances require `Copyable` and are deliberately absent so `~Copyable` elements stay supported. Use index-based access (`count`, `indices`, subscript) or `.span`/`.mutableSpan` instead; `map`/`filter`/`for-in` are not available directly.
+**Conformances**: `BitwiseCopyable`, `Sendable` (both conditional). Supports `~Copyable` element types. InlineArray is **not** a `Collection`/`Sequence`: it is eagerly copied (no COW), so SE-0453 left those conformances out to avoid hidden copies through generic algorithms. Use index-based access (`count`, `indices`, subscript) or `.span`/`.mutableSpan` instead; `map`/`filter` are not available directly. `for-in` needs OS 27 (Swift 6.4's `Iterable`): below an OS 27 deployment target, put it behind `if #available(anyAppleOS 27, *)` or `@available(anyAppleOS 27, *)` (`#available(iOS 27, *)` gates only iOS, so builds for every other platform still fail).
 
 **When to Use InlineArray**:
 - Fixed size known at compile time
 - Performance-critical paths (tight loops, hot paths)
 - Want to avoid heap allocation entirely
-- Small to medium sizes (practical limit ~1KB stack usage)
+- Small to medium sizes: a local `InlineArray` takes stack space, and secondary threads get 512 KB by default, so keep a local one to a few KB (rule of thumb)
 
-InlineArray is stack-allocated (no heap), eagerly copied (not COW), and provides `.span`/`.mutableSpan` for zero-copy access. Measure your own benchmarks for allocation/copy/mutation trade-offs vs Array.
+InlineArray needs no separate allocation (it lives wherever its owner lives), is eagerly copied (not COW), and provides `.span`/`.mutableSpan` for zero-copy access. Measure your own benchmarks for allocation/copy/mutation trade-offs vs Array.
 
 **Copy Semantics Warning**:
 ```swift
 // ❌ Unexpected: InlineArray copies eagerly
 func processLarge(_ data: InlineArray<1000, UInt8>) {
-    // Copies all 1000 bytes on call!
+    // Debug builds copy all 1000 bytes per call; -O may pass a borrow, but nothing guarantees it
 }
 
 // ✅ Use Span to avoid copy
@@ -624,7 +612,7 @@ struct Buffer {
 
 **When NOT to Use InlineArray**:
 - Dynamic sizes (use Array)
-- Large data (>1KB stack usage risky)
+- Large data in local variables, especially in recursive code (stack space is limited)
 - Frequently passed by value (use Span instead)
 - Need COW semantics (use Array)
 
@@ -682,12 +670,12 @@ await counter.incrementBatch(10000)  // Single actor hop
 
 ### Async Overhead
 
-Each async suspension costs ~20-30μs. Keep synchronous operations synchronous—don't mark a function `async` if it doesn't need to await.
+Each suspension and resumption is real scheduling work. Keep synchronous operations synchronous—don't mark a function `async` if it doesn't need to await.
 
 ### Task Creation Cost
 
 ```swift
-// ❌ Creating task per item (~100μs overhead each)
+// ❌ Creating task per item (an allocation and scheduling cost each)
 for item in items {
     Task {
         await process(item)
@@ -714,10 +702,10 @@ await withTaskGroup(of: Void.self) { group in
 ### `@concurrent` Attribute (Swift 6.2)
 
 ```swift
-// Force background execution
+// Force background execution (@concurrent requires an async function)
 @concurrent
-func expensiveComputation() -> Int {
-    // Always runs on background thread, even if called from MainActor
+func expensiveComputation() async -> Int {
+    // Runs on the concurrent pool, even if called from MainActor
     return complexCalculation()
 }
 
@@ -740,21 +728,21 @@ Understanding memory layout helps optimize cache performance and reduce allocati
 ### Struct Padding
 
 ```swift
-// ❌ Poor layout (24 bytes due to padding)
+// ❌ Poor layout (24-byte stride due to padding)
 struct BadLayout {
     var a: Bool    // 1 byte + 7 padding
     var b: Int64   // 8 bytes
-    var c: Bool    // 1 byte + 7 padding
+    var c: Bool    // 1 byte + 7 padding (stride only)
 }
-print(MemoryLayout<BadLayout>.size)  // 24 bytes
+print(MemoryLayout<BadLayout>.stride)  // 24 bytes (.size is 17)
 
-// ✅ Optimized layout (16 bytes)
+// ✅ Optimized layout (16-byte stride)
 struct GoodLayout {
     var b: Int64   // 8 bytes
     var a: Bool    // 1 byte
-    var c: Bool    // 1 byte + 6 padding
+    var c: Bool    // 1 byte + 6 padding (stride only)
 }
-print(MemoryLayout<GoodLayout>.size)  // 16 bytes
+print(MemoryLayout<GoodLayout>.stride)  // 16 bytes (.size is 10)
 ```
 
 ### Alignment
@@ -785,14 +773,14 @@ struct ArrayBased {
     var data: ContiguousArray<Int>  // Contiguous memory
 }
 
-// Array iteration ~10x faster due to cache prefetching
+// Contiguous iteration benefits from cache prefetching; pointer chasing doesn't
 ```
 
 ### Exclusivity Checks
 
 From WWDC 2025-312: Runtime exclusivity enforcement (`swift_beginAccess`/`swift_endAccess`) appears in Time Profiler when the compiler cannot prove memory safety statically.
 
-**What they are**: Swift enforces that no two accesses to the same variable overlap if one is a write. For struct properties, this is checked at compile time. For class stored properties, runtime checks are inserted.
+**What they are**: Swift enforces that no two accesses to the same variable overlap if one is a write. Accesses to a local struct variable, or to `self` in a `mutating` method, are checked at compile time; class stored properties, global and static variables, and variables captured by escaping closures get runtime checks.
 
 **How to identify**: Look for `swift_beginAccess` and `swift_endAccess` in Time Profiler or Processor Trace flame graphs.
 
@@ -856,7 +844,7 @@ func typedThrows() throws(GenericError) -> Int {
     throw GenericError.failed
 }
 
-// Benchmark: typed ~5-10% faster (no existential overhead)
+// Untyped: each throw heap-allocates an `any Error` box; typed: no box
 ```
 
 ### When to Use
@@ -881,11 +869,11 @@ Span is a modern replacement for `UnsafeBufferPointer` that provides:
 ```swift
 // Traditional unsafe approach
 func processUnsafe(_ data: UnsafeMutableBufferPointer<UInt8>) {
-    data[100] = 0  // Crashes if out of bounds!
+    data[100] = 0  // Bounds-checked only in debug builds; -O writes out of bounds silently
 }
 
 // Safe Span approach
-func processSafe(_ data: MutableSpan<UInt8>) {
+func processSafe(_ data: inout MutableSpan<UInt8>) {
     data[100] = 0  // Traps with clear error if out of bounds
 }
 ```
@@ -907,16 +895,16 @@ let array = [1, 2, 3, 4, 5]
 let span = array.span        // Read-only view
 print(span[0])               // Subscript access
 for i in span.indices {      // Iterate by index — Span is not a Sequence/Collection
-    let element = span[i]    // (Span.Index == Int, so `for i in 0..<span.count` also works)
+    let element = span[i]    // (`for element in span` needs OS 27: gate it below an OS 27 deployment target)
 }
-let slice = span[1..<3]      // Span slice, no copy
+let slice = span.extracting(1..<3)  // Span slice, no copy
 ```
 
 ### MutableSpan for Modifications
 
 ```swift
 var array = [10, 20, 30, 40, 50]
-let mutableSpan = array.mutableSpan
+var mutableSpan = array.mutableSpan
 mutableSpan[0] = 100  // Modifies array in-place, bounds-checked
 ```
 
@@ -924,25 +912,25 @@ mutableSpan[0] = 100  // Modifies array in-place, bounds-checked
 
 ```swift
 func parsePacket(_ data: RawSpan) -> PacketHeader? {
-    guard data.count >= MemoryLayout<PacketHeader>.size else { return nil }
-    // Safe byte-level access via subscript
+    guard data.byteCount >= MemoryLayout<PacketHeader>.size else { return nil }
+    // Safe, bounds-checked byte access via subscript (a byte offset)
     return PacketHeader(version: data[0], flags: data[1],
         length: UInt16(data[3]) << 8 | UInt16(data[2]))
 }
 
-let header = parsePacket(bytes.rawSpan)  // .rawSpan on any [UInt8]
+let header = parsePacket(bytes.span.bytes)  // [UInt8] → Span<UInt8> → RawSpan
 ```
 
-All Swift 6.2 collections provide `.span` and `.mutableSpan` properties, including `Array`, `ContiguousArray`, and `UnsafeBufferPointer` (migration path). Span access speed matches `UnsafeBufferPointer` (~2ns) with bounds checking.
+`Array`, `ArraySlice`, `ContiguousArray`, `InlineArray` and `UnsafeBufferPointer` (migration path) provide `.span`, and their mutable forms `.mutableSpan`; `Span.bytes` gives the `RawSpan` view. Dictionary and Set provide neither.
 
 ### Non-Escapable Lifetime Safety
 
 Span's lifetime is bound to its source. The compiler prevents returning a Span from a function where the source would be deallocated — unlike `UnsafeBufferPointer`, which allows this bug silently.
 
 ```swift
-func dangerousSpan() -> Span<Int> {
+func dangerousSpan() -> Span<Int> {  // ❌ error: a function cannot return a ~Escapable result
     let array = [1, 2, 3]
-    return array.span  // ❌ Error: Cannot return non-escapable value
+    return array.span
 }
 ```
 
@@ -953,7 +941,7 @@ InlineArray also provides `.span`/`.mutableSpan` — see Part 7 for InlineArray 
 ```swift
 // ❌ Old: unsafe, no bounds checking
 func parseLegacy(_ buffer: UnsafeBufferPointer<UInt8>) -> Header {
-    Header(magic: buffer[0], version: buffer[1])  // Silent OOB crash
+    Header(magic: buffer[0], version: buffer[1])  // OOB read unchecked in -O builds
 }
 
 // ✅ New: safe, bounds-checked, same performance
@@ -972,13 +960,12 @@ OutputSpan/OutputRawSpan replace `UnsafeMutableBufferPointer` for initializing n
 
 ```swift
 // Binary serialization: write header bytes safely
-@lifetime(&output)
 func writeHeader(to output: inout OutputRawSpan) {
     output.append(0x01)       // version (UInt8 overload, safe)
     output.append(0x00)       // flags (UInt8 overload, safe)
-    // Multi-byte values use the generic `append(_:as:)`, which is @unsafe —
-    // under strict memory safety the call site needs the `unsafe` expression form:
-    unsafe output.append(UInt16(42), as: UInt16.self) // length
+    // Integers are ConvertibleToBytes, so `append(_:as:)` is safe for them; only
+    // arbitrary BitwiseCopyable types hit the @unsafe overload
+    output.append(UInt16(42), as: UInt16.self) // length
 }
 ```
 
@@ -986,7 +973,7 @@ Use for building byte arrays, binary serialization, image pixel data. Apple's Sw
 
 ### Temporary Allocation
 
-`withTemporaryAllocation(of:capacity:)` / `(byteCount:alignment:)` is the safe successor to `withUnsafeTemporaryAllocation`: same scoped, stack-or-heap temporary storage, but the closure receives an `OutputSpan`/`OutputRawSpan` instead of a raw buffer pointer. It needs the Xcode 27 toolchain, not an OS 27 runtime: the SDK declares it (and `OutputSpan`/`OutputRawSpan`) available from iOS 12.2/macOS 10.14.4, and `@_alwaysEmitIntoClient` emits it into your binary. No `@available` gate.
+`withTemporaryAllocation(of:capacity:)` / `(byteCount:alignment:)` is the safe successor to `withUnsafeTemporaryAllocation`: same scoped, stack-or-heap temporary storage, but the closure receives an `OutputSpan`/`OutputRawSpan` instead of a raw buffer pointer. It needs the Xcode 27 toolchain, not an OS 27 runtime: it is `@_alwaysEmitIntoClient`, emitted into your binary, and `OutputSpan`/`OutputRawSpan` are back-deployed, so it needs no `@available` gate.
 
 ```swift
 func fill(keeping capacity: Int) -> Int {
@@ -999,7 +986,7 @@ func fill(keeping capacity: Int) -> Int {
 
 ### When NOT to Use Span
 
-- **Ownership**: Span can't be stored in structs/classes — use Array for owned data, provide `.span` access via computed property
+- **Ownership**: Span can't be stored in a class or struct (a `~Escapable` struct field, like a Span-returning property, needs the experimental `Lifetimes` feature) — use Array for owned data and pass its `.span` to callees, or expose a `withSpan { }` closure
 - **Return values**: Span is non-escapable — process in scope, return owned data
 - **Long-lived references**: Span lifetime is bound to source — use Array if data must outlive the current scope
 
@@ -1039,25 +1026,14 @@ struct COWWrapper<T> {
 
 ```swift
 func processLargeArray(_ input: [Int]) -> [Int] {
-    var result = ContiguousArray<Int>()
+    var result: [Int] = []  // Int elements: Array is as efficient as ContiguousArray
     result.reserveCapacity(input.count)
 
     for element in input {
         result.append(transform(element))
     }
 
-    return Array(result)
-}
-```
-
-### Pattern 3: Inline Cache Lookup
-
-```swift
-private var cache: [Key: Value] = [:]
-
-@inlinable
-func getCached(_ key: Key) -> Value? {
-    return cache[key]  // Inlined across modules
+    return result
 }
 ```
 
@@ -1068,8 +1044,8 @@ func getCached(_ key: Key) -> Value? {
 | Anti-Pattern | Problem | Fix |
 |---|---|---|
 | **Premature optimization** | Complex COW/ContiguousArray with no profiling data | Start simple, profile, optimize what matters |
-| **Weak everywhere** | `weak` on every delegate (atomic overhead) | Use `unowned` when lifetime is guaranteed (see Part 4) |
-| **Actor for everything** | Actor isolation on simple counters (~100μs/call) | Use lock-free atomics (`ManagedAtomic`) for simple sync data |
+| **Weak everywhere** | `weak` in a hot path (side-table load on every read) | Use `unowned` when lifetime is guaranteed (see Part 4) |
+| **Actor for everything** | Actor isolation on simple counters (a hop per call from outside) | Use lock-free atomics (`Atomic` from the Synchronization module) for simple sync data |
 
 ---
 
@@ -1088,14 +1064,14 @@ swiftc -Wwarning PerformanceHints …    # surface as warnings
 swiftc -Werror PerformanceHints …      # fail the build on them
 ```
 
-Scope it to hot modules — these patterns are negligible in UI-level code (see Part 5's measure-first note). The flag and group predate Swift 6.4 — `ExistentialType` and `ReturnTypeImplicitCopy` already emit on Xcode 26 under flat names like `[#ExistentialType]`; `UntypedThrows` is new in the 6.4 toolchain (Xcode 27), which also namespaces the group as `PerformanceHints::<hint>`. Treat it as a tooling tip, not a 27-only feature.
+Scope it to hot modules — these patterns are negligible in UI-level code (see Part 5's measure-first note). Diagnostics name the hint as `PerformanceHints::<hint>`.
 
 ---
 
 ## Code Review Checklist
 
 ### Memory Management
-- [ ] Large structs (>64 bytes) use indirect storage or are classes
+- [ ] Large structs (rule of thumb: >64 bytes inline) use indirect storage or are classes
 - [ ] COW types use `isKnownUniquelyReferenced` before mutation
 - [ ] Collections use `reserveCapacity` when size is known
 - [ ] Weak references only where needed (prefer unowned when safe)
@@ -1106,7 +1082,7 @@ Scope it to hot modules — these patterns are negligible in UI-level code (see 
 - [ ] Generic constraints are as specific as possible
 
 ### Collections
-- [ ] Pure Swift code uses `ContiguousArray` over `Array`
+- [ ] Arrays of class elements that never bridge to `NSArray` use `ContiguousArray`
 - [ ] Dictionary keys have efficient `hash(into:)` implementations
 - [ ] Lazy evaluation used for short-circuit operations
 - [ ] Hot-path `==` on large CoW collections evaluated for the `isTriviallyIdentical(to:)` O(1) fast path (Swift 6.4, SE-0494; `false` ≠ not-equal, fresh-built inputs pessimize — see `axiom-swift (skills/swift-modern.md)`)
@@ -1114,7 +1090,7 @@ Scope it to hot modules — these patterns are negligible in UI-level code (see 
 ### Concurrency
 - [ ] Synchronous operations don't use `async`
 - [ ] Actor calls are batched when possible
-- [ ] Task creation is minimized (use TaskGroup)
+- [ ] Task creation is minimized (batch work per task; a TaskGroup still creates one child task per `addTask`)
 - [ ] CPU-intensive work uses `@concurrent` (Swift 6.2)
 
 ### Optimization
@@ -1135,15 +1111,15 @@ Scope it to hot modules — these patterns are negligible in UI-level code (see 
 - No Time Profiler data showing hotspots
 - "Make everything faster" without targets
 
-**Time Cost Comparison**:
-- Premature optimization: 2 days of work, no measurable improvement
-- Profile-guided optimization: 2 hours profiling + 4 hours fixing actual bottleneck = 40% faster
+**Cost Comparison**:
+- Premature optimization: work spread over code that isn't the bottleneck, and no baseline to show it helped
+- Profile-guided optimization: one profiling session, then work only on the actual bottleneck, with before and after numbers
 
 **How to Push Back Professionally**:
 ```
-"I want to optimize effectively. Let me spend 30 minutes with Instruments
+"I want to optimize effectively. Let me profile with Instruments first
 to find the actual bottleneck. This prevents wasting time on code that's
-not the problem. I've seen this save days of work."
+not the problem."
 ```
 
 ### Scenario 2: "Use actors everywhere for thread safety"
@@ -1155,15 +1131,15 @@ not the problem. I've seen this save days of work."
 - Actor for synchronous-only operations
 - Async overhead in tight loops
 
-**Time Cost Comparison**:
-- Actor everywhere: 100μs overhead per operation, janky UI
-- Appropriate isolation: 10μs overhead, smooth 60fps
+**Cost Comparison**:
+- Actor everywhere: an actor hop (and often a suspension) on every operation, in tight loops too
+- Appropriate isolation: hops only where shared mutable state needs them
 
 **How to Push Back Professionally**:
 ```
 "Actors are great for isolation, but they add overhead. For this simple
-counter, lock-free atomics are 10x faster. Let's use actors where we need
-them—shared mutable state—and avoid them for pure value types."
+counter, a lock-free atomic avoids the actor hop entirely. Let's use actors
+where we need them—shared mutable state—and avoid them for pure value types."
 ```
 
 ### Scenario 3: "Inline everything for speed"
@@ -1173,11 +1149,11 @@ them—shared mutable state—and avoid them for pure value types."
 **Red Flags**:
 - Large functions marked `@inlinable`
 - Internal implementation details exposed
-- Binary size increases 50%
+- Binary size grows with each inlined copy
 
-**Time Cost Comparison**:
-- Inline everything: Code bloat, slower app launch (3s → 5s)
-- Selective inlining: Fast launch, actual hotspots optimized
+**Cost Comparison**:
+- Inline everything: Code bloat, larger binary, exposed implementation details
+- Selective inlining: actual hotspots optimized, binary size contained
 
 **How to Push Back Professionally**:
 ```
@@ -1190,39 +1166,7 @@ functions. Let's profile and inline the 3 actual hotspots, not everything."
 
 ## Real-World Examples
 
-### Example 1: Image Processing Pipeline
-
-**Problem**: Processing 1000 images takes 30 seconds.
-
-**Investigation**:
-```swift
-// Original code
-func processImages(_ images: [UIImage]) -> [ProcessedImage] {
-    var results: [ProcessedImage] = []
-    for image in images {
-        results.append(expensiveProcess(image))  // Reallocations!
-    }
-    return results
-}
-```
-
-**Solution**:
-```swift
-func processImages(_ images: [UIImage]) -> [ProcessedImage] {
-    var results = ContiguousArray<ProcessedImage>()
-    results.reserveCapacity(images.count)  // Single allocation
-
-    for image in images {
-        results.append(expensiveProcess(image))
-    }
-
-    return Array(results)
-}
-```
-
-**Result**: 30s → 8s (73% faster) by eliminating reallocations.
-
-### Example 2: Generic Specialization
+### Example: Generic Specialization
 
 **Problem**: Protocol-based rendering is slow.
 
@@ -1251,7 +1195,7 @@ func render<S: Shape>(shapes: [S]) {
 func render<S: Shape>(shapes: [S]) { }
 ```
 
-**Result**: 100ms → 10ms (10x faster) by eliminating witness table overhead.
+**Result**: static dispatch with no witness-table lookups, for a homogeneous array (heterogeneous shapes still need `any` or an enum — Part 5). Confirm the gain in Time Profiler.
 
 ---
 

@@ -28,9 +28,9 @@ Glob: **/*.swift (excluding test/vendor paths)
 Grep for:
   - `UITextView\(`, `NSTextView\(` — text view construction sites
   - `class\s+\w+\s*:\s*UITextView`, `class\s+\w+\s*:\s*NSTextView` — custom subclasses
-  - `TextEditor\(` — SwiftUI text editors (iOS 14+)
+  - `TextEditor\(` — SwiftUI text editors
   - `Text\(` — SwiftUI Text (display-only)
-  - `UIViewRepresentable.*UITextView`, `NSViewRepresentable.*NSTextView` — SwiftUI wrappers around UIKit/AppKit text views
+  - `UIViewRepresentable`, `NSViewRepresentable` — then Read each conforming type for a `UITextView`/`NSTextView` built in `makeUIView`/`makeNSView` (SwiftUI wrappers around UIKit/AppKit text views; the conformance and the text view sit on different lines, so a one-line pattern misses them)
 ```
 
 ### Step 2: Identify TextKit Surface (1 vs 2)
@@ -44,29 +44,29 @@ Grep for:
   - `NSLayoutManager` — TextKit 1 layout manager (legacy)
   - `NSTextStorage` — shared (both TextKit 1 and 2 use this)
   - `NSTextContainer` — shared (both use this)
-  - `: NSLayoutManagerDelegate`, `: NSTextLayoutManagerDelegate` — delegate adoption
+  - `[:,]\s*((@\w+|nonisolated)\s+)*NSLayoutManagerDelegate\b`, `[:,]\s*((@\w+|nonisolated)\s+)*NSTextLayoutManagerDelegate\b` — delegate adoption (catches `NSObject, NSLayoutManagerDelegate` and isolated forms such as `: @MainActor NSLayoutManagerDelegate`)
 ```
 
 ### Step 3: Identify Glyph and Range APIs
 
 ```
 Grep for:
-  - `numberOfGlyphs`, `glyphRange`, `glyphIndex` — glyph-counted APIs (legacy, wrong for complex scripts)
-  - `lineFragmentRect\(`, `lineFragmentUsedRect\(`, `boundingRect\(forGlyphRange` — glyph-range geometry
-  - `characterIndexForGlyph`, `glyphIndexForCharacter` — character↔glyph mapping (broken for complex scripts)
+  - `numberOfGlyphs`, `glyphRange`, `glyphIndex` — glyph-counted APIs (legacy; code that treats a glyph as a character breaks on complex scripts)
+  - `lineFragmentRect\(`, `lineFragmentUsedRect\(`, `boundingRect\(forGlyphRange`, `forGlyphRange`, `forGlyphAt` — glyph-range geometry
+  - `characterIndexForGlyph`, `glyphIndexForCharacter` — character↔glyph mapping (not one-to-one in complex scripts)
   - `NSGlyph\b`, `NSGlyphInfo` — legacy glyph types (AppKit only; UIKit declares neither)
   - `enumerateTextLayoutFragments` — TextKit 2 enumeration (modern replacement)
   - `enumerateLineFragments` — TextKit 1 enumeration
 ```
 
-### Step 4: Identify Writing Tools Surface (iOS 18+/macOS 15+)
+### Step 4: Identify Writing Tools Surface
 
 ```
 Grep for:
   - `writingToolsBehavior` — Writing Tools behavior configuration
   - `isWritingToolsActive` — runtime state check
-  - `allowedWritingToolsResultOptions` — result type filtering (iOS 18+)
-  - `textViewWritingToolsWillBegin`, `textViewWritingToolsDidEnd` — lifecycle delegate methods (UITextViewDelegate, iOS 18+)
+  - `allowedWritingToolsResultOptions` — result type filtering
+  - `textViewWritingToolsWillBegin`, `textViewWritingToolsDidEnd` — lifecycle delegate methods (UITextViewDelegate)
   - `UIWritingToolsCoordinator`, `NSWritingToolsCoordinator` — programmatic API
 ```
 
@@ -74,18 +74,18 @@ Grep for:
 
 ```
 Grep for:
-  - `textLayoutManager\s*==\s*nil` — the only public UIKit fallback signal; nothing is posted when a text view falls back
+  - `textLayoutManager\s*[!=]=\s*nil`, `\blet\s+(\w+\s*(:[^=]+)?=\s*[\w.?!()]*)?textLayoutManager\b` — the only public UIKit fallback signal, as a nil check or an optional binding (Read to confirm the `let` is an `if`/`guard` condition, not a plain assignment); nothing is posted when a text view falls back
   - `willSwitchToNSLayoutManagerNotification` — AppKit fallback notification
   - `\.layoutManager\b` outside of comments — direct access (forces fallback)
   - `\.textLayoutManager\b` — TextKit 2 access (preferred)
-  - `usingTextLayoutManager` — explicit opt-in (`UITextView(usingTextLayoutManager: true)`, iOS 16+)
+  - `usingTextLayoutManager` — explicit opt-in (`UITextView(usingTextLayoutManager: true)`)
 ```
 
 ### Step 6: Read Key Files
 
 Read 1-2 representative text-editor files (TextEditorView / NotesController / similar) to understand:
 - Whether the implementation prefers `textLayoutManager` over `layoutManager`
-- Whether glyph APIs appear in measurement code (broken on Arabic, Hebrew, Thai, Devanagari, Kannada)
+- Whether glyph APIs appear in measurement code, and whether that code treats a glyph as a character or the reverse (which breaks on complex scripts such as Arabic, Thai, Devanagari, Kannada)
 - Whether Writing Tools is configured (behavior set, state checked, result options applied)
 - Whether NSRange↔NSTextRange conversion happens correctly when both APIs cross
 - Whether SwiftUI `UIViewRepresentable` wrappers preserve TextKit 2 behavior
@@ -110,7 +110,7 @@ Run all 6 detection patterns. For every grep match, use Read to verify the surro
 
 ### Pattern 1: TextKit 1 Fallback Triggers (CRITICAL/HIGH)
 
-**Issue**: Direct `.layoutManager` access on a TextKit 2 text view causes a one-way silent fallback to TextKit 1. The inline Writing Tools experience goes with it — UIKit rewrites the view's `writingToolsBehavior` to `.limited`, the overlay-panel experience, when the fallback fires — and any cached TextKit 2 objects stop functioning.
+**Issue**: Direct `.layoutManager` access on a TextKit 2 text view causes a one-way silent fallback to TextKit 1. The inline Writing Tools experience goes with it — a TextKit 1 view gets only the panel experience — and any cached TextKit 2 objects stop functioning.
 **Search**:
 - `\.layoutManager\b` (where the receiver is a `UITextView` or `NSTextView`)
 - Verify by inspection that the result is used (not just a no-op reference)
@@ -120,45 +120,46 @@ Run all 6 detection patterns. For every grep match, use Read to verify the surro
 if let textLayoutManager = textView.textLayoutManager {
     // TextKit 2 path
 } else {
-    // TextKit 1: textLayoutManager is nil, and layoutManager is non-optional here
+    // TextKit 1: textLayoutManager is nil. UITextView's layoutManager is non-optional; NSTextView's is optional
     let layoutManager = textView.layoutManager
 }
 ```
 
 ### Pattern 2: Direct NSLayoutManager Usage (CRITICAL/HIGH)
 
-**Issue**: Constructing an `NSLayoutManager` or conforming to `NSLayoutManagerDelegate` ties the implementation to TextKit 1 forever. The glyph-counted APIs that come with it return wrong values for complex scripts, and the inline Writing Tools experience is not reachable on that path.
+**Issue**: Constructing an `NSLayoutManager` or conforming to `NSLayoutManagerDelegate` ties the implementation to TextKit 1 forever. The glyph-counted APIs that come with it invite code that treats glyphs as characters, which breaks on complex scripts, and the inline Writing Tools experience is not reachable on that path.
 **Search**:
 - `NSLayoutManager\(` — direct instantiation
-- `:\s*NSLayoutManagerDelegate` — delegate conformance
+- `class\s+\w+\s*:\s*NSLayoutManager\b` — subclass (the Phase 4 rendering compound)
+- `[:,]\s*((@\w+|nonisolated)\s+)*NSLayoutManagerDelegate\b` — delegate conformance, including after `NSObject,` and with an isolation attribute
 - `var\s+layoutManager:\s*NSLayoutManager` — explicit ownership
-**Verify**: Read matching files; flag custom code. TextKit 2 is available from iOS 16/macOS 12 — a TextKit 1 path above that is a finding, not a fallback.
+**Verify**: Read matching files; flag custom code. A TextKit 1 path is a finding, not a fallback.
 **Fix**: Migrate to `NSTextLayoutManager` and `NSTextLayoutManagerDelegate`. Use `textLayoutManager.enumerateTextLayoutFragments(from:options:using:)` for measurement and read `fragment.textLineFragments` for line metrics.
 
 ### Pattern 3: Glyph-Counted APIs (CRITICAL/HIGH)
 
-**Issue**: `numberOfGlyphs`, `glyphRange`, `glyphIndex`, and the `lineFragmentRect(forGlyphAt:...)` family return wrong values for complex scripts. Arabic ligatures, Kannada split vowels, Thai cluster shaping all break a glyph-by-glyph model.
+**Issue**: `numberOfGlyphs`, `glyphRange`, `glyphIndex`, and the `lineFragmentRect(forGlyphAt:...)` family count and position glyphs, not characters, and complex scripts have no one-to-one mapping between the two. Arabic ligatures, Kannada split vowels, Thai cluster shaping all break code that treats a glyph index as a character position, or the reverse.
 **Search**:
 - `numberOfGlyphs`
-- `glyphRange`
+- `glyphRange`, `forGlyphRange` (catches `characterRange` and `drawGlyphs`)
 - `glyphIndex`
-- `lineFragmentRect\(`, `lineFragmentUsedRect\(`, `boundingRect\(forGlyphRange`
+- `lineFragmentRect\(`, `lineFragmentUsedRect\(`, `boundingRect\(forGlyphRange`, `forGlyphAt`
 - `characterIndexForGlyph`
 - `glyphIndexForCharacter`
 - `NSGlyph\b`, `NSGlyphInfo` (AppKit only)
-**Verify**: Read matching files; flag every site, even if "it works on English text" — the bug surfaces only when an international user types.
+**Verify**: Read matching files; report every site as a TextKit 1 dependency. Report an international-text bug only where the code uses glyph and character positions or counts interchangeably, in either direction, even if "it works on English text": a glyph index or count used as a character one, or a character index or range (such as `selectedRange`) passed unconverted where a glyph one is expected, such as a `forGlyphAt:` or `forGlyphRange:` parameter. Measuring a glyph range that was converted with `glyphRange(forCharacterRange:actualCharacterRange:)` is not that bug.
 **Fix**: Use `textLayoutManager.enumerateTextLayoutFragments(...)` and read `fragment.textLineFragments` for line metrics; for character positions use `NSTextLocation`.
 
 ### Pattern 4: NSRange Mixed with TextKit 2 APIs (HIGH/MEDIUM)
 
-**Issue**: `NSTextLayoutManager` and `NSTextContentManager` use `NSTextRange` and `NSTextLocation`, not `NSRange`, so passing one where the other is expected fails to compile. The hazard that survives compilation is the bridge: an `NSTextLocation` offset is not a UTF-16 offset, so code that treats one as the other selects or measures the wrong span.
+**Issue**: `NSTextLayoutManager` and `NSTextContentManager` use `NSTextRange` and `NSTextLocation`, not `NSRange`, so passing one where the other is expected fails to compile. The hazard that survives compilation is the bridge: `location(_:offsetBy:)` counts in the content manager's own units (the header says "characters"; for `NSTextContentStorage` these line up with its `NSString` storage, which is why the fix below works, while a custom `NSTextContentManager` defines its own), so code that offsets by a Swift `Character` count, a glyph index, or an `NSRange` from a different string selects or measures the wrong span.
 **Search**:
 - `textLayoutManager.*NSRange`
 - `NSTextLayoutManager.*NSRange`
 - `NSTextContentManager.*NSRange`
 - `enumerateTextLayoutFragments\(from:.*NSRange`
-- `textParagraphWithRange` — `NSTextContentManagerDelegate` bridge, which does take an `NSRange`
-**Verify**: Read matching files; check whether the call wraps `textContentManager.location(_:offsetBy:)` to convert to `NSTextLocation`. The first four patterns are single-line and order-sensitive: they miss `textLayoutManager.textRange(from: nsRange)`, where the type name never sits next to the property — read the surrounding code, not just the match.
+- `textParagraphWith\b` — `NSTextContentStorageDelegate` bridge, which does take an `NSRange`
+**Verify**: Read matching files; check whether the call wraps `textContentManager.location(_:offsetBy:)` to convert to `NSTextLocation`. The first four patterns are single-line and order-sensitive: they miss an `NSRange` that reaches a TextKit 2 call through a variable built on an earlier line, where the type name never sits next to the property — read the surrounding code, not just the match.
 **Fix**:
 ```swift
 guard
@@ -170,22 +171,22 @@ else { return }
 
 ### Pattern 5: Missing Writing Tools Configuration (MEDIUM/MEDIUM)
 
-**Issue**: `UITextView`/`NSTextView` instances on iOS 18+/macOS 15+ that leave Writing Tools entirely at the defaults. An unset `writingToolsBehavior` is `.default`, which resolves to the full inline experience for an editable text view, so leaving it unset loses nothing — the finding is that the editor never states its intent: no explicit behavior where the app wants `.limited` or `.none`, and no `allowedWritingToolsResultOptions`, so a plain-text editor accepts rich results and its users delete and retype.
+**Issue**: `UITextView`/`NSTextView` instances that leave Writing Tools entirely at the defaults. An unset `writingToolsBehavior` holds the value the system chose from the device's support (Apple's `UITextView` documentation: never `.default`, always `.none`, `.limited`, or `.complete`), so leaving it unset loses nothing — the finding is that the editor never states its intent: no explicit behavior where the app wants `.limited` or `.none`, and no `allowedWritingToolsResultOptions`, so a plain-text editor accepts rich results and its users delete and retype.
 **Search**:
 - `UITextView\(`, `NSTextView\(` — count instances
 - `writingToolsBehavior` — count configurations
 - Files containing text views but not the behavior assignment
 **Verify**: Read matching files; flag editing text views (not display-only). Flag a missing behavior only where the app's intent differs from the default, and flag `allowedWritingToolsResultOptions` left at the default in an editor whose content model is narrower than what Writing Tools can return.
-**Fix**: `textView.allowedWritingToolsResultOptions = [.plainText]` to keep a plain-text editor plain; `writingToolsBehavior = .limited` where the inline experience fights the app's own layout; `.none` to opt out (rare). `.complete` only to state the default explicitly.
+**Fix**: `textView.allowedWritingToolsResultOptions = [.plainText]` to keep a plain-text editor plain; `writingToolsBehavior = .limited` where the inline experience fights the app's own layout; `.none` to opt out (rare). `.complete` only to request the full inline experience explicitly.
 
 ### Pattern 6: Missing isWritingToolsActive State Check (MEDIUM/MEDIUM)
 
 **Issue**: Programmatic text mutation (autosave, sync, formatting) during a Writing Tools session corrupts the in-progress generation and may strand the user with a partial result.
 **Search**:
-- `\.text\s*=` on a UITextView/NSTextView in a sync/autosave/format/transform context
-- `\.attributedText\s*=`, `\.textStorage\.setAttributedString`
+- `\.(text|attributedText)[!?]?(\s*\+?=([^=]|$)|\.(append\(|insert\(|remove|replace))` on a UITextView, `\.string(\s*\+?=([^=]|$)|\.(append\(|insert\(|remove|replace))` on an NSTextView (it has no `text`), in a sync/autosave/format/transform context. Inside a text view subclass, or an extension of a text view class, search again with `\b` in place of the leading `\.`: `self` is implicit there (skip local declarations such as `let text =`)
+- `\btextStorage[?!]?\.(setAttributedString|append|insert|deleteCharacters|addAttribute|setAttributes|removeAttribute)`, `\breplaceCharacters\(in:`, `withText:`, `insertText\(` (calls, not overrides) — edits through the text storage, a range, or the insertion point
 - `isWritingToolsActive` — count check sites
-**Verify**: Read matching files; mutations on a text view that has `writingToolsBehavior` configured should guard with `isWritingToolsActive`.
+**Verify**: Read matching files; mutations on any editable text view should guard with `isWritingToolsActive`, unless the code sets that view's `writingToolsBehavior` to `.none`. A view left at the default can run Writing Tools too.
 **Fix**: `guard !textView.isWritingToolsActive else { return }` before any programmatic text mutation.
 
 ## Phase 3: Reason About TextKit Completeness
@@ -195,16 +196,15 @@ Using the TextKit Map from Phase 1 and your domain knowledge, check for what's *
 | Question | What it detects | Why it matters |
 |----------|----------------|----------------|
 | Does the codebase detect TextKit 1 fallback — `textLayoutManager == nil` on UIKit, `willSwitchToNSLayoutManagerNotification` (AppKit)? | Silent TextKit 1 fallback | UIKit posts nothing when a text view falls back, so an unchecked `textLayoutManager` is the only signal; the inline Writing Tools experience is downgraded to the panel with no error or log |
-| For text views that handle Arabic/Hebrew/Thai/Indic input, does measurement use `enumerateTextLayoutFragments` rather than glyph APIs? | Glyph-API regression for international users | English text "works" with glyph counts; complex scripts produce off-by-multiple results that look like layout glitches |
+| For text views that handle Arabic/Hebrew/Thai/Indic input, does measurement use `enumerateTextLayoutFragments`, or at least never use glyph and character positions or counts interchangeably, in either direction? | Glyph/character mix-up for international users | English text "works" when glyph counts stand in for character counts; complex scripts produce off-by-multiple results that look like layout glitches |
 | Is `allowedWritingToolsResultOptions` set to match the editor's content model (plain / rich / list; `.table` on NSTextView only — UITextView throws for it)? | Wrong-result-type pollution | Users get rich text inserted into a plain-text editor, or formatted lists in a code editor; they delete and retype |
 | Are programmatic text mutations gated by `isWritingToolsActive` AND the `textViewWritingToolsWillBegin`/`textViewWritingToolsDidEnd` lifecycle? | Mid-session corruption | Autosave/format/sync triggers mid-generation; the partial result + the new mutation race |
 | For SwiftUI `UIViewRepresentable`/`NSViewRepresentable` wrappers around UITextView/NSTextView, are TextKit 2 properties forwarded (textLayoutManager, writingToolsBehavior)? | Wrapper drops TextKit 2 | The custom wrapper accidentally instantiates TextKit 1 paths, undoing all the TextKit 2 work in the wrapped class |
-| If the app's deployment target predates TextKit 2 or it ships a Catalyst build, is the TextKit 1 path behind `if #available(iOS 16, macOS 12, *)`? | Wrong-OS fallback | TextKit 2 arrives with `UITextView.textLayoutManager` (iOS 16+) and `NSTextView.textLayoutManager` (macOS 12+); below that there is nothing to prefer, and above it the gate is dead code hiding a fallback |
-| Are NSAttributedString attributes (paragraph styles, attachments, custom keys) verified to round-trip through TextKit 2 layout fragments? | Attribute loss across migration | Custom attribute keys silently disappear during TextKit 2 layout; user's formatting flickers or vanishes |
+| Do custom attribute keys that an `NSLayoutManager` subclass draws have a TextKit 2 counterpart (an `NSTextLayoutFragment` subclass overriding `draw(at:in:)`)? | Custom decoration left behind in a migration | TextKit 2 lays out with `NSTextLayoutManager`, so `NSLayoutManager` drawing overrides don't run there; the keys stay in the shared text storage, but nothing draws them |
 | Are large attributed-string assignments (loading a saved document) performed off-main and applied via `textStorage.setAttributedString` on main? | Main-thread stalls | A 100KB attributed string can stall the main thread for 100-500ms during typing if applied incorrectly (estimate; not measured) |
 | Does the editor disable autosave / undo registration / autocorrection during an active Writing Tools session? | Writing Tools UX corruption | Undo entries from the system rewrite get tangled with user undo; autocorrect steals focus from Writing Tools UI |
 | For custom `NSTextLayoutFragment` subclasses, are RTL languages tested (mirrored bounds, baseline metrics, fragment rendering origin)? | Custom-fragment RTL bug | Custom rendering looks correct in English and breaks subtly on Arabic; QA misses it |
-| For SwiftUI `TextEditor`, is iOS 18+ Writing Tools support assumed (TextEditor wires it automatically)? Or is a UIViewRepresentable wrapper short-circuiting that? | Lost-by-wrapping | Wrapping `UITextView` to add a feature unintentionally forces the TextKit 1 path, which drops Writing Tools to the panel experience; user reports "feature missing" |
+| For SwiftUI `TextEditor`, is Writing Tools support assumed (TextEditor wires it automatically)? Or is a UIViewRepresentable wrapper short-circuiting that? | Lost-by-wrapping | Wrapping `UITextView` keeps TextKit 2 unless the wrapper uses a TextKit 1 API (notably `.layoutManager` or `textContainer.layoutManager`), which falls back to TextKit 1 and drops Writing Tools to the panel experience; a wrapper that doesn't forward the Writing Tools properties loses them too; user reports "feature missing" |
 
 Require evidence from the Phase 1 map — don't speculate without reading the code.
 
@@ -214,13 +214,12 @@ Bump severity for these combinations:
 
 | Finding A | + Finding B | = Compound | Severity |
 |-----------|------------|-----------|----------|
-| Direct `.layoutManager` access (Pattern 1) | iOS 18+ deployment target + UITextView with edit content | Silent Writing Tools downgrade — the inline experience becomes the overlay panel — plus the loss of every TextKit 2 object the view had cached | CRITICAL |
-| Glyph APIs (Pattern 3) | Codebase ships in non-English locales | Layout corruption + measurement errors for any user typing Arabic/Hebrew/Thai/Indic | CRITICAL |
+| Direct `.layoutManager` access (Pattern 1) | UITextView with edit content | Silent Writing Tools downgrade — the inline experience becomes the overlay panel — plus the loss of every TextKit 2 object the view had cached | CRITICAL |
+| Code that uses glyph and character positions interchangeably (Pattern 3) | Codebase ships in non-English locales | Layout corruption + measurement errors for any user typing Arabic/Hebrew/Thai/Indic | CRITICAL |
 | NSLayoutManager subclass (Pattern 2) | Custom rendering / decoration drawing | No migration path to TextKit 2 without ground-up rewrite of the rendering pipeline | HIGH |
-| Unstated Writing Tools behavior/result options (Pattern 5) | iOS 18+ deployment + edit-rich app (notes, mail, social) | A plain-text editor accepts rich results, or a view meant to limit the experience keeps the full one; behavior drifts from the app's intent | HIGH |
-| NSRange + TextKit 2 API (Pattern 4) | Document with structured content (multiple text containers, tables) | An `NSTextLocation` offset treated as a UTF-16 offset selects or measures the wrong span; selections jump or break, and the compiler only catches the direct type mismatch | HIGH |
+| Unstated Writing Tools behavior/result options (Pattern 5) | Edit-rich app (notes, mail, social) | A plain-text editor accepts rich results, or a view meant to limit the experience keeps the full one; behavior drifts from the app's intent | HIGH |
+| NSRange + TextKit 2 API (Pattern 4) | Document with structured content (multiple text containers, tables) | An offset in the wrong units (a `Character` count, a glyph index, a range from another string) selects or measures the wrong span; selections jump or break, and the compiler only catches the direct type mismatch | HIGH |
 | Missing `isWritingToolsActive` check (Pattern 6) | Autosave timer / sync timer / network mutation | Mid-Writing-Tools-generation mutation corrupts the result; user sees partial text + autosave wiping their work | HIGH |
-| TextKit 1 fallback trigger | Custom NSAttributedString attribute keys | Attributes silently lost when fallback occurs; user's bold/color/link disappears with no error | HIGH |
 | SwiftUI UIViewRepresentable wrapper (Phase 3) | Missing forwarding of `writingToolsBehavior`/`textLayoutManager` | Wrapper undoes TextKit 2 work; the parent app thinks it's modern but the wrapped view is not | HIGH |
 | Large attributed-string load (Phase 3) | Main-thread assignment | 100-500ms typing stall on document load (estimate; not measured); users perceive "lag" without root cause | MEDIUM |
 | Custom `NSTextLayoutFragment` (Phase 3) | RTL/Indic untested | Custom-rendered editor breaks for international users; ships with no test coverage | MEDIUM |
@@ -247,10 +246,10 @@ Cross-auditor overlap notes:
 | SwiftUI wrapper hygiene | TextKit 2 properties forwarded / dropped / N/A |
 | **Health** | **MODERN / MIXED / LEGACY** |
 
-Scoring:
-- **MODERN**: No CRITICAL issues, all text views on TextKit 2 with `textLayoutManager`, no glyph APIs, Writing Tools behavior and result options stated where the defaults don't fit, `isWritingToolsActive` checked at every programmatic mutation, NSRange↔NSTextRange conversion explicit at boundaries, fallback detected (nil check or AppKit notification).
-- **MIXED**: Some TextKit 2 surface but TextKit 1 fallback paths fire silently, Writing Tools intent unstated where the defaults don't fit, glyph APIs in measurement code that "works" for English but breaks on complex scripts, range types mixed without explicit conversion.
-- **LEGACY**: TextKit 1 only or majority TextKit 1 (`NSLayoutManager` direct usage, glyph APIs throughout, no Writing Tools wiring, no fallback detection). The inline Writing Tools experience is unavailable to users; international users see broken layout.
+Scoring (use the first grade that applies):
+- **LEGACY**: TextKit 1 only or majority TextKit 1 (`NSLayoutManager` direct usage, glyph APIs throughout, no Writing Tools wiring, no fallback detection). The inline Writing Tools experience is unavailable to users; code that treats a glyph as a character breaks layout in complex scripts.
+- **MIXED**: Any CRITICAL or HIGH issue in an app that is mostly TextKit 2 (a TextKit 1 fallback that fires silently, measurement code that treats a glyph as a character, range types mixed without explicit conversion), or Writing Tools intent unstated where the defaults don't fit, or a programmatic mutation with no `isWritingToolsActive` check.
+- **MODERN**: None of the above.
 
 ## Output Format
 
@@ -283,9 +282,9 @@ Scoring:
 **Cross-Auditor Notes**: [if overlapping with another auditor]
 
 ## Recommendations
-1. [Immediate actions — CRITICAL fixes (fallback triggers, glyph APIs in international code, Writing Tools behavior or result options that contradict stated intent)]
+1. [Immediate actions — CRITICAL fixes (fallback triggers, code that uses glyph and character positions interchangeably, Writing Tools behavior or result options that contradict stated intent)]
 2. [Short-term — HIGH fixes (NSLayoutManager migration, NSRange↔NSTextRange discipline, isWritingToolsActive guards, wrapper forwarding)]
-3. [Long-term — completeness gaps from Phase 3 (fallback detection, RTL fragment testing, attribute round-trip verification, async document loading)]
+3. [Long-term — completeness gaps from Phase 3 (fallback detection, RTL fragment testing, TextKit 2 drawing for custom attributes, async document loading)]
 4. [Test plan — Arabic/Hebrew/Thai/Kannada input, Writing Tools on every edit view, TextKit 1 fallback detection (access `.layoutManager`, then assert `textLayoutManager == nil`), autosave during Writing Tools session]
 ```
 

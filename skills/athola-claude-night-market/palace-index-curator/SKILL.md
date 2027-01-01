@@ -18,7 +18,9 @@ dependencies:
 
 ## Overview
 
-The web-research hooks auto-capture every WebFetch and WebSearch into
+The web-research hooks auto-capture every WebFetch and WebSearch, and the
+MCP search and fetch tools that the `memory-palace:knowledge-intake`
+skill lists in its hook-integration module, into
 `hooks/memory-palace-index.yaml`, storing each as a markdown file and an
 index entry. Captures land at the defaults `routing_type: pending`,
 `maturity: seedling`, `importance_score: 50`, and nothing advances them.
@@ -33,8 +35,7 @@ SessionStart surfacing hook.
 
 ## When To Use
 
-- A commit was blocked because the index still carries `pending`
-  entries the drain held back.
+- The commit-time report lists `pending` entries the drain held back.
 - The capture backlog has grown and most entries are still `pending`.
 - You want a corpus health report (inert ratio, orphans, topic clusters).
 - You want stored research surfaced automatically during sessions.
@@ -83,28 +84,31 @@ always shown before `--apply` writes.
 Running these by hand is the exception. `--apply` runs on every commit
 from `scripts/precommit_palace_maintenance.sh`, so the backlog drains
 continuously rather than in occasional sweeps. Reach for the commands
-above when a commit is blocked, or when you want the dry-run diff before
+above when the report lists held entries, or when you want the dry-run diff before
 the hook acts for you.
 
-### 3. Committed state must be drained
+### 3. Drain the index, then read the report
 
-The commit that carries the index must carry it with zero `pending`
-entries. `scripts/check_capture_index_drained.py` runs at the end of the
-maintenance hook and fails the commit otherwise, and
-`tests/test_capture_index_artifact.py` re-checks the same invariant in
-CI so a bypassed hook does not land a backlog.
+The capture index is gitignored local state (#1067).
+`scripts/check_capture_index_drained.py` runs at the end of the
+maintenance hook and reports `pending` entries in the checkout's index
+and in each installed palace's index, under
+`${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/data/memory-palace-*/hooks/`.
+The installed index is where the capture hooks write, so a check of the
+checkout alone found nothing. The report does not block a commit, because
+that backlog is personal state. `--strict` exits 1 on a backlog for a
+setup that wants the block. `tests/test_capture_index_artifact.py`
+asserts the checkout's own index is drained wherever one exists.
 
-Two things make that gate reachable rather than a standing block:
+Two things keep the report short:
 
-- The capture write stages the index
-  (`hooks/shared/deduplication._stage_index`). Without it, pre-commit
-  reverts the unstaged write before any hook runs, so the drain reads a
-  tree the fresh capture is missing from and converges on a fixed point
-  that excludes exactly the entries it exists to process. That is how 47
-  captures accumulated behind a drain that reported nothing to do.
+- pre-commit leaves an ignored file in place, and the drain reads every
+  capture in the working tree. While the index was tracked, an unstaged
+  write was reverted before any hook ran. That is how 47 captures
+  accumulated behind a drain that reported nothing to do.
 - The drain resolves promote and archive by itself. Only `hold` survives
-  it, so a blocked commit means a specific capture needs a person to
-  score or archive it. The gate names the keys.
+  it, so a listed entry means a specific capture needs a person to
+  score or archive it. The report names the keys.
 
 ### 4. Surface (learn)
 
@@ -218,8 +222,9 @@ requirement, and the two discoverability layers.
 - [ ] Failure modes (missing index, corrupt YAML, missing backing files)
       are handled without raising: report degrades, promote holds, hook
       exits silently.
-- [ ] `check_capture_index_drained.py` exits 0 against the committed
-      index and exits 1 naming the keys when one is left `pending`.
+- [ ] `check_capture_index_drained.py` exits 0 and names each `pending`
+      key with its index path, and exits 1 on a backlog only under
+      `--strict`.
 - [ ] `repair_capture_frontmatter.py` reports zero repairable
       captures against the committed corpus, and refuses a file it
       cannot re-parse after repair.

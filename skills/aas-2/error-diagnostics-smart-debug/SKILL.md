@@ -1,12 +1,17 @@
 ---
 name: error-diagnostics-smart-debug
-description: "Diagnose failures from reproduction steps, traces, logs and code; test hypotheses and verify a scoped fix without inventing production evidence."
+description: "Triage an incident from redacted stack traces, logs and deployment changes. Compare hypotheses and list missing evidence before proposing a fix."
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/error-diagnostics-smart-debug/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 ## Use this skill when
+
+Start with the observed error, affected version and a sanitized timeline. If you already have a minimal reproduction, `debugging-toolkit-smart-debug` covers the same workflow. Choose one. Production changes, data capture and external telemetry access require separate authorization.
 
 - A reproducible failure or intermittent incident needs evidence-driven debugging.
 - Existing telemetry must be compared with source and deployment changes before patching.
@@ -105,7 +110,7 @@ Instrumentation, debug endpoints and traffic shifts are changes with privacy, co
 **Feature-Flagged Debug Logging**: Conditional logging for specific users
 **Sampling-Based Profiling**: Continuous profiling with minimal overhead (Pyroscope)
 **Read-Only Debug Endpoints**: Protected by auth, rate-limited state inspection
-**Gradual Traffic Shifting**: Canary deploy debug version to 10% traffic
+**Gradual Traffic Shifting**: Only consider a canary with explicit production approval, a defined traffic limit, monitoring and a rollback plan.
 
 ### 7. Root Cause Analysis
 AI-powered code flow analysis:
@@ -129,7 +134,7 @@ AI generates fix with:
 Post-fix verification:
 - Run test suite
 - Performance comparison (baseline vs fix)
-- Canary deployment (monitor error rate)
+- If separately authorized, monitor the canary error rate
 - AI code review of fix
 
 Success criteria:

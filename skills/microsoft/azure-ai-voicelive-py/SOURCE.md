@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `.github/plugins/azure-sdk-python/skills/azure-ai-voicelive-py` from https://github.com/microsoft/skills
-at commit b35d2c60fac796bfd2cfd14ad3f550c73e92d9bb (2026-11-16), under the MIT licence.
+at commit a50fc3f32c922763fef923d8ce4623fd5badbf73 (2026-12-14), under the MIT licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

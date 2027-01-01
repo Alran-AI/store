@@ -27,7 +27,7 @@ Extracts valuable knowledge from ephemeral LLM outputs and merges it into perman
 ## When To Use
 
 Use this skill when:
-- You have untracked `*_REPORT.md` or `*_ANALYSIS.md` files from Claude sessions
+- You have untracked `*_REPORT.md` or `*_ANALYSIS.md` files from agent sessions
 - Git status shows markdown files that shouldn't be committed but contain useful content
 - You want to preserve insights from code reviews, refactoring reports, or API audits
 - Preparing a PR and need to clean up working artifacts
@@ -55,7 +55,7 @@ and reference-style links for long URLs.
 ## Quick Start
 
 ```
-/consolidate-docs
+/merge-docs
 ```
 
 Or invoke directly:
@@ -155,27 +155,23 @@ After user approval:
 - Delete source files
 - Generate execution summary
 
-## Fast Model Delegation
+## Phase 1 Script
 
-Phase 1 tasks are delegated to haiku-class models for efficiency:
+`plugins/sanctum/scripts/consolidation_planner.py` does Phase 1 without
+a model: `scan_for_candidates()`, `extract_chunks()`,
+`categorize_content()`, `score_value()`, and `route_chunk()`, which
+scores each chunk against existing docs with `compute_relevance()`.
+Its `scan`, `analyze` and `plan` subcommands print markdown, or JSON
+with `--json`.
 
-```python
-# plugins/sanctum/scripts/consolidation_planner.py handles:
--scan_for_candidates()
--extract_content_chunks()
--categorize_chunks()
--score_value()
--find_semantic_matches()
-```
-
-Phase 2 stays on the main model for careful merge execution.
+Phase 2, the merge itself, stays with the session.
 
 ## Content Categories
 
 | Category | Description | Default Destination |
 |----------|-------------|---------------------|
 | Actionable Items | Tasks, TODOs, next steps | `docs/plans/YYYY-MM-DD-{topic}.md` |
-| Decisions Made | Architecture choices | `docs/adr/NNNN-{date}-{topic}.md` |
+| Decisions Made | Architecture choices | `docs/adr/NNNN-{topic}.md` |
 | Findings/Insights | Audit results, analysis | Best-match existing doc **of the same tier**, else `docs/` |
 | Metrics/Baselines | Before/after comparisons | `docs/benchmarks/` |
 | Migration Guides | Step-by-step procedures | `docs/migration-guide.md` |
@@ -216,7 +212,7 @@ Works with other sanctum skills:
 ```
 User: I have API_REVIEW_REPORT.md from our review session. Can you consolidate it?
 
-Claude: I'll consolidate the report into permanent documentation.
+Agent: I'll consolidate the report into permanent documentation.
 
 **Phase 1: Triage**
 
@@ -242,11 +238,11 @@ Proceed? [Y/n]
 
 User: Y
 
-Claude: **Phase 2: Executing**
+Agent: **Phase 2: Executing**
 
 Created: docs/api-overview.md (1,247 bytes)
 Created: docs/plans/2025-12-06-api-consistency.md (892 bytes)
-Created: docs/adr/0002-2025-12-06-cli-naming.md (634 bytes)
+Created: docs/adr/0002-cli-naming.md (634 bytes)
 Deleted: API_REVIEW_REPORT.md
 
 Consolidation complete. Review the created files and commit when ready.

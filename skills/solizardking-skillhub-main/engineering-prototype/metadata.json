@@ -1,0 +1,7 @@
+{
+  "slug": "engineering/prototype",
+  "name": "engineering-prototype",
+  "description": "Build an engineering throwaway prototype to test a state machine, logic model, or UI design question before implementing production code.",
+  "category": "Utilities",
+  "skill": "/api/skills/engineering/prototype/SKILL.md"
+}

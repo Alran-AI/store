@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents-plugin/skills/parallel-plan` from https://github.com/yandy-r/ystack
-at commit 22671a4a569fe17d31e73599d4edfd29592f998e (2026-11-18), under the MIT licence.
+at commit 25558d52432b92a5204ca1012fa4a296a33bc670 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 yandy-r
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/receiving-emails` from https://github.com/mailtrap/mailtrap-skills
-at commit 13969f6c46e9c99a4f8d63957f522e2dc9d402a4 (2026-11-12), under the MIT licence.
+at commit 2545195fcde280a726bb2c78b96d1a8cf0b0f5af (2026-12-22), under the MIT licence.
 
 Copyright (c) 2026 Railsware Products Studio LLC
 

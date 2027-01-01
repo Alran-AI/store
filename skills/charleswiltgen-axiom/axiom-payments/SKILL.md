@@ -35,6 +35,7 @@ Use this skill when you encounter:
 | HIG cross-cutting design guidance | **axiom-design** | Apple Pay / Wallet HIG specifics live here, but design overview lives in axiom-design |
 | Consumer banking surface (FinanceKit) | *Out of scope* | This suite uses FinanceKitUI only for Orders. Account aggregation / transaction queries are not covered. |
 | PKSecureElementPass, transit cards, car keys | *Out of scope* | Issuer-controlled, not relevant to merchant developers |
+| Verify a user's ID with Wallet, Digital Credentials API, ID provider apps | **axiom-security** | Identity presentment, not payment; see `axiom-security (skills/digital-credentials.md)` |
 
 ## Quick Reference
 
@@ -118,7 +119,7 @@ Simplified routing:
 
 ## Cross-Suite Routing
 
-**Apple Pay vs IAP boundary** (the most common cross-suite question):
+**Apple Pay vs IAP boundary**:
 - Selling physical goods, services, or donations → **stay here** (`skills/apple-pay-vs-iap.md`)
 - Selling digital content, premium app features, subscriptions for digital content → **use axiom-integration** (`skills/in-app-purchases.md`)
 - App was rejected for using the wrong one → `skills/apple-pay-vs-iap.md` then `skills/payments-diag.md`
@@ -143,17 +144,17 @@ Simplified routing:
 - Generic Catalyst patterns → axiom-macos
 
 **Payments + Apple Watch**:
-- WKInterfacePaymentButton, watchOS payment delegate flow → **stay here** (`skills/apple-pay-ref.md` watchOS section)
+- `PayWithApplePayButton` on watchOS, legacy `WKInterfacePaymentButton`, watchOS payment delegate flow → **stay here** (`skills/apple-pay-ref.md` watchOS section)
 - Generic watchOS patterns → axiom-watchos
 
 ## Anti-Rationalization
 
 | Thought | Reality |
 |---------|---------|
-| "We sell physical stuff but we'll use IAP — easier integration" | Guaranteed App Review rejection (Section 3.1.1 / 3.1.3(e)). Use Apple Pay for physical goods, services, donations. |
+| "We sell physical stuff but we'll use IAP — easier integration" | Guaranteed App Review rejection (Section 3.1.3(e) requires a non-IAP method "such as Apple Pay or traditional credit card entry"). Use Apple Pay for physical goods, services, donations. |
 | "Our app is digital content, we'll use Apple Pay because IAP fees are higher" | Guaranteed App Review rejection. Digital content + subscriptions for digital content must use IAP. |
-| "I'll just embed our PSP's raw card form on the web — it's faster" | Acceptable Use Guidelines violate parity rule. If you accept any other payment method on the web, you must offer Apple Pay at least as prominently. |
-| "Tap to Pay just needs a capability checkbox like other features" | Tap to Pay uses a managed entitlement requested via a separate form. The Xcode capability flow doesn't apply. Two-step request (dev → distribution); rejection or "Submitted" stalls add 1–4 weeks per loop. |
+| "We offer Apple Pay on the site, but the card form can lead" | The Acceptable Use Guidelines' parity rule: on a site that incorporates Apple Pay, every page that accepts other payment methods must offer Apple Pay with the same prominence. |
+| "Tap to Pay just needs a capability checkbox like other features" | Tap to Pay uses a managed entitlement requested via a separate form. The Xcode capability flow doesn't apply. Two-step request (dev → distribution); a rejection, or a request stuck in "Submitted", can hold the feature up for weeks. |
 | "We'll roll our own pass signing — it's just zip + sign" | PKCS #7 detached signature, manifest hashing, WWDR Intermediate cert, S/MIME signing-time, PEM/DER format gotchas — most signing failures originate from rolled-from-scratch implementations. Use a server library. |
 | "The Apple Pay Mark is just a button graphic" | The Mark is "Apple Pay accepted" signage — never tappable. The Button is API-provided and initiates payment. Using the Mark as a button is an HIG violation and a known conversion killer. |
 | "Production cards will work the same as sandbox cards" | Sandbox transactions decline pre-fulfillment by design. Production transactions need production keys + activated certs. Test on real devices with real cards before launch. |
@@ -168,7 +169,7 @@ This suite intentionally does **not** cover:
 - **In-App Purchase (StoreKit 2)** — Use `axiom-integration/skills/in-app-purchases.md` and `axiom-integration/skills/storekit-ref.md`. The boundary rule lives in `skills/apple-pay-vs-iap.md`.
 - **FinanceKit consumer banking** (account aggregation, transaction queries) — not covered. We only use FinanceKitUI for order-add buttons.
 - **PKSecureElementPass, transit cards, car keys** — issuer-controlled Wallet surfaces, not merchant-developer territory.
-- **Tap to Present ID (`MobileDocumentReader`)** — uses ProximityReader but for identity verification, not payment. Brief cross-ref appears in `skills/tap-to-pay-ref.md`; identity-verification UX as a whole is axiom-integration territory if it lands anywhere.
+- **Tap to Present ID (`MobileDocumentReader`)** — uses ProximityReader but for identity verification, not payment. Brief cross-ref appears in `skills/tap-to-pay-ref.md`; in-app Verify with Wallet and the Digital Credentials API are in `axiom-security (skills/digital-credentials.md)`.
 - **Generic NFC reads (Core NFC)** — different framework. PassKit NFC is Wallet-specific (loyalty / contactless ticket / boarding).
 
 ## Example Invocations
@@ -218,7 +219,7 @@ User: "Implementing card provisioning for our bank's iOS app"
 
 **Tech Talks**: 111381 (Apple Pay on the Web), 110336 (Implementing Apple Pay Orders)
 
-**MIG**: Apple Pay Merchant Integration Guide (2026 edition) — operational spine, cited throughout this suite
+**MIG**: Apple Pay Merchant Integration Guide (March 2026, public PDF at developer.apple.com/apple-pay/Apple-Pay-Merchant-Integration-Guide.pdf) — operational spine, cited throughout this suite
 
 **Docs**: /passkit, /applepayontheweb, /proximityreader, /walletpasses, /design/human-interface-guidelines/apple-pay, /design/human-interface-guidelines/wallet, /apple-pay/acceptable-use-guidelines-for-websites
 

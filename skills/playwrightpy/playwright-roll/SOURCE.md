@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `.claude/skills/playwright-roll` from https://github.com/microsoft/playwright-python
-at commit 613727245cbeed62c9b0fb27a84942abd276602f (2026-11-18), under the Apache-2.0 licence.
+at commit 2a4e440f4b30183ab04e4c85ed29d72e2f9e1086 (2027-01-01), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

@@ -4,6 +4,9 @@ description: "You are a Python project architecture expert specializing in scaff
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/python-development-python-scaffold/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 # Python Project Scaffolding
@@ -153,12 +156,14 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_PREFIX}/openapi.json",
 )
 
+# Only the configured frontend origins need cross-origin access to these API routes.
+# Review ALLOWED_ORIGINS, methods and headers before deploying a different client.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)

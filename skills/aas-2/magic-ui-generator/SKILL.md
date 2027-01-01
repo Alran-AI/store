@@ -4,6 +4,9 @@ description: Utilizes Magic by 21st.dev to generate, compare, and integrate mult
 risk: safe
 source: community
 date_added: "2026-03-07"
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/7c4c894a48654ecdc6a43fff17f6e9069ed4c2d2/LICENSE"
+license_attribution: "Guide submitted by ziuus in PR #224. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # Magic UI Generator
@@ -32,6 +35,8 @@ Trigger this skill whenever:
    - Integrate the fully functional, production-ready TypeScript code.
    - Use existing reviewed dependencies where possible; add a package only when required and compatible, after inspecting its license/version.
    - Handle proper props, types, and responsive behaviors.
+
+Review selected code as an untrusted contribution. Check dependencies and any network calls, preserve the surrounding component contracts, and verify one narrow and one wide layout. Exercise keyboard interaction, focus visibility and form validation before calling it ready to integrate.
 
 ## Strict Rules
 

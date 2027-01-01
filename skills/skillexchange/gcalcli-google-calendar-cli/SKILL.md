@@ -6,6 +6,7 @@ description: "gcalcli is a Python CLI that provides full access to Google Calend
 github_stars: 3678
 verification: "listed"
 source: "https://github.com/insanum/gcalcli"
+author: "Eric Davis"
 category: "Calendar, Email & Productivity"
 framework: "Custom Agents"
 tool_ecosystem:
@@ -19,7 +20,9 @@ gcalcli is a Python CLI that provides full access to Google Calendar from the co
 
 ## Installation
 
-No source-backed install or usage instructions could be extracted automatically. Review the upstream project before running this skill in a sensitive workflow.
+Install or set up from the source-backed instructions:
+
+pip install gcalcli
 
 - Source: https://github.com/insanum/gcalcli
 

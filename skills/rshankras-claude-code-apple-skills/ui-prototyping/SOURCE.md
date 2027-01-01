@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/design/ui-prototyping` from https://github.com/rshankras/claude-code-apple-skills
-at commit f9589828e222113d49c7bff417c33038802856ff (2026-11-09), under the MIT licence.
+at commit 4ce46630557040c835baa49b6344de80e343f73f (2026-12-28), under the MIT licence.
 
 Copyright (c) 2025 Ravishankar
 

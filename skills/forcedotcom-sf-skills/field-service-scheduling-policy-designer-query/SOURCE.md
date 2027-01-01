@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/field-service-scheduling-policy-designer-query` from https://github.com/forcedotcom/sf-skills
-at commit 788b83fb9f5effb4f1548e3090df415704d3ec64 (2026-11-13), under the Apache-2.0 licence.
+at commit fab973be4785b7f18d776479b74636c62490bb04 (2026-12-15), under the Apache-2.0 licence.
 
 Copyright (c) 2026 Salesforce, Inc.
 

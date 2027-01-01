@@ -112,7 +112,8 @@ end
 #
 # Rendering contract:
 #   article.body.to_s  -> sanitized HTML fragment, safe for templates and API payloads
-#   Direct editor input is never trusted; sanitization happens on save, not on render.
+#   Direct editor input is never trusted; sanitization happens on render, not on save —
+#   the stored fragment is sanitized each time it is rendered.
 #
 # Attachments inside rich text are signed Global ID attachables:
 #   ActionText::Attachment carries sgid://... references resolved server-side.
@@ -207,14 +208,13 @@ Composed repository skills:
 - `rails-validations` skill
 - `rails-active-storage` skill
 - `rails-security` skill
-- `rails-security-engineering` skill
+- `rails-security` skill
 - `rails-i18n` skill
 - `rails-caching` skill
 - `rails-performance` skill
 - `ruby-performance` skill
 - `rails-api-integration` skill
 - `rails-active-job` skill
-- `rails-test-engineering` skill
 - `rails-test-engineering` skill
 
 ## Rails Action Text changes

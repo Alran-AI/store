@@ -3,7 +3,7 @@
 
 ## Overview
 
-Memory issues manifest as crashes after prolonged use. **Core principle** 90% of memory leaks follow 3 patterns (retain cycles, timer/observer leaks, collection growth). Diagnose systematically with Instruments, never guess.
+Memory issues manifest as crashes after prolonged use. **Core principle** Check three patterns first: retain cycles, timer/observer leaks, collection growth. Diagnose systematically with Instruments, never guess.
 
 ## Example Prompts
 
@@ -31,11 +31,11 @@ Memory issues manifest as crashes after prolonged use. **Core principle** 90% of
 
 1. Check device logs for "Memory pressure critical", "Jetsam killed", "Low Memory"
 2. Use Memory Graph Debugger (below) — shows object count growth
-3. Xcode → Product → Profile → Memory. Perform action 5 times, note if memory keeps growing
+3. Xcode → Product → Profile → Allocations. Perform action 5 times, note if memory keeps growing
 
 **What this tells you**: Flat = not a leak. Linear growth = classic leak. Spike then flat = normal cache. Spikes stacking = compound leak.
 
-**Why diagnostics first**: Finding leak with Instruments: 5-15 min. Guessing: 45+ min.
+**Why diagnostics first**: Instruments and the Memory Graph Debugger show which object leaks and what holds it, usually in well under an hour. Guessing changes code without telling you either.
 
 ## Detecting Leaks — Step by Step
 
@@ -48,11 +48,11 @@ Memory issues manifest as crashes after prolonged use. **Core principle** 90% of
 
 ### Step 2: Instruments (Detailed Analysis)
 
-1. Product → Profile (Cmd+I) → "Memory" template
+1. Product → Profile (Cmd+I) → "Allocations" template (or "Leaks", which adds the Leaks instrument)
 2. Perform action 5-10 times
 3. Memory line goes UP for each action? = Leak confirmed
 
-Key instruments: Heap Allocations (object count), Leaked Objects (direct detection), VM Tracker (by type).
+Key instruments: Allocations (object count), Leaks (direct detection), VM Tracker (by region type).
 
 ### Step 3: Deallocation Check
 
@@ -112,7 +112,7 @@ func footprint() -> (currentMB: Double, peakMB: Double, headroomMB: Double)? {
 
 - `phys_footprint` is what Xcode's memory gauge shows.
 - `ledger_phys_footprint_peak` is the high-water mark since launch.
-- `os_proc_available_memory()` is your remaining headroom — the same value as the struct's `limit_bytes_remaining`. iOS, tvOS, and watchOS only; not macOS. Without it a peak has nothing to be judged against: 300 MB is unremarkable on an iPad Pro reporting 5 GB of headroom and fatal in an app extension with 50 MB. `current + headroom` gives you that device's actual limit, which is the number to put beside a colleague's "we're only at 180 MB".
+- `os_proc_available_memory()` is your remaining headroom — the same value as the struct's `limit_bytes_remaining`. Unavailable only in native macOS; iOS, iPadOS, tvOS, watchOS, visionOS and Mac Catalyst have it. Without it a peak has nothing to be judged against: 300 MB is unremarkable on an iPad Pro reporting 5 GB of headroom and fatal in an app extension with 50 MB. `current + headroom` gives you that device's actual limit, which is the number to put beside a colleague's "we're only at 180 MB".
 
 **A zero headroom reading is ambiguous — never read it as "plenty of room".** `<os/proc.h>` defines 0 as: the calling process is not an app, **or** it has already exceeded its memory limit. Those are opposite situations. Disambiguate with `phys_footprint` from the same call — a small footprint beside a 0 means the reading does not apply to this process; a large one means you are already over the line.
 
@@ -148,7 +148,7 @@ Users shouldn't notice jetsam. Use `@SceneStorage` (SwiftUI) or `stateRestoratio
 
 ```swift
 class JetsamMonitor: NSObject, MXMetricManagerSubscriber {
-    func didReceive(_ payloads: [MXMetricPayload]) {
+    nonisolated func didReceive(_ payloads: [MXMetricPayload]) {  // why nonisolated: metrickit-ref Part 2
         for payload in payloads {
             guard let exitData = payload.applicationExitMetrics else { continue }
             let bgData = exitData.backgroundExitData
@@ -165,7 +165,7 @@ On `iOS27`, MetricKit adds a **memory exception diagnostic** — when the app (o
 ```
 App memory grows while in USE? → Memory leak (fix retention)
 App memory grows only WHILE SCROLLING a long list, on iOS 26? → Not a leak.
-  Lazy containers and List never free a visited row's state on 26; the memory is
+  Lazy containers and List free a visited row's state on 26 only when you scroll back over it; the memory is
   reachable, so leak detection reports nothing. Move heavy payloads out of per-row
   state. See axiom-swiftui (skills/layout-ref.md) — Lazy Container Gotchas
 App killed in BACKGROUND? → Jetsam (reduce bg memory)
@@ -173,7 +173,7 @@ App killed in BACKGROUND? → Jetsam (reduce bg memory)
 
 ## Common Memory Leak Patterns (With Fixes)
 
-### Pattern 1: Timer Leaks (Most Common — 50% of leaks)
+### Pattern 1: Timer Leaks
 
 **Why `[weak self]` alone doesn't fix timer leaks**: The RunLoop retains scheduled timers. `[weak self]` only prevents the closure from retaining `self` — the Timer object itself continues to exist and fire. You must explicitly `invalidate()` to break the RunLoop's retention.
 
@@ -197,14 +197,18 @@ cancellable = Timer.publish(every: 1.0, tolerance: 0.1, on: .main, in: .default)
 
 > For timer crash patterns (EXC_BREAKPOINT (SIGTRAP) on arm64 — `BUG IN CLIENT OF LIBDISPATCH`) and RunLoop mode issues, see `axiom-integration` (skills/timer-patterns.md).
 
-### Pattern 2: Observer/Notification Leaks (25% of leaks)
+### Pattern 2: Observer/Notification Leaks
 
-#### ❌ Leak — No removeObserver
+#### ❌ Leak — block observer whose token is discarded
 ```swift
-NotificationCenter.default.addObserver(self, selector: #selector(handle),
-    name: AVAudioSession.routeChangeNotification, object: nil)
-// No matching removeObserver → accumulates listeners
+NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification,
+    object: nil, queue: .main) { _ in
+    MainActor.assumeIsolated { self.handleChange() }  // center holds the block, block holds self
+}
+// Token discarded → the registration can never be removed
 ```
+
+Selector-based `addObserver(_:selector:name:object:)` is not this leak: it needs no `removeObserver`, because the system cleans up a deallocated observer the next time it would have posted to it.
 
 #### ✅ Best fix: Combine publisher
 ```swift
@@ -213,9 +217,9 @@ NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification
     .store(in: &cancellables)  // Auto-cleanup with viewModel
 ```
 
-**Alternative**: `NotificationCenter.default.removeObserver(self)` in `deinit`.
+**Alternative**: keep the token `addObserver(forName:object:queue:using:)` returns, use `[weak self]` in the block, and pass the token to `NotificationCenter.default.removeObserver(_:)` in teardown. `removeObserver(self)` does not remove block observers.
 
-### Pattern 3: Closure Capture Leaks (15% of leaks)
+### Pattern 3: Closure Capture Leaks
 
 #### ❌ Leak — Closure in array captures self
 ```swift
@@ -257,12 +261,15 @@ Use the delegation pattern with `AnyObject` protocol (enables weak references) i
 ```swift
 class PhotoCell: UICollectionViewCell {
     private var imageRequestID: PHImageRequestID = PHInvalidImageRequestID
+    private let imageView = UIImageView()
 
     func configure(with asset: PHAsset, imageManager: PHImageManager) {
         if imageRequestID != PHInvalidImageRequestID {
             imageManager.cancelImageRequest(imageRequestID)
         }
-        imageRequestID = imageManager.requestImage(for: asset, targetSize: PHImageManagerMaximumSize,
+        let scale = traitCollection.displayScale  // request the cell's pixel size, not PHImageManagerMaximumSize
+        let targetSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        imageRequestID = imageManager.requestImage(for: asset, targetSize: targetSize,
             contentMode: .aspectFill, options: nil) { [weak self] image, _ in
             self?.imageView.image = image
         }
@@ -325,23 +332,23 @@ DispatchQueue.main.async { [weak self] in
 
 ## Systematic Debugging Workflow
 
-### Phase 1: Confirm Leak (5 min)
+### Phase 1: Confirm Leak
 
-Profile with Memory template, repeat action 10 times. Flat = not a leak (stop). Steady climb = leak (continue).
+Profile with the Allocations template, repeat action 10 times. Flat = not a leak (stop). Steady climb = leak (continue).
 
-### Phase 2: Locate Leak (10-15 min)
+### Phase 2: Locate Leak
 
 Memory Graph Debugger → purple/red circles → click → read retain cycle chain.
 
-Common locations: Timers (50%), Notifications/KVO (25%), Closures in collections (15%), Delegate cycles (10%).
+Common locations, in the order to check: Timers, Notifications/KVO, Closures in collections, Delegate cycles.
 
-### Phase 3: Fix and Verify (5 min)
+### Phase 3: Fix and Verify
 
 Apply fix from patterns above. Add `deinit { print("✅ deallocated") }`. Run Instruments again — memory should stay flat.
 
 ### Compound Leaks
 
-Real apps often have 2-3 leaks stacking. Fix the largest first, re-run Instruments, repeat until flat.
+An app can have several leaks stacking. Fix the largest first, re-run Instruments, repeat until flat.
 
 ## Non-Reproducible / Intermittent Leaks
 
@@ -350,9 +357,9 @@ When Instruments prevents reproduction (Heisenbug) or leaks only happen with spe
 **Lightweight diagnostics** (when Instruments can't be attached):
 1. **deinit logging as primary diagnostic** — Add `deinit { print("✅ ClassName deallocated") }` to all suspect classes. Run 20+ sessions. When the leak occurs (e.g., 1 in 5 runs), missing deinit messages reveal which objects are retained.
 2. **Isolate the trigger** — Test each navigation path independently. Rapidly toggle background/foreground if timing-dependent. Narrow to the specific path that leaks.
-3. **MetricKit for field diagnostics** — Monitor peak memory in production via `MXMetricPayload.memoryMetrics.peakMemoryUsage`. Alert when exceeding threshold (e.g., 400MB). This catches leaks that only manifest with real user data volumes. When `MXCrashDiagnostic` payloads arrive, symbolicate with xcsym (`xcsym crash --from-metrickit <file>`) — a `pattern_tag=jetsam_oom` confirms the threshold-exceedance hypothesis and the crashed-thread frames localize the retaining owner.
+3. **MetricKit for field diagnostics** — Monitor peak memory in production via `MXMetricPayload.memoryMetrics.peakMemoryUsage`. Alert when exceeding threshold (e.g., 400MB). This catches leaks that only manifest with real user data volumes. To confirm that memory is what kills the app, don't wait for a crash report: a memory kill writes a JetsamEvent report instead, which has no backtraces. It stays on the device, in Settings → Privacy & Security → Analytics & Improvements → Analytics Data. `axsym crash` on that file answers `jetsam_report` (exit 1) and lists each process the system ended in `jetsam.killed`, with its `reason` and, where the report has them, its memory then (`memory_bytes`) and at its peak (`peak_memory_bytes`); if neither your app nor one of its extensions is in the list, that event didn't end your app. The `reason` says which kill it was: `per-process-limit` means your app crossed its own limit, `vm-pageshortage` means the system ran short of memory. `vnode-limit` (too many open files) and `fc-thrashing` (heavy use of memory-mapped files) are system-wide shortages that your app may not have caused, so debugging its memory won't explain them. From the field, MetricKit counts `per-process-limit` and `vm-pageshortage` kills in `cumulativeMemoryResourceLimitExitCount` and `cumulativeMemoryPressureExitCount` (background only), in that order. On `iOS27`, the `.memoryException` diagnostic does carry the call stack at termination; that stack shows who was allocating, not necessarily who retained the memory.
 
-**Common cause of intermittent leaks**: Notification observers added on lifecycle events (`viewWillAppear`, `applicationDidBecomeActive`) without removing duplicates first. Each re-registration accumulates a listener — timing determines whether the duplicate fires.
+**Common cause of intermittent leaks**: Notification observers added on lifecycle events (`viewWillAppear`, `sceneDidBecomeActive`) without removing duplicates first. Each re-registration accumulates a listener — timing determines whether the duplicate fires.
 
 **TestFlight verification**: Ship diagnostic build to affected users. Add `os_log` memory milestones. Monitor MetricKit for 24-48 hours after fix deployment.
 
@@ -362,16 +369,16 @@ When Instruments prevents reproduction (Heisenbug) or leaks only happen with spe
 - **Invalidate without nil** — `timer?.invalidate()` stops firing but reference remains. Always follow with `timer = nil`
 - **Local AnyCancellable** — Goes out of scope immediately, subscription dies. Store in `Set<AnyCancellable>` property
 - **deinit with only logging** — Add actual cleanup (invalidate timers, remove observers), not just print statements
-- **Wrong Instruments template** — Memory shows usage. Leaks detects actual leaks. Use both
+- **Wrong Instruments template** — Allocations shows usage. Leaks detects actual leaks. Use both
 
 ## Instruments Quick Reference
 
 | Scenario | Tool | What to Look For |
 |----------|------|------------------|
-| Progressive memory growth | Memory | Line steadily climbing = leak |
+| Progressive memory growth | Allocations | Line steadily climbing = leak |
 | Specific object leaking | Memory Graph | Purple/red circles = leak objects |
 | Direct leak detection | Leaks | Red "! Leak" badge = confirmed leak |
-| Memory by type | VM Tracker | Objects consuming most memory |
+| Memory by region type | VM Tracker | Dirty and resident size per region type |
 | Cache behavior | Allocations | Objects allocated but not freed |
 
 ## CLI Quick Checks (No Instruments)
@@ -454,20 +461,20 @@ xcrun malloc_history <pid> -allBySize
 ### Quick Diagnosis Workflow
 
 ```bash
-# 1. Is there a leak? (30 seconds)
+# 1. Is there a leak?
 xcrun leaks MyApp
 
-# 2. What's on the heap? (30 seconds)
+# 2. What's on the heap?
 xcrun heap -s MyApp
 
-# 3. Any duplicate strings wasting memory? (30 seconds)
+# 3. Any duplicate strings wasting memory?
 xcrun stringdups MyApp
 
-# 4. Where is memory allocated? (requires memgraph)
+# 4. What kind of memory is it? (dirty vs clean regions; a PID works too)
 xcrun vmmap --summary MyApp.memgraph
 ```
 
-**Time cost**: 2 minutes for a full CLI memory check vs 10+ minutes launching Instruments.
+These checks run from the terminal, without opening Instruments.
 
 ### xctrace (Headless Instruments)
 
@@ -479,12 +486,12 @@ xcrun xctrace record --instrument 'Allocations' --attach 'MyApp' --time-limit 30
 xcrun xctrace record --instrument 'Leaks' --attach 'MyApp' --time-limit 30s --output leaks.trace
 ```
 
-## Real-World Impact
+## Example
 
-**Before**: 50+ PlayerViewModel instances with uncleared timers → 50MB → 200MB → Crash (13min)
-**After**: Timer properly invalidated → 50MB stable for hours
+**Before**: `PlayerViewModel` never invalidates its timer → every instance stays in memory → memory climbs until the app is killed
+**After**: Timer properly invalidated → memory stays flat
 
-**Key insight** 90% of leaks come from forgetting to stop timers, observers, or subscriptions. Always clean up in `deinit` or use reactive patterns that auto-cleanup.
+**Key insight** Stop every timer, observer and subscription you start. Always clean up in `deinit` or use reactive patterns that auto-cleanup.
 
 ---
 
@@ -494,4 +501,4 @@ xcrun xctrace record --instrument 'Leaks' --attach 'MyApp' --time-limit 30s --ou
 
 **Docs**: /xcode/gathering-information-about-memory-use, /metrickit/mxbackgroundexitdata
 
-**Skills**: skills/performance-profiling.md, skills/objc-block-retain-cycles.md, skills/metrickit-ref.md, axiom-build (skills/lldb.md), axiom-tools (skills/xcsym-ref.md)
+**Skills**: skills/performance-profiling.md, skills/objc-block-retain-cycles.md, skills/metrickit-ref.md, axiom-build (skills/lldb.md), axiom-tools (skills/axsym-ref.md)

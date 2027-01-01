@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/pm-digital-safety/skills/ransomware-first-response` from https://github.com/mohitagw15856/pm-claude-skills
-at commit c4679f94f2566c675e63b1ecece104190943d842 (2026-11-16), under the MIT licence.
+at commit f04474c1aa9ebe44f89c9963c008e5b28683d3b1 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Mohit Aggarwal
 

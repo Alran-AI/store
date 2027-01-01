@@ -14,14 +14,14 @@ Use when:
 
 #### Related Skills
 - Use `axiom-ai (skills/foundation-models-diag.md)` for systematic troubleshooting (context exceeded, guardrail violations, availability problems)
-- Use `axiom-ai (skills/foundation-models-ref.md)` for complete API reference with all WWDC code examples
+- Use `axiom-ai (skills/foundation-models-ref.md)` for API reference with WWDC code examples
 
 ---
 
 ## Red Flags — Anti-Patterns That Will Fail
 
 ### ❌ Using for World Knowledge
-**Why it fails**: The on-device model is 3 billion parameters, optimized for summarization, extraction, classification — **NOT** world knowledge or complex reasoning.
+**Why it fails**: The on-device model is small (about 3 billion parameters in the 26 cycle, per Apple's 2025 tech report), optimized for summarization, extraction, classification — **NOT** world knowledge or complex reasoning.
 
 **Example of wrong use**:
 ```swift
@@ -37,7 +37,7 @@ let response = try await session.respond(to: "What's the capital of France?")
 ---
 
 ### ❌ Starting a Second Request While One Is Running
-**Why it fails**: one request per session. A respond call while `session.isResponding` throws `concurrentRequests` (`LanguageModelSession.Error` in the 27 SDK; `GenerationError` before). Awaiting suspends — UI stays live → nothing stops a second tap during 1-5 s of generation.
+**Why it fails**: one request per session. A respond call while `session.isResponding` throws `concurrentRequests` (`LanguageModelSession.Error` in the 27 SDK; `GenerationError` before). Awaiting suspends — UI stays live → nothing stops a second tap during generation.
 
 **Example of wrong use**:
 ```swift
@@ -117,7 +117,7 @@ case .available:
 case .unavailable(.deviceNotEligible):
     // Hide AI entry point; degrade to offline functionality
 case .unavailable(.appleIntelligenceNotEnabled):
-    // Coach the user toward Settings opt-in
+    // OS 26 only: coach the user toward Settings opt-in
 case .unavailable(.modelNotReady):
     // Tell the user to try again later; model still downloading
 case .unavailable(let other):
@@ -125,12 +125,12 @@ case .unavailable(let other):
 }
 ```
 
-Each `.unavailable` branch needs a tested fallback UI. Use the Xcode scheme's **Simulated Foundation Models Availability** override to force each reason on an AI-capable device during development — see "Testing Availability Paths" below.
+Each `.unavailable` branch needs a tested fallback UI. Use the Xcode scheme's **Simulated Apple Foundation Models Availability** override to force unavailable states on an AI-capable device during development — see "Testing Availability Paths" below.
 
 ---
 
 ### ❌ Single Huge Prompt
-**Why it fails**: The model has a fixed context window (input + output) — **8,192 tokens** in the 27 on-device model (`OS27`), 4,096 in the original. One massive prompt hits the limit and gives poor results. Read `SystemLanguageModel().contextSize` rather than assuming a number.
+**Why it fails**: The model has a fixed context window (input + output): 4K tokens on 26, and 4K or 8K on 27 depending on the device and OS version. One massive prompt hits the limit and gives poor results. Read `SystemLanguageModel().contextSize` rather than assuming a number.
 
 **Example of wrong use**:
 ```swift
@@ -163,7 +163,7 @@ do {
 } catch LanguageModelError.refusal {
     // The model itself declined — distinct from a guardrail trip
 } catch LanguageModelError.unsupportedLanguageOrLocale {
-    // → Check SystemLanguageModel.default.supportedLanguages before calling
+    // → Check SystemLanguageModel.default.supportsLocale() before calling
 } catch LanguageModelError.rateLimited {
     // Back off and retry
 } catch SystemLanguageModel.Error.assetsUnavailable {
@@ -177,7 +177,7 @@ do {
 
 `LanguageModelError` also carries `.timeout`, `.unsupportedCapability`, `.unsupportedTranscriptContent`, and `.unsupportedGenerationGuide` (the old `.unsupportedGuide` — a `@Guide` constraint the model can't satisfy; fix the schema, not at runtime).
 
-Full old→new migration table: `axiom-ai (skills/foundation-models-ref.md)`. On a 26.x deployment floor the deprecated `GenerationError` is still correct — migrate before raising the floor to 27.
+Full old→new migration table: `axiom-ai (skills/foundation-models-ref.md)`. On a 26.x deployment floor a bare `GenerationError` catch is not enough: an app built with Xcode 27 receives the new types on 27 systems (only Xcode 26 builds keep receiving `GenerationError`). Match the new types inside `if #available(iOS 27, macOS 27, visionOS 27, *)` and fall back to `GenerationError` for 26 systems.
 
 ---
 
@@ -214,7 +214,7 @@ Before writing any Foundation Models code, complete these steps:
 
 ### 1. Check Availability
 
-See "Ignoring Availability Check" in Red Flags above for the required pattern. Foundation Models requires Apple Intelligence-enabled device, supported region, and user opt-in.
+See "Ignoring Availability Check" in Red Flags above for the required pattern. Foundation Models requires a device that supports Apple Intelligence, a supported region, and, on OS 26, Apple Intelligence turned on in Settings.
 
 ---
 
@@ -286,58 +286,46 @@ for try await snapshot in stream {
 
 ## Testing Availability Paths
 
-Every `.unavailable(reason:)` branch in the availability switch needs a tested fallback UI. The canonical production crisis (see `axiom-ai (skills/foundation-models-diag.md)` "Production Crisis Scenario") is shipping a feature without testing the non-AI path — 20% of users on older devices get an error wall instead of a graceful degradation.
+Every `.unavailable(reason:)` branch in the availability switch needs a tested fallback UI. The canonical production crisis (see `axiom-ai (skills/foundation-models-diag.md)` "Production Crisis Scenario") is shipping a feature without testing the non-AI path — users on devices without Apple Intelligence get an error wall instead of a graceful degradation.
 
-Xcode 26 provides a **Simulated Foundation Models Availability** override in the scheme editor that forces each `.unavailable` reason — plus the adapter-incompatible runtime error — on an AI-capable device. Use it instead of bench-testing on a non-AI device or disabling Apple Intelligence in Settings.
+Xcode provides a **Simulated Apple Foundation Models Availability** override in the scheme editor that forces unavailable and quota states on an AI-capable device. Use it instead of bench-testing on a non-AI device.
 
-**Where**: Product menu → Scheme → Edit Scheme → Run → Options → "Simulated Foundation Models Availability" override.
+**Where**: Product menu → Scheme → Edit Scheme → Run → Options → "Simulated Apple Foundation Models Availability" override.
 
-**Override states**:
+**Override states**: Xcode 27.3's menu offers **Off**, **Device Not Eligible**, **Model Not Ready**, **Approaching Quota Usage Limit** and **Quota Usage Limit Reached**. It has no Apple Intelligence Not Enabled option: reach `.appleIntelligenceNotEnabled` by turning Apple Intelligence off in Settings on an OS 26 device (on 27 it can't be turned off), or test it against a stubbed availability value.
 
-| Override | Triggers | Test the UI that |
-|----------|----------|-------------------|
-| Off (default) | Device's actual availability | Real-device behavior; `.available` on AI-capable hardware |
-| Device Not Eligible | Force `.unavailable(.deviceNotEligible)` | Hides the AI entry point entirely; falls back to offline data |
-| Apple Intelligence Not Enabled | Force `.unavailable(.appleIntelligenceNotEnabled)` | Tells the user the feature requires opting in; deep-links to Settings |
-| Model Not Ready | Force `.unavailable(.modelNotReady)` | Tells the user to try again later; model still downloading |
-| Custom Adapter Incompatible With Base Model | Force `SystemLanguageModel.Adapter.AssetError.compatibleAdapterNotFound` on adapter load | Adapter-using code paths fall back to base model or surface a "needs update" prompt — see `foundation-models-adapters-diag.md` Pattern 1 |
-
-The first four force a specific `SystemLanguageModel.Availability` state. The fifth simulates a **runtime adapter-load error**, not an `Availability` case — `UnavailableReason` itself has only three cases (`deviceNotEligible`, `appleIntelligenceNotEnabled`, `modelNotReady`). Apps without custom adapters can ignore the fifth row.
-
-**Required test loop**: run the app against each override at least once before submission. Confirm each branch renders the right UI, the unavailable branches do not attempt to construct a `LanguageModelSession`, and adapter-using paths handle `compatibleAdapterNotFound` cleanly.
+**Required test loop**: run the app against each override at least once before submission. Confirm each branch renders the right UI and the unavailable branches do not attempt to construct a `LanguageModelSession`.
 
 ### Testing Environment Matrix
 
-Foundation Models support depends on the simulator/host/VM combination. Apple DTS confirmed in forum thread 787199 that **simulators use the models shipped with the host macOS** — so simulators on a Sequoia (15.x) host have no model to load, and macOS-26-in-a-VM cannot enable Apple Intelligence at all.
+Foundation Models support depends on the simulator/host/VM combination. In forum thread 787199 (June 2025, the 26 betas), Apple DTS's accepted answer says Foundation Models "can indeed run in iOS and visionOS simulators running 26+ as long as the Mac it's running on also supports Apple Intelligence and has it enabled", and a DTS engineer adds that he is "pretty sure" simulators "use the models shipped with the macOS" — so simulators on a Sequoia (15.x) host have no model to load. A user in the same thread reports that macOS 26 in a VM cannot enable Apple Intelligence at all.
 
 | Environment | Works? | Notes |
 |-------------|--------|-------|
-| Physical iPhone 15 Pro+ / iPad M-series / Apple Silicon Mac on iOS / iPadOS / macOS 26+ | ✅ | Canonical; required for any meaningful behavior testing |
+| Physical iPhone 15 Pro+ / iPad M-series / Apple Silicon Mac | ✅ | Canonical; required for any meaningful behavior testing |
 | iPhone simulator on Apple Silicon Mac running macOS 26+ with Apple Intelligence enabled | ✅ | Confirmed by Apple DTS; inherits host's model and availability; respects the scheme override |
 | visionOS simulator on Apple Silicon Mac running macOS 26+ with Apple Intelligence enabled | ✅ | Same as iPhone simulator |
 | Any simulator on Apple Silicon Mac running macOS Sequoia (15.x) | ❌ | Host macOS doesn't ship FM models; simulators have nothing to load |
 | Any simulator on Intel Mac | ❌ | Hardware-gated; Apple Intelligence requires Apple Silicon |
-| macOS 26 running in a VM (Virtual Buddy, UTM, Parallels) on an Apple Silicon host | ❌ | Apple Intelligence cannot be enabled in a macOS-in-a-VM environment (`.deviceNotEligible`); user-reported in forum thread 787199 |
-| iOS simulator running *inside* a macOS-26 VM | ⚠️ | Availability reports `.available` but runtime fails: `Error Domain=com.apple.UnifiedAssetFramework Code=5000` ("no underlying assets for asset set com.apple.MobileAsset.UAF.FM.Overrides") — the embedded sim has no real model to talk to |
-| Dual-boot macOS 26 on separate APFS volume | ✅ | Confirmed by Apple DTS as a supported alternative to upgrading the primary install |
+| macOS 26 running in a VM on an Apple Silicon host (reported on Virtual Buddy) | ❌ | Apple Intelligence cannot be enabled in a macOS-in-a-VM environment (`.deviceNotEligible`); user-reported in forum thread 787199 |
+| iOS simulator running *inside* a macOS-26 VM | ⚠️ | Availability reports `.available` but runtime fails: `Error Domain=com.apple.UnifiedAssetFramework Code=5000 "There are no underlying assets (neither atomic instance nor asset roots) for consistency token for asset set com.apple.MobileAsset.UAF.FM.Overrides"` — the embedded sim has no real model to talk to |
 
 **Implication for CI/CD**:
 
 - Apple Silicon runners booted into macOS 26+ with Apple Intelligence enabled → iOS / iPadOS / visionOS simulator tests against FM work
 - VM-based runners (the common cheap-CI configuration) → both host macOS app tests and embedded simulator tests will fail at runtime
 - macOS app tests that exercise FM directly require a **physical Apple Silicon Mac** runner, not a VM
-- The Xcode scheme's Simulated Foundation Models Availability override (above) works in any supported environment and is the right tool for exercising non-AI paths on AI-capable CI runners
+- The Xcode scheme's Simulated Apple Foundation Models Availability override (above) works in any supported environment and is the right tool for exercising non-AI paths on AI-capable CI runners
 
 **Practical recipes**:
 
-- **Single-developer machine, don't want to risk beta on primary install** → dual-boot macOS 26 on a separate APFS volume; develop and test from the macOS 26 boot, switch back for daily driver work
-- **CI runner constraint** → either provision physical Apple Silicon runners booted into macOS 26+, or accept that the FM-touching tests must run on-device (TestFlight / device farm)
-- **Designer / PM review without a fleet** → AI-capable Mac + iOS simulator + scheme override; covers every `.unavailable` branch and the happy path without leaving the desk
+- **CI runner constraint** → either provision physical Apple Silicon runners with Apple Intelligence enabled, or accept that the FM-touching tests must run on-device (TestFlight / device farm)
+- **Designer / PM review without a fleet** → AI-capable Mac + iOS simulator + scheme override; covers the branches the override offers and the happy path without leaving the desk, with a stubbed availability value for the rest
 
-**Source caveat**: the macOS-VM behavior is documented in forum thread 787199 as of June 2025 (iOS 26 beta) and was still accurate at the time of this writing. Apple may revisit VM support in a future macOS update; re-verify if VM-based CI is on the table.
+**Source caveat**: the macOS-VM behavior is documented in forum thread 787199 (June 2025). Apple may revisit VM support in a future macOS update; re-verify if VM-based CI is on the table.
 
 **When this is the right tool**:
-- ✅ Verifying every `.unavailable` branch in your `switch`
+- ✅ Verifying the `.unavailable` branches the override offers (stub the rest)
 - ✅ CI runs that need to exercise non-AI code paths on AI-capable runners
 - ✅ Designer / PM review of the fallback UI without a fleet of older devices
 - ❌ Testing actual model behavior changes (use real devices for that)
@@ -345,7 +333,7 @@ Foundation Models support depends on the simulator/host/VM combination. Apple DT
 
 **Cross-references**:
 - `axiom-ai (skills/foundation-models-diag.md)` Patterns 1a/1b/1c (per-reason diagnostic when the override isn't engaged but production reports the same case)
-- `axiom-ai (skills/foundation-models-diag.md)` "Production Crisis Scenario" (the 20%-on-non-AI failure pattern this override prevents)
+- `axiom-ai (skills/foundation-models-diag.md)` "Production Crisis Scenario" (the missing-fallback failure this override catches)
 
 ---
 
@@ -379,18 +367,22 @@ You want the model to do task X better.
 │     extraction. See `foundation-models-ref.md`.
 │  → Stop here if your task is tag / entity extraction.
 │
-└─ 5. Only then — consider training a custom adapter.
+└─ 5. Only then — consider training a custom adapter (26.x deployment targets only:
+   │  SystemLanguageModel.Adapter is obsoleted in 27.0 and doesn't compile on a 27 target).
    └─ Apple's Adapter Training Toolkit (Python, Developer Program-gated)
       trains a rank-32 LoRA adapter against a specific base-model
       version. The cost is real:
       - ~160 MB per adapter, delivered via Background Assets (NOT
         bundle-able); see `axiom-integration (skills/background-assets.md)`
-      - Per-OS-version pinning: one adapter per system-model release
-        in your install base, retrained every OS minor
+      - Base-model pinning: the adapter loads only on the system model
+        it was trained against, and toolkit 26.0.0 is the last (not
+        compatible with 27), so there is no retrain path — plan a
+        base-model fallback or a feature refusal
       - Custom evaluation methodology required (quantitative metrics +
         human or larger-model grading + safety eval, locale-specific)
-      - Apple Developer Program toolkit download + entitlement request
-        for deployment
+      - A copy of toolkit 26.0.0 (Apple's download page now redirects
+        away; confirm you can get it) + entitlement request for
+        deployment
       → Do not start here. Verify steps 1-4 first. Adapter training
         is the highest-cost, lowest-iteration-velocity option in this
         ladder. When you've genuinely reached this rung, see
@@ -412,37 +404,31 @@ Need on-device AI?
 ├─ World knowledge/reasoning?
 │  └─ ❌ NOT Foundation Models
 │     → Use ChatGPT, Claude, Gemini, etc.
-│     → Reason: 3B parameter model, not trained for encyclopedic knowledge
+│     → Reason: small on-device model, not trained for encyclopedic knowledge
 │
 ├─ Summarization?
 │  └─ ✅ YES → Pattern 1 (Basic Session)
 │     → Example: Summarize article, condense email
-│     → Time: 10-15 minutes
 │
 ├─ Structured extraction?
 │  └─ ✅ YES → Pattern 2 (@Generable)
 │     → Example: Extract name, date, amount from invoice
-│     → Time: 15-20 minutes
 │
 ├─ Content tagging?
 │  └─ ✅ YES → Pattern 3 (contentTagging use case)
 │     → Example: Tag article topics, extract entities
-│     → Time: 10 minutes
 │
 ├─ Need external data?
 │  └─ ✅ YES → Pattern 4 (Tool calling)
 │     → Example: Fetch weather, query contacts, get locations
-│     → Time: 20-30 minutes
 │
 ├─ Long generation?
 │  └─ ✅ YES → Pattern 5 (Streaming)
 │     → Example: Generate itinerary, create story
-│     → Time: 15-20 minutes
 │
 └─ Dynamic schemas (runtime-defined structure)?
    └─ ✅ YES → Pattern 6 (DynamicGenerationSchema)
       → Example: Level creator, user-defined forms
-      → Time: 30-40 minutes
 ```
 
 ---
@@ -564,7 +550,7 @@ let person = response.content // Type-safe Person instance!
 4. Framework parses output into Swift type
 5. **Guaranteed structural correctness** — No hallucinated keys, no parsing errors
 
-"Constrained decoding masks out invalid tokens. Model can only pick tokens valid according to schema."
+Constrained decoding masks out invalid tokens, so the model can only pick tokens that are valid according to the schema.
 
 ### Supported Types
 
@@ -604,7 +590,7 @@ struct Itinerary {
 }
 ```
 
-"You may find model produces best summaries when they're last property."
+Apple's advice: "you may find that the model produces the best summaries when they're the last property in the struct."
 
 **Why**: Later properties can reference earlier ones. Put most important properties first for streaming.
 
@@ -618,7 +604,7 @@ struct Itinerary {
 
 Without streaming:
 ```swift
-// User waits 3-5 seconds seeing nothing
+// User sees nothing until generation finishes
 let response = try await session.respond(to: prompt, generating: Itinerary.self)
 // Then entire result appears at once
 ```
@@ -663,20 +649,24 @@ struct ItineraryView: View {
             }
 
             if let days = itinerary?.days {
-                ForEach(days, id: \.self) { day in
+                ForEach(days, id: \.id) { day in
                     DayView(day: day)
                 }
             }
 
             Button("Generate") {
                 Task {
-                    let stream = session.streamResponse(
-                        to: "Generate 3-day itinerary to Tokyo",
-                        generating: Itinerary.self
-                    )
+                    do {
+                        let stream = session.streamResponse(
+                            to: "Generate 3-day itinerary to Tokyo",
+                            generating: Itinerary.self
+                        )
 
-                    for try await snapshot in stream {
-                        self.itinerary = snapshot.content
+                        for try await snapshot in stream {
+                            self.itinerary = snapshot.content
+                        }
+                    } catch {
+                        print(error)
                     }
                 }
             }
@@ -715,7 +705,7 @@ ForEach(days.indices, id: \.self) { index in
 
 ### Streaming Error Handling
 
-Handle errors during streaming gracefully — partial results may already be displayed:
+Handle errors during streaming gracefully — partial results may already be displayed. `LanguageModelError` is `OS27`. On a 26 target, an Xcode 27 build still receives it on 27 systems, so match these cases inside `if #available(iOS 27, macOS 27, visionOS 27, *)` and fall back to the deprecated `GenerationError.guardrailViolation` and `.exceededContextWindowSize` (the old name for `contextSizeExceeded`) for 26 systems:
 
 ```swift
 do {
@@ -747,7 +737,7 @@ let response = try await session.respond(
 // Output: "It's about 72°F" (completely made up!)
 ```
 
-**Why**: 3B parameter model doesn't have real-time weather data.
+**Why**: The on-device model doesn't have real-time weather data.
 
 ### The Solution: Tool Calling
 
@@ -808,7 +798,7 @@ print(response.content)
 - **Tool protocol**: Requires `name`, `description`, an `Arguments` type, and a `call(arguments:)` method. `Arguments` must conform to `ConvertibleFromGeneratedContent` — a `@Generable` struct satisfies this.
 - **Return value**: There is no `ToolOutput` type. `call(arguments:)` returns its associated `Output` directly — a `String` (natural language; `String` is `PromptRepresentable`), or a `@Generable`/`GeneratedContent` value for structured output.
 - **Multiple tools**: Session accepts array of tools; model autonomously decides which to call
-- **Stateful tools**: Use `class` (not `struct`) when tools need to maintain state across calls
+- **Stateful tools**: Use a `final class` (not `struct`) when tools need to maintain state across calls. `Tool` is `Sendable` and calls may run concurrently, so keep mutable state behind a `Mutex`
 
 See `axiom-ai (skills/foundation-models-ref.md)` for `Tool` protocol reference, `Output` forms, stateful tool patterns, and additional examples.
 
@@ -825,7 +815,7 @@ See `axiom-ai (skills/foundation-models-ref.md)` for `Tool` protocol reference, 
 8. Model generates final response using tool output
 ```
 
-"Model decides autonomously when and how often to call tools. Can call multiple tools per request, even in parallel."
+The model decides autonomously when and how often to call tools. It can call multiple tools per request, even in parallel.
 
 ### Tool Calling Guarantees
 
@@ -869,21 +859,23 @@ for i in 1...100 {
 }
 ```
 
-**Context window**: always read `SystemLanguageModel().contextSize` at runtime. The rebuilt 27 on-device model reports **8,192 tokens** (input + output combined) — double the original 4,096 (`OS27`). Don't hard-code either number.
+**Context window**: always read `SystemLanguageModel().contextSize` at runtime. The window (input + output combined) is 4K tokens on 26, and 4K or 8K on 27 depending on the device and OS version (table: `axiom-ai (skills/foundation-models-ref.md)` "Model Specifications"). Don't hard-code either number.
 
 **Exact sizing for Instructions** (iOS 26.4+): `try await SystemLanguageModel.default.tokenCount(for: instructions)`. Use this before composing a session so verbose instructions don't silently consume the budget.
 
-**Estimation fallback** for prompts, transcripts, and pre-26.4 targets: ~3 characters per token in English; more for PFIGSCJK languages. See `axiom-ai (skills/foundation-models-ref.md)` "Token Sizing and Context Size".
+**Estimation fallback** for prompts, transcripts, and pre-26.4 targets: 3–4 characters per token in English and other Latin-alphabet languages, about 1 in Chinese, Japanese and Korean. See `axiom-ai (skills/foundation-models-ref.md)` "Token Sizing and Context Size".
 
-**Rough calculation** (8,192-token on-device window):
-- 8,192 tokens ≈ 24,000 characters
-- ≈ 4,000-6,000 words total
+**Rough calculation** (English, ~3 characters per token):
+- 4K window ≈ 12,000 characters, or 2,000-3,000 words total
+- 8K window ≈ 24,000 characters, or 4,000-6,000 words total
 
 **Long conversation** or **verbose prompts/responses** → Exceed limit
 
 **Genuinely need more?** Escalating to `PrivateCloudComputeLanguageModel` (`OS27`) raises the window to **32,000 tokens** while staying inside Apple's privacy boundary — prefer it over a third-party server when the use case fits. See `axiom-ai (skills/foundation-models-ref.md)` "Private Cloud Compute".
 
 ### Handling Context Overflow
+
+These examples catch `LanguageModelError`, which is `OS27`. On a 26 deployment target, an Xcode 27 build still receives `LanguageModelError` on 27 systems, so match `.contextSizeExceeded` inside `if #available(iOS 27, macOS 27, visionOS 27, *)` and fall back to `LanguageModelSession.GenerationError.exceededContextWindowSize` for 26 systems (full block: `axiom-ai (skills/foundation-models-ref.md)` "Context Window Management").
 
 #### Basic: Start fresh session
 ```swift
@@ -984,9 +976,9 @@ for day in 1...7 {
 |------|---------|-----------|
 | Deterministic | `GenerationOptions(samplingMode: .greedy)` | Unit tests, demos, consistency-critical |
 | Focused | `GenerationOptions(temperature: 0.5)` | Fact extraction, classification |
-| Creative | `GenerationOptions(temperature: 2.0)` | Story generation, brainstorming, varied NPC dialog |
+| Creative | `GenerationOptions(temperature: 1.0)` | Story generation, brainstorming, varied NPC dialog |
 
-**Default**: Random sampling (temperature 1.0) gives balanced results.
+**Range and default**: `temperature` must be `0`–`1` inclusive, and `1` applies no adjustment, so it is the most varied setting. Leave it `nil` and the system picks a default.
 
 **Caveat**: Greedy determinism only holds for same model version. OS updates may change output.
 
@@ -1025,13 +1017,13 @@ See `axiom-ai (skills/foundation-models-ref.md)` for complete `GenerationOptions
    - Airplane mode, poor signal → feature broken
    - Foundation Models works offline
 
-4. **Latency**: Network round-trip adds 500-2000ms
-   - Foundation Models: On-device, <100ms startup
+4. **Latency**: Every request adds a network round trip
+   - Foundation Models: On-device, no round trip
 
 **When ChatGPT IS appropriate**:
 - World knowledge required (e.g. "Who is the president of France?")
 - Complex reasoning (multi-step logic, math proofs)
-- Very long context (> the model's `contextSize` — 8,192 on 27, 4,096 on 26)
+- Very long context (> the model's `contextSize` — 4K on 26, 4K or 8K on 27)
 
 **Mandatory response**:
 
@@ -1053,11 +1045,9 @@ for this feature, Foundation Models is the right choice for three critical reaso
 ChatGPT would be the right choice. But this is [summarization/extraction/classification],
 which is exactly what Foundation Models is optimized for.
 
-**Time estimate**: Foundation Models implementation: 15-20 minutes.
-Privacy compliance review for ChatGPT: 2-4 weeks."
+**Process**: Sending user content to a third party means a privacy review before we ship.
+On-device generation keeps it on the device."
 ```
-
-**Time saved**: Privacy compliance review vs correct implementation: 2-4 weeks vs 20 minutes
 
 ---
 
@@ -1101,11 +1091,11 @@ let response = try await session.respond(to: prompt)
 // CRASH: keyNotFound(name)
 ```
 
-**Debugging time**: 2-4 hours finding edge cases, writing parsing hacks
+**What follows**: chasing edge cases and writing parsing hacks
 
 **Correct approach**:
 ```swift
-// ✅ GOOD - 15 minutes, guaranteed to work
+// ✅ GOOD - the framework guarantees the structure
 @Generable
 struct Person {
     let name: String
@@ -1134,14 +1124,12 @@ better for three technical reasons:
 3. **Compile-time safety**: If we change Person struct, compiler catches all issues.
    Manual JSON parsing = runtime crashes.
 
-**Real cost**: Manual JSON approach will hit edge cases. Debugging 'keyNotFound' crashes
-takes 2-4 hours. @Generable implementation takes 15 minutes and has zero parsing bugs.
+**Real cost**: Manual JSON approach will hit edge cases, and each one is a 'keyNotFound'
+crash to debug. @Generable has no parsing code to debug.
 
 **Analogy**: This is like choosing Swift over Objective-C for new code. Both work, but
 Swift's type safety prevents entire categories of bugs."
 ```
-
-**Time saved**: 4-8 hours debugging vs 15 minutes correct implementation
 
 ---
 
@@ -1161,9 +1149,9 @@ Swift's type safety prevents entire categories of bugs."
 
 **Why this fails**:
 
-1. **Context overflow**: Complex prompt + large invoice → exceeds the context window (read `contextSize`; 8,192 on 27)
+1. **Context overflow**: Complex prompt + large invoice → exceeds the context window (read `contextSize`; 4K or 8K tokens by device and OS version)
 2. **Poor results**: Model tries to do too much at once, quality suffers
-3. **Slow generation**: One massive response takes 5-8 seconds
+3. **Slow generation**: The longer the response, the longer it takes to generate
 4. **All-or-nothing**: If one field fails, entire generation fails
 
 **Better approach**: Break into tasks + use tools
@@ -1181,7 +1169,7 @@ let prompt = """
     - Tax amount
     ...
     """
-// 4 seconds, poor quality, might exceed context
+// Slow, poor quality, might exceed context
 
 // ✅ GOOD - Structured extraction with focused prompts
 @Generable
@@ -1194,7 +1182,7 @@ struct InvoiceBasics {
 let basics = try await session.respond(
     to: "Extract vendor, date, and amount",
     generating: InvoiceBasics.self
-) // 0.5 seconds, high quality
+) // Short response, shown first
 
 @Generable
 struct LineItem {
@@ -1206,9 +1194,9 @@ struct LineItem {
 let items = try await session.respond(
     to: "Extract line items",
     generating: [LineItem].self
-) // 1 second, high quality
+)
 
-// Total: 1.5 seconds, better quality, graceful partial failures
+// First result sooner, better quality, graceful partial failures
 ```
 
 **Mandatory response**:
@@ -1217,23 +1205,21 @@ let items = try await session.respond(
 "I understand the appeal of one simple API call. However, this specific task requires
 a different approach:
 
-1. **Context limits**: Invoice + complex extraction prompt will likely exceed the context window (`contextSize` — 8,192 on 27)
+1. **Context limits**: Invoice + complex extraction prompt will likely exceed the context window (`contextSize` — 4K or 8K tokens by device and OS version)
    limit. Multiple focused prompts stay well under limit.
 
 2. **Better quality**: Model performs better with focused tasks. 'Extract vendor name'
-   gets 95%+ accuracy. 'Extract everything' gets 60-70%.
+   is easier to get right than 'Extract everything'.
 
 3. **Faster perceived performance**: Multiple prompts with streaming show progressive
-   results. Users see vendor name in 0.5s, not waiting 5s for everything.
+   results. Users see the vendor name first instead of waiting for everything.
 
 4. **Graceful degradation**: If line items fail, we still have basics. All-or-nothing
    approach means total failure.
 
-**Implementation**: Breaking into 3-4 focused extractions takes 30 minutes. One big
-prompt takes 2-3 hours debugging why it hits context limit and produces poor results."
+**Implementation**: Breaking into 3-4 focused extractions is a small change. With one big
+prompt we'd be debugging why it hits the context limit and produces poor results."
 ```
-
-**Time saved**: 2-3 hours debugging vs 30 minutes proper design
 
 ---
 
@@ -1280,7 +1266,7 @@ Recommended pattern: thumbs-up / thumbs-down on each generated result. Voluntary
 HIG: *"Ensure they remain in charge of decision making and the overall experience."*
 
 - Provide a clear opt-out path for any data use
-- Disclose whether personal data is used for training (Apple's foundation models do NOT train on user data; if your app sends anything to a server LLM, you must disclose that)
+- Disclose whether personal data is used for training (Apple says it doesn't use users' private personal data or interactions to train its foundation models unless they opt in to help improve them; if your app sends anything to a server LLM, you must disclose that)
 - Test across a diverse set of people to identify and correct stereotypes
 
 ---
@@ -1289,11 +1275,11 @@ HIG: *"Ensure they remain in charge of decision making and the overall experienc
 
 ### Key Optimizations
 
-1. **Prewarm session**: Create `LanguageModelSession` at init, not when user taps button. Saves 1-2 seconds off first generation.
+1. **Prewarm session**: Create `LanguageModelSession` early and call `session.prewarm()` (optionally with a `promptPrefix:`) when the user is about to send a request, with at least a 1-second window before the respond call (Apple's guidance). Loading the model ahead of the request reduces initial latency.
 
-2. **`includeSchemaInPrompt: false`**: For subsequent requests with the same `@Generable` type, pass this as an argument to `respond(...)` / `streamResponse(...)` (it's a method parameter, default `true` — NOT a `GenerationOptions` field) to reduce token count by 10-20%.
+2. **`includeSchemaInPrompt: false`**: For subsequent requests with the same `@Generable` type, pass this as an argument to `respond(...)` / `streamResponse(...)` (it's a method parameter, default `true` — NOT a `GenerationOptions` field) to reduce token count and latency.
 
-3. **Property order for streaming**: Put most important properties first in `@Generable` structs. User sees title in 0.2s instead of waiting 2.5s for full generation.
+3. **Property order for streaming**: Put most important properties first in `@Generable` structs. The user sees the title while the rest is still generating.
 
 4. **Foundation Models Instrument**: Use `Instruments > Foundation Models` template to profile latency, see token counts, and identify optimization opportunities.
 
@@ -1343,4 +1329,4 @@ Before shipping Foundation Models features:
 
 ---
 
-**Target**: iOS 26+, macOS 26+, iPadOS 26+, visionOS 26+; OS27 surface verified against the Xcode 27 SDK
+**Verified**: OS27 surface against the Xcode 27 SDK

@@ -1,74 +1,20 @@
-# AiToEarn MCP 连接器配置指南（个人本地使用版）
+# Claude Code 安装与连接指南
 
-AiToEarn 的内容生成（文案、图片、视频）与全平台发布能力通过 MCP 服务提供。本地安装本技能包后，需在豆包中新建一个自定义连接器并填入 API Key，工具才会生效。
+中国版使用 `aitoearn-cn` 和 `https://aitoearn.cn/api/ai/agent/mcp`，国际版使用 `aitoearn` 和 `https://aitoearn.ai/api/ai/agent/mcp`。只给用户所选站点的配置；版本不明时先核对已有有效连接，仍不明确就询问。
 
-## 配置步骤（豆包客户端）
+更新前准备可恢复的旧包。复用同站点、同地址的有效授权；切换站点时只启用目标版 AiToEarn，保留其他服务配置。使用 OAuth，认证请求头留空。
 
-1. 打开豆包电脑客户端（Mac / Windows 客户端，网页版与手机 App 无此入口），左侧栏进入「技能 · 连接器 · 伙伴」。
-2. 右上角点「+ 新建 / 添加」→「新建自定义连接器」。
-3. 按下表填写服务器信息：
+## 安装与连接
 
-| 配置项 | 国际站（aitoearn.ai） | 中国站（aitoearn.cn） |
-| --- | --- | --- |
-| 服务器名称 | AiToEarn（或 AiToEarn-MCP） | AiToEarn-CN（或 AiToEarn-MCP-CN） |
-| 服务器 URL | `https://aitoearn.ai/api/ai/agent/mcp` | `https://aitoearn.cn/api/ai/agent/mcp` |
-| 传输类型 | HTTP / Streamable HTTP | HTTP / Streamable HTTP |
-| 鉴权方式 | API Key（请求头 `Authorization: Bearer <Key>`） | API Key（请求头 `Authorization: Bearer <Key>`） |
+按 Claude Code 插件流程安装并启用本包，保留插件根的 `.mcp.json`。默认条目是中国版；使用国际版时在本地安装副本中改为国际版名称和 URL。重启 Claude Code，在 `/mcp` 面板选择该服务认证。
 
-4. 保存连接器。之后在对话中触发本技能时，AiToEarn 工具（`generate_image`、`generate_video`、`list_channel_platforms` 等）即可被调用。
+若插件连接未加载，提示“MCP 尚未配置成功，请手动配置”，给出项目终端命令 `claude mcp add --transport http <名称> <URL>`，替换为目标站点的实际值。已有同站条目时直接复用。
 
-## 配置文件写法（如客户端支持 JSON 配置）
+## 授权与渠道验证
 
-```json
-{
-  "mcpServers": {
-    "aitoearn": {
-      "type": "http",
-      "url": "https://aitoearn.ai/api/ai/agent/mcp",
-      "headers": {
-        "Authorization": "Bearer <你的 AiToEarn API Key>"
-      }
-    }
-  }
-}
-```
-
-### Claude Desktop 配置（streamable HTTP）
-
-Claude Desktop 走 streamable HTTP 接入时，`type: "http"` 必填，省略会被当作本地命令启动而报错。在 `claude_desktop_config.json` 中加入：
-
-```json
-{
-  "mcpServers": {
-    "aitoearn": {
-      "type": "http",
-      "url": "https://aitoearn.ai/api/ai/agent/mcp",
-      "headers": {
-        "Authorization": "Bearer <你的 AiToEarn API Key>"
-      }
-    }
-  }
-}
-```
-
-中国站用户把 URL 换成 `https://aitoearn.cn/api/ai/agent/mcp`，并使用中国站 Key。保存后完全退出并重启 Claude Desktop 生效。
-
-## API Key 获取
-
-- 登录 aitoearn.ai（国际站）或 aitoearn.cn（中国站），在个人设置 / 开发者页面创建 AiToEarn API Key。
-- 两个站点的账号与 Key 相互独立：国际站 Key 只能连国际站 URL，中国站 Key 只能连中国站 URL。
-- 不要把 API Key 写进技能文件或对话内容；只保存在连接器鉴权配置中。
-
-## 工具清单（连接后可用）
-
-- 生成类：`list_image_models` / `generate_image`（图片）；`list_video_generation_models` / `generate_video`（视频，Seedance 系列）；`image_edit`（像素级图片编辑）；`call_maas_proxy`（音频生成 / ASR，视连接器暴露情况）
-- 发布类：`list_channel_accounts` / `list_channel_platforms` / `get_channel_platform` / `create_*_publish_flow` / `guide_*_plugin_publish` / `get_channel_publish_record` / `cancel_channel_publish_task` / `update_channel_publish_at` 等
-- 辅助类：`extract_video_frame` / `probe_video_metadata` / `probe_audio_metadata` / `probe_image_metadata` 等
-
-以当前会话实际列出的工具为准；未列出的工具不可用，如实报告能力缺口。
-
-## 常见问题
-
-- **提示工具不存在 / 未授权**：检查连接器 URL 与 Key 所属站点是否匹配，以及 API Key 是否有效、是否有余额（积分）。
-- **小红书 / 微信视频号不支持服务端发布**：走浏览器插件发布流程（`guide_rednote_plugin_publish` / `guide_wechat_channels_plugin_publish`），详见 `skills/channel-publish/SKILL.md`。
-- **积分（credits）**：生成与发布消耗积分，中文表述一律为「积分」。
+- 宿主或登录命令给出本次授权链接时，以可点击链接发给用户；由用户在目标站点确认。没有授权入口时，说明卡在哪一步并停止业务调用。
+- 页面提示授权码换取令牌失败时，请从同一连接重新发起一次授权，打开新链接。再次失败时记录站点、步骤和脱敏错误；不要索取回调地址、授权码或令牌。刷新令牌失败时单独报告续期错误。
+- 完成授权后，在新会话通过所选站点的连接发现并调用只读工具 `list_channel_platforms`，按返回结果列出平台及发布能力。分别报告安装、连接、授权和查询状态。
+- 若连接列表为空、找不到条目、URL 为空或全为空白，提示用户按上文手动配置，给出所选站点的名称和完整地址。配置不可读时标为未验证。
+- 工具发现返回零项时说明“AiToEarn MCP 未返回可用工具”；只缺渠道查询工具时指出缺少的工具。核对站点、启用状态和授权后刷新。查询报错、无响应或缺少预期数据时标明“发布渠道未验证”。
+- 渠道查询成功但列表为空，说明该站点本次未返回平台。其他业务查询成功返回空列表时说明具体哪项为空；平台列表不能用于推断已绑定账号数量。

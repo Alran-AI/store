@@ -95,7 +95,7 @@ let configured = image?.withSymbolConfiguration(config)
 ### SwiftUI
 
 ```swift
-// Monochrome (default)
+// No mode set — the system picks one from the image and foreground style
 Image(systemName: "cloud.rain.fill")
     .foregroundStyle(.blue)
 
@@ -115,17 +115,16 @@ Image(systemName: "cloud.rain.fill")
 Image(systemName: "cloud.rain.fill")
     .symbolRenderingMode(.multicolor)
 
-// Preferred rendering mode — uses symbol's preferred mode
-// Falls back gracefully if the symbol doesn't support it
+// Explicit monochrome
 Image(systemName: "cloud.rain.fill")
-    .symbolRenderingMode(.monochrome) // explicit monochrome
+    .symbolRenderingMode(.monochrome)
 ```
 
 #### SymbolRenderingMode Enum
 
 | Value | Description |
 |-------|-------------|
-| `.monochrome` | Single color for all layers (default) |
+| `.monochrome` | Single color for all layers |
 | `.hierarchical` | Single color with automatic opacity per layer |
 | `.palette` | Explicit color per layer via `.foregroundStyle()` |
 | `.multicolor` | Apple's fixed curated colors |
@@ -194,7 +193,7 @@ Image(systemName: "star.fill")
 // Continuous repeat
 .symbolEffect(.pulse, options: .repeat(.continuous), isActive: true)
 
-// Non-repeating (for indefinite effects, run once then hold)
+// Non-repeating: breathe and pulse run one cycle, then return to rest
 .symbolEffect(.breathe, options: .nonRepeating, isActive: true)
 
 // Combined
@@ -205,7 +204,7 @@ Image(systemName: "star.fill")
 
 ### Bounce
 
-**Protocols**: `DiscreteSymbolEffect`
+**Protocols**: `DiscreteSymbolEffect`, `IndefiniteSymbolEffect`
 
 ```swift
 // Discrete — triggers on value change
@@ -254,7 +253,7 @@ Image(systemName: "network")
 **UIKit**:
 ```swift
 imageView.addSymbolEffect(.pulse)
-imageView.removeSymbolEffect(ofType: PulseSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .pulse)
 ```
 
 ---
@@ -274,7 +273,7 @@ Image(systemName: "wifi")
 // Reversing — cycles back and forth
     .symbolEffect(.variableColor.iterative.reversing, isActive: true)
 
-// Hide inactive layers (dims non-highlighted layers)
+// Hide inactive layers (hides non-highlighted layers completely)
     .symbolEffect(.variableColor.iterative.hideInactiveLayers, isActive: true)
 
 // Dim inactive layers (slightly reduces opacity of non-highlighted)
@@ -284,7 +283,7 @@ Image(systemName: "wifi")
 **UIKit**:
 ```swift
 imageView.addSymbolEffect(.variableColor.iterative)
-imageView.removeSymbolEffect(ofType: VariableColorSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .variableColor)
 ```
 
 ---
@@ -295,7 +294,7 @@ imageView.removeSymbolEffect(ofType: VariableColorSymbolEffect.self)
 
 ```swift
 // Scale up
-Image(systemName: "mic.fill")
+Image(systemName: "microphone.fill")
     .symbolEffect(.scale.up, isActive: isRecording)
 
 // Scale down
@@ -311,12 +310,12 @@ Image(systemName: "mic.fill")
 **UIKit**:
 ```swift
 imageView.addSymbolEffect(.scale.up)
-imageView.removeSymbolEffect(ofType: ScaleSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .scale)
 ```
 
 ---
 
-### Wiggle (iOS 18+)
+### Wiggle
 
 **Protocols**: `DiscreteSymbolEffect`, `IndefiniteSymbolEffect`
 
@@ -349,7 +348,7 @@ imageView.addSymbolEffect(.wiggle)
 
 ---
 
-### Rotate (iOS 18+)
+### Rotate
 
 **Protocols**: `DiscreteSymbolEffect`, `IndefiniteSymbolEffect`
 
@@ -369,12 +368,12 @@ Image(systemName: "gear")
 **UIKit**:
 ```swift
 imageView.addSymbolEffect(.rotate)
-imageView.removeSymbolEffect(ofType: RotateSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .rotate)
 ```
 
 ---
 
-### Breathe (iOS 18+)
+### Breathe
 
 **Protocols**: `DiscreteSymbolEffect`, `IndefiniteSymbolEffect`
 
@@ -396,14 +395,14 @@ Image(systemName: "heart.fill")
 **UIKit**:
 ```swift
 imageView.addSymbolEffect(.breathe)
-imageView.removeSymbolEffect(ofType: BreatheSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .breathe)
 ```
 
 ---
 
 ### Appear and Disappear
 
-**Protocols**: `TransitionSymbolEffect`
+**Protocols**: `TransitionSymbolEffect`, `IndefiniteSymbolEffect`
 
 ```swift
 // SwiftUI transition
@@ -418,6 +417,7 @@ if showSymbol {
 }
 
 // Directional
+Image(systemName: "checkmark.circle.fill")
     .transition(.symbolEffect(.appear.up))
     .transition(.symbolEffect(.appear.down))
     .transition(.symbolEffect(.disappear.up))
@@ -464,8 +464,9 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 // Whole Symbol
     .contentTransition(.symbolEffect(.replace.wholeSymbol))
 
-// Magic Replace — default in iOS 18+, morphs shared elements
-// Automatic for structurally related pairs: star ↔ star.fill, pause.fill ↔ play.fill
+// Magic Replace — the default, morphs shared elements
+// Automatic for related pairs: a slash (bell ↔ bell.slash), a badge, or a shared enclosure
+// If Magic Replace can't be used between two symbols, you get a standard Replace
     .contentTransition(.symbolEffect(.replace))
 
 // Explicit Magic Replace with fallback for unrelated symbols
@@ -484,7 +485,7 @@ imageView.setSymbolImage(newImage!, contentTransition: .replace.downUp)
 
 ---
 
-## Part 4: Draw Effects (iOS 26+)
+## Part 4: Draw Effects
 
 ### Draw On
 
@@ -530,7 +531,7 @@ imageView.addSymbolEffect(.drawOn)
 imageView.addSymbolEffect(.drawOff)
 
 // Remove
-imageView.removeSymbolEffect(ofType: DrawOnSymbolEffect.self)
+imageView.removeSymbolEffect(ofType: .drawOn)
 ```
 
 ### Variable Draw
@@ -538,16 +539,16 @@ imageView.removeSymbolEffect(ofType: DrawOnSymbolEffect.self)
 Uses `SymbolVariableValueMode` to control how variable values are rendered.
 
 ```swift
-// Variable Draw — draws stroke proportional to value (iOS 26+)
+// Variable Draw — draws stroke proportional to value
 Image(systemName: "thermometer.high", variableValue: temperature)
     .symbolVariableValueMode(.draw)
 
-// Variable Color — sets layer opacity based on threshold (iOS 17+, default)
+// Variable Color — sets layer opacity based on threshold
 Image(systemName: "wifi", variableValue: signalStrength)
     .symbolVariableValueMode(.color)
 ```
 
-#### SymbolVariableValueMode Struct (iOS 26+)
+#### SymbolVariableValueMode Struct
 
 `public struct SymbolVariableValueMode: Equatable, Sendable` — `.color` and `.draw` are `public static let` members, not enum cases.
 
@@ -558,7 +559,7 @@ Image(systemName: "wifi", variableValue: signalStrength)
 
 **Constraint**: Some symbols support only one mode. Setting an unsupported mode has no visible effect. A symbol cannot use both Variable Color and Variable Draw simultaneously.
 
-### Gradient Rendering (iOS 26+)
+### Gradient Rendering
 
 Uses `SymbolColorRenderingMode` for automatic gradient generation from a single color.
 
@@ -575,7 +576,7 @@ Image(systemName: "cloud.rain.fill")
     .foregroundStyle(.blue)
 ```
 
-#### SymbolColorRenderingMode Struct (iOS 26+)
+#### SymbolColorRenderingMode Struct
 
 `public struct SymbolColorRenderingMode: Equatable, Sendable` — `.flat` and `.gradient` are `public static let` members, not enum cases.
 
@@ -659,16 +660,16 @@ struct FavoriteButton: View {
 
 ## Part 6: Custom Symbols
 
-**Starting from an existing symbol instead of a blank canvas?** `sfsymbols export <name> --format svg` writes the same editable template the app produces, from the command line — see Part 11. The annotation steps below still require the GUI.
+**Starting from an existing symbol instead of a blank canvas?** `sfsymbols export <name> --format svg --output <name>.svg` writes the same editable template the app produces, from the command line — see Part 11. The annotation steps below still require the GUI.
 
 ### Template Structure
 
 Custom symbols are SVG files with specific layer annotations:
 
 1. **Export from design tool** as SVG
-2. **Import into SF Symbols app** (File > Import)
-3. **Set template type**: Monochrome, Hierarchical, Multicolor, or Variable Color
-4. **Annotate layers** for rendering modes:
+2. **Drag the SVG into the SF Symbols app**
+3. **Annotate each rendering mode you support** (Monochrome, Hierarchical, Palette, Multicolor), plus Variable Color if the symbol shows a level
+4. **Assign layers** for Hierarchical:
    - **Primary** layer: Full opacity in Hierarchical
    - **Secondary** layer: Reduced opacity in Hierarchical
    - **Tertiary** layer: Most reduced opacity in Hierarchical
@@ -688,12 +689,13 @@ To enable Draw animations on custom symbols:
 | Start | Open circle | Where drawing begins |
 | End | Closed circle | Where drawing ends |
 | Corner | Diamond | Sharp direction change |
-| Bidirectional | Double arrow | Center-outward drawing |
-| Attachment | Link icon | Non-drawing decorative connection |
+| Bidirectional | Arrows on both sides of the start point | Center-outward drawing; place the start point mid-path |
+| Attachment | None of its own: drag the decorative path (an arrowhead) onto a placed guide point | Decoration that travels with the drawing |
 
 4. **Minimum**: 2 guide points per path (start + end)
-5. **Option-drag** for precise placement
-6. Test in Preview panel across all weights
+5. Annotate the **Regular** weight first: it is the only one where you can add points. Then check Ultralight and Black, using the guide point numbers to confirm each point sits on the matching part of the path
+6. Where the two sides of a guide point need to move separately, hold **Option** and drag one side. Set corner and end styles from a point's context menu
+7. Test in the Preview panel across all weights
 
 ### Weight Interpolation
 
@@ -709,42 +711,32 @@ The system interpolates between these for intermediate weights (Thin, Light, Med
 1. In Xcode, open Asset Catalog
 2. Click **+** > **Symbol Image Set**
 3. Drag exported `.svg` from SF Symbols app
-4. Asset catalog symbols: `Image("custom.symbol.name")`. For symbols loaded from a bundle: `Image(systemName: "custom.symbol.name", bundle: .module)`
+4. Asset catalog symbols: `Image("custom.symbol.name")`. For symbols in another bundle: `Image("custom.symbol.name", bundle: .module)` (`Image(systemName:)` takes no bundle and loads only SF Symbols)
 
 ---
 
-## Part 7: Platform Availability Matrix
+## Part 7: Effect Categories
 
-This matrix covers when each *feature* arrived. For when a **specific symbol** arrived — which is what an `@available` gate actually needs, and which differs per rendering mode — query the catalog directly; see Part 11 (`sfsymbols` CLI).
-
-### Rendering Modes
-
-| Feature | iOS | macOS | watchOS | tvOS | visionOS |
-|---------|-----|-------|---------|------|----------|
-| Monochrome | 13+ | 11+ | 6+ | 13+ | 1+ |
-| Hierarchical | 15+ | 12+ | 8+ | 15+ | 1+ |
-| Palette | 15+ | 12+ | 8+ | 15+ | 1+ |
-| Multicolor | 15+ | 12+ | 8+ | 15+ | 1+ |
-| Variable Value | 16+ | 13+ | 9+ | 16+ | 1+ |
+Every rendering mode and effect in this file is available on every platform. What can still need an `@available` gate is a **specific symbol**, which may be newer than your deployment target and can differ per rendering mode — query the catalog directly; see Part 11 (`sfsymbols` CLI).
 
 ### Symbol Effects
 
-| Effect | Category | iOS | macOS | watchOS | tvOS | visionOS |
-|--------|----------|-----|-------|---------|------|----------|
-| Bounce | Discrete | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Pulse | Discrete/Indefinite | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Variable Color | Discrete/Indefinite | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Scale | Indefinite | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Appear | Transition | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Disappear | Transition | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Replace | Content Transition | 17+ | 14+ | 10+ | 17+ | 1+ |
-| Wiggle | Discrete/Indefinite | 18+ | 15+ | 11+ | 18+ | 2+ |
-| Rotate | Discrete/Indefinite | 18+ | 15+ | 11+ | 18+ | 2+ |
-| Breathe | Discrete/Indefinite | 18+ | 15+ | 11+ | 18+ | 2+ |
-| Draw On | Indefinite | 26+ | Tahoe+ | 26+ | 26+ | 26+ |
-| Draw Off | Indefinite | 26+ | Tahoe+ | 26+ | 26+ | 26+ |
-| Variable Draw | Value-based | 26+ | Tahoe+ | 26+ | 26+ | 26+ |
-| Gradient Fill | Rendering | 26+ | Tahoe+ | 26+ | 26+ | 26+ |
+| Effect | Category |
+|--------|----------|
+| Bounce | Discrete/Indefinite |
+| Pulse | Discrete/Indefinite |
+| Variable Color | Discrete/Indefinite |
+| Scale | Indefinite |
+| Appear | Transition/Indefinite |
+| Disappear | Transition/Indefinite |
+| Replace | Content Transition |
+| Wiggle | Discrete/Indefinite |
+| Rotate | Discrete/Indefinite |
+| Breathe | Discrete/Indefinite |
+| Draw On | Indefinite/Transition |
+| Draw Off | Indefinite/Transition |
+| Variable Draw | Value-based |
+| Gradient Fill | Rendering |
 
 ### Effect Behavior Categories
 
@@ -783,19 +775,19 @@ imageView.addSymbolEffect(.bounce, options: .default) { context in
 ### Removing Effects
 
 ```swift
-// Remove specific effect type
-imageView.removeSymbolEffect(ofType: PulseSymbolEffect.self)
-imageView.removeSymbolEffect(ofType: ScaleSymbolEffect.self)
-imageView.removeSymbolEffect(ofType: RotateSymbolEffect.self)
+// Remove specific effect type — `ofType:` takes an effect value, not a metatype
+imageView.removeSymbolEffect(ofType: .pulse)
+imageView.removeSymbolEffect(ofType: .scale)
+imageView.removeSymbolEffect(ofType: .rotate)
 
 // Remove all effects
 imageView.removeAllSymbolEffects()
 
 // Remove with options
-imageView.removeSymbolEffect(ofType: PulseSymbolEffect.self, options: .default)
+imageView.removeSymbolEffect(ofType: .pulse, options: .default)
 
 // Remove with completion
-imageView.removeSymbolEffect(ofType: PulseSymbolEffect.self) { context in
+imageView.removeSymbolEffect(ofType: .pulse) { context in
     print("Pulse removed")
 }
 ```
@@ -819,15 +811,20 @@ imageView.setSymbolImage(newImage, contentTransition: .replace, options: .speed(
 ### UIBarButtonItem Effects
 
 ```swift
-// Effects also work on UIBarButtonItem
+// Effects also work on UIBarButtonItem (no isActive: or completion parameters)
 barButtonItem.addSymbolEffect(.bounce)
-barButtonItem.addSymbolEffect(.pulse, isActive: isLoading)
-barButtonItem.removeSymbolEffect(ofType: PulseSymbolEffect.self)
+if isLoading {
+    barButtonItem.addSymbolEffect(.pulse)
+} else {
+    barButtonItem.removeSymbolEffect(ofType: .pulse)
+}
 ```
 
 ---
 
 ## Part 9: Accessibility
+
+Symbol-specific behavior is covered here. For the screen as a whole (VoiceOver order, contrast, touch targets), use axiom-accessibility.
 
 ### Labels
 
@@ -940,7 +937,7 @@ struct RecordButton: View {
 }
 ```
 
-### Multi-State Symbol with Draw (iOS 26+)
+### Multi-State Symbol with Draw
 
 ```swift
 struct TaskCheckbox: View {
@@ -975,7 +972,7 @@ The SF Symbols app ships a command-line tool. It turns the two questions this fi
 for app in "/Applications/SF Symbols.app" "/Applications/SF Symbols Beta.app"; do
   [ -x "$app/Contents/Executables/sfsymbols" ] && SFSYMBOLS="$app/Contents/Executables/sfsymbols" && break
 done
-[ -n "$SFSYMBOLS" ] || echo "SF Symbols app not installed — use the Part 7 matrix instead"
+[ -n "$SFSYMBOLS" ] || echo "SF Symbols app not installed — check the symbol in the SF Symbols app's info panel"
 ```
 
 Verified against `SF Symbols Beta.app` 8.0; the release-bundle path is the same relative layout but unverified — which is why the probe tests both rather than assuming either.
@@ -984,7 +981,7 @@ Verified against `SF Symbols Beta.app` 8.0; the release-bundle path is the same 
 
 ```bash
 "$SFSYMBOLS" search --match-style exactName car.fill            # does this name exist?
-"$SFSYMBOLS" search --match-style exactName --min-platform iOS16 car.fill   # ...at my floor?
+"$SFSYMBOLS" search --match-style exactName --min-platform iOS26 car.fill   # ...at my floor?
 "$SFSYMBOLS" search --limit 6 "trash delete"                    # permissive discovery
 ```
 
@@ -993,7 +990,7 @@ Verified against `SF Symbols Beta.app` 8.0; the release-bundle path is the same 
 | `--match-style exactName` | name must equal the query — the form to use when verifying a symbol you are about to ship |
 | `--match-style nameContains` | substring; `car.fill` also matches `cablecar.fill` |
 | `--match-style permissive` (default) | tokenized across names, aliases, tags, lemmas — for discovery, not verification |
-| `--min-platform <plat><ver>` | repeatable; symbol must satisfy every one. e.g. `--min-platform iOS16 --min-platform watchOS9` |
+| `--min-platform <plat><ver>` | repeatable; symbol must satisfy every one. e.g. `--min-platform iOS26 --min-platform watchOS26` |
 | `--show-availability` | append the introducing version |
 | `--json` | structured output, incl. **per-rendering-mode** availability |
 | `--category-filter`, `--limit`, `--show-glyph`, `--show-codepoint` | catalog browsing |
@@ -1001,14 +998,14 @@ Verified against `SF Symbols Beta.app` 8.0; the release-bundle path is the same 
 **A zero-result search still exits 0.** Exit status cannot answer "does this symbol exist" — only empty stdout can. Test the output, never `$?`:
 
 ```bash
-if [ -n "$("$SFSYMBOLS" search --match-style exactName --min-platform iOS16 "$NAME" 2>/dev/null)" ]; then
-  echo "$NAME is available at the iOS 16 floor"
+if [ -n "$("$SFSYMBOLS" search --match-style exactName --min-platform iOS26 "$NAME" 2>/dev/null)" ]; then
+  echo "$NAME is available at the iOS 26 floor"
 else
-  echo "$NAME is missing or newer than iOS 16"
+  echo "$NAME is missing or newer than iOS 26"
 fi
 ```
 
-**Per-rendering-mode availability is finer than the Part 7 matrix.** The matrix above gives when each *mode* arrived; `--json` gives when a *specific symbol* arrived in each mode, which is what an `@available` gate actually needs. `car.fill` is monochrome from iOS 13 but multicolor only from iOS 15:
+**Availability is per symbol and per rendering mode.** `--json` gives when a *specific symbol* arrived in each mode, which is what an `@available` gate actually needs — a symbol's multicolor variant can arrive later than its monochrome one:
 
 ```bash
 "$SFSYMBOLS" search --match-style exactName --json car.fill | jq '.[0].availability'
@@ -1039,7 +1036,3 @@ Symbol names are easy to invent and the compiler never checks them: `Image(syste
 **Docs**: /symbols, /symbols/symboleffect, /symbols/bouncesymboleffect, /symbols/pulsesymboleffect, /symbols/variablecolorsymboleffect, /symbols/scalesymboleffect, /symbols/wigglesymboleffect, /symbols/rotatesymboleffect, /symbols/breathesymboleffect, /symbols/appearsymboleffect, /symbols/disappearsymboleffect, /symbols/replacesymboleffect, /symbols/drawonsymboleffect, /symbols/drawoffsymboleffect, /swiftui/image/symbolrenderingmode(_:), /uikit/uiimage/symbolconfiguration
 
 **Skills**: axiom-design (skills/sf-symbols.md), axiom-design (skills/hig-ref.md), axiom-swiftui
-
----
-
-**Version** iOS 13+ (display), iOS 15+ (rendering modes), iOS 17+ (effects), iOS 18+ (Wiggle/Rotate/Breathe), iOS 26+ (Draw, Gradients)

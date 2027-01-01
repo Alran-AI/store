@@ -17,17 +17,17 @@ What to know before answering from it:
   backfilled after switching. No retention period is documented, so do not
   promise one: for long-term records the security team exports the log
   regularly.
-- Every event has an actor (an employee or a bot); `oauth_token_revoked` is the
-  exception, its actor is the app.
-- `event_key` takes one type per request, so several types mean several
-  requests.
+- Use `actor_type` to interpret `actor_id`. `User` identifies an employee or bot.
+  `Company` identifies the workspace. The actor of `oauth_token_revoked` is the app.
+- `event_key` takes one type per request, so several types mean several requests.
 - For regular export to a SIEM, keep `meta.paginate.prev_page` between runs: a
   request with it returns only events newer than the last run.
 - Top-level `actor_id` and `entity_id` are strings. Bring them and the ids
   inside `details` to one type before comparing.
-- `ip_address` and `user_agent` come from the request the action happened in.
-  For video call events they usually belong to the video server, not to a
-  participant.
+- `ip_address` and `user_agent` come from the request the action happened in. For video call events
+  they usually belong to the video server, not to a participant. When a call moderator ends a call
+  for everyone, the `video_call_finished` actor is that moderator and both fields come from their
+  app; a call that ends on its own has the employee who started it as the actor.
 
 Map the question to event keys before querying. A `*` stands for every key with
 that prefix, as listed in the tool's `event_key` values and in the full event
@@ -35,16 +35,17 @@ list linked below. The filter matches one exact key and takes no wildcards
 (over REST `tag_*` returns an empty list without an error), so expand the
 prefix and send one request per key:
 
-| Question                                  | Event keys                                                                                                                                                  |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Suspicious logins                         | `user_login`, `user_2fa_fail`, `user_2fa_disabled`, `login_grant_denied` (`details.reason`)                                                                 |
-| Who changed someone's role                | `user_role_changed` (`details` has old role, new role, initiator)                                                                                           |
-| Chat access settings changed              | `chat_permission_changed` (`details.public_access`)                                                                                                         |
-| Who deleted or edited messages            | `message_deleted`, `message_updated` (`details.chat_id`, `details.source`, see below)                                                                       |
-| Chat membership changes                   | `user_chat_join` (`inviter_id`), `user_chat_leave` (`initiator_id`)                                                                                         |
-| Tag changes                               | `tag_*`, `user_added_to_tag`, `user_removed_from_tag`                                                                                                       |
-| Who issued, changed or revoked API access | `access_token_*`, `bot_token_*`, `bot_oauth_client_*`, `bot_scopes_updated`, `oauth_authorization_*`, `oauth_device_authorization_*`, `oauth_token_revoked` |
-| DLP hits                                  | `dlp_violation_detected`                                                                                                                                    |
+| Question                                                                 | Event keys                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Suspicious logins                                                        | `user_login`, `user_2fa_fail`, `user_2fa_disabled`, `login_grant_denied` (`details.reason`)                                                                                                                                                                                                                                                                                                        |
+| Who changed someone's role                                               | `user_role_changed` (`details` has old role, new role, initiator)                                                                                                                                                                                                                                                                                                                                  |
+| Chat access settings changed                                             | `chat_permission_changed` (`details.public_access`)                                                                                                                                                                                                                                                                                                                                                |
+| Who deleted or edited messages                                           | `message_deleted`, `message_updated` (`details.chat_id`, `details.source`, see below); the former text: [message history](#message-history)                                                                                                                                                                                                                                                        |
+| Chat membership changes                                                  | `user_chat_join` (`inviter_id`), `user_chat_leave` (`initiator_id`)                                                                                                                                                                                                                                                                                                                                |
+| Tag changes                                                              | `tag_*`, `user_added_to_tag`, `user_removed_from_tag`                                                                                                                                                                                                                                                                                                                                              |
+| Who issued, changed or revoked API access; what happened to a Pachca app | `access_token_*`, `bot_token_*`, `bot_oauth_client_*`, `bot_scopes_updated`, `oauth_authorization_*`, `oauth_device_authorization_*`, `oauth_token_revoked`. An app has no events of its own, these are its bot's (`bot_id` in `pachca_list_apps`), plus `bot_deleted`. Uploads with the same rights, access, the name and secrets are not recorded: <https://dev.pachca.com/guides/apps/admin.md> |
+| Key migration                                                            | `kms_key_migration_started`, `kms_key_migration_completed`. Filter by `entity_type=EncryptionKeyMigration` and the migration ID in `entity_id`. A start by the owner has `actor_type=User` and the owner’s ID. System starts and all completions have `actor_type=Company` and the workspace ID. Both events have empty `details`.                                                                 |
+| DLP hits                                                                 | `dlp_violation_detected`                                                                                                                                                                                                                                                                                                                                                                           |
 
 Traps when reading records:
 
@@ -58,13 +59,13 @@ Traps when reading records:
   the Administrator's own `actor_id` as `user_updated`, with `company_role` or
   `group_tags` in `changed_attrs` but without the values.
 - To find who removed someone from a chat, query `user_chat_leave` with the
-  chat as `entity_id` and read `initiator_id`. It is written when someone
-  removes a member or makes them a guest. Leaving on one's own, archiving
-  (which removes guests) and deleting the employee leave no `user_chat_leave`.
+  chat as `entity_id` and read `initiator_id`. It is written when a
+  member is removed or made a guest, for each guest that archiving removes,
+  and when a member leaves on their own: then
+  `initiator_id` is the actor. Deleting the employee writes none.
   A departure by tag shows only as `user_removed_from_tag` or
   `tag_removed_from_chat`.
-- A tag created from a new name in `list_tags` leaves no `tag_created`: it
-  shows only as `user_added_to_tag`.
+- A tag created from a new name in `list_tags` writes `tag_created` too.
 - A QR sign-in to the mobile app asks for no 2FA, so it never produces
   `user_2fa_*`. Wrong digits there give `login_grant_denied` with
   `reason: verification_failed`.
@@ -74,9 +75,9 @@ Traps when reading records:
 - When an Administrator revokes someone's access on the All tokens tab, the
   actor is the Administrator; the access owner is `resource_owner_id` (tokens)
   or `user_id` (bot authorizations).
-- `kms_encrypt` and `kms_decrypt`: the actor is the author of the message or
-  file. When someone else downloads it, the record shows only their
-  `ip_address` and `user_agent`. Viewing an encrypted message is not logged.
+- `kms_encrypt`: the actor is the author of the message or file.
+  `kms_decrypt`: the actor is the employee who downloaded the file, and the
+  author is `details.author_id`. Viewing an encrypted message is not logged.
 - Making an employee a guest revokes all their tokens at once: one
   `access_token_destroy` per token with `reason: guest_downgrade` in
   `details`, and the actor is whoever changed the role. Access they gave bots
@@ -89,14 +90,46 @@ Traps when reading records:
   message in a thread, the chat of the thread's parent message, or the thread
   itself when it has none), `thread_chat_id` for a message in a thread, and
   `source`: `employee`, `bot`, `dlp` (a DLP rule replaced the text, the actor
-  is the author) or `system` (Pachca itself, for example when it attaches an
+  is the sender) or `system` (Pachca itself, for example when it attaches an
   image fetched by its link). A deletion has only `employee` or `bot`.
   Records up to 7 November 2026 inclusive may have empty `details`.
+  `details.message_version_id` leads to the text in the
+  [message history](#message-history).
 - Code exchange and token refresh leave no records; the consent does.
-- Changes to the IP allowlist, encryption settings and DLP rules are not
-  logged, and neither are tag renames.
+- The audit log skips ordinary edits to the IP allowlist, encryption settings and DLP rules, and tag renames.
 
 Full event list and `details` fields: [audit log guide](https://dev.pachca.com/guides/audit-events.md).
+
+## Message history
+
+Tool `pachca_get_message_history`, CLI `pachca messages get-history`, scope
+`company_messages:read`, Owner on Corporation.
+
+It returns the saved states of one message from any chat of the workspace,
+deleted messages included: the text and files before each edit of the text or
+files and at the moment of deletion, who made each change (`editor_id`,
+`source`) and when.
+
+- From the log to the text: take `entity_id` of a `message_updated` or
+  `message_deleted` record, get that message's history and find the state
+  whose `version_id` equals the record's `details.message_version_id`. That
+  state holds the text and files before the edit or at the deletion; what came
+  after the edit is the next state.
+- The text of direct chats and their threads comes only when the workspace
+  exports direct chats (`export_personal_chats` in the workspace info).
+  Otherwise `text` and `content` are `null` and `text_unavailable_reason` is
+  `personal_chat_rule`, while files, authors and times still come.
+- Text replaced by DLP is not restored: the state carries `***` and
+  `dlp_masked: true`.
+- The response holds at most the last 50 changes and the current state:
+  `meta.truncated: true` means older changes exist but are left out, and
+  `meta.history_is_partial` means the early states are not fully known. Say so
+  in the answer instead of presenting the history as complete.
+- Each successful call is written to the audit log as `company_messages_accessed` and
+  counts toward the strict workspace inventory rate limit
+  ([limits](https://dev.pachca.com/api/limits.md)): agree on the period first
+  and spread a long walk over time.
+- A message of another workspace answers `404`, like a missing one.
 
 ## Message export
 
@@ -123,10 +156,10 @@ say so when you request it.
    `too_long`. Dates go as `YYYY-MM-DD` (a time after the date is dropped):
    another format gets `422` `invalid`. For a longer history, request
    consecutive periods.
-2. Export requests from one workspace have their own pause between them,
-   counted even while the previous export is still building
-   ([export guide](https://dev.pachca.com/guides/export.md)). An early request
-   returns `422` `rate_limit`, so space consecutive periods out.
+2. A workspace builds one export at a time, one ordered in the app included, with a
+   pause between requests too ([export guide](https://dev.pachca.com/guides/export.md)).
+   An early request returns `422` `rate_limit`, so for consecutive periods wait
+   until each archive is ready before ordering the next.
 3. It runs in the background. With raw HTTP send
    `Prefer: return=representation` to get `202` with the id in `data.id`;
    without it the answer is an empty `204`. SDK, CLI and n8n send the header
@@ -199,11 +232,11 @@ A rule has a name, a priority and a JSON body with `conditions` (required),
   replaces the text after the message is sent, so participants may already
   have seen the original.
 - **Scope** (AND-combined): `to_external` (`true` only chats with guests or
-  multi-guests, `false` only chats without them), `channel_type` (`personal`,
-  `discussion`, `channel`, `thread`), `user_role` (author's chat role:
-  `owner`, `admin`, `editor`, `member`, `subscriber`, `not_member`).
-  `channel_type` and `user_role` take one string or a non-empty list without
-  repeats, and a list matches any of its values.
+  multi-guests and threads of calls open to outside guests, `false` the rest),
+  `channel_type` (`personal`, `discussion`, `channel`, `thread`), `user_role`
+  (author's chat role: `owner`, `admin`, `editor`, `member`, `subscriber`,
+  `not_member`). `channel_type` and `user_role` take one string or a non-empty
+  list without repeats, and a list matches any of its values.
 
 Drafting procedure:
 
@@ -243,7 +276,7 @@ active while the list is not empty.
 
 **Encryption on your own key** (Yandex KMS, Cloud.ru, Vault).
 
-- Encrypts message text and part of attachments, for new messages only.
+- Encrypts the text of new messages and, of attachments, only office documents up to 2 MB: `doc`, `docx`, `xls`, `xlsx`, `pptx`, `rtf`, `pages`, `numbers`, `odt` and the OpenDocument templates `ott`, `ots`, `otp`, `otg`, `oth`. Images, PDF, video, audio and voice messages, archives, other files (`ppt`, `ods` and `odp` included), larger documents, document previews (even of an encrypted document), link-preview images and avatars stay unencrypted. Name this scope when the owner asks whether files are protected.
 - Turning encryption off makes **older messages unreadable**. Pachca cannot
   recover them without the key.
 - **Сохранить изменения** updates the credentials for the current key. The
@@ -253,9 +286,9 @@ active while the list is not empty.
 - `400` `decryption_failed` usually means the key store is unreachable or the
   key was revoked. Key use is logged as `kms_encrypt` and `kms_decrypt`.
 
-With either setting, a protected file's `url` points to Pachca's file download
-method and needs the `Authorization` header and `files:read`; otherwise it is
-a direct storage link valid up to 7 days.
+An encrypted file, or one sent from the secure perimeter, has a `url` to the
+Pachca file download method: it needs the `Authorization` header and `files:read`.
+Other files, also in these workspaces, keep a direct storage link valid up to 7 days.
 
 ## Read more
 

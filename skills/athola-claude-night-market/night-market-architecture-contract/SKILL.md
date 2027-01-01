@@ -3,9 +3,9 @@ name: night-market-architecture-contract
 description: States load-bearing decisions, invariants, and weak points. Use when judging a design change. Do not use for gating; use night-market-change-control.
 ---
 
-# Night Market Architecture Contract
+# Night Market Flow Architecture Contract
 
-This skill records the design decisions that hold claude-night-market
+This skill records the design decisions that hold night-market-flow
 together, the invariants that enforcement code keeps true, and the weak
 points that are known and accepted. Read it before proposing a change
 that crosses a plugin boundary, touches a hook, adds a skill, or bumps
@@ -102,8 +102,8 @@ skills invisible with no error anywhere. That is why:
 - The ecosystem-wide validator ceiling is 90,000 characters
   (`DEFAULT_BUDGET` in `plugins/abstract/scripts/validate_budget.py`,
   overridable via `SLASH_COMMAND_TOOL_CHAR_BUDGET`). ADR-0004 and
-  `docs/skill-description-guide.md` still cite a stale 60,000 figure;
-  the script is the enforcer. Flag the ADR for an update through
+  `docs/skill-description-guide.md` still cite a stale 60,000 figure.
+  The script is the enforcer. Flag the ADR for an update through
   change control.
 
 When adding a skill, spend the 160 characters on trigger phrases, not

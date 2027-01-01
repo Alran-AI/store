@@ -2,6 +2,7 @@
 name: rails-caching
 description: "Use when designing, reviewing, debugging, or changing Rails caching across low-level values, fragments, HTTP responses, cache stores, keys, freshness, invalidation, stampede control, warming, capacity, and failure behavior."
 license: MIT
+compatibility: "Ruby >= 3.2, Rails >= 7.0 (cache format versioning); Solid Cache store defaults require Rails >= 8.0."
 ---
 
 # Rails Caching Engineering
@@ -210,7 +211,7 @@ Verify:
 - invalidation occurs when access rights change;
 - cache logs and diagnostics do not expose payloads.
 
-Coordinate with `rails-security` and `rails-security-engineering` for trust/tenant boundaries.
+Coordinate with `rails-security` for trust/tenant boundaries.
 
 ## Observability
 At minimum, make the cache diagnosable without logging sensitive payloads.
@@ -247,29 +248,6 @@ Cover the applicable contract:
 
 Prefer deterministic tests and repository-provided cache helpers.
 
-## Reference example
-
-A read-through cache entry with an explicit TTL and race-condition protection, keyed by the versioned record cache key.
-
-```ruby
-class InvoiceStats
-  def self.for(account)
-    Rails.cache.fetch(["invoice-stats/v2", account, account.invoices.maximum(:updated_at)],
-                      expires_in: 15.minutes,
-                      race_condition_ttl: 10.seconds) do
-      {
-        open_count: account.invoices.unpaid.count,
-        overdue_cents: account.invoices.overdue.sum(:total_cents)
-      }
-    end
-  end
-end
-
-# Key discipline:
-#   - version the key namespace ("v2") so format changes cannot serve stale shapes
-#   - embed the max(updated_at) so the entry self-invalidates on writes
-#   - never cache a value whose authorization depends on the current viewer
-```
 
 ## Agent review checklist
 - [ ] workload and bottleneck evidence exists
@@ -316,10 +294,20 @@ after: ...
 
 Never claim that caching improved production performance without measurement or a structurally demonstrated reduction in repeated work.
 
+```
+# full example: references/examples.md
+```
+
 ## Rails 8 current framework considerations
 
-- Solid Cache is the default cache store for new Rails 8 applications and uses database-backed storage. Inspect cache database ownership, capacity, isolation, and migration conventions before relying on it.
+- Solid Cache is the default cache store for new Rails 8 applications and uses database-backed storage. Prefer it when removing Redis simplifies operations and disk-backed SSD latency fits the read workload; keep Redis/Valkey when sub-millisecond hot-key latency or high-churn atomic counters dominate. Inspect cache database ownership, capacity, isolation, and migration conventions before relying on it.
 - Do not equate database-backed cache storage with authoritative application data; cache invalidation and failure semantics remain separate concerns.
+
+## References
+
+| Load when | Reference | Purpose |
+|---|---|---|
+| Need a worked example | [examples.md](references/examples.md) | Moved example. |
 
 ## Source foundation
 Primary Rails guidance:
@@ -330,7 +318,7 @@ Repository composition:
 - `ruby-performance` skill
 - `rails-observability` skill
 - `rails-security` skill
-- `rails-security-engineering` skill
+- `rails-security` skill
 - `rails-active-job` skill
 - `cache-boundary` pattern
 - `cache-stampede-control` pattern

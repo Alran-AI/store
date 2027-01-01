@@ -1,7 +1,7 @@
 ---
 name: design-motion
 description: "Use when adding or reviewing motion on an already-settled layout or component — never to hide or compensate for an unfinished one."
-when-to-use: "After the static body/component exists (design-web/design-webapp/design-ios/design-android) and motion is being added or reviewed — never to hide an unfinished layout."
+when_to_use: "After the static body/component exists (design-web/design-webapp/design-ios/design-android) and motion is being added or reviewed — never to hide an unfinished layout."
 keywords: motion, animation, easing, duration, transform, opacity, reduced-motion, ai-slop
 priority: high
 related: design-web, design-webapp, design-review, design-system
@@ -39,7 +39,7 @@ what easing; (4) what duration. Most "let's animate this" ideas should die at qu
 Default to `transform` and `opacity` — they skip layout and paint and run on the GPU.
 Animating `width`/`height`/`top`/`left`/`margin`/`padding` triggers layout+paint+composite
 and drops frames; see `references/motion-performance.md` for the Framer Motion shorthand
-caveat (`x`/`y`/`scale` shorthands are NOT hardware-accelerated, use the full `transform`
+caveat (`x`/`y`/`scale` shorthands are not hardware-accelerated, use the full `transform`
 string), the CSS-var recalc trap (never drive child transforms via a custom property on
 the parent), CSS transitions vs. keyframes for interruptible UI, and velocity-based drag
 dismissal (~0.11 threshold, not distance alone). Other atmospheric materials — blur,

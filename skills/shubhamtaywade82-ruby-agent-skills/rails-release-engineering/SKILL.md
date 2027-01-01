@@ -33,7 +33,7 @@ change scope -> risk classification -> reproducible artifact -> pre-release veri
 - coordinating application, migration, worker, and infrastructure compatibility during release;
 - diagnosing failures introduced by a recent deployment.
 
-Do not activate merely because a Rails application must be deployed once. Use rails-release-engineering for straightforward deployment mechanics unless the change has a release-management concern.
+Do not activate merely because a Rails application must be deployed once. Use rails-production-runtime and rails-database-engineering for straightforward deployment mechanics; activate this skill when the change carries release-management concerns — gates, promotion, progressive exposure, rollback strategy, or release evidence.
 
 ## Repository inspection
 Inspect:
@@ -48,9 +48,13 @@ Inspect:
 9. readiness/health/SLI signals and alerting;
 10. rollback and roll-forward procedures;
 11. audit/change records and approval requirements;
-12. incident/runbook conventions for failed releases.
+12. incident/runbook conventions for failed releases;
+13. Ruby/Rails versions;
+14. database, asset pipeline, and storage configuration;
+15. external services;
+16. logging/error reporting.
 
-Do not invent a second release mechanism, artifact identity, environment taxonomy, or rollback process when the repository already has one.
+Do not invent a second release mechanism, artifact identity, environment taxonomy, or rollback process when the repository already has one. Do not assume a platform from the Rails version.
 
 ## Change risk classification
 Classify the release before choosing gates.
@@ -229,29 +233,24 @@ Treat a failed release as an operational event:
 
 Do not overwrite evidence by immediately rebuilding and redeploying without preserving the failed artifact/version and observed failure.
 
+
 ## Reference example
 
-Release gates as an executable script: the same checks that gate the tag are the ones a human would otherwise re-type.
+A concise illustration; see `references/examples.md` for the complete example.
 
 ```ruby
 # bin/release-verify - run before tagging a release
 GATES = [
   "bin/rails zeitwerk:check",
-  "bin/rails db:migrate:status",     # fails on pending/down migrations
-  "bin/rails test",
+  "bin/rails db:migrate",            # applies pending migrations (db:migrate:status is display-only)
+  "<pack test command>",             # agentic-rails-pack#commands.test
   "bin/rails assets:precompile"
 ].freeze
 
-GATES.each do |gate|
-  puts "== #{gate}"
-  system(gate) or abort("release gate failed: #{gate}")
-end
-
-puts "all release gates passed"
-# Tag only after this exits 0; the tag records the exact commit that passed.
 ```
 
 ## Agent review checklist
+- [ ] platform/process model identified
 - [ ] change risk classified
 - [ ] artifact identity/provenance established
 - [ ] pre-release verification covers the touched contracts
@@ -292,155 +291,30 @@ Never claim a release is safe merely because CI passed. CI proves only the check
 - Puma deployment/restart documentation: https://puma.io/
 - Repository skills: rails-release-engineering, rails-production-runtime, rails-database-engineering, rails-reliability-engineering, rails-incident-engineering.
 
-## Deployment preparation and production configuration
+## References
 
-_Merged from the retired `rails-release-engineering` skill._
+Load only when needed; one level deep:
 
-### Repository inspection
-
-Identify the actual deployment model:
-
-- hosting/platform
-- Ruby/Rails versions
-- Gemfile/Gemfile.lock
-- buildpack/container/Dockerfile
-- CI/CD workflows
-- database
-- asset pipeline
-- environment variables
-- storage
-- background jobs
-- external services
-- health checks
-- logging/error reporting
-
-Do not assume a platform from the Rails version.
-
-### Configuration
-
-Separate code/configuration from secrets.
-
-Verify required environment variables without printing their values.
-
-Do not commit secrets.
-
-### Database changes
-
-For production migrations, inspect:
-
-- lock duration
-- table size
-- index creation behavior
-- default/backfill strategy
-- nullable transition
-- compatibility between old/new application versions
-- rollback expectations
-
-A migration that works locally may still be unsafe on a large production table.
-
-### Release procedure
-
-A robust release should make explicit:
-
-1. build artifact
-2. dependency installation
-3. database migration strategy
-4. asset/static preparation
-5. process startup
-6. health/readiness checks
-7. logs/metrics
-8. rollback/recovery
-
-Follow repository-specific deploy tooling rather than inventing generic commands.
-
-### Runtime verification
-
-Check:
-
-- application boots
-- database connects
-- routes respond
-- critical background processes run
-- external services authenticate
-- assets/rendering function where applicable
-- errors are visible in logs
-
-### Failure discipline
-
-Do not report "deployed successfully" without observing deployment/build/runtime evidence.
-
-When deployment fails, capture:
-
-- exact command
-- exact error
-- stage
-- environment
-- recent changes
-
-then debug from evidence.
-
-### Reference example
-
-A Kamal deployment definition with the Rails 8 healthcheck wired to the standard /up endpoint.
-
-```yaml
-# config/deploy.yml (Kamal 2)
-service: billing-app
-image: registry.example.com/billing-app
-
-servers:
-  - web:
-      hosts:
-        - 203.0.113.10
-
-registry:
-  username: deploy
-  password:
-    - KAMAL_REGISTRY_PASSWORD
-
-env:
-  clear:
-    RAILS_LOG_TO_STDOUT: "1"
-  secret:
-    - RAILS_MASTER_KEY
-
-healthcheck:
-  path: /up
-```
-
-### Agent review checklist
-
-- [ ] platform/process model identified
-- [ ] secrets protected
-- [ ] migrations reviewed for production safety
-- [ ] build verified
-- [ ] boot verified
-- [ ] database verified
-- [ ] health checks verified
-- [ ] rollback path understood
-- [ ] actual deployment evidence observed
-
-### Verification
-
-Use the repository's real CI/CD and staging/deployment checks. Never substitute a local test for a production deployment claim.
-
-### Rails 8 current framework considerations
-
-- Rails 8 applications are commonly provisioned with Kamal 2 and Thruster; Rails 8.1 also documents registry-free Kamal deployments for suitable setups.
-- Treat Kamal configuration, proxy behavior, image provenance, secret injection, health checks, and rollback/roll-forward behavior as deployment contracts rather than copying defaults blindly.
+| Load when | Reference | Covers | Patterns |
+|---|---|---|---|
+| preparing Kamal 2 / Thruster production deployment configuration or designing feature-flag rollout, targeting, kill-switch, and retirement rules | [references/deployment-and-feature-flags.md](references/deployment-and-feature-flags.md) | Secret/config separation, Kamal 2 deploy contract, runtime verification, and feature-flag lifecycle (targeting, kill switches, job/auth interaction, retirement) | `progressive-delivery`, `environment-parity` |
+| Need a worked example | [examples.md](references/examples.md) | Moved example. | none |
+| Need the exhaustive change checklist | [changes.md](references/changes.md) | Moved checklist. | none |
 
 ## Rails release engineering changes
 
-For release-engineering and release-readiness changes:
-- classify release risk from reversibility, blast radius, schema/data impact, contract impact, security impact, and runtime impact before choosing gates;
-- inspect the existing CI/CD, artifact, deployment, migration, feature-flag, and rollback conventions before adding a new release path;
-- preserve immutable source/artifact identity and promote the artifact that was actually verified;
-- make each release gate evidence-backed, bounded, owned, and explicit about abort/override behavior;
-- use progressive exposure only when the platform provides meaningful reduced exposure and a decision gate;
-- treat staging/production differences as explicit release concerns when they affect behavior;
-- assess old/new web, worker, schema, and message compatibility during rolling releases;
-- choose rollback or roll-forward from durable-state and external-side-effect compatibility rather than assuming rollback is always safe;
-- verify release health with user-impact, dependency, queue/backlog, readiness, and correctness signals over an appropriate observation window;
-- preserve release evidence including source, artifact, gates, exposure, recovery actions, and final state without secrets;
-- link failed-release response to incident engineering when user impact or production instability occurs;
-- never claim release safety from CI success alone when deployment or runtime evidence has not been observed.
+See [references/changes.md](references/changes.md) for the exhaustive checklist.
+
+- immutable source/artifact identity
+- rollback or roll-forward
+- user-impact
+
+## Feature-flag lifecycle
+
+Feature flags are temporary release controls with an owner, rollout plan, and removal plan.
+
+- Define targeting, default state, and kill-switch behavior explicitly.
+- Keep authorization and job behavior correct in on, off, and partial-rollout states.
+- Test both flag states and transitions.
+- Remove flags and dead branches after rollout.
+- Record ownership, expiry, and cleanup.
