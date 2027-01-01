@@ -2049,7 +2049,12 @@
       "skillsDirs": [
         "skills"
       ],
-      "include": "clean"
+      "include": "clean",
+      "frozen": {
+        "date": "2026-11-17",
+        "copyright": "Copyright (c) 2026 EL4CTEO",
+        "reason": "The upstream repository removed blender-workflow-recipes, the only Skill the store still took from it (the others carry scripts and are left out). The unmodified copy taken at the pinned commit stays as it is."
+      }
     },
     {
       "id": "osint",
