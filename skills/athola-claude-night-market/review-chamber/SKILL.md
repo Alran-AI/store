@@ -9,7 +9,7 @@ usage_patterns:
 - standards-reference: Access quality standards from past reviews
 dependencies:
 - memory-palace:knowledge-intake
-- sanctum:pr-review
+- sanctum:pr-review-playbook
 ---
 
 # PR Review Chamber Skill
@@ -193,13 +193,12 @@ Uses the same evaluation framework:
 
 ### With knowledge-locator
 
-Extends search to include review-chamber:
+The palace search does not read project palaces. Read a chamber with
+`review-room export` and search its markdown:
 
 ```bash
-python scripts/palace_manager.py search "authentication" \
-  --palace project-name \
-  --room review-chamber \
-  --type semantic
+python scripts/memory_palace_cli.py review-room export \
+  --palace <project-palace-id> --room decisions | grep -i authentication
 ```
 
 ## Evaluation Rubric
@@ -259,12 +258,13 @@ python scripts/palace_manager.py search "authentication" \
 ## Exit Criteria
 
 - [ ] Knowledge detection checklist evaluated for each PR review
-      finding; findings scoring ≥ 60 are captured, < 60 are skipped
+      finding. Findings scoring ≥ 60 are captured, and findings
+      below 60 are skipped
 - [ ] Each captured finding is routed to the correct room:
       `decisions/`, `patterns/`, `standards/`, or `lessons/`
 - [ ] Every capture entry includes `source_pr`, `date`,
       `palace_location`, and at least one `tag`
 - [ ] Bidirectional links added between the new entry and any related
       existing palace rooms after capture
-- [ ] `palace_manager.py search "<topic>"` returns the captured entry
-      when queried by its tags or content after storage
+- [ ] `memory_palace_cli.py review-room export --palace <id>` prints
+      the captured entry after storage

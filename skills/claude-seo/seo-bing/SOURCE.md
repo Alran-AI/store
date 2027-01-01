@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/seo-bing` from https://github.com/AgriciDaniel/claude-seo
-at commit b209a0976b2bf5b1363c537c2505a53c2680316f (2026-12-01), under the MIT licence.
+at commit 16d479239eaa83f1e2da6a2c8ad088f673c7a280 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 agricidaniel
 

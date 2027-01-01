@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/swarm` from https://github.com/backnotprop/pstack
-at commit 0d2dc00df47d7686c94324cfe9c3444710d9f16d (2026-11-18), under the MIT licence.
+at commit b5c32a3cc6cf2cefbaf1e5c35b933d614635ad5f (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Lauren Tan
 

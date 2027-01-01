@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `composiohq-awesome-claude-skills/composio-skills/gladia-automation` from https://github.com/lingxling/awesome-skills-cn
-at commit 68105dd992f140fd3b2f744216bd7ab8ec442efe (2026-10-07), under the MIT licence.
+at commit b4c7a33540f8b26957cbbf9b30a290daf6b88ab5 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 lingxling
 

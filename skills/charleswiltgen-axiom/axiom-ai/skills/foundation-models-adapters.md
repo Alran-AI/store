@@ -1,11 +1,11 @@
 
 # Foundation Models Custom Adapters
 
-> **Status — custom adapters are a 26-cycle-only capability, obsoleted in 27.0.** The on-device custom-adapter runtime (`SystemLanguageModel.Adapter`, `SystemLanguageModel(adapter:)`, `init(name:)`/`init(fileURL:)`/`compile()`/`compatibleAdapterIdentifiers(name:)`/`removeObsoleteAdapters()`) is `deprecated: 26.4, obsoleted: 27.0` in the Xcode 27 SDK on iOS, iPadOS, macOS, and visionOS (never available on watchOS/tvOS). It does **not compile** when your deployment target is 27.0 or later (`'Adapter' was obsoleted in iOS 27.0`); it still builds when you deploy back to 26.x. The 27 SDK ships **no replacement** adapter API — Apple's direction for on-device specialization moves to Core AI (ahead-of-time model authoring) and bring-your-own-model custom providers (`LanguageModelExecutor`). **The decision below applies only when every deployment target you support is on the 26 line.** If any target is 27.0+, adapters are off the table: work the Approach Triage (rungs 1-4) or a custom provider instead.
+> **Status — custom adapters are a 26-cycle-only capability, obsoleted in 27.0.** The on-device custom-adapter runtime (`SystemLanguageModel.Adapter`, `SystemLanguageModel(adapter:)`, `init(name:)`/`init(fileURL:)`/`compile()`/`compatibleAdapterIdentifiers(name:)`/`removeObsoleteAdapters()`) is `deprecated: 26.4, obsoleted: 27.0` in the Xcode 27 SDK on iOS, iPadOS, macOS, and visionOS (never available on watchOS/tvOS). It does **not compile** when your deployment target is 27.0 or later (`'Adapter' is unavailable in iOS`, noted `'Adapter' was obsoleted in iOS 27.0`); it still builds when you deploy back to 26.x. Apple also marks training toolkit 26.0.0 as its last release, not compatible with 27, so no adapter can be trained for a later system model. The 27 SDK ships **no replacement** adapter API — Apple's direction for on-device specialization moves to Core AI (ahead-of-time model authoring) and bring-your-own-model custom providers (`LanguageModelExecutor`). **The decision below applies only when every deployment target you support is on the 26 line.** If any target is 27.0+, adapters are off the table: work the Approach Triage (rungs 1-4) or a custom provider instead.
 
 ## Overview
 
-Custom adapter training applies only after rungs 1-4 of the Approach Triage in `axiom-ai (skills/foundation-models.md)` have been exhausted (prompt engineering, `@Generable`/`@Guide`, tool calling, built-in content-tagging adapter). **Core principle**: adapters carry an ongoing maintenance contract — one adapter per supported base-model OS version, retrained per system-model release, re-evaluated against a locale-specific test set, re-shipped via Background Assets. Teams without budget for that cycle plan around rungs 1-4 instead.
+Custom adapter training applies only after rungs 1-4 of the Approach Triage in `axiom-ai (skills/foundation-models.md)` have been exhausted (prompt engineering, `@Generable`/`@Guide`, tool calling, built-in content-tagging adapter). **Core principle**: an adapter is a feature with an end date — one adapter trained with toolkit 26.0.0 (the last toolkit, compatible with the 26 releases only), evaluated against a locale-specific test set, shipped via Background Assets, and backed by a base-model fallback or a feature-refusal path wherever the adapter doesn't load, including every device that moves to 27. No toolkit exists to retrain it for a later system model. Teams that can't fund either path plan around rungs 1-4 instead.
 
 **Apple's explicit guidance**: *"Before considering adapters, try to get the most out of the system model using prompt engineering or tool calling."*
 
@@ -17,7 +17,7 @@ This file owns the *decision* to train. `axiom-ai (skills/foundation-models-adap
 
 Use when:
 - A user is about to invoke the Foundation Models adapter toolkit and rungs 1-4 of the Approach Triage have not been worked
-- A user proposes shipping a single adapter without per-base-model variant coverage
+- A user expects an adapter to keep working, or to be retrained, for OS 27 or later
 - A user is authoring training data, eval methodology, or runtime fallback for a custom adapter
 - A user describes the adapter as a hard dependency (no base-model fallback)
 - A user is about to set up the toolkit's Python environment, hardware, or entitlements
@@ -31,11 +31,11 @@ If any of these appear, surface the corresponding rule before proceeding:
 | Signal | Rule |
 |--------|------|
 | "We need an adapter to fix X" without documented rung-1-4 failures | Work the Approach Triage first; document each rung's specific failure |
-| "One adapter for the app" | Each `.fmadapter` pins to one base-model version; one adapter does not cover a multi-OS install base |
+| "The adapter covers every user" | Each `.fmadapter` pins to the system model it was trained against; Apple marks toolkit 26.0.0 not compatible with 27 and later, so devices on 27+ get the base model |
 | Multi-paragraph system prompts in training data | Adapter learns the verbose preamble at inference time, eating context window on every request |
-| `--adapter-name` contains a hyphen | Runtime regex `/fmadapter-\w+-\w+/` rejects hyphens; use underscores |
-| Bundling `.fmadapter` in the app bundle | Apple prohibits this; adapter ships via Background Assets `onDemand` only |
-| No retrain budget for next OS minor | Adapter goes obsolete on first base-model update; feature decays silently |
+| `--adapter-name` contains a hyphen | Apple supports only identifiers matching `/fmadapter-\w+-\w+/`; use letters, digits and underscores |
+| Bundling `.fmadapter` in the app bundle | Apple advises against it — ~160 MB per adapter bloats the install; ship via Background Assets `onDemand` |
+| Plan counts on retraining for the next OS | No toolkit ships for 27; the adapter cannot be retrained for a later system model, so a base-model fallback or a feature refusal must cover it there |
 | Toolkit `export/` folder modified | Compatibility breaks at runtime; toolkit explicitly forbids modification |
 | Adapter treated as hard dependency, no base-model fallback path | `compatibleAdapterNotFound` becomes a feature outage instead of a degraded mode |
 | Toolkit assets used outside adapter training | License violation: *"You are only permitted to use these model assets for training adapters"* |
@@ -61,13 +61,13 @@ If any rung cannot be described as "tried and failed because X," that rung is no
 
 | Item | Cost |
 |------|------|
-| Initial adapter for current OS | 1-2 weeks engineering |
-| Retrain per system-model OS minor (typical: 2-3 per year) | per release |
-| Re-run four-axis eval suite per retrain | per release |
+| Initial adapter (toolkit 26.0.0) | dataset, training and the four-axis eval: plan in weeks, not days |
+| Re-run four-axis eval suite per retrain on new data | per retrain |
 | Dataset extension for new behaviors | as needed |
-| Background Assets delivery integration | 4-6 hours, one-time |
+| Background Assets delivery integration | one-time |
+| Base-model fallback or feature-refusal path for every device the adapter doesn't load on, including all of 27+ | required — no toolkit exists to retrain for 27 |
 
-If the year-2 column is unfunded, the adapter ships and decays. Plan around rungs 1-4 instead.
+If neither path is funded, the feature errors for each user who moves to 27. Plan around rungs 1-4 instead.
 
 ### Step 3: Verify hardware and entitlements
 
@@ -75,19 +75,21 @@ If the year-2 column is unfunded, the adapter ships and decays. Plan around rung
 |-------------|-------|
 | Training Mac | Apple Silicon, ≥32 GB unified memory |
 | Alternative | Linux GPU machine |
-| Python | **3.11 exactly** — 3.12/3.13 break the `coremltools` pin in `export/` |
+| Python | **3.11** (3.12 also works). Not 3.13 or later: the toolkit's pinned `coremltools` has no build for it, and export fails |
 | Toolkit access | Apple Developer Program membership |
 | Deployment entitlement | `com.apple.developer.foundation-model-adapter` (Account Holder request; not needed for local training) |
 
-### Step 4: Decide per-OS coverage strategy
+### Step 4: Decide the fallback strategy
+
+Toolkit 26.0.0 is the only toolkit, so every strategy ships one adapter. What differs is what happens where it doesn't load.
 
 | Strategy | Cost | When |
 |----------|------|------|
-| Newest-OS adapter + base-model fallback for older OS | One adapter per OS minor; older OS users get base model | Adapter is enhancement, not core |
-| Per-OS adapter coverage | One adapter per supported OS minor, all retrained at each release | Adapter is core to the feature |
-| Single adapter, no per-OS plan | Adapter loads on one OS only; feature breaks elsewhere | Not viable — reject |
+| Adapter + base-model fallback | Users on 27+, and any device without a matching pack, get the base model | Adapter is enhancement, not core |
+| Adapter + feature refusal | The feature disappears, with clear messaging, for each user who moves to 27 | Adapter is core, and losing the feature on 27 is accepted |
+| Adapter with no fallback or refusal path | Feature errors on every device that can't load it | Not viable — reject |
 
-Hardcoding a single asset pack ID (instead of using `compatibleAdapterIdentifiers(name:)`) is the runtime expression of the rejected strategy.
+Hardcoding the asset pack ID (instead of using `compatibleAdapterIdentifiers(name:)`) skips the check against the device's system model.
 
 ---
 
@@ -105,16 +107,16 @@ digraph adapter_decision {
     target -> ladder [label="yes (26-only)"];
     back_to_ladder [shape=box label="Return to foundation-models.md\nApproach Triage"];
 
-    budget [shape=diamond label="Year-2 retrain budget committed?"];
-    no_budget [shape=box label="Plan around rungs 1-4\nor accept feature decay"];
+    budget [shape=diamond label="Base-model fallback or feature-refusal\npath planned for 27+ (no toolkit to retrain)?"];
+    no_budget [shape=box label="Plan around rungs 1-4"];
 
     hardware [shape=diamond label="32GB Apple Silicon Mac\nor Linux GPU + Python 3.11?"];
     no_hw [shape=box label="Provision first"];
 
-    coverage [shape=diamond label="Per-OS coverage strategy?"];
-    one_os [shape=box label="Newest-OS adapter + base-model fallback"];
-    multi_os [shape=box label="One adapter per supported OS"];
-    reject [shape=octagon label="Single adapter, no per-OS plan\nREJECT — feature breaks on other OS"];
+    coverage [shape=diamond label="Where the adapter doesn't load?"];
+    one_os [shape=box label="26.0.0 adapter + base-model fallback"];
+    multi_os [shape=box label="26.0.0 adapter + feature refusal"];
+    reject [shape=octagon label="No fallback or refusal path\nREJECT — feature errors on 27+"];
 
     train [shape=box label="Train, evaluate (4 axes), export\nsee -ref.md"];
     deliver [shape=box label="Deliver via Background Assets onDemand\nsee axiom-integration"];
@@ -127,7 +129,7 @@ digraph adapter_decision {
     hardware -> coverage [label="yes"];
     coverage -> one_os [label="enhancement"];
     coverage -> multi_os [label="core feature"];
-    coverage -> reject [label="single adapter only"];
+    coverage -> reject [label="neither"];
     one_os -> train;
     multi_os -> train;
     train -> deliver;
@@ -170,7 +172,7 @@ Apple ships no default eval suite for custom adapters. A complete eval covers fo
 | Axis | Method | Required because |
 |------|--------|-------------------|
 | Quantitative | Task-appropriate metric (accuracy, F1, ROUGE, BLEU); defined before training | Without a pre-committed metric, post-hoc rationalization replaces measurement |
-| Human grading | Stratified sample, blind pairs (base vs adapter), ~100 pair minimum | Catches subtle quality regressions model graders miss |
+| Human grading | Stratified sample, blind pairs (base vs adapter), ~100 pair minimum (a rule of thumb) | Catches subtle quality regressions model graders miss |
 | Larger-model grading | Server LLM grades full eval set | Scales human grading insight across thousands of comparisons |
 | Safety | Internal red-team prompt set re-run against the trained adapter | Task-specific training can erode base-model guardrails on adjacent topics |
 
@@ -198,37 +200,61 @@ This lifecycle compiles only on a 26.x deployment target — the whole runtime i
 import FoundationModels
 import BackgroundAssets
 
+// 0. No 26-trained adapter loads on 27+, and removeObsoleteAdapters() is
+//    unavailable there — delete the 26 packs through AssetPackManager instead,
+//    then use the base model if Apple Intelligence is ready.
+if #available(iOS 27, macOS 27, visionOS 27, *) {
+    let packs = (try? await AssetPackManager.shared.manifest.assetPacks) ?? []
+    for pack in packs where pack.id.hasPrefix("fmadapter-") {
+        try? await AssetPackManager.shared.remove(assetPackWithID: pack.id)
+    }
+    _ = try? await AssetPackManager.shared.checkForUpdates()
+    return SystemLanguageModel.default.isAvailable ? LanguageModelSession() : nil
+}
+
 // 1. App launch — remove adapters that no longer match the current base model.
 try? SystemLanguageModel.Adapter.removeObsoleteAdapters()
 
-// 2. Pick the variant for the device's current base-model version.
+// 2. Apple Intelligence unsupported, off, or not ready — neither the base model
+//    nor an adapter can run, so return nil and take your non-AI path.
+guard SystemLanguageModel.default.isAvailable else { return nil }
+
+// 3. Pick the variant for the device's current base-model version.
 let ids = SystemLanguageModel.Adapter
     .compatibleAdapterIdentifiers(name: "MyAdapter")
 
 guard let assetPackID = ids.first else {
-    // No compatible adapter — fall back to base model.
-    let session = LanguageModelSession()
-    return session
+    // Empty only when the device can't run Apple Intelligence.
+    return nil
 }
 
-// 3. Ensure the asset pack is local.
-let pack = try await AssetPackManager.shared.assetPack(withID: assetPackID)
-try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
+let session: LanguageModelSession
+do {
+    // 4. Ensure the asset pack is local. Throws assetPackNotFound when no pack
+    //    with this ID was uploaded for the device's system model.
+    let pack = try await AssetPackManager.shared.assetPack(withID: assetPackID)
+    try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
 
-// 4. Load and use.
-let adapter = try SystemLanguageModel.Adapter(name: "MyAdapter")
-let model = SystemLanguageModel(adapter: adapter)
-let session = LanguageModelSession(model: model)
+    // 5. Load and use.
+    let adapter = try SystemLanguageModel.Adapter(name: "MyAdapter")
+    let model = SystemLanguageModel(adapter: adapter)
+    session = LanguageModelSession(model: model)
+} catch {
+    // No matching variant uploaded, or the download failed — fall back to base model.
+    print("Adapter unavailable, using base model: \(error)")
+    session = LanguageModelSession()
+}
 
-// 5. After OS upgrades.
-try? await AssetPackManager.shared.checkForUpdates()
+// 6. Check for pack updates now instead of waiting for the system's background check.
+_ = try? await AssetPackManager.shared.checkForUpdates()
+return session
 ```
 
 **Rules**:
 - Never hardcode the asset pack ID. The framework picks the variant for the current base-model version via `compatibleAdapterIdentifiers(name:)`; hardcoding skips variant selection and breaks on OS update.
-- Always implement a base-model fallback. `compatibleAdapterIdentifiers(name:)` returns empty when no variant matches; the feature must still work.
-- Call `removeObsoleteAdapters()` at launch. ~160 MB per pack adds up across abandoned variants.
-- Call `checkForUpdates()` after OS upgrades. The system does not auto-refresh adapter packs.
+- Always implement a base-model fallback or a feature-refusal path. `compatibleAdapterIdentifiers(name:)` reports what the system model accepts, not what you uploaded — on an Apple Intelligence device it is never empty — so the missing-variant case surfaces as a throw from `assetPack(withID:)` or `Adapter(name:)`; catch it and either serve the base model or refuse the feature with clear messaging.
+- Call `removeObsoleteAdapters()` at launch. Each obsolete pack holds ~160 MB. On 27 it is unavailable, so remove the `fmadapter-` packs with `AssetPackManager.shared.remove(assetPackWithID:)`.
+- The system keeps downloaded packs up to date in the background. Call `checkForUpdates()` when you need that check now; it also removes packs that are no longer available to download, which does not replace the adapter cleanup above.
 
 Runtime API surface in `axiom-ai (skills/foundation-models-adapters-ref.md)`. Asset pack delivery in `axiom-integration (skills/background-assets.md)`.
 
@@ -248,7 +274,7 @@ Adapter-specific additions:
 | Situation | Required UX |
 |-----------|-------------|
 | First download of ~160 MB adapter pack | User-visible progress; not instant on cellular |
-| `compatibleAdapterIdentifiers(name:)` returns empty post-OS-upgrade | Graceful fallback to base model; surface "Using the standard model" only if quality difference is material |
+| No uploaded pack matches the identifier the device now accepts (e.g. after an OS upgrade) | Graceful fallback to base model; surface "Using the standard model" only if quality difference is material |
 | Result quality | Wire `session.logFeedbackAttachment(sentiment:issues:desiredOutput:)` — pass `LanguageModelFeedback.Sentiment` (`.positive`/`.negative`/`.neutral`) plus optional `LanguageModelFeedback.Issue` values, each built as `Issue(category:explanation:)` over the 8-case `Issue.Category` (see `axiom-ai (skills/foundation-models-ref.md)`); the sentiment + issues feed the next retrain dataset |
 
 ---
@@ -272,12 +298,12 @@ Speculative decoding pays off when the *acceptance rate* is high and completions
 
 #### The compilation rate limit (this is the trap)
 
-Apple rate-limits adapter compilation: *"the framework... rate-limits the compilation process on all platforms, excluding macOS, to three draft model compilations per-app, per-day."* The limit applies to **`SystemLanguageModel.Adapter.compile()`**, and what it counts is **draft-model** compilations — the draft model being an *optional* component a custom adapter may ship for speculative decoding. So an `Adapter.compile()` for an adapter that includes a draft model consumes one of the three slots. It's a **runtime, on-device** compile step, not enforced on macOS. Three per app per day is a hard ceiling on iOS/iPadOS/visionOS. Design around it:
+Apple rate-limits adapter compilation: *"the framework... rate-limits the compilation process on all platforms, excluding macOS, to three draft model compilations per-app, per-day."* The limit applies to **`SystemLanguageModel.Adapter.compile()`**, and what it counts is **draft-model** compilations — the draft model being an *optional* component a custom adapter may ship for speculative decoding. So an `Adapter.compile()` for an adapter that includes a draft model consumes one of the three slots. It's a **runtime, on-device** compile step, not enforced on macOS. Design around it:
 
-- **Cache the compiled draft model across launches.** Never recompile speculatively or "to be safe." A recompile-on-every-launch bug silently burns the daily quota and then fails.
+- **Past the limit the adapter still works, only slower.** Catch an error from `compile()`, log it and create the session anyway; falling back to the base model there throws away the adapter for nothing.
+- **The framework saves the compiled draft model**, and a later `compile()` for the same adapter returns immediately. There is no API to save or load it yourself.
 - **The first compilation is the user's first AI invocation cost.** It is not instant — surface progress, don't block the UI on it.
-- **Switching adapters mid-session triggers a second compilation.** If the user can change the active adapter, each switch can eat another slot in the daily three.
-- Once the three are spent in a 24-hour window, further draft-model compilations fail until the window resets — see `foundation-models-adapters-diag.md` Pattern 10.
+- **Each adapter with a draft model needs its own compilation.** If the user can change the active adapter, or you test several exports in a day, each one can use another of the three. Diagnosis: `foundation-models-adapters-diag.md` Pattern 10.
 
 #### Eval implication
 
@@ -300,31 +326,31 @@ Concrete diagnostic prompts to send back:
 3. Is the model getting actual restaurant data via a `getRestaurantDetails` tool, or hallucinating from prompt context alone?
 4. Has `SystemLanguageModel(useCase: .contentTagging)` been tried for entity-level extraction?
 
-Most "summaries feel generic" cases resolve at rung 1, 2, or 3. Adapter training without those documented failures spends 2-3 weeks on a problem fixable in a day.
+"Summaries feel generic" can come from the prompt, the output schema or missing tool context, which rungs 1-3 address. Training without those documented failures means weeks spent on a dataset, an eval suite and a delivery path for a problem a prompt change may fix in a day.
 
 **Pushback template** (to deliver to the requester):
 
-> Apple's explicit guidance is to exhaust prompt engineering, `@Generable`, and tool calling before adapter training. Working the four-rung ladder against the actual quality complaints takes half a day to a day. If the gap survives, we'll have a documented case for adapter work and the eval data to know what "better" looks like. Otherwise we save 2-3 weeks of initial training plus the per-OS retrain contract.
+> Apple's explicit guidance is to exhaust prompt engineering, `@Generable`, and tool calling before adapter training. Let's work the four-rung ladder against the actual quality complaints first, which usually takes about a day. If the gap survives, we'll have a documented case for adapter work and the eval data to know what "better" looks like. Otherwise we avoid training an adapter that stops loading as users move to 27.
 
 ---
 
 ### Scenario 2: "I trained one adapter on iOS 26.0, let's ship it"
 
-**Trigger**: A user proposes shipping a single adapter against a multi-OS install base, or hardcoding an asset pack ID instead of using `compatibleAdapterIdentifiers(name:)`.
+**Trigger**: A user proposes shipping the adapter as the feature's only path, or hardcoding an asset pack ID instead of using `compatibleAdapterIdentifiers(name:)`.
 
-**Required response**: refuse the single-adapter path; surface per-OS pinning rule.
+**Required response**: one adapter is correct — toolkit 26.0.0 is the only one — but refuse to ship it without a base-model fallback or a refusal path; surface the 27 end of life.
 
-Apple's runtime contract: *"Each adapter is compatible with a single specific system model version. To support people using your app who have devices on OS versions using different system model versions, you will need to train a different adapter for every version of the system model."*
+Apple's contract: *"Each adapter is compatible with a single specific system model version."* And: *"Version 26.0.0 is the last release of this toolkit and is not compatible with macOS, iOS, iPadOS, or visionOS 27 and later."*
 
-Outcome of shipping one adapter:
+Outcome of shipping the adapter with no fallback:
 
-- Devices on the trained OS: adapter loads, feature works
-- Devices on other OS versions: `compatibleAdapterIdentifiers(name:)` returns empty; feature degrades to base model (if fallback coded) or fails (if not)
-- New OS releases during this build's lifetime: every device that updates loses the adapter
+- Devices on the 26 releases with a matching pack: adapter loads, feature works
+- Devices where no uploaded pack matches the identifier `compatibleAdapterIdentifiers(name:)` names: the pack lookup or `Adapter(name:)` throws, and the feature fails
+- Devices that update to 27: the adapter is not compatible and no toolkit exists to retrain it, so the feature fails for good
 
 **Pushback template**:
 
-> Apple's adapter design pins each adapter to one base-model version. The framework wants one adapter per supported OS, picked at runtime via `compatibleAdapterIdentifiers(name:)`. Let me automate the training pipeline now so the next retrain is an afternoon, not a from-scratch rebuild under deadline pressure.
+> Training one adapter with toolkit 26.0.0 is right — it's the only toolkit Apple still offers. What we can't do is ship it as the feature's only path: every device that updates to 27 loses it, and there is no toolkit to retrain for 27. Let me wire `compatibleAdapterIdentifiers(name:)` and a base-model fallback before we ship.
 
 ---
 
@@ -334,7 +360,7 @@ Outcome of shipping one adapter:
 
 **Required response**: surface the non-English regression risk; require eval for at least the locale groups the install base actually uses.
 
-The base model supports 16 languages including the PFIGSCJK group. Training against English-only data does not remove non-English capability — it leaves it untested. Possible outcomes per non-English input:
+On 26 the system model supports 16 languages, counting Simplified and Traditional Chinese separately, and including the PFIGSCJK group. Training against English-only data does not remove non-English capability — it leaves it untested. Possible outcomes per non-English input:
 
 - Quality regression vs base model
 - Mixed-language output
@@ -344,7 +370,7 @@ Without per-locale eval, none of these are measurable until App Store reviews su
 
 **Pushback template**:
 
-> Apple's adapter design assumes per-locale eval. English-only eval ships a quality regression we can't measure. We can scope to the top-N languages the install base actually uses, but English-only against a multi-locale app is not defensible. Adding French/Spanish/Japanese eval sets is 2-3 days; reactive triage on non-English complaints is weeks.
+> Apple's adapter design assumes per-locale eval. English-only eval ships a quality regression we can't measure. We can scope to the top-N languages the install base actually uses, but English-only against a multi-locale app is not defensible. With French/Spanish/Japanese eval sets we see a regression before we ship it; without them, those users find it for us.
 
 ---
 
@@ -353,11 +379,11 @@ Without per-locale eval, none of these are measurable until App Store reviews su
 ### Decision
 
 - [ ] Approach Triage rungs 1-4 attempted with documented failure for each
-- [ ] Year-2 retrain budget committed
+- [ ] Base-model fallback or feature-refusal path planned for devices on 27+ (no toolkit exists to retrain for them)
 - [ ] Hardware confirmed (32 GB Apple Silicon Mac or Linux GPU)
 - [ ] Python 3.11 environment ready
 - [ ] Apple Developer Program membership confirmed
-- [ ] Per-OS coverage strategy decided (not "single adapter, no plan")
+- [ ] Fallback strategy decided: base model or feature refusal wherever the adapter doesn't load
 
 ### Dataset
 
@@ -369,7 +395,7 @@ Without per-locale eval, none of these are measurable until App Store reviews su
 
 ### Training & Export
 
-- [ ] Toolkit version matches the lowest system-model OS version targeted
+- [ ] Trained with toolkit 26.0.0 (the only release Apple still offers)
 - [ ] `--adapter-name` uses underscores only
 - [ ] Toolkit `export/` folder unmodified
 - [ ] Checkpoints retained per training run
@@ -385,15 +411,16 @@ Without per-locale eval, none of these are measurable until App Store reviews su
 
 ### Runtime
 
-- [ ] `removeObsoleteAdapters()` called at launch
+- [ ] `removeObsoleteAdapters()` called at launch below 27; on 27, the `fmadapter-` packs removed with `AssetPackManager.shared.remove(assetPackWithID:)`
 - [ ] `compatibleAdapterIdentifiers(name:)` used for variant selection (not hardcoded ID)
-- [ ] Base-model fallback exists for empty result
-- [ ] `checkForUpdates()` called after OS upgrades
+- [ ] Base-model fallback exists when the pack lookup or `Adapter(name:)` throws
+- [ ] `checkForUpdates()` called where a pack update can't wait for the system's background check
 - [ ] User-visible progress for adapter download
 
 ### Delivery (cross-reference)
 
-- [ ] `onDemand` download policy (never `essential` or `prefetch`)
+- [ ] `onDemand` download policy, or another policy only with a `shouldDownload(_:)` that skips packs this device's system model can't load
+- [ ] Packaged with `xcrun ba-package foundation-models package`, pack ID equal to `adapterIdentifier` in the package's `metadata.json`
 - [ ] One asset pack per base-model variant
 - [ ] Apple-hosted vs server-hosted decision per `axiom-integration (skills/background-assets.md)`
 - [ ] Downloader extension and CDN requests only fetch adapter packs — Background Assets forbids using it to collect/transmit user or device identifiers or for advertising/ad measurement
@@ -428,7 +455,7 @@ Without per-locale eval, none of these are measurable until App Store reviews su
 
 **WWDC**: 2024-10159, 2024-10160, 2025-248, 2025-286, 2025-301, 2025-325
 
-**Docs**: /foundationmodels, /foundationmodels/loading-and-using-a-custom-adapter-with-foundation-models, /foundationmodels/systemlanguagemodel/adapter, /bundleresources/entitlements/com.apple.developer.foundation-model-adapter, /backgroundassets
+**Docs**: /foundationmodels, /backgroundassets
 
 **Apple ML Research**: apple-foundation-models-tech-report-2025 (arXiv 2507.13575), Apple Intelligence Foundation Language Models (arXiv 2407.21075)
 

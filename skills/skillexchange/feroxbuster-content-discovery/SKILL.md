@@ -6,6 +6,7 @@ description: "Feroxbuster is a high-performance content discovery tool written i
 github_stars: 7645
 verification: "listed"
 source: "https://github.com/epi052/feroxbuster"
+author: "epi"
 category: "Security & Verification"
 framework: "Multi-Framework"
 tool_ecosystem:
@@ -19,7 +20,9 @@ Feroxbuster is a high-performance content discovery tool written in Rust that pe
 
 ## Installation
 
-No source-backed install or usage instructions could be extracted automatically. Review the upstream project before running this skill in a sensitive workflow.
+Install or set up from the source-backed instructions:
+
+brew install feroxbuster
 
 - Source: https://github.com/epi052/feroxbuster
 

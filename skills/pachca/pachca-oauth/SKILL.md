@@ -1,13 +1,13 @@
 ---
 name: pachca-oauth
-description: 'Авторизация от имени сотрудника в Пачке (OAuth 2.0 с PKCE): когда боту нужен собственный токен сотрудника, вкладка OAuth, адреса возврата и набор прав, ссылка на авторизацию, обмен кода на токен, проверка владельца токена, хранение токена каждого сотрудника, повторная авторизация, отзыв доступа, список проверок перед запуском. Когда: «бот от имени сотрудника», «авторизация от имени сотрудника», «OAuth в Пачке», «client_id и client_secret», «redirect URI», «обменять код на токен», «PKCE», «экран согласия моего бота», «кнопка Предоставить доступ», «сотрудник отозвал доступ», «токен сотрудника вернул 401 или 403», "Pachca OAuth", "act on behalf of a user", "authorization code flow", "exchange code for token", "my bot''s OAuth consent screen", "per-user token for my bot". Not for: a bot acting as itself, webhooks, showcase, a leaked bot token → pachca-bots; MCP sign-in, a 401/403 from an MCP tool or the CLI → pachca; your own token in a script → pachca-api; revoking access on the All tokens tab → pachca-admin.'
+description: 'Авторизация от имени сотрудника в Пачке (OAuth 2.0 с PKCE): когда боту нужен токен сотрудника, вкладка OAuth, адреса возврата и набор прав, ссылка на авторизацию, обмен кода, проверка владельца и хранение токена, повторная авторизация, отзыв доступа, проверки перед запуском. Когда: «бот от имени сотрудника», «авторизация от имени сотрудника», «OAuth в Пачке», «client_id и client_secret», «redirect URI», «обменять код на токен», «PKCE», «экран согласия моего бота», «вход через Пачку на нашем сайте», «кнопка Предоставить доступ», «сотрудник отозвал доступ», «токен сотрудника вернул 401 или 403», "Pachca OAuth", "act on behalf of a user", "authorization code flow", "exchange code for token", "my bot''s OAuth consent screen", "per-user token for my bot". Not for: an app inside Pachca → pachca-apps; a bot acting as itself, webhooks, showcase, a leaked bot token → pachca-bots; MCP sign-in, a 401/403 from MCP or the CLI → pachca; your own token in a script → pachca-api; revoking on the All tokens tab → pachca-admin.'
 ---
 
 # Pachca: acting on behalf of an employee (OAuth)
 
 An employee grants a bot their own rights on a consent screen. The bot gets a token per
 employee and calls the API as that employee. For your own integration the OAuth client in
-Pachca is always a bot: it is the **OAuth** tab of the bot card. A bot is the app. Two kinds of
+Pachca is always a bot: it is the **OAuth** tab of the bot card. Two kinds of
 client need no registration: the CLI login and MCP clients that sign in through the browser
 with a client metadata document. Their tokens live an hour and renew themselves, unlike a bot's
 employee token (→ `pachca`).
@@ -17,11 +17,15 @@ employee token (→ `pachca`).
 - A bot needs the employee's own data or must act under their name: a digest of their chats,
   a reminder set as them, their tracker tasks answered from Pachca.
 - A service acts for many employees and each must agree and be able to revoke.
+- Employees sign in to your own site or service with Pachca: a confidential client whose page holds
+  the consent link. Bind `state` to the browser session, the employee is `user_id` of token info. No
+  DM, outgoing webhook or bot token is needed: of the launch checklist only stage 4 applies.
 - A browser, mobile or CLI app on the employee's device needs their token (public client).
 - Something in an existing flow breaks: no button, refusal instead of consent, `invalid_grant`,
   `401` or `403` with an employee token.
 
-Not this skill: the bot acting as itself (→ `pachca-bots`), your own agent connecting to the
+Not this skill: an app opened inside Pachca (its functions declare their rights and Pachca shows
+the consent itself, → `pachca-apps`), the bot acting as itself (→ `pachca-bots`), your own agent connecting to the
 MCP server through the browser (→ `pachca`), a script under your own name (→ `pachca-api`),
 revoking someone's access on the **Все токены** tab (→ `pachca-admin`).
 
@@ -65,9 +69,9 @@ Decide with these questions:
 - **The token does not expire.** The exchange response has no `expires_in`. It carries a
   `refresh_token`, but there is nothing to refresh: the token works until it is revoked (by the
   employee in **Авторизации**, by an admin on **Все токены**, or by the bot itself), OAuth on
-  the bot is disabled or the bot is deleted. Once the employee is suspended or deleted, calls
-  return `403` `access_denied`. A suspended employee's token works again once access is
-  restored. Making the employee a guest revokes all their tokens: calls return `401`.
+  the bot is disabled or the bot is deleted. Suspending or deleting the employee, making them a
+  guest, or limiting personal tokens to admins revokes all their tokens: calls return `401`, and
+  undoing the change does not bring the tokens back.
 - **Re-authorization returns the same token** when the scope set has not changed. After a
   change it issues a new token, and the old one keeps working with the old set until revoked. A
   confidential client re-authorizing with the same set skips the consent screen: the browser
@@ -109,11 +113,12 @@ Check this setting with the workspace admin before building anything for regular
    (`important_messages:read`, `important_messages:write`) and every owner- or admin-only scope:
    `users:create`, `users:update`, `users:delete`, `user_status:write`, `user_avatar:write`,
    `group_tags:write`, `company:write`, `invite_links:write`, `chat_exports:read`,
-   `chat_exports:write`, `audit_events:read`, `company_chats:read`, `company_bots:read`. This
+   `chat_exports:write`, `audit_events:read`, `company_chats:read`, `company_bots:read`,
+   `company_messages:read`. This
    holds even if only the owner will ever authorize the bot. So an OAuth bot cannot read or
    write drafts or the employee's «Важное», manage bots, invite, edit, suspend or delete
    employees, manage tags, change someone else's status or avatar, rename the workspace or
-   change its settings, get the invite link, export messages, read the audit log or list all
+   change its settings, get the invite link, export messages, read the audit log or message history, or list all
    chats and bots of the workspace. For those tasks a person uses their own personal token or
    CLI login:
    - Drafts and «Важное»: the employee themselves (marking → `pachca-messaging`, listing →
@@ -135,11 +140,10 @@ Check this setting with the workspace admin before building anything for regular
    logs, messages or the repo. It gives access to everything the employee sees within the
    granted scopes.
 9. Treat `401` on an employee token as "access ended": delete the token and send the button
-   again next time the employee talks to the bot. `403` `access_denied` (in `errors[].code`, not
-   in `error`) means the employee was suspended or deleted: stop calling with that token and do
-   not send the button. To tell the cases apart, get the employee with the bot token (scope
-   `users:read`): `suspended: true` means keep the token, it works again once access is
-   restored; `404` means they were deleted, so delete the token.
+   again next time the employee talks to the bot. A suspended employee's token is revoked too and
+   does not come back with their access. `403` `access_denied` (in `errors[].code`, not in
+   `error`) means the token's owner has no access to the workspace: delete the token and do not
+   send the button.
 10. Next to the button, say why the bot needs access and what it will do, and ask the employee
     not to forward the link.
 
@@ -158,9 +162,9 @@ token, CLI login or MCP sign-in can carry it, a bot token never does):
   creation, with the `oauth_client` object. The consent set is `oauth_client.scopes`; the
   top-level `scopes` are the rights of the bot's own token. Lists are replaced whole.
 - A confidential client's `client_secret` comes in the response when OAuth is enabled or
-  re-enabled and when the client is switched to confidential. Re-enabling and switching return
-  the secret the client already had. A new secret comes from rotation
-  (`pachca_rotate_bot_client_secret`): rotate it if it may have leaked. Hand it to the user in
+  re-enabled and when the client is switched to confidential. Each time it is a new secret, and
+  the previous one stops working. To change it at another moment, for example after a leak, use
+  rotation (`pachca_rotate_bot_client_secret`). Hand it to the user in
   your reply only, or, when they ask, write it to a gitignored `.env` without echoing it.
 
 Redirect URI rules:
@@ -197,8 +201,8 @@ Redirect URI rules:
 - **Disabling** (**Удаление OAuth-клиента**, or `oauth_client: null`): every employee
   authorization is revoked and their tokens return `401`, the bot leaves the showcase and its
   description and screenshots are deleted for good, new authorizations with that `client_id`
-  fail. The bot's own tokens keep working. Re-enabling keeps the old `client_id` and
-  `client_secret` (unless rotated), and the showcase needs a new publication. It ends every
+  fail. The bot's own tokens keep working. Re-enabling keeps the old `client_id` but
+  issues a new `client_secret`, and the showcase needs a new publication. It ends every
   employee's authorization at once, so ask first.
 - **Deleting the bot** also ends every employee token issued to it.
 
@@ -208,8 +212,8 @@ Redirect URI rules:
   revoke it there: all tokens of that bot for that employee stop at once.
 - The bot can revoke an employee token itself, for example when the employee disconnects the
   integration in your service. See the flow reference.
-- Switching **Кто может создавать персональные токены** back to **Только администраторы** only
-  closes new consents. An admin finds and revokes existing ones on the **Все токены** tab.
+- Switching **Кто может создавать персональные токены** back to **Только администраторы** closes
+  new consents and revokes the existing ones of everyone but the owner and admins.
 - The bot editor sees how many employees authorized the bot on the **Управление** tab; the
   employee sees **Подключено** on the bot in the showcase.
 - On the **Корпорация** plan every grant and revocation goes into the audit log.

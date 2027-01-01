@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `skills/023-assumption-analysis` from https://github.com/jabrena/cursor-rules-java
-at commit ef907871d4bd09825bba56f6585ed227a9179727 (2026-11-18), under the Apache-2.0 licence.
+at commit f7fcdbcec3614b868ab170d3e0beed477c450eff (2027-01-01), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

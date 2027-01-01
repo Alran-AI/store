@@ -3,7 +3,6 @@
 
 **Purpose**: Complete migration path from Realm to SwiftData
 **Swift Version**: Swift 5.9+ (Swift 6 with strict concurrency recommended)
-**iOS Version**: iOS 17+ (iOS 26+ recommended)
 **Context**: Realm Device Sync shut down on September 30, 2025. This guide is for apps still holding a Realm database that have to move to SwiftData.
 
 ---
@@ -15,7 +14,7 @@
 If your app still uses Realm Sync:
 - ⚠️ Sync is gone — it cannot run alongside a replacement, because there is no service left to sync with
 - ✅ SwiftData with CloudKit is the recommended replacement
-- ⏰ Migrations take 2-8 weeks for production apps, so the schedule is yours to set
+- ⏰ The shutdown date has passed, so set the schedule by how many models you have, how much data, and how much testing it needs. Plan in weeks, not days, even for a small app: the sync testing and staged rollout take longer than the code
 
 **This guide** provides everything needed for successful migration.
 
@@ -24,25 +23,25 @@ If your app still uses Realm Sync:
 ## Migration Strategy Overview
 
 ```
-Phase 1 (Week 1-2): Preparation & Planning
+Phase 1: Preparation & Planning
 ├─ Audit current Realm usage
 ├─ Understand model relationships
 ├─ Plan data migration path
 └─ Set up test environment
 
-Phase 2 (Week 2-3): Development
+Phase 2: Development
 ├─ Create SwiftData models from Realm schemas
 ├─ Implement data migration logic
 ├─ Convert threading model to async/await
 └─ Test with real data
 
-Phase 3 (Week 3-4): Migration
+Phase 3: Migration
 ├─ Migrate existing app users' data
 ├─ Run in parallel (Realm + SwiftData)
 ├─ Verify CloudKit sync works
 └─ Monitor for issues
 
-Phase 4 (Week 4+): Production
+Phase 4: Production
 ├─ Deploy update with parallel persistence
 ├─ Gradual cutover from Realm to SwiftData
 ├─ Deprecate Realm code
@@ -165,7 +164,7 @@ final class Track {
 }
 ```
 
-**Key difference**: Realm marks indexes per-property with `@Persisted(indexed: true)`. SwiftData has no `@Attribute(.indexed)` option — use the freestanding `#Index` macro (macOS 15 / iOS 18+) inside the `@Model` class instead.
+**Key difference**: Realm marks indexes per-property with `@Persisted(indexed: true)`. SwiftData has no `@Attribute(.indexed)` option — use the freestanding `#Index` macro inside the `@Model` class instead.
 
 ---
 
@@ -456,22 +455,21 @@ class CloudKitSyncMonitor: ObservableObject {
 }
 ```
 
-### Migration Timing: Realm Sync → CloudKit
+### Migration Order: Realm Sync → CloudKit
 
 ```
-Timeline:
-Week 1-2: Development & Testing
+1. Development & Testing
 ├─ Create SwiftData models
 ├─ Test migrations in non-CloudKit mode
 └─ Prepare CloudKit configuration
 
-Week 3: CloudKit Sync Testing
+2. CloudKit Sync Testing
 ├─ Enable CloudKit in test build
 ├─ Verify sync works with small datasets
 ├─ Test multi-device sync
 └─ Test conflict resolution
 
-Week 4+: Production Rollout
+3. Production Rollout
 ├─ Deploy app with SwiftData + CloudKit
 ├─ Monitor CloudKit sync health
 ├─ Remove the Realm Sync code path
@@ -484,7 +482,6 @@ Week 4+: Production Rollout
 
 ### Scenario A: Small App (< 10,000 Records)
 
-**Timeline**: 1-2 weeks
 **Data Size**: < 10 MB
 
 ```swift
@@ -521,7 +518,6 @@ actor SmallAppMigration {
 
 ### Scenario B: Medium App (100,000 - 1,000,000 Records)
 
-**Timeline**: 3-4 weeks
 **Data Size**: 100 MB - 1 GB
 **Challenge**: Progress reporting, memory management
 
@@ -587,7 +583,6 @@ class MigrationViewController: UIViewController {
 
 ### Scenario C: Large App (Enterprise, > 1 Million Records)
 
-**Timeline**: 6-8 weeks
 **Data Size**: > 1 GB
 **Challenge**: Minimal downtime, data integrity, rollback plan
 
@@ -643,7 +638,7 @@ class EnterpriseGradualMigration {
     // Phase 3: Rollback plan
     func rollbackToRealm() {
         // Keep Realm database intact until 100% confident
-        // Only delete Realm after running stable on SwiftData for 2+ weeks
+        // Only delete Realm after running stable on SwiftData (rule of thumb: 2+ weeks)
     }
 }
 ```
@@ -681,7 +676,7 @@ class MigrationVerifier {
 
         // 4. CloudKit sync test
         try await verifyCloudKitSync()
-        print("✓ CloudKit sync working")
+        print("✓ CloudKit test record saved")
 
         // 5. Performance test
         try await verifyPerformance()
@@ -732,9 +727,13 @@ class MigrationVerifier {
         sdContext.insert(testTrack)
         try sdContext.save()
 
-        // Verify CloudKit sync initiated
-        // (Check iCloud → iPhone → Settings → iCloud for sync status)
-        print("ℹ️  Check iCloud app to verify sync initiated")
+        // save() succeeds whether or not the record reaches iCloud. The proof is an
+        // eventChangedNotification (Part 4) with type .export, an endDate and succeeded == true
+        print("ℹ️  Wait for a successful .export event to confirm the record reached iCloud")
+
+        // The record is real: until it is deleted it syncs to the user's other devices
+        // and makes the SwiftData count one higher than Realm's on the next run
+        print("ℹ️  After that event, delete track \(testTrack.id) and save")
     }
 
     private func verifyPerformance() async throws {
@@ -765,11 +764,11 @@ class MigrationVerifier {
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| "Property must have default" | CloudKit constraint | Add defaults: `var title: String = ""` |
+| Container fails to load with CloudKit enabled | CloudKit requires every attribute to be optional or have a default | Add defaults: `var title: String = ""` |
 | Relationships not synced | Missing inverse | Add `inverse: \Track.album` |
-| Sync stuck | CloudKit auth issue | Check Settings → iCloud → CloudKit |
+| Sync stuck | iCloud account unavailable, or the export is failing | Check that `CKContainer(identifier:).accountStatus()` returns `.available`, then read `event.error` (Part 4) |
 | Memory bloat during import | No chunking | Implement batch import (1000 at a time) |
-| Data loss | No backup | Keep Realm copy for 2 weeks post-migration |
+| Data loss | No backup | Keep Realm copy after migration (rule of thumb: 2 weeks) |
 
 ---
 
@@ -785,8 +784,8 @@ Your migration is successful when:
 - [ ] No data races (Swift 6 strict concurrency)
 - [ ] Tested on real device (not just simulator)
 - [ ] Rollback plan documented and tested
-- [ ] Realm database kept as backup for 2 weeks
-- [ ] Zero crashes in production after 1 week
+- [ ] Realm database kept as backup (rule of thumb: 2 weeks)
+- [ ] Zero crashes in production (rule of thumb: watch for 1 week)
 
 ---
 
@@ -812,8 +811,8 @@ cp "<app container>/Documents/default.realm" ~/Downloads/backup.realm
 let config = ModelConfiguration(isStoredInMemoryOnly: true)
 let container = try ModelContainer(for: Track.self, configurations: config)
 
-# 5. Verify CloudKit
-Settings → [Your Name] → iCloud → Check CloudKit status
+# 5. Verify the iCloud account (in app; should be .available)
+let status = try await CKContainer(identifier: "iCloud.com.example.MusicApp").accountStatus()
 ```
 
 ---
@@ -829,4 +828,3 @@ Settings → [Your Name] → iCloud → Check CloudKit status
 ---
 
 **Status**: Realm Device Sync shut down September 30, 2025
-**Estimated Migration Time**: 2-8 weeks depending on app complexity

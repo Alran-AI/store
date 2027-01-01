@@ -2,9 +2,8 @@
 name: open-code-review-delegate
 description: >
   Review workspace changes, PRs, commits, or branch comparisons with the
-  host agent's model. OCR's CLI handles file selection and rule resolution;
-  this skill defines the review workflow, coverage requirements, and output
-  format.
+  host agent's model. OCR's CLI selects files and resolves rules; the host
+  reviews them for defects and explains changes that affect users or callers.
   Use when the user has no separate API key for OCR or wants to reuse their
   coding-agent subscription or model setup. For OCR's full native pipeline
   with its own model provider, choose open-code-review instead.
@@ -21,11 +20,6 @@ metadata:
 ---
 
 # Open Code Review — Delegation Mode
-
-This Codex plugin skill intentionally mirrors the canonical skill at
-`skills/open-code-review-delegate/SKILL.md`. Keep both files synchronized when
-updating OCR delegation instructions; a symlink is avoided because plugin
-installs may only materialize the plugin subtree.
 
 ## Workflow
 
@@ -53,6 +47,18 @@ This outputs:
 | Branch comparison | `ocr delegate preview --from main --to feature` |
 | Current branch against main | `ocr delegate preview --from main` |
 | Single commit | `ocr delegate preview -c abc123` |
+
+**GitHub PR:** `ocr delegate` does not accept a PR number or URL directly. With an authenticated `gh`, fetch the base and head commits and use range mode:
+
+```bash
+gh api repos/<owner>/<repo>/pulls/<number> --jq '.base.sha, .head.sha'
+git fetch --no-tags --no-write-fetch-head https://github.com/<owner>/<repo>.git <base-sha> refs/pull/<number>/head
+ocr delegate preview --format json --from <base-sha> --to <head-sha>
+```
+
+Range mode requires enough local history to resolve the merge-base between the base and head commits. In a shallow clone, fetching both commits may not be sufficient; deepen or unshallow the clone if needed.
+
+Pass the same `--from <base-sha> --to <head-sha>` flags to `ocr delegate rule` in Step 2. If any command fails, report the failed step instead of falling back to workspace mode or a local branch.
 
 ### Step 2: Get Rules for Files
 
@@ -117,6 +123,10 @@ Use `(path, status)` as the checklist identity. Workspace mode can report the sa
 
 For large changes, review in bounded batches grouped by shared rules and diff size. Do not stop after finding the first high-severity issue.
 
+While reading each diff, ask which existing caller or user workflow, if any, behaves differently. Reuse the same evidence; follow a caller, contract, or test only when it helps establish a concrete before/after scenario. Compare the sides selected in Step 3 (the new side in workspace mode is the live working tree). Assess behavior changes as you review the diff. Do not run `ocr review --analysis` or pass `--analysis` to `ocr delegate`.
+
+A removed interface may matter even when there are no new lines to review. If preview excludes a file solely as `deleted`, use its old side as context when needed, without counting it as reviewed. Respect all other exclusions when following evidence.
+
 ### Step 5: Format Output
 
 Each comment must follow this structure:
@@ -143,6 +153,8 @@ Group findings by severity:
 - **Low**: Style nits, minor suggestions — report only if clearly valuable
 
 Discard likely false positives silently.
+
+Report a material behavior change even if it is intentional and there are no defects. Name the affected workflow, what happened before and what happens now, and cite the supporting location. For example, removing a public option can break scripts that still pass it. Keep this impact distinct from severity-rated findings and file coverage; if it explains a finding, describe it there only once. Qualify material uncertainties, and omit the impact section when there is no concrete change to report.
 
 ### Step 7: Fix (Optional)
 

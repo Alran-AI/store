@@ -15,10 +15,8 @@ Complete API reference for iOS energy optimization, with code examples from WWDC
 
 ```
 1. Connect iPhone wirelessly to Xcode
-   - Xcode 27: pair the device in Device Hub — a paired device is reachable over
+   - Pair the device in Device Hub — a paired device is reachable over
      the local network (devicectl reports transportType localNetwork)
-   - Xcode 26 and earlier: Xcode → Window → Devices and Simulators, then
-     enable "Connect via network" for your device
 
 2. Profile your app
    - Xcode → Product → Profile (Cmd+I)
@@ -78,7 +76,7 @@ From WWDC25-226: Capture traces in real-world conditions.
 
 **Key insight**: Values are scores for comparison, not absolute measurements. Compare before/after traces on the same device.
 
-### Comparing Before/After (Example from WWDC25-226)
+### Comparing Before/After (Example from WWDC25)
 
 ```swift
 // Before optimization: CPU Power Impact = 21
@@ -103,21 +101,27 @@ LazyVStack {
 ### NSTimer with Tolerance
 
 ```swift
-// Basic timer with tolerance
-let timer = Timer.scheduledTimer(
-    withTimeInterval: 1.0,
-    repeats: true
-) { [weak self] _ in
-    self?.updateUI()
-}
-timer.tolerance = 0.1  // 10% minimum recommended
+@MainActor
+final class Ticker {
+    private var timer: Timer?
 
-// Add to run loop (if not using scheduledTimer)
-RunLoop.current.add(timer, forMode: .common)
+    func start() {
+        // Basic timer with tolerance
+        let timer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateUI() }  // fires on the main run loop
+        }
+        timer.tolerance = 0.1  // 10% minimum recommended
 
-// Always invalidate when done
-deinit {
-    timer.invalidate()
+        // Timer(timeInterval:) is unscheduled, so add it to the run loop yourself;
+        // .common keeps it firing while the user scrolls
+        RunLoop.current.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    // Always invalidate when done
+    isolated deinit {
+        timer?.invalidate()
+    }
 }
 ```
 
@@ -159,7 +163,10 @@ timer.schedule(
     leeway: .milliseconds(100)  // 10% tolerance
 )
 
-timer.setEventHandler { [weak self] in
+// @Sendable: the handler runs on `queue`. Without it, a handler written in a @MainActor
+// type inherits the main actor and traps in Swift 6. self must be Sendable: a @MainActor
+// type with a nonisolated performWork(), for example.
+timer.setEventHandler { @Sendable [weak self] in
     self?.performWork()
 }
 
@@ -316,7 +323,7 @@ class LocationService: NSObject, CLLocationManagerDelegate {
 }
 ```
 
-### iOS 26+ CLLocationUpdate (Modern Async API)
+### CLLocationUpdate (Modern Async API)
 
 ```swift
 import CoreLocation
@@ -337,13 +344,13 @@ func trackLocation() async throws {
 }
 ```
 
-### CLMonitor for Significant Changes
+### CLMonitor for Region Monitoring
 
 ```swift
 import CoreLocation
 
-func setupRegionMonitoring() async {
-    let monitor = CLMonitor("significant-changes")
+func setupRegionMonitoring() async throws {
+    let monitor = await CLMonitor("region-monitor")  // CLMonitor is an actor; its init is async
 
     // Add condition to monitor
     let condition = CLMonitor.CircularGeographicCondition(
@@ -353,7 +360,7 @@ func setupRegionMonitoring() async {
     await monitor.add(condition, identifier: "home-region")
 
     // React to events
-    for try await event in monitor.events {
+    for try await event in await monitor.events {
         switch event.state {
         case .satisfied:
             // Entered region
@@ -370,27 +377,33 @@ func setupRegionMonitoring() async {
 
 ### Location Accuracy Options
 
-| Constant | Accuracy | Battery Impact | Use Case |
-|----------|----------|----------------|----------|
-| `kCLLocationAccuracyBestForNavigation` | ~1m | Extreme | Turn-by-turn only |
-| `kCLLocationAccuracyBest` | ~10m | Very High | Fitness tracking |
-| `kCLLocationAccuracyNearestTenMeters` | ~10m | High | Precise positioning |
-| `kCLLocationAccuracyHundredMeters` | ~100m | Medium | Store locators |
-| `kCLLocationAccuracyKilometer` | ~1km | Low | Weather, general |
-| `kCLLocationAccuracyThreeKilometers` | ~3km | Very Low | Regional content |
+| Constant | Accuracy | Use Case |
+|----------|----------|----------|
+| `kCLLocationAccuracyBestForNavigation` | Highest, for navigation | Turn-by-turn, only while plugged in |
+| `kCLLocationAccuracyBest` | Best available | Fitness tracking |
+| `kCLLocationAccuracyNearestTenMeters` | ~10m | Precise positioning |
+| `kCLLocationAccuracyHundredMeters` | ~100m | Store locators |
+| `kCLLocationAccuracyKilometer` | ~1km | Weather, general |
+| `kCLLocationAccuracyThreeKilometers` | ~3km | Regional content |
+
+Lower accuracy lets the system use more power-efficient hardware, so pick the lowest row that still serves the feature.
 
 ---
 
 ## Part 5: Background Execution APIs
 
+The `BGTaskScheduler.shared.submit(_:)` calls below are deprecated in the 27 SDK. On OS27 (BGTaskScheduler is not on native macOS or watchOS) use `try await BGTaskScheduler.shared.submitTaskRequest(request)` from a `@concurrent` function: Apple's header says not to call it from the main thread, and `await` from a `@MainActor` method still starts it there. `submit(_:)` remains the only option on 26. See `axiom-integration (skills/background-processing-ref.md)`.
+
 ### beginBackgroundTask (Short Tasks)
 
 ```swift
-class AppDelegate: UIResponder, UIApplicationDelegate {
+// UIScene lifecycle: applicationDidEnterBackground(_:) is deprecated and not called once scenes are adopted
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
     var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-    func applicationDidEnterBackground(_ application: UIApplication) {
-        backgroundTask = application.beginBackgroundTask(withName: "Save State") {
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save State") {
             // Expiration handler - clean up
             self.endBackgroundTask()
         }
@@ -420,7 +433,7 @@ func application(_ application: UIApplication, didFinishLaunchingWithOptions lau
 
     BGTaskScheduler.shared.register(
         forTaskWithIdentifier: "com.app.refresh",
-        using: nil
+        using: .main  // This closure is @MainActor; nil runs it on a background queue and Swift 6 traps
     ) { task in
         self.handleAppRefresh(task: task as! BGAppRefreshTask)
     }
@@ -460,10 +473,10 @@ func handleAppRefresh(task: BGAppRefreshTask) {
 ```swift
 import BackgroundTasks
 
-// Register
+// Register at app launch, in didFinishLaunchingWithOptions
 BGTaskScheduler.shared.register(
     forTaskWithIdentifier: "com.app.maintenance",
-    using: nil
+    using: .main
 ) { task in
     self.handleMaintenance(task: task as! BGProcessingTask)
 }
@@ -479,6 +492,8 @@ func scheduleMaintenance() {
 
 // Handle
 func handleMaintenance(task: BGProcessingTask) {
+    // BGProcessingTask isn't Sendable; the handlers below run on other threads (Swift 6)
+    nonisolated(unsafe) let task = task
     let operation = MaintenanceOperation()
 
     task.expirationHandler = {
@@ -489,29 +504,33 @@ func handleMaintenance(task: BGProcessingTask) {
         task.setTaskCompleted(success: !operation.isCancelled)
     }
 
-    OperationQueue.main.addOperation(operation)
+    OperationQueue().addOperation(operation)  // off the main thread
 }
 ```
 
-### iOS 26+ BGContinuedProcessingTask
+### BGContinuedProcessingTask
 
 From WWDC25-227: Continue user-initiated tasks with system UI.
 
 ```swift
 import BackgroundTasks
+import Synchronization
 
-// Info.plist: Add identifier to BGTaskSchedulerPermittedIdentifiers
-// "com.app.export" or "com.app.exports.*" for wildcards
+// Info.plist: Add "com.app.export.*" to BGTaskSchedulerPermittedIdentifiers
+// (the part before the wildcard must start with your bundle ID, here com.app)
 
-// Register handler (can be dynamic, not just at launch)
-func setupExportHandler() {
-    // `using:` is the dispatch queue — pass nil for a default background queue
-    BGTaskScheduler.shared.register(forTaskWithIdentifier: "com.app.export", using: nil) { task in
+// Register handler when the user starts the export (not just at launch)
+func setupExportHandler(identifier: String) {
+    // nil = a background queue, so this loop stays off the main thread. @Sendable keeps the
+    // closure from inheriting @MainActor, which would trap there in Swift 6.
+    // performExportStep must be nonisolated.
+    BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { @Sendable task in
         let continuedTask = task as! BGContinuedProcessingTask
 
-        var shouldContinue = true
+        // expirationHandler has no queue guarantee — share the flag through a Mutex
+        let shouldContinue = Mutex(true)
         continuedTask.expirationHandler = {
-            shouldContinue = false
+            shouldContinue.withLock { $0 = false }
         }
 
         // Report progress
@@ -520,20 +539,24 @@ func setupExportHandler() {
 
         // Perform work
         for i in 0..<100 {
-            guard shouldContinue else { break }
+            guard shouldContinue.withLock({ $0 }) else { break }
 
             performExportStep(i)
             continuedTask.progress.completedUnitCount = Int64(i + 1)
         }
 
-        continuedTask.setTaskCompleted(success: shouldContinue)
+        continuedTask.setTaskCompleted(success: shouldContinue.withLock { $0 })
     }
 }
 
 // Submit request
 func startExport() {
+    // New suffix per export: registering the same identifier twice kills the app
+    let identifier = "com.app.export.\(UUID().uuidString)"
+    setupExportHandler(identifier: identifier)
+
     let request = BGContinuedProcessingTaskRequest(
-        identifier: "com.app.export",
+        identifier: identifier,
         title: "Exporting Photos",
         subtitle: "0 of 100 photos"
     )
@@ -551,7 +574,7 @@ func startExport() {
 }
 ```
 
-### EMRCA Principles (from WWDC25-227)
+### EMRCA Principles (from WWDC25)
 
 Background tasks must be:
 
@@ -573,13 +596,9 @@ Background tasks must be:
 // Check current appearance
 let isDarkMode = traitCollection.userInterfaceStyle == .dark
 
-// React to appearance changes
-override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-    super.traitCollectionDidChange(previousTraitCollection)
-
-    if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-        updateColorsForAppearance()
-    }
+// React to appearance changes (traitCollectionDidChange is deprecated since iOS 17)
+registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in
+    self.updateColorsForAppearance()
 }
 
 // Use dynamic colors
@@ -705,6 +724,7 @@ class DiskWriteTests: XCTestCase {
 
 ```swift
 import Foundation
+import Combine
 
 class PowerStateManager {
     private var cancellables = Set<AnyCancellable>()
@@ -787,14 +807,14 @@ class ThermalManager {
 
 ## Part 9: MetricKit Monitoring APIs
 
-The 27 cycle replaces this subscriber model with a Swift-first API (`MetricManager` + `AsyncSequence`, typed metrics incl. iOS-only background-time and pixel-luminance metrics) — see `axiom-performance (skills/metrickit-ref.md)` Part 1. The legacy setup below works on iOS 13–26.
+The 27 cycle replaces this subscriber model with a Swift-first API (`MetricManager` + `AsyncSequence`, typed metrics incl. iOS-only background-time and pixel-luminance metrics) — see `axiom-performance (skills/metrickit-ref.md)` Part 1. The legacy setup below is the only option on 26.
 
 ### Basic Setup
 
 ```swift
 import MetricKit
 
-class MetricsManager: NSObject, MXMetricManagerSubscriber {
+final class MetricsManager: NSObject, MXMetricManagerSubscriber, Sendable {
     static let shared = MetricsManager()
 
     func startMonitoring() {
@@ -821,15 +841,15 @@ class MetricsManager: NSObject, MXMetricManagerSubscriber {
 func processPayload(_ payload: MXMetricPayload) {
     // CPU metrics — MXCPUMetric has no foreground/background split.
     if let cpu = payload.cpuMetrics {
-        let totalCPUTime = cpu.cumulativeCPUTime              // Measurement<UnitDuration> (iOS 13+)
-        let instructionsRetired = cpu.cumulativeCPUInstructions // Measurement<Unit>, dimensionless count (iOS 14+)
+        let totalCPUTime = cpu.cumulativeCPUTime              // Measurement<UnitDuration>
+        let instructionsRetired = cpu.cumulativeCPUInstructions // Measurement<Unit>, dimensionless count
         logMetric("cpu_time", value: totalCPUTime)
         logMetric("cpu_instructions", value: instructionsRetired)
     }
 
-    // Location metrics
-    if let location = payload.locationActivityMetrics {
-        let backgroundLocationTime = location.cumulativeBackgroundLocationTime
+    // Background location time (MXAppRunTimeMetric)
+    if let appTime = payload.applicationTimeMetrics {
+        let backgroundLocationTime = appTime.cumulativeBackgroundLocationTime
         logMetric("background_location_seconds", value: backgroundLocationTime)
     }
 

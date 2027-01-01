@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `catalog/agents/data-scientist/skills/data-pipeline-orchestration` from https://github.com/makifbaysal/tasktrooper
-at commit 53b581ba7d53eeaad9fae69750eed03eed674d6a (2026-11-19), under the Apache-2.0 licence.
+at commit de3837163169560714940273afed3624895b5b55 (2026-12-02), under the Apache-2.0 licence.
 
 Copyright 2026 Mehmet Akif Baysal
 

@@ -1,10 +1,13 @@
 ---
 name: react-patterns
 description: Modern React patterns and principles. Hooks, composition, performance, TypeScript best practices.
+license: MIT
 metadata:
   aas-risk: safe
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/vudovn/ag-kit/blob/d64d2fcf56908aaf76ed86e124c7616397ea72f5/LICENSE
+  aas-license-attribution: Adapted for AAS from vudovn/ag-kit (.agent/skills/react-patterns/SKILL.md).
 ---
 
 # React Patterns
@@ -211,7 +214,7 @@ Use this image as a reference for a better file structure of the project
 > **Remember:** React is about composition. Build small, combine thoughtfully.
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when deciding how to share behavior between React components using hooks and composition.
 
 ## Example
 

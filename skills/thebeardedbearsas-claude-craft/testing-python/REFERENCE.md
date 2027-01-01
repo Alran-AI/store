@@ -11,13 +11,16 @@ testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+# --cov* : nécessite pytest-cov
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=80"
 
 [tool.ruff]
 line-length = 88
 target-version = "py314"
-select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
 fix = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
 
 [tool.mypy]
 python_version = "3.14"
@@ -63,15 +66,21 @@ def test_create_user_returns_user_with_id(user_service):
 # Installation
 pip install mutmut
 
+# pyproject.toml : chemins du code à muter
+[tool.mutmut]
+source_paths = ["app/"]
+# sinon le seuil --cov-fail-under d'addopts fait échouer la collecte de mutmut
+pytest_add_cli_args = ["--no-cov"]
+
 # Exécution
 mutmut run
 
 # Rapport
 mutmut results
-mutmut html  # Génère rapport HTML
+mutmut browse  # Interface interactive (terminal)
 
-# Seuil minimum mutation score
-mutmut run --min-msi=80
+# Statistiques pour la CI : mutmut n'a pas d'option de seuil, le contrôler dans le pipeline
+mutmut export-cicd-stats
 ```
 
 **Philosophie :** "Coverage mesure la quantité, mutation score mesure la qualité."
@@ -82,6 +91,7 @@ mutmut run --min-msi=80
 
 ```python
 # tests/test_calculator.py
+import pytest
 from hypothesis import given, strategies as st
 from app.calculator import calculate_total
 
@@ -96,7 +106,7 @@ def test_calculate_total_order_independent(prices):
     """L'ordre des prix ne change pas le total."""
     total1 = calculate_total(prices)
     total2 = calculate_total(prices[::-1])
-    assert total1 == total2
+    assert total1 == pytest.approx(total2)  # l'addition de flottants n'est pas associative
 ```
 
 **Source :** [Hypothesis](https://hypothesis.readthedocs.io/)

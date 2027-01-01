@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/url-dump` from https://github.com/huytieu/COG-second-brain
-at commit 144c7a3a959cc99538b7dfee9c22c4b065a0e156 (2026-10-23), under the MIT licence.
+at commit d9b07bbafb03e43a6b7fb69690d834da2982fc2d (2026-12-22), under the MIT licence.
 
 Copyright (c) 2025 Huy Tieu
 

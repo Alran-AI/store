@@ -15,10 +15,10 @@ Use this reference when:
 
 Two separate surfaces control tone mapping, and they are easy to confuse.
 
-| Surface | Availability | What it is |
-|---|---|---|
-| `CGContentToneMappingInfo` | 26 | Swift-native enum, a **gstate parameter** on the context — applies to HDR `CGColor`s and `CGImage`s drawn into it |
-| `CGToneMapping` | pre-26, C-imported | The method argument to `CGContextDrawImageApplyingToneMapping`, which **overrides** the gstate for that one draw |
+| Surface | What it is |
+|---|---|
+| `CGContentToneMappingInfo` | Swift-native enum, a **gstate parameter** on the context — applies to HDR `CGColor`s and `CGImage`s drawn into it |
+| `CGToneMapping` | C-imported; the method argument to `CGContextDrawImageApplyingToneMapping`, which **overrides** the gstate for that one draw |
 
 ### The trap `OS27`
 
@@ -33,7 +33,7 @@ func drawHDR(_ image: CGImage, in rect: CGRect, into ctx: CGContext) {
 
 Reaching for `CGContentToneMappingInfo` because it is the modern, Swift-native, more-recently-introduced type is the failure mode here. Newer spelling, narrower capability.
 
-Note the drawing *function* is not new — `CGContextDrawImageApplyingToneMapping` dates to iOS 18. Only the `.headroomAdaptiveGainCurve` **method value** is new in 27.
+Note the drawing *function* is not new — `CGContextDrawImageApplyingToneMapping` is baseline. Only the `.headroomAdaptiveGainCurve` **method value** is new in 27.
 
 ### Availability — read the compiler, not the header
 
@@ -51,7 +51,7 @@ kCGToneMappingHeadroomAdaptiveGainCurve API_AVAILABLE(macos(27.0), ios(27.0), tv
 
 **An omitted `visionos` clause means "inferred from iOS," not "unavailable."** Building for `arm64-apple-xros27.0` compiles clean; building for `xros26.0` reports *"only available in visionOS 27.0 or newer"* — a version gate, which is what an inferred-and-introduced API looks like. Genuine unavailability reads differently (*"'UIScreen' is unavailable in visionOS"*).
 
-The same file proves the rule locally: the enclosing `CGToneMapping` enum also omits `visionos`, yet CoreGraphics' `.swiftinterface` resolves its draw method to `visionOS 2.0`.
+The same file proves the rule locally: the enclosing `CGToneMapping` enum also omits `visionos`, yet CoreGraphics' `.swiftinterface` makes its draw method available on visionOS.
 
 When platform support is the question, typecheck against the platform's SDK. Header annotations under-report by design.
 
@@ -76,12 +76,12 @@ For a cheap presence check, call `ColorSyncProfileContainsHeadroomAdaptiveGainCu
 
 ### Curve semantics
 
-These come from the SDK doc comments; Apple's web documentation covers the keys only as an ASCII tree in the C header.
+These come from the SDK doc comments.
 
 | Symbol | Meaning |
 |---|---|
-| `ControlPoints.x` | Input levels normalized to [0,1] — **0 = reference white, 1 = peak signal** |
-| `ControlPoints.y` | Gain offsets **in stops**; positive expands dynamic range. **Max 32 points** |
+| `ControlPoints.x` | Input levels normalized by reference white — **1.0 = reference white**. **Max 32 points** |
+| `ControlPoints.y` | Gain offsets **in stops**, non-negative, one per `x`; the framework infers expand vs. compress from this curve's headroom relative to the baseline headroom |
 | `Slopes.interpolate` | Tangents computed by PCHIP (Piecewise Cubic Hermite Interpolating Polynomial) |
 | `Slopes.tangent` | Explicit tangents as **tan(slope_angle)**, one per control point |
 | `ComponentMix.freeStyle` | `signal = R·red + G·green + B·blue + MAX(R,G,B)·maxRGB + MIN(R,G,B)·minRGB + C·component` |
@@ -97,6 +97,6 @@ Do not confuse this with `CGPoint` / `CGRect` / `CGSize` / `CGVector` / `CGAffin
 
 ## Resources
 
-**Docs**: /coregraphics/cgtonemapping, /coregraphics/cgcontext, /colorsync
+**Docs**: /coregraphics/cgtonemapping, /coregraphics/cgcontext, /colorsync, /colorsync/headroom-adaptive-gain-curve (the info dictionary's keys and structure)
 
 **Skills**: axiom-graphics (skills/display-performance.md), axiom-media (skills/photo-library.md), axiom-media (skills/avfoundation-video-ref.md)

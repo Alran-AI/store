@@ -8,7 +8,7 @@ user-invocable: false
 
 Inkbox Tunnels expose a process running on the developer's machine (or any POSIX host) at a public `https://{handle}.inkboxwire.com` URL. The SDK opens an outbound HTTP/2 connection to the data plane; inbound third-party traffic rides back over that same connection. No inbound port to open, no static IP needed.
 
-Tunnels are an **identity property**: every agent identity owns exactly one tunnel, and `tunnel_name == agent_handle`. There is no standalone "create tunnel" call — the tunnel is provisioned atomically by `inkbox.createIdentity(...)`. Pre-existing identities created before this rollout already have tunnels (the migration backfilled them).
+Tunnels are an **identity property**: every agent identity owns exactly one tunnel, and `tunnel_name == agent_handle`. The tunnel is provisioned atomically by `inkbox.createIdentity(...)`. An identity created without one (hosted identities) can get an edge tunnel later with `inkbox.identities.create_tunnel(handle)` (TS `createTunnel`, CLI `inkbox tunnel create <handle>`); it returns `409 tunnel_exists` if the identity already has one. Pre-existing identities created before this rollout already have tunnels (the migration backfilled them).
 
 Two TLS modes:
 
@@ -22,6 +22,14 @@ Both modes accept either a **`forward_to` URL** (proxy to a local HTTP server) o
 Platform: the Python tunnel runtime supports Linux, macOS, and native Windows on Python 3.11+. WSL is not required. Keep Python updated to the latest patch release and store tunnel state in a private user directory. The Rust tunnel runtime requires POSIX.
 
 ---
+
+## Environment proxies
+
+In SDK 0.7.61 and later, tunnels use `HTTPS_PROXY` or fall back to `ALL_PROXY`.
+Use `NO_PROXY` to exclude hosts. Specify `http://`, `https://`, `socks5://` or
+`socks5h://` explicitly. A bare `host:port` means HTTP. For TypeScript, also
+configure Node's `fetch` to use the proxy for the initial API calls.
+Local webhook forwarding stays on loopback.
 
 ## Authentication
 
@@ -128,7 +136,13 @@ async def main():
 asyncio.run(main())
 ```
 
-`wait()`/`close()` and `serve_forever()`/`aclose()` are mutually exclusive — pick one pair.
+In SDK 0.7.61 and later, `connect()` starts the tunnel on the current asyncio
+loop or in a background thread for synchronous callers. Check
+`listener.is_connected` for readiness. In a script, use `listener.wait()` to
+keep the process alive and `listener.close()` to stop. On the asyncio loop,
+use `await listener.serve_forever()` and `await listener.aclose()`.
+Waiting joins the running tunnel. Pass `auto_start=False` to defer startup
+until you wait or serve, which is the default on older versions.
 
 Sample local liveness at any time with `listener.status`,
 `listener.is_connected`, and `listener.last_connected_at`. Status is `idle`,
@@ -151,7 +165,7 @@ inkbox.tunnels.update(                 # metadata-only
 signed = inkbox.tunnels.sign_csr("tunnel-uuid", csr_pem=csr_bytes)
 ```
 
-There is no `create`, `delete`, `restore`, `force_delete`, or `rotate_secret` here — tunnel lifecycle is owned by `create_identity` / `identity.delete()` (which cascades).
+There is no `create`, `delete`, `restore`, `force_delete`, or `rotate_secret` here — tunnels are created by `create_identity` (or `inkbox.identities.create_tunnel(handle)` for an identity without one) and deleted by `identity.delete()` (which cascades).
 
 ### Common `connect()` options
 
@@ -191,6 +205,12 @@ const listener = await connect(inkbox, {
 console.log(listener.publicUrl);   // https://my-app.inkboxwire.com
 await listener.wait();              // until Ctrl-C / SIGTERM
 ```
+
+In SDK 0.7.61 and later, `await connect(inkbox, options)` starts the tunnel
+in the background. Check `listener.isConnected` for readiness.
+`await listener.wait()` and `await listener.serveForever()` join the running
+tunnel. Call `await listener.close()` on shutdown. Set `autoStart: false` to
+defer startup until you wait or serve, which is the default on older versions.
 
 Sample local liveness with `listener.status`, `listener.isConnected`, and
 `listener.lastConnectedAt`. The same six states as Python are exposed. The
@@ -269,7 +289,7 @@ await inkbox.tunnels.update("tunnel-uuid", {
 await inkbox.tunnels.signCsr("tunnel-uuid", { csrPem });
 ```
 
-Tunnels are provisioned atomically by `inkbox.createIdentity(...)`; there is no standalone `create` / `delete` / `restore` / `forceDelete` / `rotateSecret` surface.
+Tunnels are provisioned atomically by `inkbox.createIdentity(...)`, or by `inkbox.identities.createTunnel(handle)` for an identity without one. There is no `delete` / `restore` / `forceDelete` / `rotateSecret` surface.
 
 For in-process WebSockets, catch `WsServerDraining` (`4500`) for planned handoff
 and `WsConnectionLost` (`1011`) for cold connection loss. Both extend

@@ -1,10 +1,13 @@
 ---
 name: bash-linux
 description: Bash/Linux terminal patterns. Critical commands, piping, error handling, scripting. Use when working on macOS or Linux systems.
+license: MIT
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/vudovn/ag-kit/blob/d64d2fcf56908aaf76ed86e124c7616397ea72f5/LICENSE
+  aas-license-attribution: Adapted for AAS from vudovn/ag-kit (.agent/skills/bash-linux/SKILL.md).
 ---
 
 # Bash Linux Patterns
@@ -202,7 +205,7 @@ trap cleanup EXIT
 > **Remember:** Bash is text-based. Use `&&` for success chains and quote variables. `set -e` has conditional/pipeline exceptions; explicitly check consequential operations and never infer complete safety from shell flags.
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use for interactive Bash work on Linux, including pipelines, file inspection and command troubleshooting.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

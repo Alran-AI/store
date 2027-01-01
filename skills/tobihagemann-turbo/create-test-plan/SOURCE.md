@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `claude/skills/create-test-plan` from https://github.com/tobihagemann/turbo
-at commit 4df589815aac90c36fe01913df40da82b44ba862 (2026-11-19), under the MIT licence.
+at commit 936a415eb3f6c18c9ca275e9c5f632d809049598 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Tobias Hagemann
 

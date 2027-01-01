@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/delivery-planning-suite/skills/ln-32-test-strategy-planner` from https://github.com/levnikolaevich/claude-code-skills
-at commit 809845957a79a8e470d97a794ab7f19fa4f246b7 (2026-11-11), under the MIT licence.
+at commit 5f3cf525f393579c6e4b06de8779b2cda2bfa7d0 (2026-12-12), under the MIT licence.
 
 Copyright (c) 2026 Lev Nikolaevich
 

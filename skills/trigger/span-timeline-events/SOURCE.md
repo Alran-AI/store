@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `.claude/skills/span-timeline-events` from https://github.com/triggerdotdev/trigger.dev
-at commit 74765f97f1baafc7665d25b0f2f2af2dcf14436b (2026-11-18), under the Apache-2.0 licence.
+at commit 33ff850594f22d5bb0303c45cc9a5be500c6e039 (2026-12-16), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

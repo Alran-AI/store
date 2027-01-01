@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/inkbox-tunnels` from https://github.com/inkbox-ai/inkbox
-at commit 436fe4d643d78f8d4502afc62b8f8c3065e83265 (2026-11-18), under the MIT licence.
+at commit ea84c79b8be22d64228a09c49a96554386de4d52 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Inkbox-AI
 

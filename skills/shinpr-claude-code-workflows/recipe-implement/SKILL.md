@@ -68,7 +68,7 @@ Build and judge the convergence record by the rules in `references/criteria.md` 
 When user responds to questions:
 - Update the orchestrator-owned convergence record from the answer, then update the Structural Scale judgment through the Small evidence gate.
 - Re-execute requirement-analyzer only when the answer changes the repository analysis target or scope evidence.
-- Repeat the hearing until every convergence field is `ready` or `weak-but-explicit`, then proceed with the resulting Scale.
+- Proceed with the resulting Scale when every applicable field is `ready` or `weak-but-explicit`. If clarification leaves a blocking decision open, identify it and wait for the user.
 - For Small, the user's requirement confirmation authorizes the direct implementation scope; proceed to the 4-step cycle without a Work Plan.
 
 ### 4. Bind the Applicable Flow
@@ -97,16 +97,13 @@ After Structural Scale is determined, follow only that scale's applicable path. 
 ### Task Execution Quality Cycle (4-Step Cycle per Task)
 
 **Per-task cycle** (complete each task before starting next):
-1. **Agent tool** (subagent_type: "dev-workflows-fullstack:task-executor") → Record the current HEAD as `diffBase`; pass `task_file: [path]` when one exists, otherwise pass `direct_scope` as the convergence record's outcome and exclusions, `governing_sources`, `target_paths`, and `observable_verification`
+1. **Agent tool** (subagent_type: "dev-workflows-fullstack:task-executor") → Record the current HEAD as `diffBase`; pass `task_file: [path]` when one exists, otherwise pass `direct_scope` as the convergence record's outcome and exclusions, `governing_sources`, and `observable_verification`
 2. Check task-executor response:
    - `status: escalation_needed` or `blocked` → Apply subagents-orchestration-guide Specialist Result Acceptance
-   - `requiresTestReview` is `true` → Identify the changed integration/E2E test files in the current changes and invoke integration-test-reviewer with them as `changedTestFiles`, plus `diffBase`, optional `taskFile`, prompt-only claims, and `mutationEvidence`
-     - `pass` → Proceed to step 3
-     - `blocked` → Apply Specialist Result Acceptance
-     - `needs_revision` → Pass `qualityIssues` unchanged into the Review Resolution Gate; return to step 1 for rerouted corrections and derive convergence from correction re-review `prior_feedback_reconciliation`
+   - `requiresTestReview` is `true` → Invoke integration-test-reviewer and route its result under step 2 of the subagents-orchestration-guide per-task cycle
    - Implementation is complete with supporting repository evidence → Proceed to step 3
    - Otherwise → Apply Specialist Result Acceptance
-3. quality-fixer → Pass `task_file` when one exists; otherwise copy step 1 `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged, including `correction_findings` when supplied. Add upstream `mutationEvidence` and `qualityCommand` when available (caller first, otherwise current task)
+3. quality-fixer → Pass `task_file` when one exists; otherwise copy step 1 `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged. Add upstream `mutationEvidence` and `qualityCommand` when available (caller first, otherwise current task)
    - `stub_detected` → Return to step 1 with quality-fixer's `incompleteImplementations` array unchanged as the canonical `incompleteImplementations` field
    - `blocked` → Apply Specialist Result Acceptance
    - `verification_incomplete` → Retain the complete result for final retry and proceed to step 4
@@ -119,9 +116,10 @@ Apply subagents-orchestration-guide's retained verification limitation retry bef
 
 Resolve the Work Plan's readable Design Doc; missing input blocks review.
 
-Invoke the code-reviewer calls for the subagents-orchestration-guide Post-Implementation Review Units and one security-reviewer call, then await all:
+Invoke the applicable reviewers in parallel under Post-Implementation Review Units in subagents-orchestration-guide, then await all:
 - code-reviewer (subagent_type: "dev-workflows-fullstack:code-reviewer") → one call per review unit with the resolved `governingDocuments`, the unit's changed files as `implementationFiles`, the unit's tasks as task scope, and the Work Plan path
 - security-reviewer (subagent_type: "dev-workflows-fullstack:security-reviewer") → review the completed implementation against the same `governingDocuments`
+- scope-reviewer (subagent_type: "dev-workflows-fullstack:scope-reviewer") → use Whole-change inputs once across all units and layers
 
 Apply subagents-orchestration-guide's Post-Implementation Review status-routing and fix/re-run rules. Present the unified report; proceed to Final Cleanup after the complete review set reaches Review Resolution convergence.
 
@@ -141,8 +139,7 @@ Small has no task-file cleanup.
 In the completion report, list each declined actionable finding with its ID, governing reason, and evidence when any occurred.
 
 ### Test Information Communication
-After acceptance-test-generator execution, when invoking work-planner (subagent_type: "dev-workflows-fullstack:work-planner"), communicate:
-- `testSkeletons`: every non-null path from `generatedFiles`
+Apply subagents-orchestration-guide HC-06 to pass `testSkeletons` to both work-planner and the Work Plan reviewer.
 
 ## Execution Method
 

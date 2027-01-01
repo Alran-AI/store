@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/market-analysis/skills/earnings-preview` from https://github.com/himself65/finance-skills
-at commit a0850786e72aa23b92862f9f1635b0de506fe206 (2026-10-25), under the MIT licence.
+at commit f318f0d19a953b8633db383c7002b359efce02a0 (2026-12-26), under the MIT licence.
 
 Copyright (c) 2025 Alex Yang
 

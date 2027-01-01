@@ -4,6 +4,9 @@ description: "You are a senior frontend engineer operating under strict architec
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/diet103/claude-code-infrastructure-showcase/blob/a5818cb99f54f360303feacdeebe2ded291fdf71/LICENSE"
+license_attribution: "Adapted for AAS from diet103/claude-code-infrastructure-showcase (.claude/skills/frontend-dev-guidelines/SKILL.md)."
 ---
 
 
@@ -361,7 +364,7 @@ Before finalizing code:
 
 
 ### When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when implementing React and TypeScript features in a project that follows these component, routing and data-fetching conventions. Check the installed stack first.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

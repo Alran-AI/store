@@ -57,8 +57,8 @@ responding to compromised packages in Python ecosystems.
 The blocklist is at `${CLAUDE_SKILL_DIR}/known-bad-versions.json`.
 It is consumed by:
 
-1. **SessionStart hook**: warns per-session when compromised
-   versions detected
+1. **SessionStart hook** (a Claude Code extra): warns per-session
+   when compromised versions detected
 2. **`make supply-chain-scan`**: CI/local scanning target
 3. **This skill**: manual audit guidance
 
@@ -112,7 +112,7 @@ will fail with a hash mismatch. This is your strongest automatic defense.
 |-------|------|---------|
 | **Lockfile hashes** | uv.lock SHA256 | Tampered re-published versions |
 | **Version exclusions** | pyproject.toml `!=` | Known-bad versions on fresh resolve |
-| **SessionStart hook** | sanctum hook | Per-session warning for compromised deps |
+| **SessionStart hook** | leyline hook (Claude Code extra) | Per-session warning for compromised deps |
 | **CI scanning** | OSV, Safety | CVE database, and advisory matching |
 | **Artifact scanning** | make supply-chain-scan | Malicious files (.pth, scripts) |
 
@@ -126,13 +126,13 @@ will fail with a hash mismatch. This is your strongest automatic defense.
 ## Exit Criteria
 
 - [ ] `${CLAUDE_SKILL_DIR}/known-bad-versions.json` checked against
-  all lockfiles in scope; any match reported with package name,
+  all lockfiles in scope. Any match is reported with package name,
   bad version, severity, and advisory URL
 - [ ] When a new known-bad entry is added: version exclusion
   (`!=x.y.z`) added to the affected `pyproject.toml`, entry
   documented in `docs/dependency-audit.md`, and
   `make supply-chain-scan` run to confirm detection works
-- [ ] `uv.lock` SHA256 hash integrity verified; `uv sync` failure
+- [ ] `uv.lock` SHA256 hash integrity verified, and a `uv sync` failure
   on hash mismatch surfaces as an explicit supply-chain warning
   rather than a generic install error
 - [ ] Artifact scan checks for malicious file patterns (`.pth`

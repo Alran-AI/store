@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `litellm/rust/.agents/skills/rust-redaction` from https://github.com/BerriAI/litellm
-at commit 0e62b0690249755e3d3bfa2c97d2a31f3d4b4155 (2026-11-18), under the MIT licence.
+at commit c36c0671d0dac6c8ed4f8d2de7f6ffd0f490644e (2027-01-01), under the MIT licence.
 
 Copyright (c) 2023 Berri AI
 

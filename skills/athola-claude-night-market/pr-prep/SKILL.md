@@ -19,7 +19,7 @@ modules:
 dependencies:
 - sanctum:git-workspace-review
 - imbue:proof-of-work
-- imbue:justify
+- imbue:justify-playbook
 - imbue:structured-output
 - scribe:slop-detector
 - scribe:doc-generator
@@ -96,13 +96,28 @@ git log --oneline "$(git merge-base HEAD "$base")"..HEAD | \
 
 Run a machine review of the diff before the PR opens. The human
 reviewer then spends their time on what a machine cannot judge. Use
-`Skill(pensive:unified-review)` for a change that spans several
+`Skill(pensive:unified-review-playbook)` for a change that spans several
 dimensions, or `/code-review` for a smaller one. Fix or answer each
 finding before posting.
 
+Then run the three checks reviewers kept finding missed on agent-written
+changes. They are the author's to run, and a model's review of its own
+work is not a substitute: in a code-modernization study, models
+endorsed 31.7% of their own behavior-changing outputs as preserving
+behavior ([arXiv 2605.21537](https://arxiv.org/abs/2605.21537)):
+
+- The change lenses in `Skill(pensive:bug-review-playbook)` whose
+  triggers the diff matches.
+- Every added or modified test against the merge base, then each
+  behavior-changing hunk reverted alone:
+  `Skill(sanctum:validate-pr-playbook)` Step 3.
+- A search outside the diff for comments and docs that name what the
+  diff renamed, removed or changed:
+  `Skill(sanctum:pr-review-playbook)` module `review-questions.md`, Q4.
+
 **Additive bias audit:**
 
-Run `Skill(imbue:justify)` to compute the additive bias
+Run `Skill(imbue:justify-playbook)` to compute the additive bias
 score and check Iron Law compliance. If the score is
 YELLOW or above, justify each flagged signal before
 proceeding. If RED or STOP, rethink the approach.
@@ -130,6 +145,9 @@ base="$(git symbolic-ref --short refs/remotes/origin/HEAD)"
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/pr_prep_analyze.py" --base "${base}"
 ```
 
+If `CLAUDE_PLUGIN_ROOT` is unset (Cursor sets `CURSOR_PLUGIN_ROOT`), the
+plugin root is the directory above this skill's `skills/` folder.
+
 The base is the remote's default branch, because a repository may use
 `master`, `main` or another name. When `origin/HEAD` is not set, the
 first command fails. Run `git remote set-head origin --auto` once, or
@@ -148,6 +166,14 @@ nothing: it runs no test, lint or type check and makes no release
 decision, so `passes_checks` and `includes_breaking_changes` always
 read `unknown`. Treat `unknown` as "you must check this yourself",
 never as a pass. Step 2 is where `passes_checks` gets its answer.
+
+Before drafting, check whether the change is design-bearing: it adds a
+component, a public contract, a data model, a dependency, or a
+cross-team behavior. A design-bearing change with no decision record (an
+issue with an agreed approach, an ADR, a design doc or a plan) should
+say so to the user now. Agreeing the approach before review is cheaper
+than redesigning in it. Routine changes need no record. Detail:
+`Skill(sanctum:pr-review-playbook)` module `review-questions.md`.
 
 Then use the notes from the workspace review and the analyzer's
 categories to identify the key points in the diffs, and group them
@@ -187,8 +213,8 @@ base="$(git symbolic-ref --short refs/remotes/origin/HEAD)"
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/description_paths.py" --base "${base}" pr_description.md
 ```
 
-It exits 1 on a named file that does not exist, and 2 when git cannot
-resolve the base.
+It exits 1 on a named file that does not exist or on a scaffold comment
+left unfilled, and 2 when git cannot resolve the base.
 
 Find who should review the parts of the change outside the author's
 lane. The script reads each touched directory's history up to the
@@ -253,7 +279,7 @@ If project-specific commands like `make` or `npm` are unavailable, verify the en
 - [ ] All 7 progress items (`pr-prep:workspace-reviewed` through
       `pr-prep:content-verified`) are marked complete before the
       skill declares done
-- [ ] Quality gates (formatting, linting, tests) run and pass; any
+- [ ] Quality gates (formatting, linting, tests) run and pass. Any
       failure is fixed before proceeding, not skipped
 - [ ] Every gate the analyzer printed as `unknown` has been decided by
       hand, because `unknown` means nothing evaluated it: the script
@@ -277,5 +303,8 @@ If project-specific commands like `make` or `npm` are unavailable, verify the en
       Step 4 fires, with an expected result on every step
 - [ ] Additive bias score from `imbue:justify` is GREEN, or YELLOW
       with each flagged signal explicitly justified
+- [ ] No added or modified test passes on the merge base in a
+      behavior-changing commit, and no comment or doc outside the diff
+      still names behavior the diff removed
 - [ ] PR description contains none of the tier-1 slop words (delve,
       comprehensive, leverage, robust, seamless, etc.)

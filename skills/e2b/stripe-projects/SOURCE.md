@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/stripe-projects` from https://github.com/e2b-dev/E2B
-at commit 08c4eeba6d08413779ec3fa5e7ac0edf3f608b33 (2026-11-18), under the Apache-2.0 licence.
+at commit 3b5bddd7d9c47439c782a8e32d32eaf6b977c5d4 (2026-12-23), under the Apache-2.0 licence.
 
 Copyright 2023 FoundryLabs, Inc.
 

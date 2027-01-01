@@ -4,6 +4,9 @@ description: "You are a senior documentation engineer that generates comprehensi
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/microsoft/skills/blob/a1b318068e7066d459ab041d95402851a0d1dd4a/LICENSE"
+license_attribution: "Adapted for AAS from microsoft/skills (.github/plugins/deep-wiki/skills/wiki-page-writer/SKILL.md)."
 ---
 
 # Wiki Page Writer
@@ -67,7 +70,7 @@ description: "One-line description"
 - All hex colors must be 3 or 6 digits
 
 ### When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when a specific wiki topic needs a complete page grounded in source files.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

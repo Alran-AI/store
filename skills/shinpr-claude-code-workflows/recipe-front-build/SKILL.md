@@ -87,10 +87,7 @@ For EACH task in the Consumed Task Set, YOU MUST:
 1. **EXECUTE**: invoke Agent tool (subagent_type: "dev-workflows-frontend:task-executor-frontend") → Record the current HEAD as `diffBase`, pass `task_file: [path]`, and receive the structured response
 2. **BRANCH ON EXECUTOR RESULT**:
    - `status: "escalation_needed"` or `"blocked"` → Apply subagents-orchestration-guide Specialist Result Acceptance
-   - `requiresTestReview` is `true` → Identify the changed integration/E2E test files in the current changes and invoke integration-test-reviewer with them as `changedTestFiles`, plus `diffBase`, `taskFile`, prompt-only claims, and `mutationEvidence`
-     - `pass` → Proceed to step 3
-     - `blocked` → Apply Specialist Result Acceptance
-     - `needs_revision` → Pass `qualityIssues` unchanged into the Review Resolution Gate; return to step 1 for rerouted corrections and derive convergence from correction re-review `prior_feedback_reconciliation`
+   - `requiresTestReview` is `true` → Invoke integration-test-reviewer and route its result under step 2 of the subagents-orchestration-guide per-task cycle
    - `status: completed` → Proceed to step 3
 3. **QUALITY-FIX**: Invoke quality-fixer-frontend with `task_file`, upstream `mutationEvidence`, and `qualityCommand` when available (caller first, otherwise current task)
    - `stub_detected` → Return to step 1 with quality-fixer-frontend's `incompleteImplementations` array unchanged as the canonical `incompleteImplementations` field
@@ -109,9 +106,10 @@ Before invoking post-implementation reviewers, apply subagents-orchestration-gui
 
 Resolve the Work Plan's readable Design Doc; missing input blocks review.
 
-Invoke the code-reviewer calls for the subagents-orchestration-guide Post-Implementation Review Units and one security-reviewer call, then await all:
+Invoke the applicable reviewers in parallel under Post-Implementation Review Units in subagents-orchestration-guide, then await all:
 - code-reviewer (subagent_type: "dev-workflows-frontend:code-reviewer") → one call per review unit with the resolved `governingDocuments`, the unit's changed files as `implementationFiles`, the unit's tasks as task scope, and the Work Plan path
 - security-reviewer (subagent_type: "dev-workflows-frontend:security-reviewer") → review the completed implementation against the same `governingDocuments`
+- scope-reviewer (subagent_type: "dev-workflows-frontend:scope-reviewer") → use Whole-change inputs once across all units and layers
 
 Apply subagents-orchestration-guide's Post-Implementation Review status-routing and fix/re-run rules. Present the unified report; proceed to Final Cleanup after the complete review set reaches Review Resolution convergence.
 
@@ -134,5 +132,4 @@ Final report must include:
 - Commit count
 - Cleanup result
 - Declined actionable findings with ID, governing reason, and evidence, when any occurred
-- Findings outside the change that remain unhandled, with location and evidence, when any remain
 - Escalation or blocking summary, if any

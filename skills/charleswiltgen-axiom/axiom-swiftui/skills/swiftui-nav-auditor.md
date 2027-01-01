@@ -31,6 +31,7 @@ Glob: **/*.swift (excluding test/vendor paths)
 Grep for:
   - `NavigationStack` — stack-based navigation
   - `NavigationSplitView` — master-detail navigation
+  - `\bNavigationView\s*[({]` — legacy container (pattern 8)
   - `TabView` — tab structure
   - `UINavigationController`, `UITabBarController` — UIKit navigation
 ```
@@ -40,10 +41,10 @@ Grep for:
 ```
 Grep for:
   - `NavigationPath`, `@State.*path` — programmatic navigation state
-  - `.navigationDestination(for:` — type-based routing
+  - `\.navigationDestination\(for:` — type-based routing
   - `NavigationLink` — static navigation links
   - `.sheet`, `.fullScreenCover` — modal presentations
-  - `.onOpenURL` — deep link handlers
+  - `.onOpenURL` — deep link handlers (`func scene\(`, `func application\(` in UIKit and AppKit code; pattern 2)
   - `@SceneStorage` — state preservation
 ```
 
@@ -52,13 +53,13 @@ Grep for:
 Read 2-3 key navigation files to understand:
 - Is there a central navigation coordinator, or is navigation distributed across views?
 - What types are used in NavigationPath? Are they registered with .navigationDestination?
-- How are deep links routed from .onOpenURL to the correct destination?
+- How are deep links routed from their handler to the correct destination?
 - Is navigation state preserved across app termination?
 
 ### Output
 
 Write a brief **Navigation Architecture Map** (8-12 lines) summarizing:
-- Navigation container types and count (Stack vs SplitView)
+- Navigation container types and count (Stack vs SplitView vs legacy NavigationView)
 - NavigationPath usage (present/absent, centralized/distributed)
 - Destination registration count vs path type count
 - Deep link handling (present/absent, routing strategy)
@@ -74,21 +75,21 @@ Run all 10 existing detection patterns. For every grep match, use Read to verify
 ### 1. Missing NavigationPath (HIGH)
 
 **Pattern**: NavigationStack without path binding
-**Search**: `NavigationStack\s*(\(\s*\))?\s*\{` (stacks opened without a `path:` argument) — compare against `@State.*NavigationPath` count
+**Search**: `NavigationStack\s*(\(\s*\))?\s*\{` (stacks opened without a `path:` argument) — compare against the `NavigationStack\(path:` count (a path can be a `NavigationPath`, a typed array, or a router property)
 **Issue**: Can't navigate programmatically or handle deep links
 **Fix**: Add `@State private var path = NavigationPath()` and bind with `NavigationStack(path: $path)`
 
 ### 2. Deep Link Gaps (CRITICAL)
 
 **Pattern**: Missing deep link handling
-**Search**: `Glob: **/Info.plist` and `Glob: **/*.entitlements` for `CFBundleURLSchemes` and associated domains, then grep for the `.onOpenURL` handler
+**Search**: `CFBundleURLSchemes` in `**/*.plist` (the file is often `<Target>-Info.plist`, not `Info.plist`) and `applinks:` in `**/*.entitlements`, each also in `**/project.yml` (XcodeGen) and `**/Project.swift` (Tuist), which can generate those files (universal links; an associated-domains entitlement with only `webcredentials:` entries is for passkeys and passwords, not deep links), then grep for a handler: `.onOpenURL`, or in UIKit and AppKit code `func scene\(` and `func application\(`. Read the delegate matches: only one that routes an incoming URL or user activity is a handler (`openURLContexts`, `continue userActivity`, `open url`, or `willConnectTo` reading its `connectionOptions`), not a plain `willConnectTo` or `didFinishLaunchingWithOptions`. An app delegate that routes links is a handler in AppKit code. In UIKit code it is one only when the app has no scene life cycle: no `App` struct, no `configurationForConnecting`, and no `UIApplicationSceneManifest` in `*.plist`, `*.pbxproj`, `project.xcproj`, `*.xcconfig`, `project.yml` or `Project.swift` files. Once the app uses scenes, the system delivers links to the scene, so report routing that sits only in the UIKit app delegate as this gap
 **Issue**: Deep links fail silently, external navigation broken
-**Fix**: Implement `.onOpenURL` handler that routes to correct NavigationPath destination
+**Fix**: Implement a handler that routes to the correct NavigationPath destination: `.onOpenURL` in a SwiftUI app, the scene delegate methods in a UIKit one, the app delegate methods in an AppKit one
 
 ### 3. State Restoration Issues (HIGH)
 
 **Pattern**: Missing `.navigationDestination(for:)` for path types
-**Search**: `.navigationDestination(for:` — count registrations vs types pushed onto path
+**Search**: `\.navigationDestination\(for:` — count registrations vs types pushed onto path
 **Issue**: Navigation state lost when types aren't registered
 **Fix**: Add `.navigationDestination(for:)` for every type used in NavigationPath
 
@@ -101,9 +102,9 @@ Run all 10 existing detection patterns. For every grep match, use Read to verify
 
 ### 5. Type Safety Issues (HIGH)
 
-**Pattern**: Multiple `.navigationDestination` with same type
-**Search**: Multiple `.navigationDestination(for:` with the same type parameter
-**Issue**: Undefined behavior — wrong view shown, navigation breaks
+**Pattern**: Multiple `.navigationDestination` with same type inside one NavigationStack
+**Search**: Multiple `\.navigationDestination\(for:` with the same type parameter — Read each match and keep only duplicates that register within the same NavigationStack. Separate stacks (one per tab, as the axiom-swiftui navigation skill teaches) each register their own types, and that is not a duplicate
+**Issue**: SwiftUI uses only the registration closest to the root of the stack and logs "A navigationDestination for … was declared earlier on the stack", so the other registration's view never appears
 **Fix**: Use unique types or wrapper enum with associated values
 
 ### 6. Tab/Nav Integration (LOW)
@@ -120,26 +121,26 @@ Run all 10 existing detection patterns. For every grep match, use Read to verify
 **Issue**: User loses their place when app is terminated by system
 **Fix**: Store NavigationPath data in `@SceneStorage` with Codable encoding
 
-### 8. Deprecated NavigationLink APIs (MEDIUM)
+### 8. Deprecated Navigation APIs (MEDIUM)
 
-**Pattern**: Using deprecated iOS 16+ APIs
-**Search**: `isActive:` or `tag:` — the deprecated initializer labels; Read each match and keep only the ones whose enclosing call is a `NavigationLink`. A line-oriented `NavigationLink.*` pattern misses calls that swift-format wraps across lines.
-**Issue**: Deprecated, will be removed in future iOS versions
-**Fix**: Migrate to NavigationStack + NavigationPath pattern
+**Pattern**: Using `NavigationView`, or `NavigationLink` initializers deprecated in iOS 16
+**Search**: `\bNavigationView\s*[({]`, and `isActive:` or `tag:` — the deprecated initializer labels; Read each label match and keep only the ones whose enclosing call is a `NavigationLink`. A line-oriented `NavigationLink.*` pattern misses calls that swift-format wraps across lines.
+**Issue**: `NavigationView` has no `path:` to bind, and it is soft-deprecated: the SDK names NavigationStack or NavigationSplitView as the replacement, but the compiler gives no warning. The `NavigationLink` initializers are deprecated since iOS 16; the SDK's deprecation message points to `NavigationLink(value:label:)` or `navigationDestination(isPresented:destination:)` inside a NavigationStack or NavigationSplitView
+**Fix**: Replace `NavigationView` with NavigationStack, or NavigationSplitView for master-detail; migrate the links to the NavigationStack + NavigationPath pattern
 
 ### 9. Coordinator Pattern Violations (LOW)
 
 **Pattern**: Navigation logic scattered across views
-**Search**: Multiple files with `path.append(`, navigation logic in leaf views
+**Search**: Multiple files with `path\.append\(`, navigation logic in leaf views
 **Issue**: Hard to reason about navigation flow, difficult to add deep links
 **Fix**: Centralize in coordinator/router
 
 ### 10. Missing NavigationSplitViewVisibility (LOW)
 
 **Pattern**: No explicit sidebar visibility management
-**Search**: `NavigationSplitView` without `@State var visibility: NavigationSplitViewVisibility`
+**Search**: `NavigationSplitView\s*[({]` calls with no `columnVisibility:` argument — compare against the `columnVisibility:` count (Step 1's bare `NavigationSplitView` also matches `NavigationSplitViewVisibility` declarations, so it overcounts calls)
 **Issue**: Can't programmatically control sidebar visibility
-**Fix**: Add `@State var visibility: NavigationSplitViewVisibility` and bind
+**Fix**: Add `@State private var visibility = NavigationSplitViewVisibility.automatic` and bind it with `NavigationSplitView(columnVisibility: $visibility)`
 
 ## Phase 3: Reason About Navigation Completeness
 
@@ -147,7 +148,7 @@ Using the Navigation Architecture Map from Phase 1 and your domain knowledge, ch
 
 | Question | What it detects | Why it matters |
 |----------|----------------|----------------|
-| Are there .navigationDestination registrations for every type that could be pushed onto the NavigationPath? | Orphan path types | Pushing an unregistered type silently fails — the view never appears, no error |
+| Are there .navigationDestination registrations for every type that could be pushed onto the NavigationPath? | Orphan path types | `path.append` of an unregistered type pushes a screen showing only a yellow warning triangle, with no crash and no log line; a `NavigationLink(value:)` for one doesn't push, and SwiftUI logs a fault |
 | Do deep link handlers cover all screens that should be externally reachable? | Incomplete deep link coverage | Marketing, notifications, and widgets link to screens that have no URL handler |
 | Is NavigationPath data preserved and restored across app termination? | State restoration gap | User navigates 3 levels deep, app is killed, relaunches to root — lost context |
 | Are there navigation destinations that receive IDs but don't validate the entity exists? | Missing data validation on navigation | Deep link to deleted item shows empty/crash screen |
@@ -164,10 +165,9 @@ Bump severity for these combinations:
 | Finding A | + Finding B | = Compound | Severity |
 |-----------|------------|-----------|----------|
 | Missing NavigationPath | Deep link handler exists | Deep links received but can't navigate programmatically | CRITICAL |
-| Orphan .navigationDestination type | Type pushed in deep link handler | Deep link silently fails to show destination | CRITICAL |
+| Orphan .navigationDestination type | Type pushed in deep link handler | Deep link pushes a warning-triangle screen instead of the destination | CRITICAL |
 | No state preservation | Deep navigation depth possible | User loses complex navigation state on app kill | HIGH |
-| Duplicate .navigationDestination type | Used in different tabs | Type collision causes wrong tab's view to appear | HIGH |
-| Deprecated NavigationLink | In core navigation flow | Migration debt in critical path | HIGH |
+| Deprecated navigation API | In core navigation flow | Migration debt in critical path | HIGH |
 | Wrong container (Stack on iPad) | Deep link to detail view | Deep link shows phone-style navigation on iPad | MEDIUM |
 | Modal presented from NavigationStack | Modal tries to push onto stack | Modal/stack navigation conflict | HIGH |
 
@@ -187,15 +187,15 @@ Also note overlaps with other auditors:
 | Destination coverage | N types pushed, M registered with .navigationDestination (Z%) |
 | Deep link coverage | N screens, M reachable via deep link (Z%) |
 | State preservation | NavigationPath persisted: yes/no |
-| Deprecated APIs | N deprecated NavigationLink usages |
+| Deprecated APIs | N NavigationView containers, M deprecated NavigationLink usages |
 | Container correctness | NavigationStack/SplitView used appropriately: yes/no |
 | **Health** | **SOLID / FRAGILE / BROKEN** |
 ```
 
-Scoring:
-- **SOLID**: No CRITICAL issues, all destination types registered, deep links handled, state preserved, 0 deprecated APIs
-- **FRAGILE**: No CRITICAL issues, but missing state preservation, or incomplete destination registration, or some deprecated APIs
-- **BROKEN**: Any CRITICAL issues (deep link gaps, type collisions), or destination types pushed but never registered
+Scoring (use the first grade that applies):
+- **BROKEN**: Any CRITICAL issues (deep link gaps), or a type collision (HIGH, but one destination never appears), or destination types pushed but never registered
+- **FRAGILE**: Any other HIGH issues (missing state preservation, no path where the app navigates in code), or deprecated navigation APIs
+- **SOLID**: None of the above. An app that declares no deep links needs no handler
 
 ## Output Format
 
@@ -228,8 +228,8 @@ Scoring:
 **Cross-Auditor Notes**: [if overlapping with another auditor]
 
 ## Recommendations
-1. [Immediate actions — CRITICAL fixes (deep link gaps, type collisions)]
-2. [Short-term — HIGH fixes (state preservation, missing destinations)]
+1. [Immediate actions — CRITICAL fixes (deep link gaps)]
+2. [Short-term — HIGH fixes (type collisions, state preservation, missing destinations)]
 3. [Long-term — architectural improvements from Phase 3 findings]
 ```
 

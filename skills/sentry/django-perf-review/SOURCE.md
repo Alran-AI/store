@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/django-perf-review` from https://github.com/getsentry/skills
-at commit a582c51ee29d0f35e6ac321340796f77d43da733 (2026-11-14), under the Apache-2.0 licence.
+at commit 6bc9c0e69772c3511c424a063e78f396566927dd (2026-12-22), under the Apache-2.0 licence.
 
 Copyright 2025 Functional Software, Inc. dba Sentry
 

@@ -9,6 +9,8 @@ description: Guides systematic root-cause debugging. Use when tests fail, builds
 
 Systematic debugging with structured triage. When something breaks, stop adding features, preserve evidence, and follow a structured process to find and fix the root cause. Guessing wastes time. The triage checklist works for test failures, build errors, runtime bugs, and production incidents.
 
+When a CLI captures or transforms evidence, apply the support criteria and failure-preserving patterns in `references/shared/agent-first-clis.md`.
+
 ## When to Use
 
 - Tests fail after a code change
@@ -104,9 +106,14 @@ Which layer is failing?
 git bisect start
 git bisect bad                    # Current commit is broken
 git bisect good <known-good-sha> # This commit worked
-# Git will checkout midpoint commits; run your test at each
-git bisect run npm test -- --grep "failing test"  # substitute the repository's focused-test command
+# Git checks out midpoint commits and runs this at each one. Exit 0 is good, 125 is
+# "cannot be tested, skip it", any other code up to 127 is bad.
+# Substitute the repository's build and focused-test commands.
+git bisect run sh -c 'npm run build || exit 125; npm test -- path/to/repro.test.js'
+git bisect reset                  # Return to where you started
 ```
+
+If the reproduction test is new, bisect before you commit it. An untracked file stays in place at every checkout. A committed one is missing from the older commits, so the runner finds no test there, and bisect blames the commit that added the test.
 
 ### Step 3: Reduce
 

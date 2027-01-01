@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/detecting-shadow-api-endpoints` from https://github.com/mukul975/Anthropic-Cybersecurity-Skills
-at commit 54a798831d2266a3ca61ce68a7acb80b81160d57 (2026-08-31), under the Apache-2.0 licence.
+at commit 80a9124e68d28cf604bf14972b7f9a6691253e73 (2026-12-28), under the Apache-2.0 licence.
 
 Copyright 2026 mukul975
 

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "skill-verification/v1",
+  "slug": "productivity/grill-me",
+  "name": "productivity-grill-me",
+  "description": "Manual productivity collection edition of the structured plan interview, invoking the grilling workflow to sharpen a design.",
+  "source": "https://skills.x402.wtf/api/skills/productivity/grill-me/SKILL.md",
+  "metadata": "https://skills.x402.wtf/api/skills/productivity/grill-me/metadata.json",
+  "bundleHash": "sha256-eddded4efaa900d9bbf1ebb7e46196de3452d6325cf76930a8c085e703b0c0f6",
+  "merkleLeaf": "sha256-f2c2bbae54f1ee606331c4c0c0510f3bea92f2f7c3a6fecde200ab97466ebd91",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 235,
+      "sha256": "sha256-8ce8d42a75b76f6b40ae1574c46ff861a9a7c75e8eaf5e4fac524b0697b4ffe8"
+    }
+  ],
+  "registry": "https://skills.x402.wtf/.well-known/onchain-skill-registry.json",
+  "solana": {
+    "cluster": "mainnet-beta",
+    "status": "anchor-ready",
+    "registryProgramId": null,
+    "registryPda": null
+  }
+}

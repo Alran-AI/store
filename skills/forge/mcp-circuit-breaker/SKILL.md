@@ -40,7 +40,7 @@ HALF-OPEN → Recovery probe (1 test call allowed, resets if success)
 ```
 
 Default thresholds:
-- **Trip threshold**: 3 consecutive failures of the same tool
+- **Trip threshold**: 3 consecutive failures of the same tool for transient types (`TIMEOUT`, `RATE_LIMIT`, and `MALFORMED` / `UNKNOWN` until known); **1** for the non-transient types (`ADMIN_GATED`, `AUTH`, `NOT_FOUND`, `WRONG_SHAPE`) — see Step 2
 - **Half-open probe**: after 60s cooldown (or explicit user command)
 - **Reset**: 1 successful call in HALF-OPEN state → back to CLOSED
 
@@ -75,10 +75,13 @@ Classify failure type:
 | `AUTH` | 401 / 403 response | Credentials expired or missing |
 | `NOT_FOUND` | 404 / tool not available | Server down / tool removed |
 | `MALFORMED` | Parse error on response | Schema mismatch / API change |
+| `WRONG_SHAPE` | No error and a success status (e.g. HTTP 200), but the answer is not the expected shape — an HTML page where JSON was expected, or an expected field missing | Wrong host or path (a field run: a webhook path called on the API host returned 200 with a generic HTML page, so the call «succeeded» and did nothing) — retrying the same endpoint will not fix it |
 | `RATE_LIMIT` | 429 / quota exceeded | Too many calls |
 | `ADMIN_GATED` | "instance admin approval required" / server pending org enablement / tool unavailable until approved | Capability exists; the **MCP mount** is gated behind instance/admin permission — not a transport failure. Retrying never recovers it (an admin must act) |
 
 If failure type cannot be determined: classify as `UNKNOWN`.
+
+`MALFORMED` vs `WRONG_SHAPE`: the answer could not be parsed at all → `MALFORMED`; it parsed (or arrived as a page) but is not what the caller needs → `WRONG_SHAPE`.
 
 > **`ADMIN_GATED` is not a retry case.** Distinguish *capability unavailable* from *MCP transport
 > unavailable*: when the block is an org/admin approval dependency, do not burn retries — route straight
@@ -92,12 +95,13 @@ Count consecutive failures of the identified tool in the current session context
 
 | Count | Action |
 |---|---|
-| 1 | Log warning. Continue — *"MCP tool {name} failed once. Monitoring."* |
-| 2 | Escalate warning. Suggest checking server status. |
+| 1 | Transient type: log warning and continue — *"MCP tool {name} failed once. Monitoring."* Non-transient type (see below): **TRIP CIRCUIT** now |
+| 2 | Transient type: escalate warning. Suggest checking server status. |
 | 3+ | **TRIP CIRCUIT** → output circuit open notice, block further calls to this tool |
 
-> **Non-transient types trip at count 1, not 3.** `ADMIN_GATED`, `AUTH`, and `NOT_FOUND` do not recover
-> on retry (an admin must act / credentials must change / the tool is gone), so counting to 3 only wastes
+> **Non-transient types trip at count 1, not 3.** `ADMIN_GATED`, `AUTH`, `NOT_FOUND` and `WRONG_SHAPE` do not
+> recover on retry (an admin must act / credentials must change / the tool is gone / the host or path is wrong,
+> so the same call keeps getting the same wrong answer), so counting to 3 only wastes
 > calls. On the first failure of one of these types, trip immediately and go to Step 4. The 1→2→3 ramp is
 > for *transient* types (`TIMEOUT`, `RATE_LIMIT`) where a later call may succeed.
 
@@ -127,6 +131,7 @@ cat >> .claude/mcp_circuit/circuit_log.yaml << EOF
   state: OPEN            # OPEN | HALF-OPEN | CLOSED — same enum as Done When
   failure_type: {TYPE}
   failure_count: {N}
+  expected_shape: {content type + the field the caller needs — WRONG_SHAPE only; the Step 5 probe checks against it}
   tripped_at: {ISO-8601}
   reset_at: null
 EOF
@@ -141,6 +146,7 @@ Present the relevant fallback options ranked by effort (at least 3):
 | Priority | Alternative | When to Use |
 |---|---|---|
 | **1 — Substitute tool** | Use a different MCP tool or built-in tool that covers the same task | Tool-specific failure (NOT_FOUND, AUTH) |
+| **1a — Fix the endpoint** | Check the configured host and path against the service's documentation (an API host and a webhook host are often different), correct it, then let the Step 5 probe confirm the expected shape | `WRONG_SHAPE` |
 | **1b — Lower-permission API / workflow substitute** | The MCP mount is gated, but the underlying capability is usually still reachable through a member-scoped path: a Personal-Access-Token REST API call, or a workflow-automation runner. Before relying on it, confirm **credential scope** (a member-level token suffices?), **audit parity** (logged where the MCP path would log?), and **behavior gap** (what the MCP path does that this does not — e.g. natural-language workflow creation vs hand-written JSON). | `ADMIN_GATED` |
 | **2 — Degrade gracefully** | Skip the MCP step, note the gap, continue with available information | TIMEOUT / RATE_LIMIT |
 | **3 — Pause and retry** | Wait for server recovery (HALF-OPEN probe after cooldown) | Transient failure (TIMEOUT, RATE_LIMIT) |
@@ -179,7 +185,7 @@ Sending HALF-OPEN probe to {tool-name}...
 ```
 
 - 1 minimal test call is allowed through
-- If success: circuit → CLOSED, log updated
+- If success: circuit → CLOSED, log updated. **Success = the answer has the expected shape** (the content type and at least one field the caller needs), not a success status alone — a 200 with an HTML page or without that field is `WRONG_SHAPE`, and the circuit stays OPEN
 - If fail: circuit remains OPEN, cooldown resets
 
 Reset log entry — **append as a NEW list item (`- tool:`), never as bare indented keys**:

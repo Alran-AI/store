@@ -3,7 +3,7 @@ name: night-market-config-catalog
 description: Catalog every config axis, its defaults and guards. Use when adding or auditing configuration. Do not use for running gates; use night-market-operations.
 ---
 
-# Night Market Config Catalog
+# Night Market Flow Config Catalog
 
 Every configuration axis in this repo: where it lives, what the
 options and defaults are, whether it is production policy or an
@@ -65,10 +65,11 @@ carries these tables:
 - `[tool.uv.workspace]` members: plugins/abstract,
   plugins/leyline, plugins/conserve, plugins/core (a minimal set
   for linting, not all 26 plugin dirs).
-- `[tool.bandit]` skips: B101, B103, B105, B108, B110, B112,
-  B310, B311, B404, B603, B607, B608. Each skip has an inline
-  rationale comment in the file. Keep that pattern when adding
-  one.
+- `[tool.bandit]` is the production profile: it excludes
+  `tests/` directories and skips B105, B311, B404, B603 and
+  B607. `bandit-tests.toml` is the tests profile, which also
+  skips B101 and B108. Each skip has an inline rationale comment
+  in the file. Keep that pattern when adding one.
 
 ## Manifest trio and the two semver namespaces
 
@@ -194,8 +195,8 @@ Checklist for any new flag, threshold, or env var:
 ## Provenance and maintenance
 
 Compiled 2026-07-02 against repo v1.9.15 (branch
-discussions-fix-1.9.14). Line numbers and counts are volatile;
-re-verify before quoting.
+discussions-fix-1.9.14). Line numbers and counts are volatile.
+Re-verify before quoting.
 
 Re-verification one-liners per axis:
 

@@ -47,8 +47,8 @@ role: entrypoint
 
 A four-principle contract for reducing the most common
 LLM coding pitfalls. Compact entry-point. Each
-principle has a deeper-dive skill in night-market;
-this skill is the index.
+principle has a deeper-dive skill in night-market.
+This skill is the index.
 
 Derivation: distilled by Forrest Chang
 (forrestchang/andrej-karpathy-skills, MIT) from
@@ -149,7 +149,7 @@ mess.**
   target model and never copy the superseded one,
   even when it is the majority. See
   `Skill(conserve:elegant-code)` rung 2
-- If you notice unrelated dead code, mention it; do
+- If you notice unrelated dead code, mention it, but do
   not delete it
 - When your changes orphan imports or variables,
   remove the orphans you created. Pre-existing dead
@@ -158,7 +158,7 @@ mess.**
 The trace-back test: every changed line should trace
 directly to the user's request.
 
-Deep dives: `Skill(imbue:justify)` for additive-bias
+Deep dives: `Skill(imbue:justify-playbook)` for additive-bias
 audits on diffs, `Skill(leyline:additive-bias-defense)`
 for the burden-of-proof contract, the
 `bounded-discovery.md` rule for read-budget caps.
@@ -228,7 +228,7 @@ iterate.
 - `Skill(imbue:proof-of-work)` - Iron Law TDD gate
 - `Skill(imbue:rigorous-reasoning)` - sycophancy and
   hidden-assumption guard
-- `Skill(imbue:justify)` - additive-bias diff audit
+- `Skill(imbue:justify-playbook)` - additive-bias diff audit
 - `Skill(leyline:additive-bias-defense)` - burden of
   proof on every addition
 - `Skill(conserve:code-quality-principles)` - KISS,

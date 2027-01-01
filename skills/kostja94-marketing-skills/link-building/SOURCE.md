@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/seo/off-page/link-building` from https://github.com/kostja94/marketing-skills
-at commit ac823a127782355339f21aef6c87f1ccff751c84 (2026-11-07), under the MIT licence.
+at commit c0aa765e119598b3bb00c8f1d0f8c9b935066b27 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2025 kostja94
 

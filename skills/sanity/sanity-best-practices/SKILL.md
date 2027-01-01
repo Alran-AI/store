@@ -1,35 +1,26 @@
 ---
 name: sanity-best-practices
-description: Sanity development best practices for schema design, GROQ queries, TypeGen, Visual Editing, images, Portable Text, Studio structure, localization, migrations, Sanity Functions, webhooks, Blueprints, and framework integrations such as Next.js, Nuxt, Astro, Remix, SvelteKit, Angular, Hydrogen, the App SDK, and Studios or apps running in the Sanity Dashboard (defineApplication). Use this skill whenever working with Sanity schemas, defineType or defineField, GROQ or defineQuery, content modeling, Presentation or preview setups, Sanity-powered frontend integrations, event-driven content automation, documentEventHandler, defineDocumentFunction, defineMediaLibraryAssetFunction, @sanity/functions, @sanity/blueprints, sanity.blueprint.ts, event-driven content automation, building links that open a document or field in Sanity Studio, or when reviewing and fixing a Sanity codebase.
+description: Set up, build, or review Sanity projects. Use for sanity new or sanity init, schemas (defineType, defineField), GROQ (defineQuery), TypeGen, Studio and edit links, Visual Editing and preview, Portable Text, images, localization, content imports, token security, Sanity Functions, webhooks, Blueprints, the App SDK, Dashboard apps, and frontend integrations such as Next.js, TanStack Start, Nuxt, Astro, Remix, SvelteKit, Angular, and Hydrogen.
 ---
 
 # Sanity Best Practices
 
-Comprehensive best practices and integration guides for Sanity development, maintained by Sanity. Use the quick reference below to load only the one or two topic files that match the task.
-
-## When to Apply
-
-Reference these guidelines when:
-- Setting up a new Sanity project or onboarding
-- Integrating Sanity with a frontend framework (Next.js, Nuxt, Astro, Remix, SvelteKit, Hydrogen)
-- Writing GROQ queries or optimizing performance
-- Designing content schemas
-- Implementing Visual Editing and live preview
-- Working with images, Portable Text, or page builders
-- Configuring Sanity Studio structure
-- Setting up TypeGen for type safety
-- Implementing localization
-- Migrating content from other systems
-- Building custom apps with the Sanity App SDK
-- Developing or deploying a Studio or app in the Sanity Dashboard
-- Managing infrastructure with Blueprints
-- Automating content workflows with Sanity Functions or webhooks
+Start with the matching guide under `references/` and load others as needed. For new projects, read [Getting Started](references/get-started.md) first. If neither the CLI nor Sanity MCP is signed in, follow its unclaimed project workflow.
 
 ## Global Rules
 
-- Let Sanity generate `_id` values for ordinary documents. Do not create deterministic UUIDs, slug-derived IDs, or legacy-system IDs when creating documents.
-- Model relationships with `reference` fields, then resolve related documents with GROQ lookups, source-key fields, or returned `_id` values from created documents.
-- Use explicit document IDs mainly for singleton documents controlled by Studio Structure, including localized singletons such as `homePage-en`.
+- Let Sanity generate `_id` values for ordinary document creation. Set explicit IDs for singletons and use stable IDs for [rerunnable imports](references/migration.md#document-identity-during-import). Use `reference` fields for relationships and set `_ref` to the target document's actual ID.
+- Keep tokens and other secrets in server-side secret stores. Never put them in client code, Studio config, client-exposed env vars, committed files, or Sanity documents. Keep raw credentials out of MCP tool arguments and results. Read [Security](references/security.md) before setting up clients, env vars, integration schemas, or datasets.
+
+## Operational Commands
+
+- For review-only requests, inspect and report findings without making changes.
+- Run Studio or app deploys, Stack changes, token creation, CORS changes, deletions, undeploys, and editor setup with `mcp configure` only with the user's authorization. Show the command and target before running it. Use a read-only preview when available, such as `sanity deploy --dry-run` or `blueprints plan`. Follow the dataset deletion rules below when a change would delete a dataset.
+- Schema deploys can proceed during implementation.
+
+### Dataset deletion
+
+The user confirms and performs dataset deletion in [Sanity Manage](https://www.sanity.io/manage), under **Datasets** in the target project. Confirm the project ID with the user, then use `datasets list --project <project-id>` to verify the dataset name. Explain that deletion removes its documents and assets, and help the user verify a [backup or export](https://www.sanity.io/docs/content-lake/backups) before they proceed. If a Blueprint operation would delete or replace a dataset, share the plan and hand the operation back to the user.
 
 ## Video
 
@@ -45,21 +36,27 @@ Reference these guidelines when:
 - Select array items by `_key`, not by index, in links that are stored or sent. Path syntax: https://www.sanity.io/docs/studio/how-form-paths-work.md
 - With only a Content Source Map and no document ID, use `resolveEditUrl` from `@sanity/client/csm` instead of building the URL by hand.
 
+## API & Robot Tokens
+
+- Query public published content without a token. For role, label, expiry, and local CLI guidance, see [Minting tokens](references/security.md#5-minting-tokens).
+- In MCP workflows, send users to [Sanity Manage](https://www.sanity.io/manage) to create tokens and store them in their secret store. Give them the label, role, and expiry to use. For a new project, use the API settings link returned by `create_project`.
+
 ## Quick Reference
 
 ### Integration Guides
 
-- `get-started` - Interactive onboarding for new Sanity projects
+- `get-started` - Setting up a new Sanity project with an account (`sanity init`) or without one (`sanity new` / `sanity.new`)
 - `nextjs` - Next.js App Router, Live Content API, standalone Studio
+- `tanstack` - TanStack Start (including Cloudflare Workers and Lovable), server functions, Live Content API, Visual Editing
 - `nuxt` - Nuxt integration with @nuxtjs/sanity
-- `angular` - Angular integration with @sanity/client, signals, resource API
+- `angular` - Angular integration with @sanity/client, signals, resource API, Visual Editing
 - `astro` - Astro integration with @sanity/astro
 - `remix` - React Router / Remix integration
 - `svelte` - SvelteKit integration with @sanity/svelte-loader
 - `hydrogen` - Shopify Hydrogen with Sanity
 - `project-structure` - Standalone Studio and monorepo patterns
 - `app-sdk` - Custom applications with Sanity App SDK
-- `dashboard` - Studios and apps in the Sanity Dashboard: defineApplication, local dev, deploys, Dashboard hooks
+- `dashboard` - Studios and apps in the Sanity Dashboard: defineApplication, local dev, deploys, classic Studio registration, Dashboard hooks
 - `blueprints` - Infrastructure as Code: blueprint files, stacks, plan/deploy workflow, error recovery, CI deploys
 - `functions` - Automating content workflows with Sanity Functions and webhooks
 
@@ -77,19 +74,4 @@ Reference these guidelines when:
 - `localization` - i18n patterns, document vs field-level, locale management
 - `migration` - Content import overview (see also `migration-html-import`)
 - `migration-html-import` - HTML to Portable Text with @portabletext/block-tools
-
-## How to Use
-
-Start with the single framework or topic guide that best matches the request, then read additional references only when the task crosses concerns. Use these reference files for detailed explanations and code examples:
-
-```
-references/groq.md
-references/schema.md
-references/nextjs.md
-```
-
-Each reference file contains:
-- Comprehensive topic or integration coverage
-- Incorrect and correct code examples
-- Decision matrices and workflow guidance
-- Framework-specific patterns where applicable
+- `security` - Where tokens may live, what Viewer tokens can read, public vs private datasets, no secrets in documents, token labels and expiry, leaked-token audits

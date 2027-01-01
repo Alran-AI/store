@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `archive/plugins/cloudflare/skills/db-seed` from https://github.com/jezweb/claude-skills
-at commit 1260fa7439b36b18dbf16648ccc7fb44783f6c23 (2026-10-09), under the MIT licence.
+at commit 93c7ab67855396225bb500f3c8c825fd396caa5e (2026-12-30), under the MIT licence.
 
 Copyright (c) 2025 Jeremy Dawes (Jezweb)
 

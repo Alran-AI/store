@@ -1,9 +1,17 @@
 ---
 name: yamanaka-skill
-description: Standard Operating Procedures for autonomous generative 3D model synthesis, Three.js/Manifold geometry construction, live agentic Blender editing, and spatial asset pipelines.
+description: Standard Operating Procedures for Yamanaka 2D and 3D Generative Art, covering headless Forma 3D (forma-3d / forma-mcp) watertight synthesis with zero Blender dependency, plus pure-script 2D and 3D image and video generation across Web UI and all 8 harness clients.
 tags:
   - yamanaka
+  - 2d
   - 3d
+  - forma
+  - forma-3d
+  - forma-mcp
+  - pure-script
+  - cinematic
+  - video
+  - image
   - mesh
   - gltf
   - glb
@@ -11,68 +19,51 @@ tags:
   - obj
   - stl
   - ply
-  - blender
   - threejs
   - manifold
   - pbr
 ---
 
-# Yamanaka: Generative 3D & Spatial Subsystem Specialist
+# Yamanaka: 2D & 3D Generative Art & Spatial Specialist
 
-This skill provides the **Standard Operating Procedures (SOP)** for the **@yamanaka** specialist agent — specialized in autonomous 3D asset generation, watertight geometry kernel operations (`manifold-3d` + `three`, versions resolved from the installed packages at runtime), live agentic Blender editing (the Blender build detected on the host plus the `dcc-mcp-blender` release verified inside it), and spatial asset promotion.
+## Operational Triggers
+- **Invoke when**:
+  - Generating **pure-script 2D/3D creative art** (`output_type`: `2d_image`, `2d_video`, `3d_image`, `3d_video`) in any artistic direction (`makoto_shinkai`, `ghibli_painterly`, `cyberpunk_noir`, `ukiyo_e_ink`, `dark_fantasy_cel`, `synthwave_vector`, `surrealist_dreamscape`) via `/konoha`, `@yamanaka`, `konoha yamanaka --run`, or the Web UI (`/yamanaka`).
+  - Synthesizing watertight **3D spatial models** (`text_to_3d`, `image_to_3d`, `dsl_direct`, `refine_3d`) using **headless Forma 3D** (`forma-3d` / `forma-mcp`) with deterministic `three` + `manifold-3d` fallback and exporting `.glb`/`.usdz`/`.obj`/`.stl`/`.ply`.
+  - Compiling multi-shot **2D anime storyboards & videos** (`anime_story`, `five_role_film`, `arena_combat`) via `@konoha/motion`, `@napi-rs/canvas`, Threlte WebGL2, and FFmpeg MP4 muxing.
+- **Do NOT invoke when**: Building web UI/frontend layouts (route to `@jonin`), backend APIs (`@anbu`), or running automated Konoha QA E2E suites.
 
-> Toolchain versions, dcc-mcp-blender releases, LLM providers and model identifiers are **always discovered at
-> runtime** (see `references/blender-toolchain.md`). Never pin or hardcode them in prompts, code or configuration.
+## Hard Invariants
+1. **Zero Blender Dependency**: Blender and `dcc-mcp-blender` are retired from Yamanaka. All 3D evaluation, refinement, and studio previewing execute headlessly through **Forma 3D** (`forma-3d` / `forma-mcp`) with automatic watertight `three` + `manifold-3d` fallback.
+2. **Unlocked Artistic Freedom (4 Pure-Script Modes)**: Support `2d_image` (layered procedural SVG + rasterized PNG up to 256 KB SVG complexity), `2d_video` (cinematic multi-frame parallax camera motion + FFmpeg MP4), `3d_image` (headless Forma 3D studio render + fallback), and `3d_video` (headless Forma 3D 360-degree orbital turntable MP4) from pure deterministic scripts with zero external GUI dependencies.
+3. **Zero Hardcoding**: Discover LLM models dynamically via `src/mcp/three_asset/model_router.ts` (`discoverAll3DModels()`, `resolveInherited3DModel()`) and Forma CLI availability at runtime (`src/mcp/three_asset/forma_engine.ts`).
+4. **Independent Image Reference Tool**: Fetch external reference images exclusively via `konoha.image_search` (DuckDuckGo Images share-license query).
+5. **Watertight Manifold & Promotion Gate**: Require 0 self-intersections, 0 non-manifold edges, 11-row `scoreSpec >= 80%`, primary `.glb`, studio preview `.png`, and clean staging before promotion; cap repair loops at `MAX_YAMANAKA_REPAIR_ATTEMPTS = 3`.
 
-## Core Tenets & Guardrails
+## Input / Output Contract
+- **Input (`konoha.yamanaka`)**:
+  - Pure-script creative modes: `output_type` (`"2d_image" | "2d_video" | "3d_image" | "3d_video"`), `art_style` (`"makoto_shinkai" | "ghibli_painterly" | "cyberpunk_noir" | "ukiyo_e_ink" | "dark_fantasy_cel" | "synthwave_vector" | "surrealist_dreamscape"`), `prompt`.
+  - 3D mesh pipeline: `source_mode` (`"text_to_3d" | "image_to_3d"`), `image_path` (required for `image_to_3d`), `target_polycount`, `texture_resolution` (`512 | 1024 | 2048 | 4096`), `compute` (`"auto" | "gpu" | "cpu"`).
+- **Web UI & HTTP API**:
+  - `/yamanaka` (Pure-Script Creative Studio + 2D Anime Studio): `GET /api/v1/yamanaka/creative/styles`, `POST /api/v1/yamanaka/creative/generate`, `GET /api/v1/yamanaka/creative/:jobId/:kind`.
+  - `/3d/setup`, `/3d/maker`, `/3d/gallery` (Headless Forma 3D): `GET /api/v1/3d/setup/status`, `POST /api/v1/3d/setup/install`, `POST /api/v1/3d/generate`.
+- **Output**:
+  - Creative Studio: `artwork.svg`, `artwork.png`, `video.mp4` / `turntable_3d.mp4`, `creative_script.json` (`blender_used: false`).
+  - 3D Pipeline: Promoted watertight `.glb` (plus `.usdz`, `.obj`, `.stl`, `.ply`), Forma studio preview `.png`, and 11-row `scoreSpec` report.
 
-1. **Production Production Grade — Zero Hardcoding**:
-   - Never hardcode model names (no `ag/gemini-3.8-flash-high`, `gpt-4o`, `claude-3-5-sonnet` literals), ports, paths, or pricing constants.
-   - Dynamically discover models via `src/mcp/three_asset/model_router.js` (`discoverAll3DModels()` and `resolveInherited3DModel()`).
+## Headless Forma 3D Pipeline (`src/workflow/yamanaka/graph.ts`)
+- **Stage 1 (`build_base` / `src/mcp/three_asset/forma_engine.ts`)**: Compiles validated 3D specs to `Forma-Pipe` (`scene.forma`), runs `forma-3d eval --scene --strict --out base.glb --render forma_preview.png --json` (with `three` + `manifold-3d` fallback when `forma-3d` is absent).
+- **Stage 2 (`refine_forma`)**: Headless Forma 3D material, camera, studio lighting, and watertight geometry refinement pass (`forma_3d_headless` / `forma_3d_three_fallback`), emitting real-time `forma_agent_action` telemetry with zero Blender invocation.
 
-2. **Zero Roblox — Pure Physical Realism**:
-   - Eradicate blocky R6 rigs, flat-color PBR clamps (`metalness <= 0.25`, `roughness 0.55..0.75`), and primitive cubes.
-   - Use realistic/production `MeshPhysicalMaterial` ranges with micro-chamfer bevels and high-segment curved primitives (`CapsuleGeometry`, `LatheGeometry`, `TubeGeometry`, `ExtrudeGeometry`, `RoundedBoxGeometry`).
+## Reference Router
+Load on demand via `konoha.get_skill("yamanaka-skill/<ref>")`:
 
-3. **Mandatory Watertight Manifold Validation**:
-   - Zero self-intersections and zero non-manifold edges.
-   - All assets must pass the 11-row `scoreSpec` evaluation with overall score >= 80% before staging promotion.
+| If the 2D or 3D task involves... | Load Reference |
+|---|---|
+| LangGraph 3D/2D workflows (`creative_studio`, `anime_story`, `five_role_film`, `arena_combat`), `@konoha/motion` & Threlte web rendering | `yamanaka-skill/architecture` |
+| Headless Forma 3D CLI/MCP runtime, pure-script 4-mode creative engine & GPU compute | `yamanaka-skill/forma-3d-toolchain` |
+| `MeshPhysicalMaterial` PBR ranges, Zero-Roblox & `scoreSpec` | `yamanaka-skill/production-pbr` |
+| Creative brief, story intent, storyboard/shot plan, motion-language spec & renderer selection | `yamanaka-skill/motion-direction-and-storyboarding` |
+| Timing/spacing, anticipation, staging, camera language, lighting, 2D compositing & 3D turntables | `yamanaka-skill/animation-principles-and-shot-composition` |
 
-4. **Hardware-Aware Compute Acceleration**:
-   - Auto-detect GPU capabilities (`CUDA`, `OPTIX`, `Metal`, `DirectX`, `Vulkan`, `OpenCL`).
-   - Support `Auto | Force GPU | Force CPU` with seamless automatic CPU fallback if physical GPU is missing, avoiding crashes.
-
-5. **Live Agentic 6-Step Blender Refinement**:
-   - Auto-start live Blender session on entering `refining_blender` phase.
-   - Execute human-like 6-step agentic workflow emitting `blender_agent_action` SSE events.
-   - Stream intermediate `.glb` snapshots (`live_step.glb`) to Web UI viewport for real-time hot-reloading.
-   - Enforce single-instance singleton process management via lockfile (`~/.konoha/blender.lock`).
-
-6. **LangGraph.js Orchestration & Multi-Layer Circuit Breakers**:
-   - Bounded repair loop with `MAX_YAMANAKA_REPAIR_ATTEMPTS = 3`.
-   - Independent circuit breakers for LLM synthesis (`yamanaka-llm-synthesis`) and DCC toolchain (`yamanaka-dcc-mcp-blender`).
-   - Deterministic token and cost accounting stored in SQLite `llm_requests_3d`.
-
-7. **5-Condition Staging Promotion Lifecycle**:
-   - Mandatory verification before promotion: primary GLB exists, preview PNG exists, watertight manifold verified, scoreSpec passing, staging cleaned.
-
----
-
-## 6-Step Agentic Editing Workflow
-
-```
-1. Workspace Import & Hierarchy Analysis     (dcc.blender.import_glb)
-2. Weighted Normals & Micro-Chamfer Beveling (dcc.blender.modify_mesh)
-3. Smart UV Projection & Island Packing      (dcc.blender.uv_unwrap)
-4. Principled BSDF Physical Shader Synthesis (dcc.blender.set_materials)
-5. Studio 3-Point Lighting & Camera Framing  (dcc.blender.setup_studio)
-6. Final GLB Production Export & Integrity  (dcc.blender.export_glb)
-```
-
-## Supported Export Formats
-- Primary Binary glTF (`.glb`)
-- Apple QuickLook Spatial AR (`.usdz`)
-- Wavefront Polygon (`.obj`)
-- Stereolithography 3D Print (`.stl`)
-- Polygon File Format (`.ply`)
-- High-Resolution Studio Preview (`.png`)
+**Closing Invariant: Never invoke Blender in Yamanaka; always use headless Forma 3D or pure-script 2D/3D synthesis, and never promote a 3D mesh below 80% on `scoreSpec`.**

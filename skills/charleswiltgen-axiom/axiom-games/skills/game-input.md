@@ -19,7 +19,7 @@ Guide to player input for games on Apple platforms: on-screen touch controls wit
 
 ## 1. Mental Model: One GCController Pipeline
 
-The TouchController framework (iOS 26+, iPhone/iPad only — not macCatalyst, visionOS, tvOS, or macOS) builds on top of the GameController framework. When you enable a touch controller, it **shows up as a `GCController` object**: you poll its state or set value-changed handlers exactly like a physical controller. Game logic written against `GCController` needs no changes — touch controls are an input source, not a second input system.
+The TouchController framework (iPhone/iPad only — not macCatalyst, visionOS, tvOS, or macOS) builds on top of the GameController framework. When you enable a touch controller, it **shows up as a `GCController` object**: you poll its state or set value-changed handlers exactly like a physical controller. Game logic written against `GCController` needs no changes — touch controls are an input source, not a second input system.
 
 ```
 UIKit touches → TCTouchController → GCController profile → your existing game logic
@@ -267,21 +267,21 @@ The system lets players assign an action to a long press of the controller Home 
 
 ```swift
 @available(iOS 27, macOS 27, visionOS 27, *)
+@MainActor
 func reviewHomeButtonAction() throws {
-    guard let manager = GCControllerHomeButtonSettingsManager() else { return }
-    manager.settingsDidChangeHandler = { /* re-read on change */ }
+    let manager = GCControllerHomeButtonSettingsManager()
 
-    let action = try manager.readControllerHomeButtonAction()
+    let (action, _) = try manager.controllerHomeButtonSystemAction
     if action != .openCurrentApplication {
         // Opens the Settings screen where the player edits the long-press
-        // action (.customizeAction) or disables system actions while your
-        // app has focus (.customizeOverrides)
-        try manager.openControllerHomeButtonSettings(for: .customizeAction)
+        // action (.customizeSystemAction) or what the Home button does
+        // while your app is frontmost (.customizeInAppAction)
+        try manager.openControllerHomeButtonSettings(for: .customizeSystemAction)
     }
 }
 ```
 
-`Action` cases: `.unavailable`, `.openCurrentApplication`, `.other`, and `.disabled` (macOS only). Operations are only permitted while a game controller is connected.
+`SystemAction` cases: `.unavailable`, `.other`, `.openCurrentApplication`, and `.disabled` (macOS only). `controllerHomeButtonInAppAction` reads the in-app setting: `.unavailable`, `.systemDefault`, `.defer` (the system honors your `preferredSystemGestureState`), and `.disabled` (macOS only). Both getters also return whether the player customized the setting; re-read them as `settingsUpdates` (an `AsyncSequence`) delivers changes. Operations are only permitted while a game controller is connected.
 
 Also in the 27 SDKs: `GCControllerElement.SystemGestureState.alwaysReceive` is deprecated — prefer `.disabled` (via `preferredSystemGestureState`) when your game needs full control of an element bound to a system gesture, such as the Options-button screenshot long press.
 
@@ -318,7 +318,7 @@ To align buffered input with the accessory's tracked pose, pass an ARKit accesso
 
 ## 8. Mouse and Keyboard as Game Input (GCMouse / GCKeyboard)
 
-iPad mice/trackpads, Catalyst, and iPhone Mirroring put a real mouse and keyboard in front of your game. GameController treats them like controllers (iOS 14) — same connect-notification + handler pattern as `GCController`, raw deltas instead of UIKit gestures:
+iPad mice/trackpads, Catalyst, and iPhone Mirroring put a real mouse and keyboard in front of your game. GameController treats them like controllers — same connect-notification + handler pattern as `GCController`, raw deltas instead of UIKit gestures:
 
 ```swift
 NotificationCenter.default.addObserver(
@@ -422,7 +422,7 @@ App-level touch (tracking loops, hit targets, exclusivity, system gestures): axi
 | Camera over-rotates on touch | Use `TCTouchpad` with `reportsRelativeValues = true` instead of mapping the right stick directly |
 | On-screen button prompts name the wrong button | Players remap buttons in Settings. When `physicalInputProfile.hasRemappedElements`, resolve prompts with `mappedElementAlias(forPhysicalInputName:)` / `mappedPhysicalInputNames(forElementAlias:)`, and refresh them on every return to foreground — mappings can change while backgrounded |
 | Touch on a Mac moves the camera or cursor erratically | `GCMouse` deltas from touch jump between touch points — set `NSIsTouchNative` and handle touch with recognizers, or read each mouse event's location (Section 9) |
-| `GCControllerHomeButtonSettingsManager` calls fail | Only permitted while a game controller is connected; init is failable — guard it |
+| `GCControllerHomeButtonSettingsManager` calls throw or read `.unavailable` | Only permitted while a game controller is connected — catch the error and retry after a controller connects |
 
 ## Resources
 

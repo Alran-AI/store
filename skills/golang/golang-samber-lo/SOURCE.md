@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/golang-samber-lo` from https://github.com/samber/cc-skills-golang
-at commit d68d80aec298e1b74b37c2a472c002b5217248b3 (2026-11-08), under the MIT licence.
+at commit 1b7e24ca9d0f8eca70064ebb4ce81d5b0dfbb0b0 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Samuel Berthe
 

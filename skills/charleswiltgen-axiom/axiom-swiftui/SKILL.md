@@ -16,7 +16,7 @@ license: MIT
 > Available here: `skills/swiftui-architecture-auditor.md`, `skills/swiftui-layout-auditor.md`, `skills/swiftui-nav-auditor.md`, `skills/swiftui-performance-analyzer.md`, `skills/textkit-auditor.md`, `skills/ux-flow-auditor.md`.
 > Homed in another suite: `axiom-design/skills/liquid-glass-auditor.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -35,22 +35,23 @@ license: MIT
 | Layout breaks on iPad/rotation | See `skills/layout.md` |
 | State lost on resize/rotation (scroll, selection, focus, drafts) | See `skills/layout.md` (State Survives the Transition) |
 | Layout API reference | See `skills/layout-ref.md` |
-| Performance/lag/slow scroll | See `skills/swiftui-performance.md` |
+| Performance/lag/slow scroll, including profiling it headless with `xcprof` | See `skills/swiftui-performance.md` |
+| Views update too often, one change redraws many views, or what drives an update | See `skills/swiftui-performance.md` (Problem 2; measure with `xcprof`), then `skills/debugging-diag.md` Pattern D2 |
 | Architecture/testability | See `skills/architecture.md` |
 | `@State` object rebuilt every view init, or an `init` assignment ignored at runtime | See `skills/architecture.md` (`@State` is a macro now) |
 | Animation issues | See `skills/animation-ref.md` |
 | Stacks/grids/outlines | See `skills/containers-ref.md` |
-| Custom containers / List replacement (iOS 18+) | See `skills/containers-ref.md` Part 7 |
+| Custom containers / List replacement | See `skills/containers-ref.md` Part 7 |
 | Search implementation | See `skills/search-ref.md` |
 | Toolbars, ToolbarItem, sheet button placement, customization | See `skills/toolbars.md` |
-| Navigation subtitle: `navigationSubtitle`, `.title` / `.subtitle` / `.largeTitle` / `.largeSubtitle` placements (iOS 26) | See `skills/toolbars.md` (Pattern 14) |
+| Navigation subtitle: `navigationSubtitle`, `.title` / `.subtitle` / `.largeTitle` / `.largeSubtitle` placements | See `skills/toolbars.md` (Pattern 14) |
 | Sheets, detents, popovers, fullScreenCover, presentation adaptation | See `skills/presentations.md` |
 | Multi-column Table, sortable/resizable columns (iPad/Mac; collapses to first column in compact) | See axiom-macos (skills/swiftui-differences.md) |
 | Inspector panel (`.inspector` — trailing column in regular width, sheet in compact) | See axiom-macos (skills/swiftui-differences.md) |
 | Gesture conflicts | See `skills/gestures.md` |
 | Section index — the vertical A–Z index strip / alphabet scrubber on a list's trailing edge, jump-to-section | See `skills/26-ref.md` (Section Index) |
 | List section margins / insets around a `Section` | See `skills/26-ref.md` (Section Margins) |
-| Web content — `WebView` / `WebPage`, scroll modifiers, WebView-in-NavigationStack | See `skills/26-ref.md` (WebView & WebPage) |
+| Web content — `WebView` / `WebPage` (and the `WKWebView` API they lack), navigation policy, new-tab / `target="_blank"` links, local HTML, JavaScript calls and message handlers, scroll modifiers, WebView-in-NavigationStack | See `skills/26-ref.md` (WebView & WebPage) |
 | iPhone Duo / foldable iPhone: poses, vertical bars, the fold, arrangements, hinge, scene accessories (SwiftUI and UIKit) | See `skills/iphone-duo.md` |
 | iOS 26 features | See `skills/26-ref.md` |
 
@@ -84,8 +85,9 @@ These topics are part of the broader iOS UI domain but live in separate suites:
 ## Conflict Resolution
 
 **axiom-swiftui vs axiom-performance**: When UI is slow (e.g., "SwiftUI List slow"):
-1. **Try axiom-swiftui FIRST** — Domain-specific fixes (LazyVStack, view identity, @State optimization) often solve UI performance in 5 minutes
+1. **Try axiom-swiftui FIRST** — Domain-specific fixes (LazyVStack, view identity, @State optimization) often solve UI performance problems
 2. **Only use axiom-performance** if domain fixes don't help — Profiling takes longer and may confirm what domain knowledge already knows
+3. **The user asks to profile or measure** → profile now: `skills/swiftui-performance.md` (Headless section) or the `performance-profiler` agent
 
 ## Decision Tree
 
@@ -97,7 +99,7 @@ digraph swiftui {
     start -> what;
     what -> "skills/debugging.md" [label="view not updating"];
     what -> "skills/nav.md" [label="navigation"];
-    what -> "skills/swiftui-performance.md" [label="slow/lag"];
+    what -> "skills/swiftui-performance.md" [label="slow/lag, updates too often"];
     what -> "skills/layout.md" [label="adaptive layout"];
     what -> "skills/containers-ref.md" [label="stacks/grids/outlines"];
     what -> "skills/architecture.md" [label="feature architecture"];
@@ -123,26 +125,27 @@ digraph swiftui {
 
 - Architecture audit → Launch `swiftui-architecture-auditor` agent
 - Performance scan → Launch `swiftui-performance-analyzer` agent or `/axiom:audit swiftui-performance`
+- Profile the running app (SwiftUI template on a Mac or device, read with `xcprof`) → Launch `performance-profiler` agent or `/axiom:profile`
 - Navigation audit → Launch `swiftui-nav-auditor` agent or `/axiom:audit swiftui-nav`
 - Layout audit → Launch `swiftui-layout-auditor` agent or `/axiom:audit swiftui-layout`
 - UX flow audit → Launch `ux-flow-auditor` agent or `/axiom:audit ux-flow`
-- Liquid Glass scan → Launch `liquid-glass-auditor` agent or `/axiom:audit liquid-glass` (detects migration opportunities AND adoption-completeness gaps: variant discipline for media surfaces, glass-on-glass nesting, unstyled pre-26 fallbacks, semantic toolbar placement, `Tab(role: .search)`, the `UIDesignRequiresCompatibility` opt-out; scores ADOPTED / PARTIAL / NOT ADOPTED)
-- TextKit scan → Launch `textkit-auditor` agent or `/axiom:audit textkit` (detects fallback triggers, glyph APIs that corrupt complex scripts, missing Writing Tools wiring, AND architectural gaps like missing fallback observation, SwiftUI wrappers dropping TextKit 2 properties, missing `isWritingToolsActive` guards; scores MODERN / MIXED / LEGACY)
+- Liquid Glass scan → Launch `liquid-glass-auditor` agent or `/axiom:audit liquid-glass` (detects migration opportunities AND adoption-completeness gaps: variant discipline for media surfaces, glass-on-glass nesting, semantic toolbar placement, `Tab(role: .search)`, the `UIDesignRequiresCompatibility` opt-out; scores ADOPTED / PARTIAL / NOT ADOPTED)
+- TextKit scan → Launch `textkit-auditor` agent or `/axiom:audit textkit` (detects fallback triggers, glyph-API code that treats a glyph as a character and so breaks on complex scripts, missing Writing Tools wiring, AND architectural gaps like missing fallback observation, SwiftUI wrappers dropping TextKit 2 properties, missing `isWritingToolsActive` guards; scores MODERN / MIXED / LEGACY)
 
 ## Anti-Rationalization
 
 | Thought | Reality |
 |---------|---------|
-| "Simple SwiftUI layout, no need" | SwiftUI layout has 12 gotchas. `skills/layout.md` covers all of them. |
-| "I know how NavigationStack works" | Navigation has state restoration, deep linking, and identity traps. `skills/nav.md` prevents 2-hour debugging. |
-| "It's just a view not updating" | View update failures have 4 root causes. `skills/debugging.md` diagnoses in 5 min. |
+| "Simple SwiftUI layout, no need" | Layouts break in window sizes nobody tested. `skills/layout.md` has the 6 anti-patterns to avoid. |
+| "I know how NavigationStack works" | Navigation has state restoration, deep linking, and identity traps. `skills/nav.md` covers them. |
+| "It's just a view not updating" | View update failures have 5 common root causes. `skills/debugging.md` works through them. |
 | "I'll just add .animation()" | Animation issues compound. `skills/animation-ref.md` has the correct patterns. |
 | "No architecture needed" | Even small features benefit from separation. `skills/architecture.md` prevents refactoring debt. |
 | "I know .searchable" | Search has 6 gotchas. `skills/search-ref.md` covers all of them. |
-| "I'll just add a Done button" | Sheets without Cancel break the HIG (updated 2026-03-24). `.cancellationAction` / `.confirmationAction` produce HIG-correct placement automatically — `skills/toolbars.md` Pattern 2 has the rules. |
-| "A sheet is a sheet, nothing to configure" | Detents, compact adaptation, background interaction, and iOS 18 sizing decide how it behaves across window shapes. `skills/presentations.md` covers the adaptation traps (landscape sheets silently become full-screen covers). |
-| "Previews are slow forever, I'll just use the simulator" | Five concrete fixes in `skills/previews.md`. Rule 4 (auto-refresh off) is 30 seconds and often halves perceived slowness. |
-| "`@State` is lazy in Xcode 27, I read the release notes" | Only when the property is `private`/`fileprivate` **and** the deployment target is iOS 17 or later — below 17 the private case silently keeps the old eager behavior. `skills/architecture.md` has the gate, the three TN3211 breaks, and the one that compiles and is wrong at runtime. |
-| "I'll just write a wrapper view for `@State` in this preview" | `@Previewable @State` (Xcode 16+) eliminates that boilerplate. `skills/previews-ref.md` has the macro signature. |
+| "I'll just add a Done button" | A sheet with Done but no Cancel or Back breaks the HIG (updated 2026-03-24). `.cancellationAction` / `.confirmationAction` produce HIG-correct placement automatically — `skills/toolbars.md` Pattern 2 has the rules. |
+| "A sheet is a sheet, nothing to configure" | Detents, compact adaptation, background interaction, and sheet sizing decide how it behaves across window shapes. `skills/presentations.md` covers the adaptation traps (landscape sheets silently become full-screen covers). |
+| "Previews are slow forever, I'll just use the simulator" | Five concrete fixes in `skills/previews.md`. Rule 4 (auto-refresh off) is one setting. |
+| "`@State` is lazy in Xcode 27, I read the release notes" | Only when the property is `private`/`fileprivate` — any wider access silently keeps the old eager behavior. `skills/architecture.md` has the gate, the three TN3211 breaks, and the one that compiles and is wrong at runtime. |
+| "I'll just write a wrapper view for `@State` in this preview" | `@Previewable @State` eliminates that boilerplate. `skills/previews-ref.md` has the macro signature. |
 | "I'll just rebuild and relaunch every time" | Hot reload edits the running app in place, state preserved. `skills/hot-reload.md` has the InjectionNext + Inject setup and the verify-via-`xclog` loop. |
 | "Duo is just a bigger iPhone; my layout already resizes" | Bars move to the side, the fold divides the screen, and the outer display can't open windows. `skills/iphone-duo.md` covers what resizing alone misses. |

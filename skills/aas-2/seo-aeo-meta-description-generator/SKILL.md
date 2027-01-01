@@ -4,6 +4,9 @@ description: "Writes title tags, meta descriptions, Open Graph tags, and Twitter
 risk: safe
 source: community
 date_added: "2026-04-01"
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/8ceef051c68554766b135d7d51675f033f203bd3/LICENSE-CONTENT"
+license_attribution: "Guide submitted by prewsh in PR #1460. Covers the replacement guide only. Applies to original written content. Code and third-party material have separate terms."
 ---
 
 # Meta Description Generator Skill
@@ -22,18 +25,14 @@ tags for any page. Trigger phrases include: "write meta tags",
 ````json
 {
   "page_title": "string — working title of the page",
-  "page_type": "landing-page | blog-post | pillar-page | 
-                product-page | homepage | category-page",
+  "page_type": "landing-page | blog-post | pillar-page | product-page | homepage | category-page",
   "primary_keyword": "string — the main keyword this page targets",
   "secondary_keywords": ["string"],
-  "content_summary": "string — 2–4 sentences describing 
-                       what the page covers and who it is for",
+  "content_summary": "string — 2–4 sentences describing what the page covers and who it is for",
   "target_audience": "string — who is searching for this page",
   "cta_intent": "learn | buy | try | compare | download | sign-up",
-  "usp": "string — the single strongest differentiator 
-          or benefit to lead with",
-  "brand_name": "string — optional, include if brand 
-                 should appear in title tag"
+  "usp": "string — the single strongest differentiator or benefit to lead with",
+  "brand_name": "string — optional, include if brand should appear in title tag"
 }
 ````
 

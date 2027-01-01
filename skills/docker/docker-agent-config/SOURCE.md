@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/docker-agent-config` from https://github.com/docker/skills
-at commit a65ae5b65d22f0613375d6c3e5ea8bb287698cc0 (2026-11-13), under the Apache-2.0 licence.
+at commit 80c327c9d2303393b0604aa04a61bfe84bb0e739 (2026-12-22), under the Apache-2.0 licence.
 
 Copyright 2026 Docker, Inc.
 

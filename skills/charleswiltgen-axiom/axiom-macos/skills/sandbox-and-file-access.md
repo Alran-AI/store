@@ -24,10 +24,10 @@ If you're doing ANY of these, STOP and use the patterns in this skill:
 
 #### 1. Never testing in a sandboxed environment
 ```swift
-// You built and ran from Xcode, it worked, you shipped.
+// Debug signed without App Sandbox, Release with it: it worked in Xcode, you shipped.
 // Then users report "can't open files" or "settings lost."
 ```
-**Why this fails**: Xcode debug builds do NOT enable the sandbox by default. Your app has full disk access during development. Every file operation that works in debug can silently fail in release. This is the #1 cause of "works on my machine" bugs in macOS development.
+**Why this fails**: A build is sandboxed only if it is signed with the `com.apple.security.app-sandbox` entitlement; the build configuration doesn't decide it. A target without the App Sandbox capability is unrestricted by the sandbox in every configuration (privacy prompts and file permissions still apply), and when Debug and Release sign different entitlements, file operations that work in one can fail in the other.
 
 #### 2. Hardcoding file paths
 ```swift
@@ -78,14 +78,19 @@ The App Sandbox is a kernel-level access control system. It restricts your app t
 
 Everything else is denied at the kernel level. No amount of error handling in your code can work around a sandbox denial — the operation simply fails.
 
-### Why Debug Builds Bypass It
+### When a Build Isn't Sandboxed
 
-Xcode's default debug configuration does NOT sandbox your app. This means:
-- `FileManager` calls succeed on any path
-- Network connections work without entitlements
-- Hardware access works without permission prompts
+Only the signed `com.apple.security.app-sandbox` entitlement turns the sandbox on. Xcode's macOS app template sets `ENABLE_APP_SANDBOX = YES` for every configuration, so a new app is sandboxed in Debug and Release alike. A build without the entitlement is unsandboxed whatever its configuration:
+- `FileManager` calls succeed on any path file permissions and privacy grants allow
+- Network connections work without network entitlements
+- Camera and microphone need no sandbox entitlement (Hardened Runtime still needs `com.apple.security.device.camera` / `device.audio-input`, and privacy prompts still appear)
 
-This is convenient for development but dangerous for shipping. You must test in the sandbox before release.
+When sandbox behavior differs between Debug and Release, first check whether they sign different entitlements (separate `.entitlements` files, or a per-configuration `ENABLE_APP_SANDBOX`):
+
+```bash
+codesign -d --entitlements - Debug/MyApp.app
+codesign -d --entitlements - Release/MyApp.app
+```
 
 ### How to Test in the Sandbox
 
@@ -95,9 +100,9 @@ This is convenient for development but dangerous for shipping. You must test in 
 3. View > Columns > Sandbox
 4. Check that your app shows "Yes" in the Sandbox column
 
-If it shows "No", your app is not sandboxed in debug. To enable it:
+If it shows "No", this build is not sandboxed. To enable it:
 
-#### Method 2: Enable sandbox in debug
+#### Method 2: Add the App Sandbox capability
 1. Select your target in Xcode
 2. Signing & Capabilities tab
 3. Add "App Sandbox" capability if not present
@@ -109,7 +114,7 @@ If it shows "No", your app is not sandboxed in debug. To enable it:
 xcodebuild archive -scheme MyApp -archivePath MyApp.xcarchive
 xcodebuild -exportArchive -archivePath MyApp.xcarchive \
   -exportOptionsPlist ExportOptions.plist -exportPath ./build
-# Run the exported app — it will be sandboxed
+# Sandboxed only if signed with com.apple.security.app-sandbox; exporting doesn't add it
 ```
 
 #### Method 4: TestFlight
@@ -138,7 +143,8 @@ Need to access a file?
 │  └─ Use App Group container
 └─ Need access to arbitrary files?
    └─ User must grant Full Disk Access in System Settings
-      (you cannot request this programmatically)
+      (you cannot request this programmatically; from macOS 27.3
+      users may grant it for some folders only — see below)
 ```
 
 ### SwiftUI File Import
@@ -205,7 +211,7 @@ URLs from `NSOpenPanel`, `NSSavePanel`, and Dock drag-and-drop come with securit
 
 ## Security-Scoped Bookmarks
 
-This is the pattern developers get wrong most often. Follow every step.
+This pattern is easy to get wrong. Follow every step.
 
 **Entitlement prerequisite.** Creating `.withSecurityScope` bookmarks requires the bookmark entitlement: `com.apple.security.files.bookmarks.app-scope` for app-scoped bookmarks, `com.apple.security.files.bookmarks.document-scope` for document-relative ones. If `bookmarkData(options: .withSecurityScope)` throws, or a resolved bookmark's `startAccessingSecurityScopedResource()` always returns `false` despite valid data, a missing bookmark entitlement is the usual cause — check it before debugging the code. (Recent macOS is sometimes lenient and resolves bookmarks without it, but Apple still documents it as required — declare it so you're not depending on undocumented behavior.)
 
@@ -339,6 +345,33 @@ macOS 27 no longer prompts when an app accesses files in another developer team'
 
 Code that reads or writes another team's container now fails at runtime with no prompt. An App Group does not route around this, because the release note covers other teams' group containers too. Sign both apps under one team and share an App Group, or have the user allow the access in Privacy & Security.
 
+## Full Disk Access and Controlling Other Apps (macOS 27.3)
+
+macOS 27.3 (release notes, 192585326) changes how users grant two broad permissions. Only new requests see it; earlier grants stay in effect.
+
+- **Full Disk Access can cover only some folders.** Apple guides users to grant just the folders a workflow needs. Treat a permission error in one folder as "no access there", never as empty or deleted: a backup or sync that prunes would remove the good copy. Keep going with the rest, rule out POSIX permissions and the sandbox, then tell the user which folders to add. Never read FDA as the whole disk.
+- **Don't rely on the `Privacy_AllFiles` deep link.** macOS 27.3 no longer supports `x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles` (194595765, macOS 27.3 release notes): on macOS 27.3 it opens the Privacy & Security list, not Full Disk Access, while `Privacy_Camera` still opens its own pane. Name the setting instead: System Settings › Privacy & Security › Full Disk Access.
+- **Device Control and Data Access is now two settings**: System & App Protection Override (controlling other apps) and Accessibility. Users pick the requesting app from a list, and Apple guides them to allow only specific apps for System & App Protection Override. They can set an app to ask every time it needs access, for this and for Full Disk Access. A transparency indicator shows while your app controls another through System & App Protection Override.
+- **Check per target app.** `AXIsProcessTrusted()` now returns `true` once the user may have allowed at least one app, so it no longer means "can control anything". Ask about the apps you need. Asking the user is asynchronous and doesn't change the value returned: an app the user is about to approve still reads `false`, so check again later. Before 27.3, use `AXIsProcessTrusted()`.
+
+```swift
+@preconcurrency import ApplicationServices   // kAXTrustedCheckOptionPrompt is a mutable global
+
+@available(macOS 27.3, *)
+func canControl(_ bundleIDs: [String], askUser: Bool) -> Bool {
+    let options = [
+        kAXTrustedCheckOptionTargetBundleIdentifier: bundleIDs as CFArray,
+        kAXTrustedCheckOptionPrompt.takeUnretainedValue(): askUser,   // asks about apps not yet allowed; doesn't change this result
+    ] as CFDictionary
+    return AXIsProcessTrustedWithOptions(options)
+}
+// Every app: [kAXTrustedCheckOptionTargetBundleIdentifier: kAXTrustedCheckTargetAllApplications]
+// (use the constant, not its value)
+```
+
+- **The answer is advisory.** Each target app decides per request; a refused request fails with `kAXErrorAPIDisabled`, which now means "not allowed to make accessibility requests to that app". Handle that error on every request, and never cache the trust result: access can change at any time.
+- **Entitlements**: backup apps that rely on Full Disk Access, and assistive-technology apps that rely on Accessibility, can request an entitlement that keeps the pre-27.3 experience for new installs. Apple hasn't published the details yet (27.3 release notes: "Additional entitlement details will be available soon"); for now, apps it already knows of keep the old experience without one.
+
 ## Entitlements
 
 ### Core Sandbox Entitlement
@@ -424,7 +457,7 @@ Quinn "The Eskimo!" from Apple DTS recommends this flow for macOS access issues:
 
 3. **Check for stale bookmarks** — If accessing a previously bookmarked file, the bookmark may be stale (file moved/renamed). Check the `bookmarkDataIsStale` flag.
 
-4. **Check the code signing identity** — macOS 14+ associates sandbox containers with code signatures. Different signatures (debug vs release, different teams) trigger permission prompts or denials.
+4. **Check the code signing identity** — macOS associates sandbox containers with code signatures. Different signatures (debug vs release, different teams) trigger permission prompts or denials.
 
 ### Common Violation Messages
 
@@ -449,7 +482,7 @@ log stream --predicate "subsystem == 'com.apple.sandbox.reporting'" --level debu
 
 | Mistake | Symptom | Fix |
 |---------|---------|-----|
-| Not testing in sandbox | Works in debug, crashes in release | Enable sandbox in debug OR test release/TestFlight builds |
+| Not testing in sandbox | Works in one configuration, fails in another | Sign every configuration with the App Sandbox entitlement; compare with `codesign -d --entitlements -` |
 | Not calling `stopAccessingSecurityScopedResource()` | File access stops working after many open/close cycles | Always use `defer` to balance every `start` with `stop` |
 | Storing bookmarks in UserDefaults | Bookmark data lost or corrupted | Store in dedicated file in app container |
 | Not checking `bookmarkDataIsStale` | Access fails after file is moved/renamed | Check flag and recreate bookmark when stale |

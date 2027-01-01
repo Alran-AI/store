@@ -10,14 +10,14 @@ description: Defines integration/E2E skeleton annotations, lane and file contrac
 | Lane | Observable boundary | Dependencies |
 |------|---------------------|--------------|
 | `integration` | Interactions within a process, including framework-rendered UI and module/API handlers | Real participating components; mock only outside the claimed boundary |
-| `fixture-e2e` | Actual UI behavior in a real browser with deterministic fixtures | Fixtures may replace dependencies outside the claimed boundary |
+| `fixture-e2e` | Actual UI behavior in the real UI runtime (browser, simulator, emulator, or device) with deterministic fixtures | Fixtures may replace dependencies outside the claimed boundary |
 | `service-integration-e2e` | Outcome depends on actual cross-service interaction or persistence | Required local services and stores are real; stubs only outside that proof boundary |
 
 ## Test Skeleton Specification
 
 ### Required Comment Patterns
 
-Each test MUST include the following annotations:
+Each planned case includes the following annotations. Shared values may appear once at file level:
 
 ```
 AC: [Original acceptance criteria text]
@@ -29,7 +29,7 @@ Selection evidence: [required claim, uncovered failure, and why cheaper existing
 
 Use the project's comment syntax to wrap these annotations (e.g., `//` for C-family, `#` for Python/Ruby/Shell).
 
-`Selection evidence` serves test selection and planning, so the implementing task removes it when it makes the test executable.
+Keep `Selection evidence` with each pending case until that case becomes executable.
 
 ### Verification Items (Optional)
 
@@ -42,11 +42,11 @@ Verification items:
 
 ## Test File Naming Convention
 
+Name test files by the repository's existing convention and the project runner's discovery rule; the `@lane:` annotation is the source of truth for lane routing. When the repository has no lane-separating convention and its runner discovers `*.test.*` files, use:
+
 - Integration tests: `*.int.test.*` or `*.integration.test.*`
 - fixture-e2e tests: `*.fixture.e2e.test.*` (or organize under `tests/e2e/fixture/`)
 - service-integration-e2e tests: `*.service.e2e.test.*` (or organize under `tests/e2e/service/`)
-
-The test runner or framework in the project determines the appropriate file extension. Repos that already use a single `*.e2e.test.*` convention may keep it as long as each file declares `@lane:` in its header — the lane annotation is the source of truth for routing.
 
 ## Route Parity for Shared Mutations
 

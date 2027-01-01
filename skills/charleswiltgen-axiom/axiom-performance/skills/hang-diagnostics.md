@@ -1,11 +1,11 @@
 
 # Hang Diagnostics
 
-Systematic diagnosis and resolution of app hangs. A hang occurs when the main thread is blocked for more than 1 second, making the app unresponsive to user input.
+Systematic diagnosis and resolution of app hangs. A hang occurs when the main thread is busy or blocked long enough that the app stops responding to user input; most of Apple's tools report it once the main run loop is unresponsive for more than 250 ms.
 
-## Why xcsym rejected my hang .ips
+## axsym and hang reports
 
-xcsym's `crash` subcommand explicitly rejects `.ips` files of type `hang` because hang analysis has a different workflow from crash analysis. If xcsym returned `{"error":"hang_report"}` (bug_type=298), you're in the right place — this skill is the authoritative path for hang diagnosis. See `axiom-tools (skills/xcsym-ref.md)` for the crash-focused workflow.
+axsym's `crash` subcommand analyzes crashes and doesn't recognize hang reports, so use this skill for a hang. An `.ips` that axsym answers with `{"error":"jetsam_report"}` is a memory kill, not a hang: go to `memory-debugging.md`. See `axiom-tools (skills/axsym-ref.md)` for the crash-focused workflow.
 
 ## Red Flags — Check This Skill When
 
@@ -21,10 +21,10 @@ xcsym's `crash` subcommand explicitly rejects `.ips` files of type `hang` becaus
 
 ## What Is a Hang
 
-A **hang** is when the main runloop cannot process events for more than 1 second. The user taps, but nothing happens.
+A **hang** is when the main runloop cannot process events for more than 250 ms — the threshold most of Apple's tools use, including Organizer's hang rate (the Hangs instrument also lets you pick a lower one). Organizer hang *reports* with backtraces are captured only for hangs of 1 s or longer. The user taps, but nothing happens.
 
 ```
-User taps → Main thread busy/blocked → Event queued → 1+ second delay → HANG
+User taps → Main thread busy/blocked → Event queued → >250 ms delay → HANG
 ```
 
 **Key distinction**: The main thread handles ALL user input. If it's busy or blocked, the entire UI freezes.
@@ -33,9 +33,9 @@ User taps → Main thread busy/blocked → Event queued → 1+ second delay → 
 
 | Issue | Duration | User Experience | Tool |
 |-------|----------|-----------------|------|
-| **Hang** | >1 second | App frozen, unresponsive | Time Profiler, System Trace |
-| **Hitch** | 1-3 frames (16-50ms) | Animation stutters | Animation Hitches instrument |
-| **Lag** | 100-500ms | Feels slow but responsive | Time Profiler |
+| **Hang** | >250 ms | App frozen, unresponsive | Time Profiler, System Trace |
+| **Hitch** | A frame appears later than expected, by one refresh or many | Scrolling or animation stutters | Animation Hitches instrument |
+| **Lag** | 100-250 ms | Feels slow but responsive | Time Profiler |
 
 **This skill covers hangs.** For hitches, see `axiom-swiftui` (performance reference). For general lag, see `axiom-performance (skills/performance-profiling.md)`.
 
@@ -128,9 +128,9 @@ START: App hangs reported
 
 ## Hang Window Workflow
 
-`xcprof analyze` runs main-thread hang detection automatically on every invocation (not opt-in): the `## Main thread (approximate)` section reports the largest gap between consecutive main-thread samples (`max gap`) and a `candidate stalls` count — a strong signal that a hang occurred and how long the worst one was. It's *approximate* because cpu-profile only samples running threads, so a large gap is a candidate stall, not a confirmed one. The actionable follow-up is to re-scope to the hang window and attribute the samples to your own code.
+`xcprof analyze` reports what the Hangs instrument measured: `hangs` with `count`, `severe` and `top_by_duration[]`, each with an exact `start_ms` and `duration_ms`. The `cpu`, `network`, `full` and `full-ios` presets record it. The follow-up is to re-scope to a hang's window and attribute the samples to your own code.
 
-**Step 1 — Bound the window.** xcprof reports the stall's *duration* (`max gap`), not its start time, so estimate the window from when you observed the freeze: a MetricKit hang report's timestamp, a user-visible stall, or the Instruments timeline (`--open`). Example: a ~5s freeze around the 2s mark → window ≈ 2000–7000ms.
+**Step 1 — Bound the window.** Use the hang's `start_ms` and `start_ms + duration_ms`. A trace recorded without Hangs reports `hangs` as `not_present`; then use the `## Main thread (approximate)` section's `max gap` and `candidate stalls`. Those come from gaps between CPU samples, which cover running threads only, so a gap is a candidate stall with a duration and no start time. Take the start from a MetricKit hang report's timestamp, a user-visible stall, or the Instruments timeline (`--open`).
 
 **Step 2 — Re-scope and attribute to app code.**
 
@@ -168,13 +168,14 @@ The answer is now "`ImageStore.thumbnail(for:)` runs ~2.9s on the main thread" (
 1. **Launch Instruments** → Select System Trace template
 2. **Record during hang** → Capture thread states
 3. **Find main thread** → Filter to main thread
-4. **Look for red/orange** → Blocked states
+4. **Look for gray** → Blocked states (red and orange mean the thread wants CPU, not that it is waiting)
 5. **Examine blocking reason** → Lock, semaphore, IPC
 
 **Thread states**:
 - **Running (blue)**: Executing code
-- **Preempted (orange)**: Runnable but not scheduled
-- **Blocked (red)**: Waiting for resource
+- **Preempted (orange)**: Interrupted by higher-priority work
+- **Runnable (red)**: Has work scheduled but no CPU available
+- **Blocked (gray)**: Waiting for a resource
 
 ## Common Hang Patterns and Fixes
 
@@ -342,8 +343,9 @@ func application(_ application: UIApplication,
     return true
 }
 
-func applicationDidBecomeActive(_ application: UIApplication) {
-    // Defer non-essential work
+// UIWindowSceneDelegate — applicationDidBecomeActive(_:) is deprecated and not called under UIScene lifecycle
+func sceneDidBecomeActive(_ scene: UIScene) {
+    // Defer non-essential work (runs on every activation — guard work that should run once)
     Task {
         await loadUserDataInBackground()
     }
@@ -384,7 +386,7 @@ func processImage(_ image: UIImage) {
 The Organizer shows aggregated hang data from users who opted into sharing diagnostics.
 
 **Reading the report**:
-1. **Hang Rate**: Hangs per day per device
+1. **Hang Rate**: Seconds per hour the app is unresponsive, counting only hangs over 250 ms (median and 90th percentile)
 2. **Call Stack**: Where the hang occurred
 3. **Device/OS breakdown**: Which configurations affected
 
@@ -481,11 +483,11 @@ sysdiagnose includes a stackshot (`stacks-*.ips`): per-thread backtraces of ever
 3. Retrieve: Settings > Privacy & Security > Analytics & Improvements > Analytics Data > `sysdiagnose_….tar.gz` — share via AirDrop
 4. Stackshot frames are unsymbolicated (program-counter offsets) — symbolicate against the app and framework dSYMs
 
-A sysdiagnose captured after the app recovers or relaunches shows nothing useful about the hang — the most common reason "sysdiagnose has no stacks for my process".
+A sysdiagnose captured after the app recovers or relaunches shows nothing useful about the hang — check the capture timing first when "sysdiagnose has no stacks for my process".
 
 ### Analytics Data .ips reports
 
-The same Settings > Analytics Data list holds `.ips` reports users can share directly: crashes, watchdog kills (`0x8badf00d`), and hang reports. An empty list is no signal (see Watchdog Terminations above).
+The same Settings > Analytics Data list holds `.ips` reports users can share directly: crashes, watchdog kills (`0x8badf00d`), hang reports, and `JetsamEvent` reports, which are memory kills, not hangs. An empty list is no signal (see Watchdog Terminations above).
 
 **Prefer MetricKit for ongoing capture** — MXHangDiagnostic needs no user action at all; see the MetricKit section above and `axiom-performance (skills/metrickit-ref.md)`.
 

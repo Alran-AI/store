@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.github/skills/azure-typespec-sdk-naming` from https://github.com/Azure/azure-rest-api-specs
-at commit 03baad733d8173f754e4881cf1a336a6349dacaf (2026-11-18), under the MIT licence.
+at commit d3bcbfaa6d922b52f8e7a49268b234e3930c628b (2026-12-31), under the MIT licence.
 
 Copyright (c) 2017 Microsoft
 

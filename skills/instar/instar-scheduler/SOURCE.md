@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/instar-scheduler` from https://github.com/JKHeadley/instar
-at commit f818981e2d370b3fe0ab2c21b19d2571ea2d5f9d (2026-11-18), under the MIT licence.
+at commit 2604b7a24172041098f30929f0defca7e9ba165a (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 SageMind AI
 

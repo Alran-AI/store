@@ -29,10 +29,12 @@ source_type: community
 source: community
 date_added: '2026-09-21'
 risk: critical
+license: Apache-2.0
+license_source: "https://github.com/monte-carlo-data/mc-agent-toolkit/blob/bcc737367b0a5bd08a7f85b44444e92b8036f449/LICENSE"
+license_attribution: "Adapted for AAS from monte-carlo-data/mc-agent-toolkit (skills/context-detection/SKILL.md)."
 ---
 ## When to Use
-- Use when this upstream workflow matches the user's stated goal.
-- Use when the task requires the procedures documented in this skill.
+- Use when a data request is ambiguous and you need to identify the relevant Monte Carlo asset, incident or monitoring workflow.
 
 # Monte Carlo Context Detection
 
@@ -160,10 +162,9 @@ If the user is **actively editing** a dbt model file (making code changes, not j
 
 ## Examples
 
-```text
-User: Apply this skill to my current task.
-Assistant: Follow the workflow in this skill, cite limitations, and ask before risky steps.
-```
+> The dashboard looks wrong. Should we check the table or investigate an alert?
+
+Use the dashboard lineage and available incident details to identify the relevant asset. Route a named anomaly to root-cause analysis or a general status request to asset health.
 
 ## Limitations
 

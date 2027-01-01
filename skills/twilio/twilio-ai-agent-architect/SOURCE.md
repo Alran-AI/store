@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/twilio/twilio-ai-agent-architect` from https://github.com/twilio/skills
-at commit bb61456b5ac968d70d185f0a3df59511e58951ae (2026-11-10), under the MIT licence.
+at commit 10beb411cb5ddcecc016a9c740906a4f521cbcde (2026-12-21), under the MIT licence.
 
 Copyright (c) 2026 Twilio
 

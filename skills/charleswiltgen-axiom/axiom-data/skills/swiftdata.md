@@ -7,8 +7,6 @@ Apple's native persistence framework using `@Model` classes and declarative quer
 
 **Core principle** Reference types (`class`) + `@Model` macro + declarative `@Query` for reactive SwiftUI integration.
 
-**Requires** iOS 17+, Swift 5.9+
-**Target** iOS 26+ (this skill focuses on latest features)
 **License** Proprietary (Apple)
 
 ## When to Use SwiftData
@@ -17,13 +15,13 @@ Apple's native persistence framework using `@Model` classes and declarative quer
 - ✅ Native Apple integration with SwiftUI
 - ✅ Simple CRUD operations
 - ✅ Automatic UI updates with `@Query`
-- ✅ CloudKit sync (iOS 17+)
+- ✅ CloudKit sync
 - ✅ Reference types (classes) with relationships
 
 #### Use SQLiteData instead when
 - Need value types (structs)
 - CloudKit record sharing (not just sync)
-- Large datasets (50k+ records) with specific performance needs
+- Large datasets where profiling shows SwiftData is the bottleneck
 
 #### Use GRDB when
 - Complex raw SQL required
@@ -55,10 +53,10 @@ These are real questions developers ask that this skill is designed to answer:
 → The skill explains CloudKit constraints: all properties must be optional or have defaults, explains why (network timing), and shows fixes
 
 #### 6. "I want to show users when their data is syncing to iCloud and what happens when they're offline."
-→ The skill shows monitoring sync status with notifications, detecting network connectivity, and offline-aware UI patterns
+→ The skill points to `skills/cloud-sync.md`, which covers sync-status monitoring and offline-aware UI
 
 #### 7. "I need to share a playlist with other users. How do I implement CloudKit record sharing?"
-→ The skill covers CloudKit record sharing patterns (iOS 26+) with owner/permission tracking and sharing metadata
+→ SwiftData has no sharing API; the skill routes record sharing to SQLiteData and CKShare to `skills/cloudkit-ref.md`
 
 #### Performance & Optimization
 
@@ -66,7 +64,7 @@ These are real questions developers ask that this skill is designed to answer:
 → The skill covers performance patterns, batch fetching, limiting queries, and chunked imports that bound memory
 
 #### 9. "My app loads 100 tasks with relationships, and displaying them is slow. I think it's N+1 queries."
-→ The skill shows how to identify N+1 problems without prefetching, provides prefetching pattern, and shows 100x performance improvement
+→ The skill shows how to identify N+1 problems without prefetching, and what to do about them on iOS 26 and iOS 27
 
 #### 10. "I'm importing 1 million records from an API. What's the best way to batch them without running out of memory?"
 → The skill shows chunk-based importing with periodic saves and one context per chunk, plus batch operation optimization
@@ -266,11 +264,11 @@ final class Trip {
 
 For types you *do* own, model them as `@Model` or supported value types so you can filter against values. (`.codable` is the modern cousin of transformable attributes.)
 
-## Class Inheritance (iOS 26+)
+## Class Inheritance
 
 SwiftData supports class inheritance for hierarchical models. Use when you have a clear IS-A relationship (e.g., `BusinessTrip` IS-A `Trip`) and need both broad queries (all trips) and type-specific queries.
 
-**Unusable below iOS 26.** A `PersistentModel` subclass must carry `@available(anyAppleOS 26, *)`; anything narrower is rejected (`A PersistentModel Subclass requires iOS 26.0 or greater`), and without an availability stamp the macro reports `A PersistentModel Subclass is required to have platform availability specified`. On the iOS 17/18 floor, take the enum/flag alternative in the table below instead.
+**A subclass needs an availability stamp even at a 26 deployment target.** Without one the macro reports `A PersistentModel Subclass is required to have platform availability specified`. `@available(anyAppleOS 26, *)` or `@available(iOS 26, *)` satisfies it in both iOS and macOS builds. The base class needs no stamp; every subclass does.
 
 ### Base and Subclass Pattern
 
@@ -351,8 +349,20 @@ func tripFilter(for destinations: [String]) -> Predicate<Trip> {
     }
     return Predicate(any: clauses)        // OR; use `all:` for AND
 }
-// ...
-@Query(filter: tripFilter(for: selectedDestinations)) var matching: [Trip]
+
+// A property initializer can't read instance state, so build the query in `init`.
+@available(anyAppleOS 27, *)
+struct MatchingTrips: View {
+    @Query var matching: [Trip]
+
+    init(selectedDestinations: [String]) {
+        _matching = Query(filter: tripFilter(for: selectedDestinations))
+    }
+
+    var body: some View {
+        List(matching) { Text($0.destination) }
+    }
+}
 ```
 
 Guard the empty-collection case: by the usual AND/OR identity an empty `all:` matches everything and an empty `any:` matches nothing, so "no filters selected" should be handled explicitly rather than fed in as `[]`. Before `OS27`, compose at runtime by folding subpredicates with `.evaluate(_:)` inside one outer compile-time `#Predicate`:
@@ -632,7 +642,7 @@ try modelContext.save()
 
 ## Swift 6 Concurrency
 
-> **Threading errors are isolation bugs.** If you're seeing `Illegal attempt to establish a relationship between objects in different contexts` from a background notification, push handler, or `BGTaskScheduler` callback, the root cause is usually closure isolation inheritance — the work that fetches in a background `ModelContext` and the work that writes the relationship are running on different actors. Read this section AND axiom-concurrency (skills/isolation-inheritance-diag.md) Pattern 1 for the full runtime-crash catalog.
+> **`Illegal attempt to establish a relationship 'album' between objects in different contexts`** (your relationship's name in the quotes) means what it says: the two models belong to different `ModelContext`s, typically one fetched in a background context (a background notification, push handler, or `BGTaskScheduler` callback) and the other from the main context. Pass the `persistentModelID` across and re-fetch the model in the context that writes the relationship (`context.model(for:)`); models are not `Sendable` (see Model Isolation below).
 
 ### Model Isolation
 
@@ -881,7 +891,7 @@ let container = try ModelContainer(for: schema, configurations: testConfig)
 
 ## Relationship, Transient and History Features
 
-### Enhanced Relationship Handling (iOS 17+)
+### Enhanced Relationship Handling
 
 `minimumModelCount`/`maximumModelCount` express cardinality bounds on a relationship.
 
@@ -900,7 +910,7 @@ final class Track {
 }
 ```
 
-### Transient Properties (iOS 17+)
+### Transient Properties
 
 ```swift
 @Model
@@ -926,7 +936,7 @@ final class Track {
 
 ### History Tracking
 
-SwiftData records persistent history automatically — there is no `isHistoryEnabled` flag on `ModelConfiguration`. Query the change history with `ModelContext.fetchHistory(_:)` using a `HistoryDescriptor` (iOS 18+):
+SwiftData records persistent history automatically — there is no `isHistoryEnabled` flag on `ModelConfiguration`. Query the change history with `ModelContext.fetchHistory(_:)` using a `HistoryDescriptor`:
 
 ```swift
 var descriptor = HistoryDescriptor<DefaultHistoryTransaction>()
@@ -995,26 +1005,36 @@ var descriptor = FetchDescriptor<Track>()
 descriptor.relationshipKeyPathsForPrefetching = [\.album]  // Eager load album
 
 let tracks = try modelContext.fetch(descriptor)
-// No N+1 queries - albums already loaded
+// iOS 27: albums already loaded. iOS 26: each one still loads on access
 ```
 
-**CRITICAL** Without prefetching, accessing `track.album.title` in a loop triggers individual queries for EACH track:
+**CRITICAL** Without this, accessing `track.album.title` in a loop triggers separate queries for EACH album. On iOS 26.5, prefetching a to-one relationship like this one adds queries instead of removing them. If the app supports iOS 26, fetch the albums first:
 
 ```swift
-// ❌ SLOW: N+1 queries (1 fetch tracks + 100 fetch albums)
+// ❌ SLOW: queries for every album, inside the loop
 let tracks = try modelContext.fetch(FetchDescriptor<Track>())
 for track in tracks {
-    print(track.album?.title)  // 100 separate queries!
+    print(track.album?.title)
 }
 
-// ✅ FAST: 2 queries total (1 fetch tracks + 1 fetch all albums)
-var descriptor = FetchDescriptor<Track>()
-descriptor.relationshipKeyPathsForPrefetching = [\.album]
-let prefetched = try modelContext.fetch(descriptor)
-for track in prefetched {
-    print(track.album?.title)  // Already loaded
+// ✅ BETTER: load the albums, and keep them alive through the loop
+let albums = try modelContext.fetch(FetchDescriptor<Album>())
+let loadedTracks = try modelContext.fetch(FetchDescriptor<Track>())
+withExtendedLifetime(albums) {
+    for track in loadedTracks {
+        print(track.album?.title)  // Already loaded
+    }
 }
 ```
+
+SELECTs for 100 tracks on 100 albums:
+
+| OS | Plain loop | Prefetch `\.album` | Albums first |
+|----|------------|--------------------|--------------|
+| iOS 27.3 | 201 | 3 | 3 |
+| iOS 26.5 | 201 | 302 | 102 |
+
+The 100 queries left on iOS 26.5 look up each album's `tracks`, the other side of the relationship. If the albums aren't held, they are released and load again. Counts depend on the model, so launch with `-com.apple.CoreData.SQLDebug 1` and count your own.
 
 ### Faulting (Lazy Loading)
 
@@ -1029,9 +1049,9 @@ let albumTitle = track.album?.title
 ```
 
 #### Use faulting strategically
-- ✅ Good when you access relationships in only 10-20% of cases
+- ✅ Good when most reads never touch the relationship
 - ✅ Good for large relationship graphs you partially use
-- ❌ Bad when you access relationships in loops → use prefetching instead
+- ❌ Bad when you access relationships in loops → load the related objects first (see above)
 
 ### Batch Operations (Performance for Large Datasets)
 
@@ -1049,7 +1069,7 @@ for track in largeDataset {
 try modelContext.save()  // Once for entire batch
 ```
 
-### Index Optimization (iOS 18+)
+### Index Optimization
 
 Create indexes on frequently queried properties with the freestanding `#Index` macro (there is no `@Attribute(.indexed)` option). Each array argument is one index — pass multiple arrays for multiple single-column indexes, or one array of several key paths for a compound index:
 
@@ -1130,31 +1150,38 @@ extension Array {
 }
 ```
 
-### Avoiding Retain Cycles in CloudKit Sync
+### Avoiding Retention in CloudKit Sync Observers
 
-When using CloudKit, avoid capturing `self` in closures:
+SwiftData posts no sync notification of its own. Observe the Core Data event stream its CloudKit mirroring uses. The loop never ends, so anything it holds strongly is never released:
 
 ```swift
-// ❌ Retain cycle with CloudKit sync
-actor TrackManager {
+import CoreData
+import Foundation
+
+// ❌ The endless loop keeps `self` alive
+actor LeakyTrackManager {
+    func refresh() {}
+
     func startSync() {
         Task {
-            for await notification in NotificationCenter.default
-                .notifications(named: NSNotification.Name("CloudKitSyncDidComplete")) {
-                self.refreshUI()  // Potential retain cycle
+            for await _ in NotificationCenter.default
+                .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
+                self.refresh()
             }
         }
     }
 }
 
-// ✅ Proper weak capture
+// ✅ Take a strong reference per event, not for the life of the loop
 actor TrackManager {
+    func refresh() {}
+
     func startSync() {
         Task { [weak self] in
-            guard let self else { return }
-            for await notification in NotificationCenter.default
-                .notifications(named: NSNotification.Name("CloudKitSyncDidComplete")) {
-                await self.refreshUI()
+            for await _ in NotificationCenter.default
+                .notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
+                guard let self else { return }
+                await self.refresh()
             }
         }
     }
@@ -1215,21 +1242,28 @@ struct TracksView: View {
 
 ### Undo/Redo
 
-Undo is **opt-in**. `modelContext.undoManager` is `nil` by default, and `@Environment(\.undoManager)` is SwiftUI's own manager — it does not register the context's changes:
-
-```swift
-func deleteTrack(_ track: Track, in modelContext: ModelContext) {
-    modelContext.delete(track)
-}
-```
-
-Turn it on at the container modifier — `isUndoEnabled` defaults to `false`:
+Undo is **opt-in**. `modelContext.undoManager` is `nil` by default, so the context's changes are not registered with any manager, including `@Environment(\.undoManager)`. Turn it on at the container modifier — `isUndoEnabled` defaults to `false`:
 
 ```swift
 .modelContainer(for: Track.self, isUndoEnabled: true)
 ```
 
-Or attach your own manager: `modelContext.undoManager = UndoManager()`. Undo covers changes since the last `save()`: undoing a saved insert and then saving again deletes the persisted row, and undoing a saved delete does not bring it back.
+The context then registers its changes with the environment's `undoManager`, so the view's own manager undoes them:
+
+```swift
+struct TrackRow: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
+    let track: Track
+
+    var body: some View {
+        Button("Delete") { modelContext.delete(track) }
+        Button("Undo") { undoManager?.undo() }
+    }
+}
+```
+
+Without the modifier, attach your own: `modelContext.undoManager = UndoManager()`. A `save()` does not clear the undo stack: undoing a saved insert and then saving again deletes the persisted row, while undoing a saved delete does not bring it back.
 
 ## Migration from Realm & Core Data
 

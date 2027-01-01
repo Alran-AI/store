@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/app-verification` from https://github.com/mblode/agent-skills
-at commit 7df4b7edff1dc1c991331061373d4ba42ecacdbe (2026-11-14), under the MIT licence.
+at commit a9b041ecba47e8ee8aef5e65697a38f999d80b85 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 Matthew Blode
 

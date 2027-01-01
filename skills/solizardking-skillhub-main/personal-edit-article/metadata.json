@@ -1,0 +1,7 @@
+{
+  "slug": "personal/edit-article",
+  "name": "personal-edit-article",
+  "description": "Personal collection edition of the article-editing playbook: restructure sections, clarify arguments, and revise prose for readability.",
+  "category": "Utilities",
+  "skill": "/api/skills/personal/edit-article/SKILL.md"
+}

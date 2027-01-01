@@ -26,19 +26,33 @@ above 1 push StepCost past 1.
 
 **token_ratio** = `estimated_action_tokens / token_ceiling`
 
-Set to 0 when no ceiling is configured; weights renormalize in that
+Set to 0 when no ceiling is configured, and weights renormalize in that
 case (see Null Token Ceiling below).
 
 **model_cost_ratio**
 
-| Model  | Ratio |
-|--------|-------|
-| haiku  | 0.1   |
-| sonnet | 0.4   |
-| opus   | 1.0   |
+| Tier     | Claude example | Ratio |
+|----------|----------------|-------|
+| small    | haiku          | 0.06  |
+| mid      | sonnet         | 0.25  |
+| large    | opus           | 0.5   |
+| frontier | fable          | 1.0   |
+
+Each ratio is the tier's input list price divided by the most expensive
+tier's, so the term stays in [0, 1] like the other two. Compute the
+column from your provider's price list. The ratios above use Claude
+models at their 2026-12 prices ([pricing]): Fable 5.2 $8, Opus 5.5 $4,
+Sonnet 5.5 $2 and Haiku 5.5 $0.50 per MTok. Haiku 5.5 charges $0.10
+below 100k prompt tokens and $0.50 above, and the ratio uses the higher
+rate so the cost is never understated.
+
+When a model release moves these prices, recompute the column from the
+pricing page rather than scaling the old values.
 
 External models via `conjure` use delegation-core's own cost
 estimation.
+
+[pricing]: https://platform.claude.com/docs/en/about-claude/pricing
 
 ## Weight Defaults
 
@@ -68,13 +82,13 @@ For actions in dispatch scope, add a `coordination_overhead` term
 
 ## Worked Example
 
-Step 3 of 10, opus model, no token ceiling:
+Step 3 of 10, large tier, no token ceiling:
 
 ```
-StepCost = 0.71 * (3/10) + 0.29 * 1.0
-         = 0.71 * 0.3 + 0.29
-         = 0.213 + 0.29
-         = 0.503
+StepCost = 0.71 * (3/10) + 0.29 * 0.5
+         = 0.71 * 0.3 + 0.145
+         = 0.213 + 0.145
+         = 0.358
 ```
 
 ## Design Note

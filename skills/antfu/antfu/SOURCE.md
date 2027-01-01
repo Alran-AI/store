@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/antfu` from https://github.com/antfu/skills
-at commit 4a6bb39e7b45e26402eb215393c51ccf5df1ca4c (2026-11-16), under the MIT licence.
+at commit ede3e3c9619ba541bad4dd722d5d00cb492e8dff (2026-12-30), under the MIT licence.
 
 Copyright (c) 2025-PRESENT Anthony Fu <https://github.com/antfu>
 

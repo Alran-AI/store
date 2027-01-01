@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/scenario-minimax-video` from https://github.com/scenario-labs/skills
-at commit a14d061fe5db33d339b1d89f775f37337481295f (2026-11-16), under the MIT licence.
+at commit 5711de62f1b8c8ba09985f98fd323e1239b22b39 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Scenario Inc.
 

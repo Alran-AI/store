@@ -208,7 +208,7 @@ When generating via `generate.ts`, the backend handles validation automatically 
 
 **NEVER write shader code from scratch.** Always use `generate.ts` for new shaders. This section is ONLY for modifying existing shader code that was already generated.
 
-When writing shader code manually, read `${CLAUDE_SKILL_DIR}/references/design-principles.md` first. If the change touches editable properties, also read `${CLAUDE_SKILL_DIR}/references/property-changes.md`.
+When writing shader code manually, read `references/design-principles.md` first. If the change touches editable properties, also read `references/property-changes.md`.
 
 Typical workflow:
 

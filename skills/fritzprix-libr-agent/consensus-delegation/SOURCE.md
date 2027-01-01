@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `src-tauri/bundled_skills/consensus-delegation` from https://github.com/fritzprix/libr-agent
-at commit 0679557c88a47a5b14b020b9785e0de95e0a1f94 (2026-11-11), under the MIT licence.
+at commit b3342513363bf4066dd723c33747e04ebf0dc222 (2026-12-20), under the MIT licence.
 
 Copyright (c) 2025 TauriAgent
 

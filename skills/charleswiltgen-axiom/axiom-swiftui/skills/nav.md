@@ -8,13 +8,13 @@ Use when:
 - Implementing programmatic navigation with NavigationPath
 - Setting up deep linking and URL routing
 - Implementing state restoration for navigation
-- Adopting Tab/Sidebar patterns (iOS 18+)
+- Adopting Tab/Sidebar patterns
 - Implementing coordinator/router patterns
 - Requesting code review of navigation implementation before shipping
 
 #### Related Skills
 - Use `skills/nav-diag.md` for systematic troubleshooting of navigation failures
-- Use `skills/nav-ref.md` for comprehensive API reference (including Tab customization, iOS 26+ features) with all WWDC examples
+- Use `skills/nav-ref.md` for comprehensive API reference (including Tab customization and Liquid Glass navigation) with WWDC examples
 
 ## Example Prompts
 
@@ -43,15 +43,15 @@ If you're doing ANY of these, STOP and use the patterns in this skill:
 
 ### ❌ CRITICAL — Never Do These
 
-#### 1. Using NavigationView on iOS 16+
+#### 1. Using NavigationView
 ```swift
-// ❌ WRONG — No NavigationPath support; behavior differs across iOS versions
+// ❌ WRONG — No NavigationPath support
 NavigationView {
     List { ... }
 }
 .navigationViewStyle(.stack)
 ```
-**Why this fails** NavigationView lacks NavigationPath support, making programmatic navigation and deep linking unreliable. Different behavior across iOS versions causes bugs. The SDK marks it `deprecated: 100000.0` — a soft, undated deprecation that carries no compiler warning, so nothing will tell you to migrate.
+**Why this fails** NavigationView is deprecated and lacks NavigationPath support, making programmatic navigation and deep linking unreliable. The SDK marks it `deprecated: 100000.0` — a soft, undated deprecation that carries no compiler warning, so nothing will tell you to migrate.
 
 #### 2. Using view-based NavigationLink for programmatic navigation
 ```swift
@@ -60,7 +60,7 @@ NavigationLink("Recipe") {
     RecipeDetail(recipe: recipe)  // View destination, no value
 }
 ```
-**Why this fails** View-based links cannot be controlled programmatically. No way to deep link or pop to this destination. The form itself is not deprecated — the deprecated ones are `NavigationLink(destination:isActive:label:)` and the `tag:`/`selection:` initializers (iOS 16).
+**Why this fails** View-based links cannot be controlled programmatically. No way to deep link or pop to this destination. The form itself is not deprecated — the deprecated ones are `NavigationLink(destination:isActive:label:)` and the `tag:`/`selection:` initializers.
 
 #### 3. Putting navigationDestination inside lazy containers
 ```swift
@@ -101,7 +101,7 @@ class Router: ObservableObject {
     @Published var path = NavigationPath()  // No @MainActor
 }
 ```
-**Why this fails** Navigation state is mutated wherever navigation is triggered, so without isolation a background mutation races with the view update. This shape compiles clean, though — no warning will tell you, so treat main-actor isolation as a design rule rather than something the compiler enforces here.
+**Why this fails** Navigation state is mutated wherever navigation is triggered, so without isolation a background mutation races with the view update. This declaration compiles clean, and in Swift 5 mode so does the background mutation unless Strict Concurrency Checking is Complete (Swift 6 mode rejects it), so treat main-actor isolation as a design rule rather than something the compiler always enforces here.
 
 #### 7. Not handling navigation state in multi-tab apps
 ```swift
@@ -194,8 +194,6 @@ Need coordinator abstraction?
 
 **When**: Simple push/pop navigation, all destinations same type
 
-**Time cost**: 5-10 min
-
 ```swift
 struct RecipeList: View {
     @State private var path: [Recipe] = []
@@ -233,8 +231,6 @@ struct RecipeList: View {
 ## Pattern 1b: NavigationStack with Deep Linking
 
 **When**: Multiple destination types, URL-based deep linking
-
-**Time cost**: 15-20 min
 
 ```swift
 struct ContentView: View {
@@ -298,8 +294,6 @@ struct ContentView: View {
 
 **When**: Multi-column layout where detail shows selected item
 
-**Time cost**: 10-15 min
-
 ```swift
 struct MultiColumnView: View {
     @State private var selectedCategory: Category?
@@ -342,12 +336,11 @@ struct MultiColumnView: View {
 
 **When**: Multi-column with drill-down capability in detail
 
-**Time cost**: 20-25 min
-
 ```swift
 struct GridWithDrillDown: View {
     @State private var selectedCategory: Category?
     @State private var path: [Recipe] = []
+    @State private var link: DeepLink?  // set this to navigate from code
 
     var body: some View {
         NavigationSplitView {
@@ -367,7 +360,23 @@ struct GridWithDrillDown: View {
                 }
             }
         }
+        .task(id: link) {  // a newer link cancels this one
+            guard let link else { return }
+            if selectedCategory != link.category {
+                selectedCategory = link.category
+                // The sidebar list now empties the path; push after that
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard !Task.isCancelled else { return }
+            if selectedCategory == link.category { path = link.path }
+            self.link = nil
+        }
     }
+}
+
+struct DeepLink: Equatable {
+    var category: Category
+    var path: [Recipe]
 }
 ```
 
@@ -375,14 +384,13 @@ struct GridWithDrillDown: View {
 - NavigationStack inside detail column
 - Grid → Detail drill-down while preserving sidebar
 - Separate path for drill-down, selection for sidebar
+- **Never set the selection and the path in the same update.** When a `List(selection:)` sidebar changes selection, SwiftUI empties the detail stack's path, so a deep link selects the category but loses the push, on iPhone and iPad. Set `link` instead. Keep the pause: with `Task.yield()` or a bare `Task`, the push is still lost when another recipe is open or links arrive close together. Apple doesn't document the timing; 100 ms worked on iPhone and iPad simulators with iOS 26.5 and 27.3
 
 ---
 
 ## Pattern 4: TabView with Per-Tab NavigationStack
 
 **When**: Tab-based app where each tab has its own navigation
-
-**Time cost**: 15-20 min
 
 ```swift
 struct TabBasedApp: View {
@@ -416,15 +424,13 @@ struct TabBasedApp: View {
 #### Key points
 - Each Tab has its own NavigationStack
 - Navigation state preserved when switching tabs
-- iOS 18+ Tab syntax with systemImage
+- `Tab` syntax with systemImage
 
 ---
 
-## Pattern 5: Sidebar-Adaptable TabView (iOS 18+)
+## Pattern 5: Sidebar-Adaptable TabView
 
 **When**: Tab bar on iPhone, sidebar on iPad
-
-**Time cost**: 20-25 min
 
 ```swift
 struct AdaptableApp: View {
@@ -451,6 +457,7 @@ struct AdaptableApp: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .tabViewSearchActivation(.searchTabSelection)
     }
 }
 ```
@@ -458,15 +465,13 @@ struct AdaptableApp: View {
 #### Key points
 - `.tabViewStyle(.sidebarAdaptable)` enables sidebar on iPad
 - `TabSection` creates collapsible groups in sidebar
-- `Tab(role: .search)` gets special placement
+- `Tab(role: .search)` gets special placement. On iPhone with iOS 27 that takes `.tabViewSearchActivation(.searchTabSelection)` on the `TabView`; without it, it sits among the ordinary tabs. The search view needs a `NavigationStack` and `.searchable`, or no field appears. The modifier is iOS and macOS only; in code shared with tvOS or visionOS, put `#if os(iOS) || os(macOS)` around it
 
 ---
 
 ## Pattern 6: State Restoration
 
 **When**: Preserve navigation state across app launches
-
-**Time cost**: 25-30 min
 
 ```swift
 @MainActor @Observable
@@ -515,6 +520,9 @@ struct ContentView: View {
         .task {
             if let data { navModel.jsonData = data }
         }
+        .onChange(of: navModel.selectedCategory) {
+            data = navModel.jsonData
+        }
         .onChange(of: navModel.recipePath) {
             data = navModel.jsonData
         }
@@ -526,6 +534,7 @@ struct ContentView: View {
 - Store IDs, resolve to current objects
 - `@MainActor` keeps the model on the main actor, so the `Codable` conformance must be isolated with it (`: @MainActor Codable`) — a bare `: Codable` cannot satisfy the nonisolated requirements from isolated properties
 - SceneStorage for automatic scene-scoped persistence
+- In a split view with a `List(selection:)` sidebar, set the path again after the selection is restored, or it is lost (`skills/nav-ref.md` 4.1)
 - Use `compactMap` when resolving IDs to handle deleted items
 
 ---
@@ -533,8 +542,6 @@ struct ContentView: View {
 ## Pattern 7: Router/Coordinator
 
 **When**: Complex navigation logic, need testability
-
-**Time cost**: 30-45 min
 
 ```swift
 enum AppRoute: Hashable {
@@ -652,19 +659,19 @@ If you hear ANY of these, **STOP and evaluate**:
 
 - 🚩 **"Let's build a full coordinator layer before any views"** → Usually YAGNI
 - 🚩 **"We need a navigation architecture that handles anything"** → Scope creep
-- 🚩 **"Instagram/TikTok does it this way"** → They have 100+ engineers
+- 🚩 **"Instagram/TikTok does it this way"** → Their needs aren't yours; list your own flows first
 
-### Time Cost Comparison
+### Compare the Options
 
 #### Option A: Over-Engineered Coordinator
-- Time to build coordinator layer: 3-5 days
-- Time to maintain and debug: Ongoing
-- Time when requirements change: Significant refactor
+- Up front: usually days, to build the whole coordinator layer before any screen ships
+- Ongoing: maintain and debug a layer the built-in API already covers
+- When requirements change: refactor the layer
 
 #### Option B: Built-in Navigation + Simple Router
-- Time to implement Pattern 4 (TabView + NavigationStack): 2-3 hours
-- Time to add Router if needed: 1-2 hours
-- Time when requirements change: Incremental additions
+- Up front: usually hours, for Pattern 4 (TabView + NavigationStack)
+- Later: add a Router only if you need one
+- When requirements change: incremental additions
 
 ### How to Push Back Professionally
 
@@ -695,7 +702,7 @@ Without a coordinator layer."
 #### Step 3: Offer Incremental Path
 ```
 "If we find NavigationPath insufficient, we can add a Router
-(Pattern 7) later. It's 30-45 minutes of work.
+(Pattern 7) later, without redoing these screens.
 
 But let's start with the simpler solution and add complexity
 only when we hit a real limitation."
@@ -706,61 +713,17 @@ only when we hit a real limitation."
 #### Scenario
 - PM: "We need deep linking for the campaign launch in 2 days"
 - Lead: "Let's build a proper coordinator first"
-- Time available: 16 working hours
 
 #### Wrong approach
-- 8 hours: Build coordinator infrastructure
-- 4 hours: Debug coordinator edge cases
-- 4 hours: Rush deep linking on broken foundation
-- Result: Buggy, deadline missed
+- Build coordinator infrastructure
+- Debug coordinator edge cases
+- Rush deep linking, the only part the campaign needs, into whatever time is left
 
 #### Correct approach
-- 2 hours: Implement Pattern 1b (NavigationStack with deep linking)
-- 1 hour: Test all deep link URLs
-- 1 hour: Add SceneStorage restoration (Pattern 6)
-- Result: Working deep links in 4 hours, 12 hours for polish/testing
-
----
-
-## Pressure Scenario: "NavigationView Backward Compatibility"
-
-### The Problem
-
-Team lead says: "Let's use NavigationView so we support iOS 15"
-
-### Red Flags
-
-- 🚩 NavigationView is soft-deprecated — no deprecation version, no compiler diagnostic, so nothing flags it at build time
-- 🚩 Different behavior across iOS versions causes bugs
-- 🚩 No NavigationPath support — can't deep link properly
-
-### Data to Share
-
-```
-iOS 16+ adoption: 95%+ of active devices (as of 2024)
-iOS 15: < 5% and declining
-
-NavigationView limitations:
-- No programmatic path manipulation
-- No type-safe navigation
-- No built-in state restoration
-- Behavior varies by iOS version
-```
-
-### Push-Back Script
-
-```
-"NavigationView is soft-deprecated — the SDK gives it no deprecation version
-and the compiler stays silent. Here's the impact:
-
-1. We lose NavigationPath — can't implement deep linking reliably
-2. Behavior differs between iOS 15 and 16 — more bugs to maintain
-3. iOS 15 is < 5% of users — we're adding complexity for small audience
-
-Recommendation: Set deployment target to iOS 16, use NavigationStack.
-If iOS 15 support is required, use NavigationStack with @available
-checks and fallback UI for older devices."
-```
+- Implement Pattern 1b (NavigationStack with deep linking)
+- Test all deep link URLs
+- Add SceneStorage restoration (Pattern 6)
+- Spend the remaining time on polish and testing
 
 ---
 
@@ -782,9 +745,10 @@ checks and fallback UI for older devices."
 - [ ] onOpenURL handler present
 - [ ] Pop to root before building path
 - [ ] Path built in correct order (parent → child)
+- [ ] In a split view, path set after the sidebar selection, not with it (Pattern 3)
 - [ ] Missing data handled gracefully
 
-### iOS 26+ Features
+### Liquid Glass and Search
 - [ ] No custom backgrounds interfering with Liquid Glass
 - [ ] Bottom-aligned search working on iPhone
 - [ ] Tab bar minimization if appropriate
@@ -796,7 +760,8 @@ checks and fallback UI for older devices."
 | Symptom | Likely Cause | Pattern |
 |---------|--------------|---------|
 | Navigation doesn't respond to taps | NavigationLink outside NavigationStack | Check hierarchy |
-| Double navigation on tap | Button wrapping NavigationLink | Remove Button wrapper |
+| Double navigation on tap | Tap gesture on a NavigationLink also appends to the path | Keep the link or the append, not both |
+| Button action or navigation doesn't run on tap | Button wrapping NavigationLink: a `List` or `Form` row runs only the button's action, elsewhere tapping the link runs only the link | Use a NavigationLink, or a Button that appends to the path |
 | State lost on tab switch | Shared NavigationStack across tabs | Pattern 4 |
 | State lost on background | No SceneStorage | Pattern 6 |
 | Deep link shows wrong screen | Path built in wrong order | Pattern 1b |
@@ -809,7 +774,3 @@ checks and fallback UI for older devices."
 **WWDC**: 2022-10054, 2024-10147, 2025-256, 2025-323
 
 **Skills**: skills/nav-diag.md, skills/nav-ref.md
-
----
-
-**Platforms** iOS 18+, iPadOS 18+, macOS 15+, watchOS 11+, tvOS 18+

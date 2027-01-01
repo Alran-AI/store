@@ -3,9 +3,9 @@ name: night-market-operations
 description: "Run and ship this repo: make targets, artifacts, release runbook. Use when testing, linting, or releasing. Do not use for setup; use night-market-build-and-env."
 ---
 
-# Night Market Operations
+# Night Market Flow Operations
 
-This skill is the runbook for operating the claude-night-market repo:
+This skill is the runbook for operating the night-market-flow repo:
 what each make target actually executes, where artifacts land, and the
 exact sequence that ships a release. Every command below was verified
 against the Makefile, scripts/, and .github/workflows/ on 2026-07-02
@@ -31,7 +31,7 @@ night-market-build-and-env.
 | Command | What it actually executes | When to use | Expected output shape |
 |---------|---------------------------|-------------|-----------------------|
 | `make test` | `./scripts/run-plugin-tests.sh --all`: per plugin, runs `make test --quiet` if the plugin Makefile has a `test:` target, else `uv run python -m pytest tests/ --tb=short --quiet` if pyproject mentions pytest. Skips plugins without `tests/`. | Full sweep before a PR or release. | Per-plugin pass/fail/skip lines. Failures re-run verbose. |
-| `make lint` | `uv run ruff format plugins/`, then `uv run ruff check --fix plugins/`, then ruff format again, then `uv run bandit --quiet -c pyproject.toml -r plugins/`. All use root pyproject.toml config. | Before every commit. Mutates files (auto-fix). | Four staged sections ending "Lint Complete". |
+| `make lint` | `uv run ruff format plugins/`, then `uv run ruff check --fix plugins/`, then ruff format again, then `uv run bandit --quiet -c pyproject.toml -r .` and `uv run bandit --quiet -c bandit-tests.toml -r tests plugins/*/tests`. Ruff and the production bandit run use root pyproject.toml config. | Before every commit. Mutates files (auto-fix). | Four staged sections ending "Lint Complete". |
 | `make typecheck` | `./scripts/run-plugin-typecheck.sh --all`: per-plugin `uv run mypy` under each plugin's own strict config, plus a separate `uv run mypy hooks/` pass when `hooks/*.py` exists. | After type-touching changes and before release. | Per-plugin pass/fail. Hooks checked as a sub-step. |
 | `make validate-all` | `python3 plugins/abstract/scripts/validate_plugin.py <plugin>` for every plugin. Failures print "(validation failed)" but do NOT stop the loop or fail the target. | Structure audit after manifest edits. | One validation block per plugin. Read output, not exit code. |
 | `make plugin-check` | For each plugin whose Makefile has a `plugin-check:` target: `timeout 180 make -C plugins/<p> plugin-check`. Failures and timeouts print a note, exit code stays 0. | Dogfood/demo sweep before release. | Per-plugin sections. Watch for "(plugin-check failed or timed out)". |
@@ -127,6 +127,11 @@ This is the mechanical sequence.
 
    Expect a large diff of roughly 100 files. That is the design.
 
+   Then rebuild the code graph with `make graph`. It takes several
+   minutes. The bump changes `gauntlet.__version__`, and the rebuilt
+   graph records it, so the installed plugin's SessionStart hook does
+   not rebuild the same graph again after the release.
+
 3. **Add the CHANGELOG entry.** CHANGELOG.md follows Keep a Changelog
    1.1.0 with SemVer. Keep `## [Unreleased]` at the top. Insert
    `## [X.Y.Z] - YYYY-MM-DD` directly below it. Do not rewrite or
@@ -187,6 +192,7 @@ Release checklist:
       new version
 - [ ] CHANGELOG has the new section, `[Unreleased]` still on top
 - [ ] `make docs-sync-check` clean
+- [ ] `make graph` rebuilt `.gauntlet/graph.db` after the version bump
 - [ ] Tag pushed, both workflows green, release has 4 tarball assets
 
 ## Book publishing

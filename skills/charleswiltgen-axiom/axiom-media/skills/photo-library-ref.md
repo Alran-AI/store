@@ -4,7 +4,7 @@
 ## Quick Reference
 
 ```swift
-// SWIFTUI PHOTO PICKER (iOS 17+)
+// SWIFTUI PHOTO PICKER
 import PhotosUI
 
 @State private var item: PhotosPickerItem?
@@ -20,7 +20,7 @@ PhotosPicker(selection: $item, matching: .images) {
     }
 }
 
-// UIKIT PHOTO PICKER (iOS 14+)
+// UIKIT PHOTO PICKER
 var config = PHPickerConfiguration()
 config.selectionLimit = 1
 config.filter = .images
@@ -38,7 +38,7 @@ let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
 
 ---
 
-## PHPickerViewController (iOS 14+)
+## PHPickerViewController
 
 System photo picker for UIKit apps. No permission required.
 
@@ -79,11 +79,11 @@ PHPickerFilter.livePhotos
 // Combined filters
 PHPickerFilter.any(of: [.images, .videos])
 
-// Exclusion filters (iOS 15+)
+// Exclusion filters
 PHPickerFilter.all(of: [.images, .not(.screenshots)])
 PHPickerFilter.not(.livePhotos)
 
-// Playback style filters (iOS 16+)
+// Playback style filters
 PHPickerFilter.any(of: [.cinematicVideos, .slomoVideos])
 ```
 
@@ -140,7 +140,7 @@ extension ViewController: PHPickerViewControllerDelegate {
 
 ---
 
-## PhotosPicker (SwiftUI, iOS 16+)
+## PhotosPicker (SwiftUI)
 
 SwiftUI view for photo selection. No permission required.
 
@@ -184,7 +184,7 @@ matching: .any(of: [.images, .videos])
 // Live Photos
 matching: .livePhotos
 
-// Exclude screenshots (iOS 15+)
+// Exclude screenshots
 matching: .all(of: [.images, .not(.screenshots)])
 ```
 
@@ -194,7 +194,7 @@ matching: .all(of: [.images, .not(.screenshots)])
 PhotosPicker(
     selection: $items,
     maxSelectionCount: 10,
-    selectionBehavior: .ordered,  // .default, .ordered, .continuous
+    selectionBehavior: .ordered,  // .default, .ordered, .continuous, .continuousAndOrdered
     matching: .images
 ) { ... }
 ```
@@ -203,9 +203,10 @@ PhotosPicker(
 |----------|-------------|
 | `.default` | Standard multi-select |
 | `.ordered` | Selection order preserved |
-| `.continuous` | Live updates as user selects (iOS 17+) |
+| `.continuous` | Live updates as user selects |
+| `.continuousAndOrdered` | Both |
 
-### Embedded Picker (iOS 17+)
+### Embedded Picker
 
 ```swift
 PhotosPicker(
@@ -238,7 +239,7 @@ PhotosPicker(
 |----------------------|-------------|
 | `.hidden`, `.automatic`, `.visible` | Per edge |
 
-### HDR Preservation (iOS 16+)
+### HDR Preservation
 
 ```swift
 PhotosPicker(
@@ -266,9 +267,46 @@ iOS/macOS/visionOS 27 only — unavailable on tvOS/watchOS.
 
 | API | Type | Default |
 |---|---|---|
-| `PHPickerMetadataOptions` | OptionSet: `.removeLocation`, `.removeCaptions` (`.none` is unavailable in Swift — use `[]`) | `[]` |
+| `PHPickerMetadataOptions` | OptionSet: `.removeLocation`, `.removeCaptions`, `.removeKeywords` (annotated 27.0), and from 27.3 `.removeAppleReferenceImage` (`.none` is unavailable in Swift — use `[]`) | `[]` |
 | `PHPickerSearchText` | `init(_ string: String)` | `nil` |
 | `PHPickerConfiguration.Update.searchText` | live update via `updatePicker(using:)` | `nil` |
+
+### Picker Customization (27.3)
+
+iOS/macOS/visionOS 27.3 — unavailable on tvOS/watchOS. The picker can now act as a step in your own flow: your title, prompt and button labels, a minimum selection, and buttons that call you instead of dismissing.
+
+```swift
+@available(iOS 27.3, macOS 27.3, visionOS 27.3, *)
+struct CoverPicker: View {
+    @State private var items: [PhotosPickerItem] = []
+    @State private var showing = false
+    var body: some View {
+        Button("Choose Photos") { showing = true }
+            .photosPicker(isPresented: $showing, selection: $items, selectionRange: 3...10, matching: .images)
+            .photosPickerTitle("Album Cover")
+            .photosPickerPrompt("Pick 3 to 10 photos")
+            .photosPickerButtonType(primary: .next, secondary: .back)
+            .photosPickerOnPrimaryAction { showing = false }
+            .photosPickerOnSecondaryAction { showing = false }
+            .photosPickerAutomaticDismissDisabled()
+    }
+}
+```
+
+| SwiftUI | `PHPickerConfiguration` | Notes |
+|---|---|---|
+| `selectionRange:` (any `RangeExpression<Int>`) on `PhotosPicker` and `.photosPicker` | `minimumSelectionLimit: Int?` (+ `selectionLimit`) | `nil` minimum = 1 without preselection, 0 with it |
+| `.photosPickerTitle(_:)`, `.photosPickerPrompt(_:)` | `title`, `prompt` | Localized strings |
+| `.photosPickerButtonType(primary:secondary:)` | `primaryButtonType`, `secondaryButtonType` | Primary: `.automatic`, `.hidden`, `.add`, `.done`, `.edit`, `.save`, `.next`, `.choose`, `.continue`. Secondary: `.automatic`, `.hidden`, `.cancel`, `.back`, `.close`, `.clear` |
+| `.photosPickerOnPrimaryAction`, `.photosPickerOnSecondaryAction` | `pickerDidPerformPrimaryAction(_:)`, `pickerDidPerformSecondaryAction(_:)` (optional delegate methods) | The picker does **not** dismiss itself when these fire — dismiss it in the handler |
+| `.photosPickerAutomaticDismissDisabled(_:)` | — | Keeps the picker up after a selection completes |
+| `.photosPickerContainerIdentifier(_:)` | `containerIdentifier` | An asset collection's `localIdentifier`; one that doesn't resolve is ignored (`nil`, all items) |
+| `.photosPickerAspectRatio(_:)` | `aspectRatio: PHPickerAspectRatio?` (`.device` or `PHPickerAspectRatio(_ ratio:)`, width ÷ height > 0) | Grid cell shape |
+| — | `PHPickerFilter.landscapeAspectRatio`, `.portraitAspectRatio` | Filter on media shape |
+| — | `PHPickerSearchText.prefersAutomaticFocus` | Focuses the search field on open or on a live update |
+| `PhotosPickerItem.requestThumbnailImageURL(preferredSize:resultHandler:)` | `PHPickerResult.requestThumbnailImageURL(preferredSize: PHPickerThumbnailSize, resultHandler:)` (`.small`, `.standard`) | The file is deleted when the handler returns; copy it to keep it |
+
+`PHPickerConfiguration.Update` gains the same `title`/`prompt`/button/`minimumSelectionLimit`/`containerIdentifier` fields as optionals, for live changes through `updatePicker(using:)`. New `PHPickerCapabilities`: `.sidebar`, `.automaticInteractiveDismissal`, `.automaticPreferredContentSize`. PhotosUI also adds `PHPhotosUIError` (`.assetCollectionNotFound`, `.assetCollectionNotWritable`, `.assetCollectionCreationFailed`, `.sharedAlbumMigrationInProgress`, `.iCloudPhotosNotEnabled`).
 
 ### Shared Album Sheets `OS27`
 
@@ -297,7 +335,9 @@ let info = PHReferenceImageInfo(asset: asset)      // or PHReferenceImageInfo(fi
 if await Task.detached(operation: { info.imageContainsReferenceImageData }).value { selection = asset }
 
 // Non-nil binding presents the viewer; the closure delivers the processing result
-.photosReferenceImageViewer(asset: $selection) { (result: Result<PHAsset, any Error>) in }
+.photosReferenceImageViewer(asset: $selection) { result in
+    if case .success(let newAsset) = result { current = newAsset }   // the original was deleted
+}
 ```
 
 | Modifier | Binding | Completion |
@@ -306,6 +346,10 @@ if await Task.detached(operation: { info.imageContainsReferenceImageData }).valu
 | `photosReferenceImageViewer(pickerItem:onProcessingCompletion:)` | `Binding<PhotosPickerItem?>` | `Result<PHAsset, any Error>` |
 | `photosReferenceImageViewer(pickerResult:onProcessingCompletion:)` | `Binding<PHPickerResult?>` | `Result<PHAsset, any Error>` |
 | `photosReferenceImageViewer(fileURL:onProcessingCompletion:)` | `Binding<URL?>` | `Result<URL, any Error>` |
+
+Each modifier also has an `adjustedImage: CGImage?` overload that displays your edited rendition in place of the original; the reference image is still read from the original. It's annotated iOS/macOS 27.2. With `fileURL`, the processed file is based on the input file, not `adjustedImage` (Apple doesn't say for the other three), so keep your edit and reapply it. An unreadable `adjustedImage` falls back to the unadjusted image with no error, and don't modify its pixel data while it's displayed.
+
+**Processing a library asset deletes the original.** With `asset`, `pickerItem` and `pickerResult`, `.success` carries a new `PHAsset` and the original is deleted: on `.success` only, switch to it and drop the old asset and identifier. Always pass the closure; without it you never get the replacement. With `fileURL`, `.success` carries a new file to use from then on.
 
 `imageContainsReferenceImageData` reads image metadata on **first access** — Apple's own guidance is to wrap it in a `Task` rather than block the main thread. Hide any "show reference image" affordance when it returns `false`; it also always returns `false` for iPad apps on visionOS.
 
@@ -382,7 +426,7 @@ let newStatus = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
 | `.restricted` | Parental controls limit access |
 | `.denied` | User denied access |
 | `.authorized` | Full access granted |
-| `.limited` | Access to user-selected photos only (iOS 14+) |
+| `.limited` | Access to user-selected photos only |
 
 ### Access Levels
 
@@ -411,7 +455,7 @@ PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: viewController) { iden
 
 ### Performing Changes
 
-Change blocks run on **PhotoKit's own serial queue**. `performChanges` takes a `dispatch_block_t`, which imports as non-`Sendable`, so a bare block written inside a `@MainActor` type inherits that isolation and traps at runtime. Mark the block `@Sendable` whenever the enclosing context is isolated — the snippets below and elsewhere in this file omit it only because they sit at file scope. See axiom-concurrency (skills/isolation-inheritance-diag.md).
+Change blocks run on **PhotoKit's own serial queue**. `performChanges` takes a `dispatch_block_t`, which imports as non-`Sendable`, so a bare block written inside a `@MainActor` type inherits that isolation yet runs off the main thread. Any isolated state it touches is a silent data race: with the 27.3 SDK the compiler gives no diagnostic and emits no runtime check for this block. Mark the block `@Sendable` whenever the enclosing context is isolated — the snippets below and elsewhere in this file omit it only because they sit at file scope. See axiom-concurrency (skills/isolation-inheritance-diag.md).
 
 ```swift
 // Async changes
@@ -457,7 +501,7 @@ final class PhotoObserver: NSObject, PHPhotoLibraryChangeObserver {
 
 ### Persistent Change History Observer `OS27`
 
-`PHPhotoLibraryChangeObserver` (above) reports changes only while your process is running. The change-history API (`fetchPersistentChanges(since:)`, iOS 16) survives launches but had to be polled; the 27 observer pushes a notification when history advances. Requires read-write authorization.
+`PHPhotoLibraryChangeObserver` (above) reports changes only while your process is running. The change-history API (`fetchPersistentChanges(since:)`) survives launches but had to be polled; the 27 observer pushes a notification when history advances. Requires read-write authorization.
 
 **Registration imports as `register(_:)` — an overload of the `PHPhotoLibraryChangeObserver` one.** Only the unregister keeps a distinct name, `unregisterPersistentChangesObserver(_:)`. A type conforming to **both** protocols cannot just call `register(self)` twice — it converts to both existentials, so the call fails outright with `error: ambiguous use of 'register'`. Disambiguate at the call site: `register(self as any PHPhotoLibraryPersistentChangesObserver)`, and `as any PHPhotoLibraryChangeObserver` for the in-process channel.
 
@@ -581,9 +625,12 @@ let assets = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: ni
 | `.photoScreenshot` | Screenshot |
 | `.photoLive` | Live Photo |
 | `.photoDepthEffect` | Portrait mode |
+| `.photoAnimation` | Animated image (GIF, animated PNG) |
+| `.spatialMedia` | Spatial photo or video |
 | `.videoStreamed` | Streamed video |
 | `.videoHighFrameRate` | Slo-mo video |
 | `.videoTimelapse` | Timelapse |
+| `.videoScreenRecording` | Screen recording |
 | `.videoCinematic` | Cinematic mode |
 
 ---
@@ -614,6 +661,7 @@ func editAsset(_ asset: PHAsset) async throws {
 | `addKeyword(_:)` / `removeKeyword(_:)` | `PHAssetChangeRequest` | adding a keyword already present, or removing one absent, is silently ignored |
 | `rating` | `PHAssetChangeRequest` (settable), `PHAsset` (read) | `PHAsset.Rating`: `.unset`, `.one` … `.five` |
 | `caption` | `PHAssetChangeRequest` (settable), `PHAssetExtendedMetadata` (read) | writable in 27 — `nil` or an empty string clears it |
+| `timeZone` | `PHAssetChangeRequest` (settable), `PHAssetExtendedMetadata` (read) | 27.3 (not watchOS) — `NSTimeZone`/`TimeZone?` the capture is shown in |
 | `setLivePhotoVideoPlaybackEnabled(_:)` | `PHAssetChangeRequest` | `false` makes a Live Photo present as a still; Live Photos only |
 | `revertAssetContent(to:)` | `PHAssetChangeRequest` | RAW+JPEG only; unsupported on other asset types |
 | `originalResourceChoice` | `PHAsset` (read), `PHAssetCreationRequest` and `PHContentEditingInputRequestOptions` (settable) | **not** on `PHAssetChangeRequest` — the compiler rejects it there |
@@ -724,7 +772,7 @@ try await PHPhotoLibrary.shared().performChanges {
 }
 ```
 
-### Deferred Photo Proxy (iOS 17+)
+### Deferred Photo Proxy
 
 Save camera proxy photos for background processing:
 
@@ -742,7 +790,7 @@ try await PHPhotoLibrary.shared().performChanges {
 |---------------|-------------|
 | `.photo` | Standard photo |
 | `.video` | Video file |
-| `.photoProxy` | Deferred processing proxy (iOS 17+) |
+| `.photoProxy` | Deferred processing proxy |
 | `.adjustmentData` | Edit adjustments |
 
 ### Getting Created Asset
@@ -811,7 +859,8 @@ func exportedID(for resource: PHAssetResource) async throws -> CKAsset.ExportedA
 
 - `PHAssetResource.dataSize: Int?` (`OS27`) reports the resource's byte size (nil when unknown) — gate or skip oversized exports before the round-trip.
 - Requires network + a **cloud-enabled** photo library. A local-only library throws `PHPhotosError.requestNotSupportedForAsset` (3306). The call honors cancellation (`CancellationError`).
-- **Apple doc bug (27.0b)**: the doc comment says to gate on `PHAssetResource.TypeGroup.coreComponents`, which does NOT exist anywhere in the 27 SDK. Gate on `PHAssetResourceType` and handle the throw — quoting the doc verbatim yields non-compiling code.
+- An ID exists only for a resource iCloud Photos stores as its own `CKAsset`, such as the original media and adjustment renders; others throw `PHPhotosError.missingResource` (3303). `PHAssetResourceType` alone doesn't tell you, so request the ID for the specific resource and fall back to requesting its data when the call throws.
+- **Apple doc bug (27.3 SDK)**: the doc comment names `PHAssetResource.TypeGroups.coreComponents`, `.mediaDerivatives`, and `PHAssetResourceType.derivative`. None of them exists in the SDK, so code written from it doesn't compile.
 - The returned `ExportedAssetID` is device-bound and expires in days — hand it straight to `CKAsset(importing:)`; never persist or transmit it.
 
 ## Background Asset Resource Upload `OS27`
@@ -931,9 +980,9 @@ manager.requestImage(
 | `isNetworkAccessAllowed` | Bool | Allow iCloud download |
 | `isSynchronous` | Bool | Synchronous request |
 | `progressHandler` | Block | Download progress |
-| `allowSecondaryDegradedImage` | Bool | Extra callback during deferred processing (iOS 17+) |
+| `allowSecondaryDegradedImage` | Bool | Extra callback during deferred processing |
 
-### Secondary Degraded Image (iOS 17+)
+### Secondary Degraded Image
 
 For photos undergoing deferred processing, get an intermediate quality image:
 
@@ -969,9 +1018,16 @@ manager.requestExportSession(
     options: nil,
     exportPreset: AVAssetExportPresetHighestQuality
 ) { session, info in
-    session?.outputURL = outputURL
-    session?.outputFileType = .mp4
-    session?.exportAsynchronously { ... }
+    guard let session else { return }  // info[PHImageErrorKey] has the reason
+    // AVAssetExportSession isn't Sendable; don't use `session` again after handing it to the task
+    nonisolated(unsafe) let exportSession = session
+    Task {
+        do {
+            try await exportSession.export(to: outputURL, as: .mp4)
+        } catch {
+            // Handle the export error
+        }
+    }
 }
 ```
 

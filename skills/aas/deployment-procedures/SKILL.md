@@ -1,10 +1,13 @@
 ---
 name: deployment-procedures
 description: Production deployment principles and decision-making. Safe deployment workflows, rollback strategies, and verification. Teaches thinking, not scripts.
+license: MIT
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/vudovn/ag-kit/blob/d64d2fcf56908aaf76ed86e124c7616397ea72f5/LICENSE
+  aas-license-attribution: Adapted for AAS from vudovn/ag-kit (.agent/skills/deployment-procedures/SKILL.md).
 ---
 
 # Deployment Procedures
@@ -244,7 +247,7 @@ Before deploying:
 > **Remember:** Every deployment is a risk. Minimize risk through preparation, not speed.
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when planning rollout order, post-deploy checks and rollback criteria for a release.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

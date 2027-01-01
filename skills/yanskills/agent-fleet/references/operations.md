@@ -1,90 +1,57 @@
-# 操作细则：启动、清理、短命令、网页 ChatGPT、安全边界
+# 接单人执行手册
 
-## 目录
-- 启动与接续
-- 清理
-- 底层命令速查
-- 网关模型配置
-- 网页版 ChatGPT 通道
-- 安全边界
+给**接单人**开工前读。主对话裁定、验收和交班时按「工程共识」自查。
 
-## 启动与接续
+最常漏的三条，先记住：
+1. **报告开头答五项**：成没成、动了什么、没做什么、意外发现、要谁决定（见「交单报告格式」）。
+2. **要等超过 2 分钟就挂起**：用 `fleet park`，不用 `sleep` 轮询（见「三档自主权与外部等待」）。
+3. **满 45 分钟收口，满 60 分钟换班**（见「换班、报告与复核」）。
 
-`fleet` / `fleet-go` 任务只有一种启动方式：一条 Bash 调用，只放这一条命令，工具参数 `run_in_background: true`（底层短命令可加 `timeout: 7200000` 并把输出重定向到文件）。
+## 工程共识与许愿
 
-```text
-Bash(command="fleet code brief.md --cwd <目录> > /tmp/<名>.out 2>&1", run_in_background=true, timeout=7200000)
-```
+- **追根因、审问题**：不贴症状补丁；发现 brief 把手段当目标或有更值得解的问题，结论写「问题定义疑点：…」。
+- **查多少有数**：改了什么测什么，跑一次；全套收尾跑一次；过了的不重跑，没要求不做新旧对比。迁移、高风险和难复现的问题查到放心为止。
+- **查清再猜**：普通歧义先查仓库、文档和历史，取合理默认值写入报告，少打断主对话。
+- **想深一步**：改动前推演二三阶影响并在报告写一行；不熟的功能先看 2–3 个成熟实现；下结论前站最强反对者角度自证一轮。方案或规划单先列对齐点（附默认答案），再给 3 版比取舍并推荐一版。
+- **许愿高目标**（见 `AGENTS.md §4.2`）：先实测基线，先交最大胆的做法和结果，再标能落地的一版；交付报前后实测数字与量法。未达标继续换路，受授权或客观上限挡住写「部分完成」或「需裁定」并给缺口和建议。不扩权、不造假、不删测试；明确的安全拒绝或权限缺口保留原终态并上报，不绕过。
 
-- 任务默认独立运行：监督进程脱离派发者，launcher 等到终态才退出并给简报，关闭 Claude 不影响任务；launcher 或 `fleet wait` 退出时触发完成通知。脚本需要立即返回用 `--no-wait`，旧的前台行为用 `--attach`。
-- `--name <短名>`、`--report <路径>` 未传时从 brief 的归类行和 `REPORT:` 行提取。
-- 新会话接手：`fleet status --running --json`，对每个未结束任务各发一条 `fleet wait <id>`（`run_in_background: true`）。`wait` / `tail` 可用短名或唯一 runId 前缀；`latest` 是当前 cwd 最近的任务。
-- 杀掉 fleet 外壳不等于杀掉 codex：重派进同一个 worktree 前先 `pgrep -fl 'codex exec.*<worktree>'`，底层进程存活就沿用原任务等待；重派以旧任务和底层进程都已结束为前提。
+## 安全红线与用户无法动手
 
-## 清理
+- **用户无法动手**（`~/.agents/AGENTS.md §〇`）：回复和报告不让用户点、登录、复制、填表、跑命令或确认页面。缺登录先用 check/ensure 脚本配密码管理器处理；做不到写「交回派单方修脚本：哪个脚本、卡在哪一步」。
+- **绝不泄密**：密钥、token、私钥不进报告、日志、对话或提交；读配置用 `safe-grep` 或 `命令 2>&1 | redact`，不打印完整参数和环境。
+- **守范围与进程**：只改 brief 写明的路径或本单工作树，不动他人改动，共享工作树改前 `git status`。临时文件只放 `/tmp/<单名>/`，收尾清理目录和本单进程。禁 `pkill`/`killall` 按模式杀进程（会误伤同类进程）：先用 `pgrep -f 模式` 或 `lsof -nP -iTCP:端口 -sTCP:LISTEN -t` 查 PID，再用 `ps -p <PID> -o pid=,comm=` 核对程序名，确认属本单才 `kill <PID>`。
 
-```sh
-fleet-go clean --older-than 7d            # 一周也可写 1w；直接删除
-fleet-go clean --older-than 7d --dry-run  # 只预览；--json 给逐项明细
-```
+## 三档自主权与外部等待
 
-- 用户只说“清理一下”默认 7 天，普通清理直接执行不先问。删除不进回收站、不备份。
-- 删什么：按修改时间删本机和已配置 Mini 上的旧 runs、报告、巡检记录，以及已合并且无改动的 fleet worktree。
-- 保留：运行或排队中的任务、账本、调遣令、配置与状态类文件（YAML/TOML，config/settings/state/checkpoint/cursor 等 JSON）、`.env*`、`.keep-data` 白名单、`patrol-brief.md`。
-- 证据和备份（路径含 backup/evidence/snapshot/dump，或 SQL、bak、数据库副本等）只列「待确认」，按目录或任务聚合成两机合计约 50 行以内的清单（路径前缀、文件数、总大小、最新时间、是否被引用）；`--json` 保留每项明细。未发现引用不等于无用。
-- 主线程逐项核实后问用户，同意的才加 `--include-backups <路径…>` 删除，仍受时限和上述保留规则约束。普通路径只作用于本机；Mini 上的路径逐项写成 `mini:/绝对路径`，两机不自动映射。
+- **① 局部可逆优化**：直接做，报告记一句。用户已定的事不再反驳，无关顾虑放报告末尾，都不停工。
+- **② 方向硬伤、高风险或白等**：路绕了、动作多余或弊大于利、要你等一个没写原因的时间、原因已经不在，都算；看出来就要说，这是你的责任〔用户定〕。暂停风险动作，发 `fleet signal --kind challenge "问题+证据+更快的做法"`，不受影响的先做完，再 `fleet park --until reply --say "<醒后首动作>"` 等裁定。反驳靠证据，不分谁派的；用户已定的和安全红线除外。
+- **③ 缺授权或资源**：发 `fleet signal --kind decision|resource "<说明>"`，只冻缺口步，其余照做。
+- **加急**：普通提问最多等 10 分钟才有人看。正被攻击、正伤到用户、正式发版卡住这三种，在 `fleet signal` 后加 `--urgent`，立刻叫人；别的不加。
+- **外部等待超过 2 分钟**：先做独立事项，再用 `fleet park --until <条件> --say "<醒后首动作>"`（长命令用 `fleet bg` / `fleet bg --ready-fd`，推已授权 PR 分支用 `fleet push-head owner/repo branch`），不用 `sleep` 轮询。挂起不占会话，也不计 1 小时工时。
+  - 条件：`job:<id>`、`deploy:{"repo":"...","sha":"...","jenkins":"..."|context/namespace/deployment/container/image}`、`reply`（写明哪个活动任务会回，无生产者则查权威源或报 `resource`）、`review`。默认超时 2 小时，到期先读真实终态再判。
+- **等 GitHub PR**：用 `fleet bg -- gh-pr-wait <PR 链接> --for checks|merged|review|head [--head <完整 SHA>] --timeout 30m`，再 `fleet park --until job:<id>`。不反复跑 `gh run view` 或 `gh pr checks`（项目另有合并脚本时只用它等状态；需原生 watch 设 `FLEET_GITHUB_WATCH_BYPASS=1`）。
 
-## 底层命令速查
+## 换班、报告与复核
 
-新派单用 `fleet-go new --to …`；下面是它调用的底层入口，排障和脚本里才直接用。
+### 1 小时上限与换班〔用户定〕
+单会话最多实际工作 1 小时（所有执行者通用；`fleet park` 不计时，空等照算）。会话越长越贵、越易偏题。
+- **满 45 分钟收口**：不开新大步，做完手上的并按授权收尾。发现 1 小时做不完，用 `fleet plan --file <计划文件>` 记阶段，交接用 `fleet handoff --next <首动作> --file <交接单>`。
+- **满 60 分钟必须换班**：停新步骤，写交接单，由派单方开新会话接手，不续旧会话。生产写入、发布或删除先到安全停点再换。
+- **机读交接格式**：程序强校验五个完整标题，不可缩写，每段写实质内容：
+  - **`现状与证据`**（已做什么、在哪一阶段、在途运行编号）
+  - **`已定决策`**
+  - **`坑与勿重做`**（只写接手人用得上的）
+  - **`剩余目标`**
+  - **`下一步`**
+  - 仅确认无进行中外部写入时，另起独立一行写：`安全点：无进行中的外部写入`。
+- 运行时提示换会话，直接在回复里交接；收到派单方「换班」要求时，把交接单写到 `<报告路径>.checkpoint.md`，在报告 `## 结论` 首行写 `巡检换班，快照在 <checkpoint路径>` 后结束本轮（不写成普通「完成」）。
 
-| 命令 | 用途 |
-|---|---|
-| `fleet code brief.md [--sol\|--luna\|--astra] [--review] [--fast] [--low\|--high\|--xhigh\|--max] [--cwd dir]` | Codex，默认 Terra；见 [Codex 编程与 review](codex-coding.md) |
-| `fleet openai brief.md` | OpenAI API 额度；见 [OpenAI API 入口](openai-bridge.md) |
-| `fleet haiku\|sonnet\|opus brief.md` | Claude 官方端点，走订阅附赠的月度 API 额度（`ANTHROPIC_CREDIT_API_KEY`；用户级 key 另需 `ANTHROPIC_WORKSPACE_ID`，见 `.env.example`） |
-| `fleet copy brief.md` / `fleet bulk brief.md` | Gemini 文案、翻译 / 批量处理，默认 xhigh，可 `--low`/`--high` |
-| `fleet grok brief.md` | Kollab 网关 Grok，单轮调研 |
-| `fleet grok-cli brief.md [--review] [--model id]` | xAI 官方编码 Agent；见 [Grok CLI](grok-cli.md) |
-| `fleet gpt brief.md` | 托管 GPT 任务 |
-| `fleet judge state.txt questions.json` | JEV 结构化判断；见 [JEV 用法](judge.md) |
-| `fleet web start\|say\|close\|list` | 网页版 ChatGPT |
-| `fleet media list\|run\|models` | Kollab 多模态；见[多模态用法](media.md) |
-| `fleet run --model name --prompt "任务"` / `fleet run-many --config batch.json` | 指定模型的完整入口 / 批量 |
-| `fleet status` / `fleet tail [--follow]` / `fleet wait <id>` | 看任务、日志、等终态 |
-| `fleet say <任务> "消息"` / `fleet stop <任务>` / `fleet resume <任务>` | 插话、收尾、续跑 |
-| `fleet list-models` / `fleet help` | 看配置或用法 |
+### 交单报告格式
+- **`## 结论` 首行判定词**：用 `完成` / `部分完成` / `受阻` / `需裁定` 开头；复核写 `可放行 / 不可放行`（后者写必修项数，每条写影响和发生频率，罕见条件单列「记录不修」）。
+- **开头必答五项**〔用户定〕：成没成、动了什么、没做什么、意外发现、要谁决定。「动了什么」先写错了最难退回的那处和退法。「没做什么」写清离上线还缺哪些条件，哪几个现在就能开始。「意外发现」写摸到的窍门、更快的做法和不对的规则，带证据；没有就写无。
+- **短而自明**：几行说清，单名和 PR 号前一句说清做什么；不写过程、不复盘，brief 要图表时才列表或做网页。缺数据写「未知」并列已查入口与恢复条件。
+- **收尾**：清 `/tmp/<单名>/`、本单进程和已合 worktree（未合写释放条件），缺收尾按未完成。
 
-`brief` 是现存文件路径就读内容，否则当任务文本。短命令默认当前目录、跑到结束、安静写日志；`--verbose` 输出进度；`--cwd`、`--max-turns`、`--system-prompt` 可显式指定。默认不限轮数。
+## 巡检
 
-## 网关模型配置
-
-- `models.config.json` 的可选字段 `maxOutputTokens`（正整数）限制该模型单次请求的最大输出 token，fleet 传为 `CLAUDE_CODE_MAX_OUTPUT_TOKENS`；Kollab 网关条目统一设为 16000。
-- Kollab 网关 402 会话预算：本小时预算按首次请求时的余额定死，充值后要到下一个整点（UTC）才放开；期间靠 `maxOutputTokens` 限制仍可通过（须有足够预算）。
-- 模型名先用 `fleet list-models` 核实；配置读取用 `safe-grep` 或经 `redact`，只看名字、计数和存在状态。
-
-## 网页版 ChatGPT 通道
-
-与 Rankup 探针共用网页驱动，适合少量串行的调研、综述与对比，每轮约 30–110 秒。要读本地文件、跑命令、写代码或批量任务，用 CLI 通道。
-
-```bash
-fleet web start "问题" --name research-signatures
-fleet web say chatgpt-web-research-signatures "追问"
-fleet web list
-fleet web close chatgpt-web-research-signatures
-fleet web "问题" --followup "追问1" --followup "追问2" --out answer.md --json
-```
-
-- 可持续追问，追问间至少隔 8 秒；用完 `close`。一次性问答加 `--close`，失败或中断也会关闭，页面文字保留在输出里。
-- 常驻临时聊天占一个窗口池位（池容量 10），打开时用 `--keep-alive`，保持到显式 `fleet web close`；一次性问答默认 10 分钟空闲回收。页面丢失须重新 start，临时聊天找不回。`AI_PROBE_WEB_WINDOW` 可覆盖窗口选择。
-- 走订阅额度，API 费用为零；高频可能触发验证或限流。限流、验证码或登录失效时保存 pageText 和 pageUrl、关闭该会话并报告缺口，继续其余工作。
-- 记忆：须用户确认账号已关闭记忆。脚本发送前读取临时页的「不使用记忆」声明和页首模式；是「个性化」会自动切到「不个性化」并回读确认。确认不了就不发送，保存 pageText/pageUrl 并报告缺口。自动切换路径未做过真实切换实测。
-- 发给 OpenAI 的内容限定为公开资料；答案当线索，域名与数字要核对来源。
-- `start` / `say` 支持 `--json`、`--out file`。窗口机制见 opencli Skill。
-
-## 安全边界
-
-- 执行者没有工具调用沙箱：网关路径用 Claude Agent SDK 的 `bypassPermissions`，`fleet code`（含 `--review`）用 `danger-full-access`，Grok 用 `--always-approve`。执行者可读写任意路径、可联网。只读复核靠 brief 约定。
-- 所以只对可信目录派单：先核验 `--cwd` 指向的目录及项目配置的信任边界；共享工作树里保留他人的修改、分支和 worktree，只精确编辑本单文件。
-- SDK 忽略受信项目配置里的 permissions、sandbox 和工具名单；Gemini 不按任务关键词拒绝；JEV 无命令工具。详见 agent-fleet 仓库 `README.md` 的「安全边界」。
-- 秘密不进对话、日志、报告和提交：读配置用 `safe-grep '模式' 路径` 或 `命令 2>&1 | redact`（已知坑块 `pitfall-secrets` 自动带进 brief）。
+主对话和受派巡检的单按 [巡检与监听](patrol-and-watch.md#巡检) 做，其他接单人略过。

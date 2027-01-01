@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/all-skills/skills/salesforce-automation` from https://github.com/davepoon/buildwithclaude
-at commit 23f7c179d59b7de74691772c154eceafb34b2ada (2026-11-19), under the MIT licence.
+at commit 3f25792ad5148bedb35f64a0999751eaf981ae45 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2025 davepoon
 

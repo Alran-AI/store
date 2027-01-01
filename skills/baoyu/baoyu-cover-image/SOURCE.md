@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/baoyu-cover-image` from https://github.com/JimLiu/baoyu-skills
-at commit ca703c2d7c2c4399a1dc0cf82224f8551e05a96d (2026-11-06), under the MIT licence.
+at commit bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c (2026-11-19), under the MIT licence.
 
 Copyright (c) 2026 Jim Liu
 

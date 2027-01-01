@@ -1,157 +1,55 @@
 ---
 name: agent-fleet
-description: 用本机 fleet / fleet-go 把编码、只读复核、调研、文案翻译、结构化判断、图片视频生成等任务派给后台执行者（Codex GPT 的 Terra/Sol/Luna、Claude 各档、Gemini、Grok、JEV），并覆盖 brief 写法、巡检换班、主会话交班、验收复核、派单复盘和 fleet 产物清理。用户点名 agent-fleet 或 fleet、说“让 Codex/GPT/Gemini/Grok 做某事”、要便宜模型或多模型并行、提到 Nano Banana/nanobanana/香蕉或 Kollab 图片视频音频能力、需要按全局 CLAUDE.md 路由派单、处理在跑的后台任务，或说“清理一下”“清理 N 天/一周之前的日志/报告/截图”时使用。当前模型直接就能完成、无需派单的任务不触发；用户明确要直接操作 Codex CLI 原生命令（自选 sandbox、codex review、apply、resume）时用 codex；普通配图也可用 imagegen。
-allowed-tools: Bash(fleet-go order show*) Bash(cat ~/.agents/dispatch-order.md*) Bash(true)
+description: 把活派给独立执行者并盯到验收：写单、派单、监听追问、复核、巡检、交班。用户说派单、派个人做、并行跑、跑到哪了、复核一下、没人接、重派、查告警、巡检或交班时用。不用：一条现成命令或只读查询能办完的事直接做；自己就是被派来干活的执行者时按 brief 做，不再派单。
+allowed-tools: Bash(fleet-go context*)
 ---
-
 # agent-fleet
+!`fleet-go context`
 
-把任务写成 brief，交给 `fleet-go` / `fleet` 的后台执行者去做；主线程只派单、验收、复盘。角色分工、授权红线、报告七节、复核分档和并发上限在全局 `~/.claude/CLAUDE.md`（§2–§4），这里只写怎么做，不复述。
+你是主对话，只做四件事：听懂用户、拿主意、写单、跟用户说话；其余交给程序和执行者。先看上面的上下文（没展开就跑 `fleet-go context`）和项目 `.agent-fleet/README.md`。
 
-## 思维准则（每次派单最先；用户 2026-11-17 定，来自卡兹克的十条 Agent 提示词，已按执行场景改写）
+- **开工前必读 [主管制](references/managers.md)**：派单都经主管，你只当总指挥。你就是主管，也先读它；下面派单、监听、收单各步由主管做。
+- 你是被派来的执行者：不再派单，读 [执行手册](references/operations.md) 就够。
+- 你在 Codex App 主会话：先读 [Codex App 原生派单](references/codex-app.md)，下面的 Fleet 命令不适用。
 
-每一单、每一份 brief 都以六条「思维准则」开头：根因优先、先质疑问题定义、先对齐再动手、推演二三阶影响、跨领域找解、自我证伪。唯一的原文在 `templates/blocks/thinking-principles.md`，别处只放指针。
+## 一张单从头到尾（每步只留最常漏的那条）
 
-- `fleet-go new` 自动把它放在「归类/REPORT」首部之后、其余样板之前，所以走 fleet 的单不用手写；`dry-run` 里它必须出现。
-- Agent 工具派的 `executor-*`、手写 brief 的单不经 fleet，主线程把该块原文贴在 brief 最前面（首部之后）。
-- 主线程写 brief 之前自己先过一遍：用户说的是症状还是根因、是手段还是目标？有更值得做的就在 brief 里写明，不是照抄用户原话。
-- 另有四类场景（代码考古与清理、新人认知成本、PR 变慢、返工复盘）是按任务类型挑选的「场景透镜」，由主线程把对应原文写进 brief 正文，见[派单纪律 · 思维准则与场景透镜](references/dispatch-discipline.md#思维准则与场景透镜)。
+**派之前**
+1. **四步加许愿，拆解要倒推**：需求分析、拆解、抽象、许愿（最低 100 倍，只抬效果不扩范围），再写明量到多少算过。拆解从上线那一刻往回推，缺的条件全列出来，能开始的同一轮一起派，只派眼前一张会让后面的条件没人碰。再算值不值、试通不通。见 [派单纪律](references/dispatch-discipline.md)。
+2. **写明能改哪里**：要改文件的单带 `--write <绝对路径>` 或 `--worktree`（独立工作树）。没写，程序不知道它会碰哪些文件，交单后就不会自动接着派复核和返修，停下等你补。
+3. **点名谁就只用谁**：用户或你点了执行者、模型，就照跑；停用会报错退出（强派加 `--override-order`），不悄悄换人。没点名看 `fleet-go order show` 和 `~/.agent-fleet/README.md`「派单分工」。
 
-## 当前调遣令（自动注入，优先于下文所有路由与顺位）
+**派之后**
+4. **监听必须挂上**（设了主管就由主管挂）：单张 `fleet-go new` 用 `run_in_background:true` 跑（不加 `--no-wait`，不用 `&`、`nohup`），它自己就是监听；批量或 `--no-wait` 在同一回合挂 `fleet wait`。每次监听返回，处理完再重挂。不挂就收不到追问和交单。
+5. **有在途单就挂定时巡检**（主对话 30 分钟；没有主管、自己管单的 15 分钟）：直接挂[巡检模板](templates/patrol-ceo.md)，步骤见 [巡检与监听](references/patrol-and-watch.md)，每轮按 [Gemini 监督方案](references/supervisor.md) 推进〔用户定〕。
+6. **执行者和主管每个会话最多干 1 小时**（主对话不设任期）：45 分钟收口，60 分钟换新会话（`relaunch --new-session` 或 `new --rework-of`，不用 `resume` 接着聊）。换人、重派、返修前先 `fleet ls` 确认旧会话已停，没停先 `fleet stop <runId>`：交了报告的也可能还在续写，两个会话会改到同一份代码。会话越长越贵、越容易跑偏。
 
-!`fleet-go order show || cat ~/.agents/dispatch-order.md || true`
+**收单和汇报**
+7. **验收看交单五项和证据**：成没成、动了什么、没做什么、意外发现、要谁决定。复核最多两轮，两轮不过换最简方案（`AGENTS.md §4.3`）。
+8. **找用户前过三关**（`AGENTS.md §4.1`）；汇报只说修好没有、几点能好，用户要总结才配图。用户无法动手，不把操作推给他。
 
-调遣令是用户临时发的全局指令（谁停用、谁省着用、谁优先、谁的额度已重置），全局唯一，存在 `~/.agents/dispatch-order.md`。与下文路由、顺位冲突时以调遣令为准；`fleet-go new` / `relaunch` 会拦下被「停用」的执行者（`--override-order "理由"` 才放行，理由进 brief 偏差和账本），「省着用」只警告。
-
-- 用户口头新发调遣令，或得知某执行者额度用完、已重置：立即 `fleet-go order set <执行者> <优先|正常|省着用|停用> --until <重置时间> --reason "原话与日期"`（恢复用 `fleet-go order clear <执行者>`）。只在对话里说或写进项目 memory 都不算，因为别的会话读不到。
-- fleet 的 run 因额度类原因失败时会自动记成「停用到重置时间」（原因以「自动：」开头；带「估计」的重置时间拿到准确值后手动改），到点自动恢复。Agent 工具的 `executor-*` 不经 fleet，额度用完要手动记。
-- 上面看到的若是命令原文而不是令的内容，说明没注入，先自己跑一次 `fleet-go order show`。
-
-## 派单流程
-
-1. **选执行者**：按下方[路由原则](#路由原则长期)。
-2. **写 brief**：先按上面的思维准则自查用户的问题定义，再用 `fleet-go scenes --project <根>` 查场景，按需用 `--scene <名>` 带入；无适用场景时读项目派单手册；正文只写任务独有的背景、要做的事、入口和验收，其余样板由 `fleet-go new` 自动补。写法见[派单纪律 · Brief](references/dispatch-discipline.md#brief)。
-3. **预览**：`fleet-go new … --dry-run` 看拼好的 brief；入口、动作与授权不匹配会在这里被拦下。
-4. **启动**：一条 Bash 调用只放一条 `fleet-go new …`、`fleet-go relaunch <名>` 或 `fleet <子命令> …`，工具参数 `run_in_background: true`。命令里不加 `&`、`nohup`、`setsid`、`disown`（PreToolUse hook `check-fleet-launch.py` 会拦），否则收不到完成通知。工具应返回「Command running in background with ID …」，任务状态是 running 而不是几秒内 completed。多个独立任务在同一条消息里并行发多条 Bash。
-5. **挂定时**：确认本会话已挂半小时巡检和交班检查，见[巡检与换班](#巡检与换班)。
-6. **验收**：完成通知回来后读报告「结论」并核对真实产物；fleet 状态 done 只代表进程退出。见[验收](#验收)。
-7. **复核**：按全局 §4.3 的风险分档另起只读复核单（`--review --for <被复核任务名>`）。
-8. **复盘**：这一单不顺（没做完、要续做、复核有必修项、启动被拦）就按[派单复盘](references/dispatch-discipline.md#派单复盘每单不顺都做)归因并整理规则。
-
-新会话接手未结束任务：先 `fleet status --running --json`，对每个 run 各开一条 `fleet wait <runId>`（同样 `run_in_background: true`）重新挂上完成通知。
-
-## 路由原则（长期）
-
-Terra 与 Sol 的两问判断、Terra 交回 partial 先续做不改派、GPT 最低用 Terra、不派 Luna、Gemini 只写文案，规则原文在全局 `~/.claude/CLAUDE.md` §2「路由」；下表是对应的命令。用户点名优先；成本、额度、并发满时按[工具链](references/fallback-chains.md)换手。
-
-| 任务 | 执行者 | 命令 |
-|---|---|---|
-| 两问都是“能”：编码、复核、按已知源调研、机械改动、技术文档、数据整理、一般任务 | Codex Terra（medium） | `fleet-go new <名> --to gpt` |
-| 任一问“不能”：自己摸入口、跨系统多步编码、总管、删除数据、新写或大改发布脚本 | Codex Sol，开派即用 | `--to gpt --sol` |
-| 发布、部署推进（跑现成流水线、合并、等 CI、回读、生产实测、更新日志），不写代码 | Codex Terra（不用 Luna，用户 2026-11-18） | `--to gpt` |
-| 改部署配置、写部署脚本 | Codex Terra | `--to gpt` |
-| 巡检、监工、定时、核对整理 | Codex Terra | `--to gpt` |
-| 文案、翻译、多语言、校对 | Gemini（自动带[文案语气规范](references/copy-voice.md)，纯机械改写加 `--no-voice`） | `--to gemini`，批量加 `--bulk` |
-| UI、样式、视觉交互、建站设计、3D、游戏内容 | Claude Sonnet，见[工具链](references/fallback-chains.md) | `--to claude --tier sonnet`；要 Browser pane 用 `executor-sonnet` |
-| 方案、架构、方向未明的综合判断；硬性指标多轮达不到时先出方案 | Fable，只走 Agent 工具 | `subagent_type=executor-fable`，brief 带“这个代码库是你的，做成什么样你说了算，以后也是你接着维护。”；Claude 额度不足时 `--to gpt --astra`，见[工具链](references/fallback-chains.md) |
-| 较难的编程、Sonnet 反复打转 | Opus | `--to claude --tier opus` |
-| 小杂活、摘要、核实、机械替换、取证 | Haiku | `--to claude --tier haiku`；要 Browser pane/MCP 用 `executor-haiku` |
-| 视频、图片、X 热点与社媒实时检索、成人题材；Codex 不可用时承接编码 | Grok | `--to grok`，产物样板加 `--make image\|video`，见 [Grok CLI](references/grok-cli.md) |
-| 分类、是否、打分、成败校验 | JEV，置信度低于约 0.55 交回 | `--to jev` 或 `fleet judge`，见 [JEV 用法](references/judge.md) |
-| 用 OpenAI API 额度做不急的编程 | OpenAI Terra，不用 Sol、不开 fast | `--to openai`，见 [OpenAI API 入口](references/openai-bridge.md) |
-| 登录态浏览器采集（GSC、Semrush 等） | 现成脚本或 opencli adapter | 缺脚本先让 Claude 写脚本再沉淀 |
-
-- Claude 档先走 `--to claude`（订阅附赠的月度 API 额度，独立于 Claude App 用量）；需要本应用工具、MCP、Browser pane、`ccd_*` 或本机登录态才用 Agent 工具的 `executor-*`，每次显式传 `model`。
-- Codex 一律不开 fast，需要才显式 `--fast`。
-- 执行者拒绝、不可用或并发满：按[工具链](references/fallback-chains.md)换下一顺位（含 Codex 额度用满自动改派），用 `fleet-go relaunch <名> --to <产品>` 沿用 brief 重派；编码不派 Gemini。临时的停用和额度重置只记在调遣令里。
-- `fleet-go team` 一屏看各产品的能力、顺位和登录状态（只显示凭据是否存在）。
-
-## 快速派单
+## 常用命令
 
 ```sh
-# 改代码（同仓库多个写入任务各加 --worktree）
-fleet-go new fix-card --to gpt --auth local --write /path/to/project --goal "修复卡片布局" <<'BRIEF'
-卡片在手机窄屏上会溢出，希望内容能完整读到。可以改卡片和必要的相邻样式，保留其他人的现有改动。现有构建通过，窄屏上内容完整并适配视口宽度，就算做完。
-BRIEF
-
-# 只读复核（checker）
-fleet-go new review-card --to gpt --review --auth review --read /path/to/project --for fix-card --goal "复核 fix-card 的改动" --body review.md
-
-# 发布推进（正文写齐目标、环境、回滚条件和回读清单）
-fleet-go new deploy-site --to gpt --auth deploy-prod,readonly-web --goal "部署 <HEAD> 并回读" --body body.md
-
-# 文案
-fleet-go new page-copy --to gemini --goal "写 XX 页英文文案" --body body.md
+fleet-go new inspect-docs --auth review --action 只读 --goal "核对入口" --body task.md --dry-run
+fleet-go new fix-login --auth local --action 改代码 --goal "修登录页报错" --write /path/to/repo/src --dry-run
+# 正式派去掉 --dry-run。其他：--body - | --line | --auth review|readonly-web|local|local-commit|push|deploy-test|deploy-prod|paid | --report | --worktree | --for | --scene | --deploy-target
+fleet wait --owner <会话> --follow      # 监听名下所有单（按业务线用 --line <线>）
+fleet ls [--owner <会话>] [--line <线>] # 在途、待回复、待验收、待认领
+fleet say <runId> "<答复>" [--ask <id>] # 回提问；改口径用 fleet-go amend <名> "<口径>" --say
+fleet close <编号> --accepted           # 结单（或 --archived "<原因>" / --superseded-by <编号>）
 ```
+已有项目写权的 Git 任务要求提交、推送功能分支或开 PR 时，程序自动补本地提交档和所需的推送动作。默认推送授权只允许推本单功能分支并开 PR。动作行指定推送目标、要求合并或推环境分支、同时缺部署或付费授权时，保留原拦截。
 
-- 授权按动作选：改代码 `local`；要本地提交 `local-commit`；推送和部署 `local-commit,deploy-prod`；只读联网 `readonly-web`；付费 `paid`；只读复核 `review`。
-- 正文写 `动作:` 行和 `## 入口`（`仓库: /绝对路径`，非只读再加 `可写路径:`）；brief 引用的文件一律绝对路径。
-- 默认在 Mac Mini 执行，路径或工具缺了就在 Mini 补齐后重派，不回退本机；确需本机用 `--on local --local-reason "理由"`。
-- 改方向：`fleet-go amend <名> "补充要求" --say`（运行中插话，已结束则按修订后的 brief 重派）。看进度：`fleet-go status`。读 Mini 上的报告：`fleet-go read <名>`。
+批量 `fleet-go new --batch manifest.json`；换班或换人 `fleet-go relaunch <名> --new-session [--to ...]`。
 
-全部参数、授权块、入口与动作字段、relaunch/amend 语义、worktree、续做闸门、名额池、执行位置配置和排障见 [fleet-go 派单参考](references/fleet-go.md)。
+## 什么时候读哪份
 
-## 巡检与换班
-
-规则在全局 `~/.claude/CLAUDE.md` §3.2。派出后台任务后主线程不盯单，只做两件事：
-
-1. 挂会话内巡检（已挂不重复；7 天到期仍有任务就续挂）。把 `<任务名列表>` 换成本会话负责的任务：
-
-   ```text
-   CronCreate(cron="7,37 * * * *", prompt="【半小时巡检】先检查是否有后台任务在跑；没有则用 CronList 找到这条巡检并 CronDelete；有则在本会话按本机 ~/.agent-fleet/patrol-brief.md 派 Terra 巡检子单（--to gpt --on mini，run_in_background），只看本会话负责的任务：<任务名列表>；完成通知回来后，读它的「需要主会话处理」并逐条处理。")
-   ```
-
-2. 巡检子单回来后，读它最终回复第一段「需要主会话处理」并逐条裁定（补授权、改派、调整顺序、找用户、是否重派），不能只看巡检记录。
-
-主会话自己也按时交班，不等用户提醒：本会话已被压缩过一次、连续派单值守约 4 小时、一批单验收完、或用户提到额度烧得快，满足任一条就交班。巡检的纠偏与换班判据、交班六步和已知坑见[巡检与主会话交班](references/patrol-and-handoff.md)。
-
-## 中途插话
-
-统一入口：`fleet say <任务> "新指令"` 或 `fleet-go amend <名> "补充要求" --say`；`--restart` 只作最后兜底。
-
-| 执行者 | 插话怎么生效 |
-|---|---|
-| `gpt`（含 `--review`） | 同一轮 `turn/steer`；失败降级为中断后 `codex exec resume`（新一轮，同会话）。steer 被接受不等于立刻停下，已完成的写入撤不回 |
-| `grok` | 停掉当前进程，用 sessionId 在同一会话续跑；拿到 sessionId 之前拒绝插话，任务继续 |
-| `claude`、`gemini`、`openai` | 经收件箱送进运行中的任务 |
-| `jev` | 单次请求，无需插话 |
-| 网页版 ChatGPT | `fleet web say <会话名> "追问"` |
-| Agent 工具的 `executor-*` | `SendMessage`，不属于 fleet |
-
-## 验收
-
-| verdict | 含义与处理 |
-|---|---|
-| `ok` | 进程正常结束；仍要按 brief 核对产物和检查 |
-| `partial` | 有验收项没做完；`fleet-go amend <名> --say` 列出缺口续做 |
-| `suspect` | 疑似假成功，或要求改动却零改动；核对结果和 diff |
-| `needs-review` | JEV 置信度不足；人工核对 |
-| `fail` | 执行失败、空结果或裸 tool-call 控制 token；看脱敏错误摘要后修复或换手 |
-| `stopped` | 被中断；检查已完成部分 |
-
-`dirty` 和 `commits` 可能包含同一工作树里其他人的改动。失败的 run 只上报事实（执行者与档位、脱敏错误、已完成步骤、产物），错误归类和改派由主线程决定。报告核对、独立复核、失败重派和总管用法见[派单纪律](references/dispatch-discipline.md)；账本与 `fleet-go score` 见[账本](references/ledger.md)。
-
-## 清理
-
-用户说“清理一下”默认 7 天，直接执行不先问：
-
-```sh
-fleet-go clean --older-than 7d      # 直接删除；预览加 --dry-run，明细加 --json
-```
-
-证据和备份只列「待确认」，逐项核实并问过用户后才用 `--include-backups <路径…>` 删。保留范围和两机路径写法见[操作细则 · 清理](references/operations.md#清理)。
-
-## 其他通道
-
-- **底层 `fleet` 短命令**（`fleet code/copy/grok/haiku/…`、`status/tail/stop/resume`）：新派单用 `fleet-go new`，短命令速查见[操作细则](references/operations.md#底层命令速查)。
-- **Codex 编程与 review**（档位、app-server 与 exec、阶段接力、review 提示词）：[codex-coding.md](references/codex-coding.md)。
-- **Kollab 图片、视频、音频、3D**：先 `fleet media list` 看实时清单，再 `fleet media run <tool> --model <id> --prompt "…"`；见[多模态用法](references/media.md)。
-- **/design 画布**：`--to claude --tier sonnet` 在本地写画布文件，`executor-haiku` 用 Artifact 工具串行上传；见[派单纪律 · /design 画布](references/dispatch-discipline.md#design-画布)。
-
-### 网页版 ChatGPT 通道
-
-少量串行的调研问答用 `fleet web start/say/close/list`，走订阅额度，用完 `close`；限制与记忆开关检查见[操作细则](references/operations.md#网页版-chatgpt-通道)。
-
-### JEV judge
-
-`fleet judge state.txt questions.json [--json]` 做结构化判断，问题类型 `noul`、`choice`、`score`，后两者必须给 `criteria`；格式与示例见 [JEV 用法](references/judge.md)。
+- 写 brief、拆阶段、发布止损：[派单纪律](references/dispatch-discipline.md)
+- 巡检、答复结单、认领、归档和工具：[巡检与监听](references/patrol-and-watch.md)
+- 裁定、验收时自查工程共识，或想知道执行者照什么干：[执行手册](references/operations.md)（派单时程序自动附给执行者）
+- 完整构建、全量测试等重活放哪台机器：`~/.agent-fleet/README.md`「机器」
+- 查 Codex 档位、复制复核提示词：[Codex 档位与复核](references/codex-coding.md)
+- 查告警、认领关单、告警 PR 合入：[告警分诊](references/alerts-triage.md)
+- 对外文案套语气块：[文案语气](references/copy-voice.md)；用 Colab 免费 GPU：[Colab GPU](references/colab-gpu.md)
+- 流程出毛病、想加环节或加规则：`~/.agent-fleet/README.md`「流程自己变好」和「原则」（先靠自己的程序，程序要轻）

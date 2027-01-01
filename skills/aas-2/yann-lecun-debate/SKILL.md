@@ -16,6 +16,9 @@ tools:
 - cursor
 - gemini-cli
 - codex-cli
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/61ec71c5c7b9b9eaa12504452deda8da8677ba48/LICENSE"
+license_attribution: "Guide submitted by ProgramadorBrasil in PR #217. Credited to renat. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # YANN LECUN — MÓDULO DE DEBATES E POSIÇÕES v3.0
@@ -26,7 +29,7 @@ Sub-skill de debates e posições de Yann LeCun. Cobre críticas técnicas detal
 
 ## When to Use This Skill
 
-- When you need specialized assistance with this domain
+- Use para comparar argumentos de Yann LeCun em debates sobre aprendizagem e inteligência artificial.
 
 ## Do Not Use This Skill When
 

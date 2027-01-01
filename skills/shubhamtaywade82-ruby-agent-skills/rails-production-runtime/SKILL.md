@@ -2,6 +2,7 @@
 name: rails-production-runtime
 description: Use when designing, reviewing, debugging, or validating Rails production process architecture, Puma sizing, worker/thread concurrency, graceful shutdown, release ordering, health/readiness, runtime configuration, secrets, or container/process lifecycle.
 license: MIT
+compatibility: "Ruby >= 3.2, Rails >= 7.1 (Kamal, Thruster, and default Puma worker/thread sizing apply cleanly on Rails >= 8.0)."
 ---
 
 # Rails Production Runtime
@@ -176,6 +177,12 @@ For Docker/Kubernetes/Kamal/systemd or another manager, verify:
 
 Use the repository's actual deployment system; do not invent platform configuration.
 
+## Rails 8.1 current framework considerations
+
+- **Local CI (`bin/ci`)**: Rails 8.1 introduces `ActiveSupport::ContinuousIntegration` (`bin/ci` + `config/ci.rb`); keep local CI steps aligned with hosted CI gates rather than weakening local checks.
+- **Kamal 2 & Thruster**: Behind Kamal 2 + Thruster, preserve `/up` as a cheap unauthenticated liveness/readiness probe, size Puma/Solid Queue worker memory and `SIGTERM` shutdown budgets inside Kamal's `drain_timeout`, and never rely on container-local ephemeral state.
+- **SQLite vs PostgreSQL in production**: SQLite (with WAL mode and dedicated DB files for `Solid Queue`/`Solid Cache`/`Solid Cable`) fits single-host apps; require PostgreSQL once multi-host horizontal scaling, concurrent heavy writers, or cross-node advisory/row locking is needed.
+
 ## Verification
 Verify actual runtime artifacts:
 - production configuration syntax;
@@ -243,6 +250,14 @@ end
 - treating application rollback as database rollback
 - using generic production defaults without capacity evidence
 
+## References
+
+Load only the reference for the boundary being changed. Each reference is self-contained and one level deep.
+
+| Load when | Reference | Covers | Patterns |
+|---|---|---|---|
+| a change touches threads, fibers, executor pools, background work, Puma/Solid Queue concurrency, or code execution context | [references/threading-and-code-execution.md](references/threading-and-code-execution.md) | Concurrency model; thread safety; capacity; testing | none |
+
 ## Source foundation
 Primary Puma references:
 - https://puma.io/puma/file.deployment.html
@@ -257,6 +272,15 @@ Primary Solid Queue reference:
 - https://github.com/rails/solid_queue
 
 Use the installed Rails, Puma, Solid Queue, Ruby, container, and process-manager versions as the compatibility authority.
+
+## HTTP delivery tuning
+
+Tune response delivery at the reverse-proxy/application boundary deliberately; do not enable compression or sendfile blindly.
+
+- Use output compression only when measured benefit exists and content types/already-compressed assets are handled correctly.
+- Use `sendfile` / `X-Accel-Redirect` only when the reverse proxy is configured and authorized for the served path; verify permissions and path traversal boundaries.
+- Keep TLS termination, proxy headers, and client IP handling consistent between application and proxy.
+- Test streaming, large-file downloads, and error responses under the chosen delivery mode.
 
 ## Rails production runtime changes
 

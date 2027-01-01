@@ -60,13 +60,13 @@ Call `get-integration(type: "source", key: "google-ads")` and read the `entity` 
 
 ### Step 3: Resolve Credentials and Ad Account
 
-Call `list-credentials` for the `google_ads` provider.
+Call `list-credentials` with `provider: "google_ads"`.
 
 | Scenario | Action |
 |---|---|
-| Exactly one credential | Use it. Say which. |
-| No credentials | Stop. The response includes a setup URL — share it and guide the connect round-trip. |
-| Multiple credentials | List them by name and ask which. |
+| Exactly one active credential | Use it. Say which. |
+| No active credential | Do not stop. Always put the response's `setup_url` on a new line of its own, with nothing else on that line, exactly as returned (in the Coupler.io app that line shows as a connect block), then add: "Connect it there, then tell me when it's done." When the user is back, call `list-credentials` again and continue. |
+| Multiple active credentials | List them by name and ask which. |
 
 The `adAccounts` param is required for Custom GAQL and is flagged `resolve_options_with_tool: true` with `options_requires_credential: true`. Call `get-integration-field-options` with the `credential_id` to get valid account IDs. Never invent one.
 
@@ -96,7 +96,13 @@ FROM campaign
 WHERE segments.date BETWEEN '{{30daysago}}' AND '{{today}}'
 ```
 
-Available macros: `{{today}}`, `{{yesterday}}`, `{{7daysago}}`, `{{30daysago}}`, `{{60daysago}}`, `{{90daysago}}`, `{{startofweek}}`, `{{startofmonth}}`, `{{startofquarter}}`, `{{startofyear}}`.
+A macro name follows one of three patterns (units: `day`, `week`, `month`, `quarter`, `year`, `hour`):
+
+- `today`, `yesterday`, `tomorrow`
+- a number, a unit, then `ago` or `fromnow`: `{{7daysago}}`, `{{30daysago}}`, `{{90daysago}}`, `{{2weeksago}}`
+- `this`, `last` or `next`, a unit, then `start` or `end`: `{{thismonthstart}}`, `{{thisquarterstart}}`, `{{thisyearstart}}`, `{{lastmonthstart}}`, `{{lastmonthend}}`
+
+Use only these patterns. The query field does not check macros when you save it: any other name renders as an empty string when the data flow runs, and the query then fails.
 
 **Prefer a macro over a fixed date whenever the source will be scheduled.** A hardcoded range keeps re-pulling the same window on every refresh and the data quietly stops advancing. Use fixed `YYYY-MM-DD` dates only for a genuine one-off backfill, and say so when you do.
 
@@ -120,18 +126,25 @@ A dataflow accepts unlimited sources, so this is added alongside whatever is alr
 
 **If the GAQL data will be combined with a packaged report, put both sources in the same dataflow.** `create-dataset` can only reference datasets from the same dataflow, so splitting them across two dataflows makes them impossible to join later without redoing the source.
 
-### Step 7: Run and Verify
+### Step 7: Preview and Verify
 
-Call `run-dataflow`, then `get-schema` on the resulting dataset. Report what you find before anyone analyses it.
+Test the source with a preview run before anyone waits on a full one. A preview samples each source quickly and writes nothing to the destination, so run it without asking.
+
+1. Call `run-dataflow` with `run_mode: "preview"`.
+2. Call `get-schema` on the GAQL dataset (find it with `list-datasets` filtered by the dataflow). If the schema is still pending, check again up to 5 times. If it's still pending, tell the user the preview is running and continue on their next message.
+3. Check the columns below. If they are wrong, fix the query with `update-dataflow-source` and preview again. If the run failed, use the query-rejected message under Error Handling. After three failed previews, stop and show the user the error.
 
 | Check | What you're looking for |
 |---|---|
 | Column names | Raw API names, not Coupler.io labels — `cost_micros`, not `Cost: Amount spend` |
 | Units | Anything ending `_micros` is millionths. Divide by 1,000,000 |
 | Grain | One row per what? Confirm it matches Step 4 |
-| Row count | Zero rows usually means the date window missed the activity, not a broken query |
 
 Coupler.io relabels and formats a handful of report types; Custom GAQL is not one of them. Anything downstream — a dashboard, another skill, a saved query — needs the raw names.
+
+Then offer the full run: it fetches all the data and writes it to the destination, and can take minutes. Call `run-dataflow` with `run_mode: "full"` only when the user says yes, or asked for the data in their request. Otherwise remind them they can run it when ready, or set up a schedule in Coupler.io.
+
+After the full run, check the row count: `rows_count` in `list-datasets`, once the dataset's `last_success_run_at` is later than the run you started. Zero rows usually means the date window missed the activity, not a broken query. A preview's sample can't tell you this.
 
 ### Step 8: Combine With a Packaged Report, If Both Are in Play
 
@@ -162,9 +175,13 @@ Confirm the dataflow and dataset, the resource queried, the date window and whet
 > The query failed: {error}. This is usually an invalid field name or an incompatible metric/segment combination. Check {field} against the Query Builder for API v25.
 
 **No Google Ads credential:**
-> No Google Ads credential is connected. Connect one here: {setup URL}, then I can build the source.
+> No Google Ads account is connected yet. Connect one to continue:
+>
+> {setup_url}
+>
+> Connect it there, then tell me when it's done.
 
-**Zero rows returned:**
+**Zero rows after the full run:**
 > The query ran but returned no rows. The most likely cause is the date window — {window} — not overlapping any activity. Want me to widen it?
 
 **A packaged report type would have worked:**

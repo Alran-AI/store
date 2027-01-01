@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/fh-meta/skills/pipeline-conductor` from https://github.com/chrono-meta/forge-harness
-at commit db485320c37d7028a80f4f664fc00330545ffd6e (2026-11-18), under the MIT licence.
+at commit d8958b2e123aae37aff995d83264592ff89314e4 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 chrono-meta
 

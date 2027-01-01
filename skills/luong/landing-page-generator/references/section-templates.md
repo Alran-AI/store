@@ -63,9 +63,9 @@ Why it beats alternatives: [Specific differentiator]
 HOW IT WORKS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Step 1: [Icon concept] — [Simple action]
-Step 2: [Icon concept] — [Simple action]
-Step 3: [Icon concept] — [Simple action]
+Step 1: [Simple action]
+Step 2: [Simple action]
+Step 3: [Simple action]
 
 CTA: "[Action-oriented text]"
 
@@ -88,8 +88,8 @@ PRICING (if applicable)
 FAQ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Q: [Common objection]
-A: [Clear, confident answer]
+Q: [A customer question the user supplied, close to word for word, or an assumed objection]
+A: [First sentence answers the question directly; then the detail]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 FINAL CTA
@@ -104,7 +104,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -160,9 +161,9 @@ Outcome statement: [Life or workflow after adopting the product]
 HOW IT WORKS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Step 1: [Icon concept] — [Simple action]
-Step 2: [Icon concept] — [Simple action]
-Step 3: [Icon concept] — [Simple action]
+Step 1: [Simple action]
+Step 2: [Simple action]
+Step 3: [Simple action]
 
 CTA: "[Action-oriented text]"
 
@@ -185,8 +186,8 @@ PRICING (if applicable)
 FAQ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Q: [Common objection]
-A: [Clear, confident answer]
+Q: [A customer question the user supplied, close to word for word, or an assumed objection]
+A: [First sentence answers the question directly; then the detail]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ACTION
@@ -202,7 +203,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -249,9 +251,9 @@ Authority proof: [Credentials, results, or experience that earns trust]
 PLAN
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Step 1: [Icon concept] — [Simple action the customer takes]
-Step 2: [Icon concept] — [Simple action the customer takes]
-Step 3: [Icon concept] — [Simple action the customer takes]
+Step 1: [Simple action the customer takes]
+Step 2: [Simple action the customer takes]
+Step 3: [Simple action the customer takes]
 
 Plan summary: [One sentence — "Do X, then Y, then Z to get the outcome"]
 
@@ -274,8 +276,8 @@ PRICING (if applicable)
 FAQ
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Q: [Common objection]
-A: [Clear, confident answer]
+Q: [A customer question the user supplied, close to word for word, or an assumed objection]
+A: [First sentence answers the question directly; then the detail]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 CALL TO ACTION
@@ -313,7 +315,8 @@ OPTIMIZATION NOTES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A/B Test Ideas:
-• [Headline variation]
+• Headline A/B: "[alternative headline 1]" ([checklist result in a few words])
+• Headline A/B: "[alternative headline 2]" ([checklist result in a few words])
 • [CTA variation]
 
 Conversion Tips:
@@ -322,7 +325,7 @@ Conversion Tips:
 
 ## Copywriting Best Practices
 
-Mode A Step 5 (SKILL.md → *Workflow*):
+Step 5 (SKILL.md → *Workflow*):
 
 - Active voice, present tense
 - Benefits over features
@@ -332,6 +335,8 @@ Mode A Step 5 (SKILL.md → *Workflow*):
 - Short, scannable sentences
 - "You" language (customer-focused)
 - Multiple CTAs throughout the page
+- Sentence case for headlines, subheadlines, section headings, and CTA text ("Start my free trial", not "Start My Free Trial"); product names and other proper nouns keep their capitals. Use title case only when the brand's own materials or the brief use it, and then use it throughout. Companion page names (Privacy Policy, Terms of Use) are document titles and keep their case.
+- No visual slots: a How-it-works step is an action in words, with no icon concept. Name an image only when the brief supplies it (a screenshot, a demo), with its alt text, so the page build adds no decoration (`references/page-build.md` → *Nothing added*).
 
 **Hero rules** (practitioner advice; see `references/anti-slop-rules.md` → *The test*). They shape the content of the template's existing hero fields (headline, subheadline, trust bar) and never add or reorder a section:
 
@@ -339,11 +344,20 @@ Mode A Step 5 (SKILL.md → *Workflow*):
 - Proof of work up top: what the product does today, shown (a demo, a command, a screenshot the brief names).
 - The problem: how the world works today for this audience, in the subheadline.
 - The contrarian take, when the brief or the launch story gives one. When neither does, leave it out and say so on the Final Report's `Uncertainty:` line; `[proof needed]` marks missing proof only.
-- One big number from the brief, with its source, or `[proof needed]` (Mode B: `[placeholder]`).
+- One big number from the brief, with its source, or `[proof needed]`.
 - Slots: problem = subheadline sentence 1; contrarian take = subheadline sentence 2, or omitted; big number = trust bar, or `[proof needed]`; proof of work = trust bar, next to the number (the demo, command or screenshot the brief names). When the brief gives neither, the trust bar holds one `[proof needed]` marker that names both gaps. The subheadline stays 1-2 sentences.
 - When `launch-kit/copy-bank.md` exists, reuse its launch story (`copy.story.hero` is the story's protagonist, the customer, not the page headline; `.villain`, `.contrarian`) and its facts instead of writing a new one.
+- Headline options and the hero visual: `references/hooked-titles-and-media.md` → *In this skill*. The rules above win over it.
 
-## Expected Output Example (Mode A)
+**FAQ rules** (every framework):
+
+- Take the questions from the real customer questions the user supplies: a Search Console query export, support tickets, sales-call notes. Keep each close to the customer's own words; fix only spelling and grammar. Remove personal data: names, email addresses, company or order details, anything that identifies a person.
+- Use only what the user pastes or attaches. Never read Search Console, a support tool, or a CRM yourself.
+- One entry per question, not per wording: merge queries that ask the same thing into one entry, and pick the 5–7 asked most often or that block a purchase. Never write one FAQ entry, or one page, per query variation. Google's spam policies (*Scaled content abuse*): "Scaled content abuse is when many pages are generated for the primary purpose of manipulating search rankings".
+- Each answer's first sentence answers the question directly (yes, no, the number, or the one fact asked for); the detail follows. An unsupported fact in an answer is a `[proof needed]` marker.
+- Without supplied questions, write assumed objections, and list them as assumptions on the Final Report's `Uncertainty:` line.
+
+## Expected Output Example
 
 Example input:
 
@@ -360,13 +374,16 @@ Product/Service: AcmeDesk
 Framework: PAS
 
 HERO SECTION
-Headline: Answer Every Customer Without Hiring Support
+Headline: Answer every customer without hiring support
 Subheadline: Solo founders answer every support email themselves, on top of building the product. AcmeDesk gives you a shared inbox with AI draft replies, set up in 10 minutes.
-CTA Button: "Start My Free Trial"
+CTA Button: "Start my free trial"
 Trust Bar: [proof needed — add user count or response-time metric, and a screenshot of the shared inbox]
 ...
 OPTIMIZATION NOTES
-A/B Test Ideas: test speed-focused vs founder-control headlines.
+A/B Test Ideas:
+• Headline A/B: "AI drafts the reply. You decide what to send." (5/6: opens no gap; item 6 n/a, the screenshot is a [proof needed] marker)
+• Headline A/B: "One shared support inbox, set up in 10 minutes" (5/6: the feature, not the founder's gain, comes first)
+• Test speed-focused vs founder-control CTAs.
 
 COMPANION PAGES
 Footer links: Privacy Policy · Terms of Use · Changelog

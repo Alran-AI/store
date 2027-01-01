@@ -2,7 +2,9 @@
 
 通过 Ace Data Cloud 的 API 在编程助手中使用 Suno。本集成由 **Ace Data Cloud** 维护，不冒充 Suno 原厂官方发布。每个技能可独立安装，不需要先安装通用账户技能或 MCP。
 
-[English](README.md) · [skills.sh 安装入口](https://skills.sh/acedatacloud/skills/suno-music) · [当前模型与价格](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=suno_music_pricing)
+[English](README.md) · [skills.sh 安装入口](https://skills.sh/acedatacloud/skills/suno-music) · [当前模型与价格](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen)
+
+生成歌曲时可显式设置 `model` 为 `chirp-v6.1`，或选择 `chirp-v6.1-wild` 探索更多曲风与配器变化。
 
 ## 1. 只安装这一个技能
 
@@ -21,13 +23,11 @@ npx --yes skills@1.7.2 list
 
 ## 2. 注册、登录和复制 Token
 
-打开 [Ace Data Cloud → 我的应用](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=suno_music_api_key)，先注册/登录。进入 **General application（通用应用）**；没有则初始化通用应用。核对 **Suno** 的权限、余额和当前价。复制卡片上的 Key，或 **Manage Keys → Create** 创建单独 Key，例如 `skills.sh Suno`。按需设置过期时间和用量限制；启用 Allowed APIs 时至少放行 `/suno/audios`、`/suno/tasks`，高级动作另查 SKILL.md。
+打开 [Ace Data Cloud → 我的应用](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen)，先注册/登录。进入 **General application（通用应用）**；没有则初始化通用应用。核对 **Suno** 的权限、余额和当前价。点击 **API KEY** 右侧下图标注 **1** 的复制按钮。启用 Allowed APIs 时至少放行 `/suno/audios`、`/suno/tasks`，高级动作另查 SKILL.md。
 
-![复制Key与管理密钥](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
+![通用应用 API KEY 复制按钮，标注 1](https://raw.githubusercontent.com/AceDataCloud/NanoBananaDify/2522b2f57210597af2db866445319334a1677a23/_assets/tutorial/get-api-key-en.png)
 
-![创建专用Key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
-
-两图来自既有 [SunoDify 教程的脱敏 Ace 控制台截图](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md)，2026-10-18 核验；不是 Suno 在 skills.sh 跑通的截图。图中 `Dify tutorial` 只是名称示例，请改为自己的名称。只复制完整 Token 字符串，不加 `Bearer `、引号或遮挡字符；不能用 `platform-...` 平台管理 Token 代替服务 API Key。
+这是标注复制位置的 Ace 控制台截图，不是 Suno 生成结果。参见[详细密钥指南](https://platform.acedata.cloud/documents/platform-credential-create)和[Suno 当前价格](https://platform.acedata.cloud/services/suno?tab=pricing)。只复制完整 Key，不加 `Bearer `、引号或遮挡字符；不能用 `platform-...` 平台管理 Token 代替服务 API Key。
 
 ## 3. Key 放在哪里
 
@@ -43,27 +43,47 @@ export ACEDATACLOUD_API_TOKEN="your_api_key_here"
 
 先读 [SKILL.md](SKILL.md) 的精确请求参数，要求助手用 **Suno by Ace Data Cloud** 和 `chirp-v6` 准备一条请求，核当前费用后才确认向 `/suno/audios` 提交。异步返回时保存 task ID，只向 `/suno/tasks` 查询同一任务，直到成功/失败终态；不要重发生成来查看进度。结果字段按 SKILL.md 读取：Read the audio URL from the completed task result. A preview while pending is not a terminal result.
 
-下面直接复用本技能 Quick Start 参数。**这是收费提交示例，只能在确认服务、当前价格与具体请求后执行；本教程未执行它：**
+下面直接复用本技能 Quick Start 的同步参数。**这是收费提交示例，只能在确认服务、当前价格与具体请求后执行；本教程未执行它：**
 
 ```bash
 curl -X POST https://api.acedata.cloud/suno/audios \
   -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prompt": "a happy pop song about coding", "model": "chirp-v6", "async": true}'
+  -d '{"action":"generate","model":"chirp-v6","prompt":"A song for Christmas"}'
 ```
 
-若返回 task ID，用原 ID 替换 `YOUR_TASK_ID` 后只查询同一任务：
-
-```bash
-curl -X POST https://api.acedata.cloud/suno/tasks \
-  -H "Authorization: Bearer $ACEDATACLOUD_API_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"id":"YOUR_TASK_ID"}'
+```json
+{
+  "success": true,
+  "task_id": "c409f30d-4b2f-4ad9-8ae7-f394e367713d",
+  "data": [
+    {
+      "id": "15b56d7a-1ad1-4dc6-bc74-79b102caceeb",
+      "title": "Room for One More Chair",
+      "audio_url": "https://cdn.acedata2.cloud/suno/15b56d7a-1ad1-4dc6-bc74-79b102caceeb.mp3",
+      "model": "chirp-v6",
+      "state": "succeeded",
+      "duration": 231.96
+    },
+    {
+      "id": "555bf85a-907c-4573-b6f3-e816c04aabb9",
+      "title": "Always Room for More",
+      "audio_url": "https://cdn.acedata2.cloud/suno/555bf85a-907c-4573-b6f3-e816c04aabb9.mp3",
+      "model": "chirp-v6",
+      "state": "succeeded",
+      "duration": 231.2
+    }
+  ]
+}
 ```
 
-异步或 pending 要继续同 ID 查询。最终应拿到真实返回的音频/视频/图片 URL；本页不伪造结果或账单。
+以上是[公开接入指南](https://platform.acedata.cloud/documents/suno-audios-integration)中对应终态响应的节选，省略其他字段，并非本教程执行结果。新请求会返回自己的 ID 和媒体；使用实际返回的 `data[].audio_url` 试听，保存 `data[].id` 供后续处理。
 
-本教程没有实际生成媒体。拿到媒体后，还需用原 task/request 对应记录核实唯一账单，不能把安装或示例当真实调用结果。
+若主动选择异步提交，按 [SKILL.md](SKILL.md#quick-start) 查询原任务，直到 `finished_at` 非空，再检查 `response.success=true` 并读取 `response.data[].audio_url`；pending 时不重发生成。本教程没有实际生成媒体，还需用原 task/request 对应记录核实唯一账单，不能把安装或示例当真实调用结果。
+
+## 可选：独立凭证
+
+首次调用后，如需独立的接口范围、限额或有效期，再选择 **Manage Keys → Create**；参见[详细密钥指南](https://platform.acedata.cloud/documents/platform-credential-create)。使用现有通用应用 Key 不需要创建新凭证。
 
 ## 常见问题
 
@@ -73,4 +93,4 @@ curl -X POST https://api.acedata.cloud/suno/tasks \
 - **429 / 超时 / pending / 5xx**：降并发，先查同一任务或请求历史，不自动重试收费提交。
 - **媒体打不开**：确认终态，使用实际返回 URL；支持排障只提供 task/trace ID，不提供 Key。
 
-联系 [dev@acedata.cloud](mailto:dev@acedata.cloud)。站点安装数不代表独立用户或营收；本页四项 UTM 只标识 skills.sh 来源，不证明注册或付费。
+联系 [dev@acedata.cloud](mailto:dev@acedata.cloud)。站点安装数不代表独立用户或营收；本页三项 UTM 只标识 skills.sh 来源，不证明注册或付费。

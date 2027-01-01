@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/bfcm-webhook-playbook` from https://github.com/hookdeck/webhook-skills
-at commit f8ef991912a3ffd96ce4e650f7736abae3f9cf37 (2026-11-19), under the MIT licence.
+at commit fcd2543bbb3efe7f7db04e6f65bc5ad64db8fe27 (2026-12-18), under the MIT licence.
 
 Copyright (c) 2026 Hookdeck
 

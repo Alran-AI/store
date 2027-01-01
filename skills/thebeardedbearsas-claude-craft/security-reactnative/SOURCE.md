@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/security-reactnative` from https://github.com/TheBeardedBearSAS/claude-craft
-at commit a408cd303a75c7e368ccc311a147c895051023e7 (2026-11-17), under the MIT licence.
+at commit 445bc3c8e48a4924a67b159281d8483fd9b92425 (2026-12-28), under the MIT licence.
 
 Copyright (c) 2024-2026 The Bearded Bear SAS
 

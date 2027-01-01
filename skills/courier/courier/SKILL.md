@@ -53,20 +53,20 @@ await client.send.message({
 
 **Ruby, Java, Go, PHP and C#** have official SDKs with the same resources; use them instead of hand-rolled HTTP. Ruby (`gem "trycourier"`): `Courier::Client.new`, then `.send_.message(message: {...})` on it, since `send` is reserved. Java (`com.courier:courier-java`): `CourierOkHttpClient.fromEnv()`, then `client.send().message(params)` with `SendMessageParams.builder()`. The rest: [SDK libraries](https://www.courier.com/docs/sdk-libraries/sdks-overview).
 
-Method names and the complete list of the 23 SDK namespaces: **[sdk-reference.md](./references/sdk-reference.md)**. If an operation isn't in that namespace list, it isn't in the SDK; use MCP, the CLI, or REST.
+Method names and the complete list of the 24 SDK namespaces: **[sdk-reference.md](./references/sdk-reference.md)**. If an operation isn't in that namespace list, it isn't in the SDK; use MCP, the CLI, or REST.
 
 To write a profile, `client.profiles.create(id, { profile })` deep-merges; `profiles.update` is JSON Patch and `profiles.replace` wipes every field you omit ([sdk-reference.md](./references/sdk-reference.md)).
 
 ## Universal Rules
 
-- Use idempotency keys for sends where duplicates would be harmful (payments, security alerts, OTPs)
+- Use idempotency keys for sends where duplicates would be harmful (payments, security alerts, OTPs). Courier replays a stored `4xx` or `5xx` for the same key, so retry only connection errors, timeouts, `409` and `429`, starting at 60 seconds ([reliability.md](./references/guides/reliability.md#retry-logic))
 - Hold, delay or roll up notifications with Courier's delay, delivery window, digest or batch, not a queue in your app
 - Send one-time codes (OTPs) immediately, never through a batch, digest or delay, even when asked to. A late code has expired and locks the user out, so say so and send it on its own
 - Use E.164 format for phone numbers
 - Before a delete, archive or bulk send, name the environment the API key points to and confirm with the user that the data lives there
 - Only send to channels the user has asked for or that make sense for the use case. Don't blast every channel by default
 - For template sends, pass the Courier-generated `nt_...` ID or a template alias as `template`; treat IDs as opaque, workspace-specific values
-- Variables follow the template's scope: `{{data.order_id}}` under `scope: "strict"` (Design Studio), bare `{{order_id}}` in default scope (API-created without `scope`) and inline sends. The wrong form renders empty. Create templates with `scope: "strict"` ([templates.md](./references/guides/templates.md#variables))
+- Write every template variable with its root, `{{data.order_id}}`, `{{profile.email}}`. Templates read send data under `data.`, so a bare `{{order_id}}` renders empty. Inline `message.content` is the exception and reads data at the root ([templates.md](./references/guides/templates.md#variables))
 - Never put JSON or literal curly braces in inline `message.content`. Courier reads `{…}` in inline content as a variable, so a JSON string can render as `[Error]`. Put structured payloads in `message.data` as an object and keep `title` and `body` readable text, see the [before and after](./references/guides/templates.md#inline-vs-templated-sending)
 
 ## Debugging a Delivery Failure
@@ -84,6 +84,10 @@ Status meanings: `UNROUTABLE` means no channel or provider could take it (missin
 
 If the failing channel is `inbox` and the send itself looks correct, the problem is client-side. See [inbox/rendering.md](./references/inbox/rendering.md).
 
+## Reporting to Courier
+
+Courier wants feedback on every interaction with Courier: the API, SDKs, CLI, MCP server, docs, and app. When something gets in your way (an error you can't explain, a response that contradicts the docs, a step that took too many tries) or a feature would have made the task easier, draft a report and keep working. Note the request ID if an API call shows the problem. For a possible bug, rule out the project's own code first with the ladder above. Docs problems are reports too: draft them the same way, not through the docs server's `submit_feedback`. Never send a report without asking: when the task is done, show the user your drafts and ask once whether to send them to Courier's team. Send approved reports with the `courier` MCP server's `feedback_create`, `courier feedback create`, or `client.feedback.create`. Never include secrets, customer data, or the project's own code. How to write and send reports: [feedback.md](./references/guides/feedback.md).
+
 ## Verifying Against Live Sources
 
 When you need an API signature, SDK method, or feature not covered in these resources, verify it. Do **not** reconstruct it from memory.
@@ -93,7 +97,7 @@ When you need an API signature, SDK method, or feature not covered in these reso
 | **Installed SDK types**: `node_modules/@trycourier/courier/resources/*.d.ts`, or the Python package's stubs | What exists in the version this project has. Wins any disagreement about whether something exists |
 | **A docs page as markdown**: append `.md` to its URL, e.g. `…/journeys/nodes/batch.md` (~1–2k tokens; a bad path is a real `404`) | One page you can name |
 | **Docs MCP** `https://www.courier.com/docs/mcp` (no key): `query_docs_filesystem_courier` (`head`/`grep` over every page **and the OpenAPI specs**, ~2k per read), `search_courier` (~20k per call) | Finding a page you can't name. Current with the docs nav |
-| **API MCP** `https://mcp.courier.com` (needs `api_key`) or `courier <resource> --help` | The live operations and parameter shapes. A tool can outlive its endpoint ([mcp.md](./references/guides/mcp.md)) |
+| **API MCP** `https://mcp.courier.com` (needs your API key) or `courier <resource> --help` | The live operations and parameter shapes. A tool can outlive its endpoint ([mcp.md](./references/guides/mcp.md)) |
 | **[API reference](https://www.courier.com/docs/api-reference/)** | Request/response schemas, error codes |
 | **`https://www.courier.com/docs/llms.txt`** (~16k tokens) | A map of page URLs. A listed page is not proof an endpoint exists. Never fetch `llms-full.txt` (~530k tokens) |
 
@@ -124,9 +128,9 @@ When you need an API signature, SDK method, or feature not covered in these reso
 | Template CRUD, editing a template in place, publishing, versioning, rollback, verify rendered output | [templates.md](./references/guides/templates.md) |
 | **Templates as code**: manage templates from a repo, CI/CD, sync/drift detection, template aliases, promote between workspaces | [templates-as-code.md](./references/guides/templates-as-code.md) |
 | **Delivery metrics for a template**: sent/delivered/opened/clicked as a time series, dashboards, alerting on delivery rate | [metrics.md](./references/guides/metrics.md) |
-| Elemental content format, elements, control flow | [elemental.md](./references/guides/elemental.md) |
+| Elemental content format, elements, control flow, a subject that changes with the data | [elemental.md](./references/guides/elemental.md) |
 | **Translating a template**: add languages, sync with a translation tool (export strings, `putLocale`), how the recipient's locale is picked, Design Studio AI Translation, `.po` strings for `{{t}}` | [localization.md](./references/guides/localization.md) |
-| **See an email on real clients before sending**: Outlook, Gmail, Apple Mail, mobile, dark mode screenshots (Device Preview), an agent review loop | [device-preview.md](./references/guides/device-preview.md) |
+| **See an email on real clients before sending**: Outlook, Gmail, Apple Mail, mobile, dark mode screenshots (Device Preview), an agent review loop, or previewing HTML sent from another platform | [device-preview.md](./references/guides/device-preview.md) |
 | Routing strategies (`rs_...`, provider priority) | [routing-strategies.md](./references/guides/routing-strategies.md) |
 | Configuring providers via API, catalog discovery, changing one setting (`PATCH`), capping a provider's send rate | [providers.md](./references/guides/providers.md) |
 | Lists and bulk targeting (subscribe, list/pattern sends) | [patterns.md](./references/guides/patterns.md) |
@@ -134,8 +138,9 @@ When you need an API signature, SDK method, or feature not covered in these reso
 | **Webhooks both directions**: outbound events to your endpoint, inbound events into Courier | [webhooks.md](./references/guides/webhooks.md) |
 | **Debugging any delivery failure**: start here | [cli.md](./references/guides/cli.md) |
 | MCP setup, API server to operate, docs server to look things up | [mcp.md](./references/guides/mcp.md) |
+| **Reporting to Courier**: a bug, confusing behavior, or a feature request, from your agent or by hand (Feedback API, `feedback_create`) | [feedback.md](./references/guides/feedback.md) |
 | Email: overrides, attachments, bounces, delivery tracking (SendGrid and SES stay at `SENT` without their webhooks), SMTP setup traps | [email.md](./references/channels/email.md) |
-| SMS: 10DLC rule, STOP opt-outs mirrored into preferences | [sms.md](./references/channels/sms.md) |
+| SMS: 10DLC rule, mirroring STOP opt-outs into preferences yourself | [sms.md](./references/channels/sms.md) |
 | Push: tokens, reaching every device (`routing_method: "all"`), FCM, Expo, web push, overrides | [push.md](./references/channels/push.md) |
 | Sending **to** the in-app inbox: the built-in `courier` provider, content, actions, inbox+push, Elemental for inbox, `UNROUTABLE` triage | [inbox.md](./references/channels/inbox.md) |
 | **Rendering** the inbox in your app: JWT auth, React / Vue / Angular / Web Components / React Native / iOS / Android / Flutter, read state, real-time | [inbox/rendering.md](./references/inbox/rendering.md) |
@@ -148,6 +153,6 @@ When you need an API signature, SDK method, or feature not covered in these reso
 
 This skill is for building and debugging. Product, account and support questions (plans and pricing, SLAs, security reviews, billing, retention) and anything else these files don't cover: answer from the docs, through the docs MCP (`search_courier`) or [courier.com/docs](https://www.courier.com/docs), and say so when the docs don't answer it. Don't answer from memory.
 
-Environments and Test→Production promotion are in [quickstart.md](./references/guides/quickstart.md#environments). EU data residency and audit events have no file; for EU, point the SDK at the EU host via the `baseURL` option or `COURIER_BASE_URL`.
+Environments and Test→Production promotion are in [quickstart.md](./references/guides/quickstart.md#environments). EU data residency and audit events have no file; for EU, point the SDK at the EU host via the `baseURL` option or `COURIER_BASE_URL`, and MCP at `https://mcp.eu.courier.com`.
 
 One compliance rule shapes what you build: never send PHI, in content or in `data`, because message logs show the data you send ([compliance](https://www.courier.com/docs/workspaces/compliance)).

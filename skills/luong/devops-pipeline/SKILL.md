@@ -1,18 +1,18 @@
 ---
 name: devops-pipeline
-description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or cutting its Actions minutes or cost: max local checks, fast free CI. Skip for Terraform/K8s, deploy pipelines, or non-GitHub CI."
+description: "Configure pre-commit hooks and lean GitHub Actions for shift-left QA. Use when adding, auditing, speeding up CI/CD or Dockerfile builds, or cutting Actions minutes or cost: max local checks, free CI. Skip for Terraform/K8s, deploys, non-GitHub CI."
 license: MIT
 metadata:
-  version: 2.6.3
+  version: 2.11.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
   effort: "medium"
 ---
 
 # DevOps Pipeline
 
-Implement DevOps quality gates adapted to the project, **shift-left**: run as many checks as possible locally via pre-commit, so feedback is fast and CI is a safety net, not the primary gate.
+Implement quality gates adapted to the project, **shift-left**: run as many checks as possible locally via pre-commit, so CI is a safety net, not the primary gate.
 
-**Core principle**: if a check can run on a developer's machine, it runs there. GitHub Actions runs only what a laptop genuinely cannot — matrix version testing, CI-only scans, deployment, the coverage summary — plus one cheap job proving the hooks were not bypassed. Speed comes only from free techniques.
+**Core principle**: if a check can run on a developer's machine, it runs there. GitHub Actions runs only what a laptop cannot, plus one cheap job proving the hooks were not bypassed. Speed comes only from free techniques.
 
 ## Check Routing Table
 
@@ -28,21 +28,13 @@ Every check lands in exactly one lane. This table is the single source of truth;
 A check that fits an earlier lane must not be repeated in a later one; the only deliberate overlaps are the bypass guard, the default-branch full run that backstops affected-test selection, and `security-setup`'s full-scan workflow, which that skill owns.
 
 ## Repo Sync Before Edits (mandatory)
-Before creating/updating/deleting files in an existing repository, sync the current branch with remote:
+Before creating/updating/deleting files in an existing repository, sync the current branch with remote, stashing a dirty working tree first:
 
 ```bash
-branch="$(git rev-parse --abbrev-ref HEAD)"
-git fetch origin
-git pull --rebase origin "$branch"
-```
-
-If the working tree is not clean, stash first, sync, then restore:
-
-```bash
-git stash push -u -m "pre-sync"
+git stash push -u -m "pre-sync"   # only if the tree is dirty
 branch="$(git rev-parse --abbrev-ref HEAD)"
 git fetch origin && git pull --rebase origin "$branch"
-git stash pop
+git stash pop                     # only after a stash
 ```
 
 If `origin` is missing, pull is unavailable, or rebase/stash conflicts occur, stop and ask the user before continuing.
@@ -57,13 +49,15 @@ This skill writes config into someone else's repository and installs git hooks:
   3. Show the user the diff between `<file>.bak` and the merged content.
   4. If the user confirms, write the merged file. If the user declines, leave the original file unchanged and record the merge as declined.
   5. Keep `<file>.bak` until the user confirms the written result.
-- **Show every new file as a diff before writing it.**
+- **Show each new file as a diff first.**
 - **Validate and dry-run before installing hooks**, in Step 2's order, so findings surface without blocking any commit.
 - **Check for an existing git hook before installing.** `pre-commit install` moves a foreign hook to `<hook>.legacy` and runs it in migration mode. Never pass `-f`/`--overwrite`, which deletes it silently; deleting it needs the user's explicit confirmation.
 - **Never run `git commit --no-verify` or `git push --no-verify` on the user's behalf**, except `security-setup`'s recorded-override commit. A failing hook is a finding to report, not an obstacle to route around.
-- **Surface failures, never suppress them.** Do not add a hook id to `SKIP` or lower a coverage threshold to turn a run green or make it faster, nor relax a lint rule or delete or skip a test without the user's approval of that named finding; a blanket "delete the slow tests" or "make it green" approves nothing. Report the failure and let the user decide.
+- **Surface failures, never suppress them.** Do not add a hook id to `SKIP` or lower a coverage threshold to turn a run green or make it faster, nor relax a lint rule or delete or skip a test without the user's approval of that named finding; a blanket "delete the slow tests" or "make it green" approves nothing. Let the user decide.
+- **No test retries.** Generated config never reruns a failing test (pytest `--reruns`, `jest.retryTimes`, Vitest `retry`, Playwright `retries`). Existing retry config is a named audit finding, removed only after that finding's approval.
 - **Never configure anything paid**: no third-party or larger runners, no sharding on a private repo, no Actions cache above the free 10 GB, no paid or third-party service such as Codecov; coverage goes to the job summary.
 - **Never merge.** Committed changes end in a pull request the user merges; measurement runs are budgeted and approved before any push.
+- **Never write CODEOWNERS or branch protection**; the final report only proposes CODEOWNERS entries.
 - **Stop rather than guess** when the stack is undetected, `pre-commit` is absent, or `origin` is missing — see Step 1 and Edge Cases.
 
 ## Workflow
@@ -82,9 +76,9 @@ gh repo view --json visibility --jq .visibility   # PUBLIC or PRIVATE
 Identify:
 - **Stack**: languages, frameworks, build system, and the linters, formatters and type checkers already configured
 - **Visibility**: public (standard runners free, 4 vCPU) or private, `INTERNAL` included (billed per minute, each job rounded up, 2 vCPU). Step 3 generates the workflow for it; if `gh` cannot read it, ask, and assume private meanwhile. For a private repo, count default-branch commits over 30 days: `git rev-list --count --first-parent --since=30.days <default-branch>`.
-- **Is this a CLI tool?** — if yes, enumerate all commands/subcommands (check README, `--help`, `click`/`argparse`/`cobra` source) to build an E2E test suite
+- **Is this a CLI tool?** If yes, list every command and subcommand for the E2E suite
 
-If no package manifest matches, ask the user for the language and build system before Step 2. Step 1 is done when the language, build system, existing tooling, existing config files, visibility, and CLI status (with its command list) are recorded.
+If no package manifest matches, ask the user for the language and build system before Step 2. Step 1 is done when the language, build system, existing tooling, existing config files, visibility, and CLI status are recorded.
 
 ### 2. Configure Pre-commit Hooks (maximize local coverage)
 
@@ -120,24 +114,24 @@ Nothing local stops `--no-verify`, so never drop the CI bypass guard when trimmi
 
 ### 3. Create GitHub Actions Workflows (lean, fast CI)
 
-If no workflow exists, write `.github/workflows/ci.yml`. If one exists, run the CI Speed Audit first, then use the Safety Rails merge procedure, listing each step that duplicates a hook outside the deliberate overlaps as a proposed removal; remove it only after the user confirms. Templates, for example the guard: [references/github-actions.md](references/github-actions.md).
+With no workflow, write `.github/workflows/ci.yml`; with one, run the CI Speed Audit first, then use the Safety Rails merge procedure, listing each step that duplicates a hook outside the deliberate overlaps as a proposed removal; remove it only after the user confirms. Templates: [references/github-actions.md](references/github-actions.md).
 
 CI runs exactly four kinds of thing:
 
-1. **Bypass guard** — re-runs both hook stages over the pull request's diff.
+1. **Bypass guard** — re-runs both hook stages over the pull request's diff; when it changes hook config, a workflow or a hook script, first with the base branch's ([base-branch gate](references/github-actions.md#the-base-branch-judges-hook-changes)).
 2. **Version matrix** — the only lane needing several runners, doubling as the full-suite backstop. Per merge; nightly only on a private repo with 30 or more default-branch commits a month.
 3. **CI-only scans** — checks that need the hosted runner rather than a laptop.
 4. **Deploy / release** — on merge to the default branch.
 
-**Make it fast, free techniques only**: apply every item of [references/github-actions.md](references/github-actions.md#fast-ci-at-no-extra-cost) → _Generated-workflow checklist_ (visibility, cache seeding, blobless guard checkout, `concurrency`, affected-only tests, workers, timeouts, shards).
+**Make it fast, free techniques only**: apply every item of [references/github-actions.md](references/github-actions.md#fast-ci-at-no-extra-cost) → _Generated-workflow checklist_.
 
 #### CI Speed Audit (existing pipelines)
 
-Run it before changing an existing workflow, or alone when the user asks why CI is slow. It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured.
+Run it before changing an existing workflow, or alone when the user asks why CI is slow. Rank its findings by size of win and risk ([ranked wins](references/ci-minutes.md#9-ranked-wins)). It is read-only and runs no hooks; follow [references/github-actions.md](references/github-actions.md#ci-speed-audit). Done when each job's queue/setup/work split comes from real runs, or the report says why none were measured, and the retry and Dockerfile checks ran.
 
 #### CI Minutes Optimization (existing pipelines)
 
-When the user wants Actions minutes or cost cut, follow [references/ci-minutes.md](references/ci-minutes.md): audit billed minutes per runner OS and the critical path, then report named findings. Apply only approved findings, on a branch, one atomic commit each, measured before and after; keep a change only when it beats noise with all jobs green, else revert it and log it in `.github/CI-BUDGET.md`. It ends in a pull request.
+When the user wants Actions minutes or cost cut, follow [references/ci-minutes.md](references/ci-minutes.md): audit billed minutes per runner OS and the critical path, then report named findings. Apply only approved findings, on a branch, one atomic commit each, measured before and after; keep a change only when it beats noise with all jobs green, else revert it and log it in `.github/CI-BUDGET.md`. It ends in a pull request that opens with the ranked wins.
 
 ### 4. Verify Pipeline
 
@@ -153,7 +147,7 @@ Step 4 is done when each command has a recorded exit code.
 
 ## Write the Final Report
 
-After the last Step Completion Report, print the final report from [references/final-report.md](references/final-report.md): `Result:` (`COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason`), `Evidence:` (only commands that ran, with exit codes), `Uncertainty:` (always the unrun CI workflow), and `Decision:`. An audit-only run uses the same report.
+At every end, early stops included, follow [references/cleanup.md](references/cleanup.md). Then print the final report from [references/final-report.md](references/final-report.md): `Result:` (`COMPLETE`, `PARTIAL — reason`, or `BLOCKED — reason`), `Evidence:` (only commands that ran, with exit codes), `Uncertainty:` (always the unrun CI workflow), and `Decision:`. An audit-only run uses the same report.
 
 ## Expected Output
 
@@ -164,7 +158,8 @@ After running the skill, the repository contains:
 3. **`scripts/e2e_test.sh`** (CLI projects only) — executable script exercising every CLI command/subcommand.
 4. **`scripts/affected-tests.sh`** (only when the suite exceeds the push budget) — affected-test selection that fails closed.
 5. **`scripts/related-tests.py`** (Python projects) — the commit hook's selection of the unit tests related to the changed files.
-6. **A final report** in the shape of [references/final-report.md](references/final-report.md).
+6. **`scripts/base-hook-gate.py`** — the guard's base-branch gate.
+7. **A final report** in the shape of [references/final-report.md](references/final-report.md).
 
 An audit-only run writes nothing.
 
@@ -178,23 +173,23 @@ A run passes when **all** of the following are true:
 - [ ] Both hook types are installed: `pre-commit install` **and** `pre-commit install --hook-type pre-push`.
 - [ ] At least one `.github/workflows/*.yml` exists and carries only the four CI responsibilities from step 3.
 - [ ] Apart from `security-setup`'s workflow, CI's sole pull request overlap with pre-commit is the bypass guard, and that guard is diff-scoped (`--from-ref`/`--to-ref`) and runs **both** stages.
+- [ ] The guard runs the base-branch gate step before its own run, job and check names unchanged; the report proposes, never writes, CODEOWNERS for test, CI and hook config.
 - [ ] Speed: a pull-request-only `concurrency` cancel, `timeout-minutes` on every job, a `fetch-depth: 0` plus `filter: blob:none` guard checkout, and caches saved by the template's default-branch job when it has one (private Minimal has none by design); with affected-only tests, a default-branch full run and a selection that fails on zero tests for changed source.
 - [ ] No paid runner, larger runner, private-repo shard, third-party coverage upload, or cache above 10 GB; parallel guard legs and shards only on public repos.
+- [ ] No generated config retries a failing test; existing retry config is a named audit finding, never removed unapproved.
 - [ ] `pre-commit run --all-files` and `pre-commit run --all-files --hook-stage pre-push` both succeed (or their failures are surfaced explicitly to the user, not auto-suppressed).
 - [ ] For CLI projects, the E2E script is wired to the `pre-push` stage per the language reference files.
-- [ ] The final report passes the four reader checks in [references/final-report.md](references/final-report.md); without user feedback, human understanding stays unconfirmed.
+- [ ] The final report passes the four reader checks in [references/final-report.md](references/final-report.md).
 
 ## Edge Cases
 
-- **Pre-commit not installed**: Show the install command and stop; do not install it or write anything.
-- **Existing `.pre-commit-config.yaml`**: Use the Safety Rails merge procedure.
+- **Pre-commit not installed**: Show the install command and stop; write nothing.
 - **Monorepo with multiple languages**: One config with per-language sections and `files:` filters. Local `language: system` entries must also target the package dir (`npm --prefix frontend`, `pytest backend/tests`): `files:` does not change cwd.
-- **No `origin` remote**: Stop and ask the user whether a local-only setup with no repo sync is acceptable; do not proceed automatically.
+- **No `origin` remote**: Stop and ask whether a local-only setup with no repo sync is acceptable.
 - **Tests take >60 seconds**: Select affected tests on `pre-push` (default-branch full run as backstop) or demote to the next lane; record the measured time in a hook comment.
-- **User asks for a faster paid runner**: Decline (it raises the bill) and offer step 3's free techniques, starting with the audit.
-- **Audit without `gh` auth or run history**: Review the workflow statically; say under `Uncertainty:` that no runs were measured.
-- **Team bypasses hooks with `--no-verify`**: Local gates cannot stop this. Keep the CI bypass guard, and report the bypass rate rather than adding more hooks.
-- **Windows-only repo**: Substitute PowerShell-compatible hook entries and flag any Unix-specific commands.
+- **User asks for a paid runner**: Decline and offer the audit and step 3's free techniques.
+- **Team bypasses hooks with `--no-verify`**: Keep the CI bypass guard and report the bypass rate.
+- **Windows-only repo**: Use PowerShell hook entries; flag Unix-only commands.
 
 ## Step Completion Reports
 
@@ -231,8 +226,10 @@ Optional and propose-only. After the run's result is delivered, run this check:
 
 ## Resources
 
-- [references/precommit-configs.md](references/precommit-configs.md) — tool choice and hook configs by language, fast tools, fast test runs
-- [references/github-actions.md](references/github-actions.md) — fast workflow templates and the CI speed audit
-- [references/cli-e2e.md](references/cli-e2e.md) — CLI command discovery, the E2E script template, and its `pre-push` hook
-- [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, critical path, measured approved changes, CI budget file
-- [references/final-report.md](references/final-report.md) — final report parts, status rules, examples, reader checks, and step report check names
+- [references/precommit-configs.md](references/precommit-configs.md) — hook configs and fast tools per language
+- [references/github-actions.md](references/github-actions.md) — workflow templates, CI speed audit
+- [references/cli-e2e.md](references/cli-e2e.md) — CLI E2E script and hook
+- [references/ci-minutes.md](references/ci-minutes.md) — billed minutes, measured cuts, ranked wins
+- [references/docker-builds.md](references/docker-builds.md) — Dockerfile layer caching
+- [references/final-report.md](references/final-report.md) — report shape, step-report checks
+- [references/cleanup.md](references/cleanup.md) — scratch, worktree, test images

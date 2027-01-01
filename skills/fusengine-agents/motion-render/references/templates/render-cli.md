@@ -70,11 +70,12 @@ Edit the three constants at the top (`VIEW`, `BUDGET_MB`, `GIF`) from `.motion/b
  */
 import { mkdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { captureRange, sceneClock, withPage } from "./capture.js";
 import { blendSubframes, contactSheet, encodeGif, encodeMp4, logBudget, mb, probe, sha256, ssimAt } from "./encode.js";
 
 const HERE = import.meta.dir;
-const SCENE = `file://${join(HERE, "scene/index.html")}?capture`;
+const SCENE = `${pathToFileURL(join(HERE, "scene/index.html"))}?capture`;
 const STILLS_DIR = join(HERE, "stills");
 const OUT = join(HERE, "out");
 const WORK = join(HERE, "work"); // frames + Chrome profiles: gitignore it
@@ -184,6 +185,7 @@ async function main() {
 	const { stage, jobs, sub } = args(process.argv.slice(2));
 	const started = Date.now();
 	console.log(`› stage ${stage}${jobs > 1 ? ` · ${jobs} jobs` : ""}${sub > 1 ? ` · ${sub} subframes` : ""}`);
+	/** @type {{ outputs: Record<string, number>, sha256?: string, gate?: string, problems?: string[] }} */
 	const result = stage === "stills" ? await stills() : stage === "draft" ? await draft(jobs) : await master(jobs, sub);
 	const seconds = +((Date.now() - started) / 1000).toFixed(1);
 	const count = logBudget(BUDGET_LOG, { stage, at: new Date(started).toISOString(), seconds, outputs: result.outputs, sha256: result.sha256 });

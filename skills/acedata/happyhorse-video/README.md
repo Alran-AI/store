@@ -2,7 +2,7 @@
 
 Use HappyHorse through the **Ace Data Cloud** API from an Agent Skills-compatible coding assistant. This Skill is maintained by Ace Data Cloud and uses your Ace service API key; it does not claim to be published by HappyHorse. Install it independently; the account Skill and an MCP server are optional.
 
-[简体中文](readme.zh-CN.md) · [skills.sh installation page](https://skills.sh/acedatacloud/skills/happyhorse-video) · [current models and pricing](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=happyhorse_video_pricing)
+[简体中文](readme.zh-CN.md) · [skills.sh installation page](https://skills.sh/acedatacloud/skills/happyhorse-video) · [current models and pricing](https://platform.acedata.cloud/models?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen)
 
 ## 1. Install this service only
 
@@ -23,16 +23,14 @@ Actual account-Skill page captured on 2026-10-17, showing the same installation 
 
 ## 2. Register, sign in and get the correct API key
 
-1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen&utm_content=happyhorse_video_api_key); register and sign in if needed.
+1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=skills_sh&utm_medium=referral&utm_campaign=evergreen); register and sign in if needed.
 2. Open **General application**. If absent, choose **Initialize General Application**. Check **HappyHorse** access, current balance and price before submitting anything.
 3. Copy the key on the application card, or open **Manage Keys → Create** to create a separate key such as `skills.sh HappyHorse`. Set expiry and API/usage limits as needed. If **Allowed APIs** is enabled, include `/happyhorse/videos` and `/happyhorse/tasks`. Other actions in SKILL.md may need extra routes.
 4. Copy only the key value. Do not include `Bearer ` or screenshot redaction characters. A `platform-...` management token is not the service key.
 
 ![Copy API key or open Manage Keys](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
 
-![Create an optional dedicated key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
-
-These are existing, redacted **Ace console** screenshots from the [Suno Dify guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md), checked on 2026-10-18. They illustrate the shared key controls, not a HappyHorse run in skills.sh. The example name “Dify tutorial” is illustrative; use your own name. Menu labels may change.
+This is a redacted **Ace console** screenshot from the [Suno Dify guide](https://github.com/AceDataCloud/SunoDify/blob/8d3d03570e73324220f111f7fe343da0792a8071/README.md), checked on 2026-10-18. It illustrates the shared key controls, not a HappyHorse run in skills.sh. Use your own name. Menu labels may change.
 
 ## 3. Put the key in the assistant's execution environment
 
@@ -91,4 +89,4 @@ Use the exact task response fields and terminal states in SKILL.md. A URL in thi
 | Pending / timeout / 5xx | Read the same task or request history before considering a new submit. |
 | Media URL unavailable | Confirm terminal success and use the actual returned URL; share only task/trace ID with support. |
 
-Support: [dev@acedata.cloud](mailto:dev@acedata.cloud). Source: [AceDataCloud/Skills](https://github.com/AceDataCloud/Skills). skills.sh installation counters are not unique users or revenue. Source links use the four supported UTM fields for this skills.sh guide; they do not prove a registration or payment.
+Support: [dev@acedata.cloud](mailto:dev@acedata.cloud). Source: [AceDataCloud/Skills](https://github.com/AceDataCloud/Skills). skills.sh installation counters are not unique users or revenue. Source links use the three supported UTM fields for this skills.sh guide; they do not prove a registration or payment.

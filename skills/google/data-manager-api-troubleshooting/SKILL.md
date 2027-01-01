@@ -15,7 +15,8 @@ description: >-
   or data-manager-api-audience-ingestion skills) or first-time credential
   setup (use the data-manager-api-setup skill).
 metadata:
-  version: "1.0.0"
+  version: "1.0.3"
+  publisher: google
   category: GoogleAds
 ---
 
@@ -78,7 +79,7 @@ except exceptions.GoogleAPICallError as err:
 
 For other error codes, check whether the error can be retried before resending.
 See
-[Best practices for error handling](https://developers.google.com/data-manager/api/devguides/concepts/understand-errors.md.txt#best-practices-for-error-handling).
+[Best practices for error handling](https://developers.google.com/data-manager/api/devguides/concepts/understand-errors.md#best-practices-for-error-handling).
 
 ## Step 3: Check request status and diagnostics
 
@@ -114,8 +115,25 @@ To find what a processing reason means and how to fix it, see
 
 *   [Request errors](references/request-errors.md)
 *   [Request status and diagnostics](references/request-status.md)
-*   [Understand API errors](https://developers.google.com/data-manager/api/devguides/concepts/understand-errors.md.txt)
-*   [Diagnostics](https://developers.google.com/data-manager/api/devguides/diagnostics.md.txt)
-*   [Configure destinations and headers](https://developers.google.com/data-manager/api/devguides/concepts/destinations.md.txt)
-*   [Best practices](https://developers.google.com/data-manager/api/devguides/concepts/best-practices.md.txt)
-*   [Limits and quotas](https://developers.google.com/data-manager/api/devguides/limits.md.txt)
+*   [Understand API errors](https://developers.google.com/data-manager/api/devguides/concepts/understand-errors.md)
+*   [Diagnostics](https://developers.google.com/data-manager/api/devguides/diagnostics.md)
+*   [Configure destinations and headers](https://developers.google.com/data-manager/api/devguides/concepts/destinations.md)
+*   [Best practices](https://developers.google.com/data-manager/api/devguides/concepts/best-practices.md)
+*   [Limits and quotas](https://developers.google.com/data-manager/api/devguides/limits.md)
+
+## Documentation Grounding
+
+To let an AI coding assistant search official public Data Manager API
+documentation on `developers.google.com`, pair this skill with the remote
+[Developer Knowledge MCP server](https://developers.google.com/knowledge/mcp#configure-ide)
+(`https://developerknowledge.googleapis.com/mcp`) and the
+[`retrieving-developer-knowledge`](https://developers.google.com/knowledge/mcp#agent-skill)
+agent skill.
+
+When Developer Knowledge MCP tools are connected, look up Data Manager API error
+codes, diagnostics, destinations, limits, or best practices by calling
+`search_documents` with focused keywords and passing the returned `parent`
+resource name to `get_documents` only when full page context is needed (never
+pass raw URLs directly to `get_documents`). If Developer Knowledge MCP tools are
+unavailable, return empty results, omit the target guide, or return an error,
+fall back to live URL-reading or web-search tools.

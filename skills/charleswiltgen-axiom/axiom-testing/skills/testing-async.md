@@ -180,15 +180,17 @@ Swift Testing runs tests **in parallel by default** (unlike XCTest).
 ### Handling Shared State
 
 ```swift
-// ❌ Shared mutable state — Swift 6 rejects the bare global
+// ❌ Shared mutable state — Swift 6 rejects the bare global at its declaration:
+// error: var 'sharedCounter' is not concurrency-safe because it is nonisolated
+//        global shared mutable state [#MutableGlobalVariable]
 var sharedCounter = 0
 
 @Test func test1() async {
-    sharedCounter += 1  // error: main actor-isolated var 'sharedCounter' can not be mutated from a nonisolated context
+    sharedCounter += 1
 }
 
 @Test func test2() async {
-    sharedCounter += 1  // error: same — the compiler is what stops this, not the test
+    sharedCounter += 1  // the compiler is what stops this, not the test
 }
 
 // ❌ Opting out of that check restores the real race
@@ -206,12 +208,14 @@ nonisolated(unsafe) var racingCounter = 0
 struct CounterTests {
     var counter = Counter()  // Fresh per test
 
-    @Test func increment() {
+    @Test mutating func increment() {  // `mutating` so a struct Counter can change
         counter.increment()
         #expect(counter.value == 1)
     }
 }
 ```
+
+With `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, `sharedCounter` compiles and neither pair races: every test above is main-actor isolated, so the writes run one at a time.
 
 ### Forcing Serial Execution
 

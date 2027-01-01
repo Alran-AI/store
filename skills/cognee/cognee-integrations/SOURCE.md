@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/cognee-integrations` from https://github.com/topoteretes/cognee
-at commit e6b5b5b9c1f1a3056136ddc3c082a0887fd8ace7 (2026-11-18), under the Apache-2.0 licence.
+at commit 847de5bcbb5371ed49cb460c3308b83f1a28ba8a (2026-12-28), under the Apache-2.0 licence.
 
 Copyright 2024 Topoteretes UG
 

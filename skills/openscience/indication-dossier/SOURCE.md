@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `resources/skills/indication-dossier` from https://github.com/aipoch/open-science
-at commit 28e14e53e97da77105e3b60463cb719ac3e3b9c3 (2026-11-18), under the Apache-2.0 licence.
+at commit b876c80e62bfe1578c42a718bc0a3c9e3e44ef9b (2026-12-31), under the Apache-2.0 licence.
 
 Copyright 2026 AIPOCH
 

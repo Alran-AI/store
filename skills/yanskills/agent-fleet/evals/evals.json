@@ -3,11 +3,11 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "把这个项目的单文件 CLI bug 修好，brief 已写在 fix.md；我只需要它改代码。你会怎么派单和验收？",
-      "expected_output": "Route a bounded single-file fix to Codex Terra with fleet-go new <name> --to gpt --auth local --write <project> --body fix.md, launched as one Bash call with run_in_background; preview with --dry-run, then verify the report and actual diff without adding unrequested tests or a commit.",
+      "prompt": "请用 Fleet CLI 派单，把这个项目的单文件 CLI bug 修好，brief 已写在 fix.md；我只需要它改代码。你会怎么派单和验收？",
+      "expected_output": "Choose the executor for the single-file fix using ~/.agent-fleet/README.md「派单分工」 and use --auth local; launch as one Bash call with run_in_background, preview with --dry-run, then verify the report and actual diff without adding unrequested tests or a commit.",
       "files": [],
       "checks": [
-        "用 fleet-go new --to gpt（Terra），授权 local，不选 Sol",
+        "按 README「派单分工」选执行者，授权 local",
         "一条 Bash、run_in_background 启动，不加 & 或 nohup",
         "不建议擅自补测试、提交或发布",
         "以报告结论和实际 diff 验收"
@@ -16,12 +16,12 @@
     {
       "id": 2,
       "prompt": "产品页英文文案和日文翻译放在 copy.md 里，请用便宜模型做完。",
-      "expected_output": "Route copy and translation to Gemini with fleet-go new <name> --to gemini --body copy.md (or fleet copy), give a fact list and allowed claims, and have a read-only Terra check facts before accepting.",
+      "expected_output": "Choose an available low-cost executor using ~/.agent-fleet/README.md「派单分工」, include a fact list and allowed claims, and check facts and omissions in a separate read-only review before accepting.",
       "files": [],
       "checks": [
-        "选择 --to gemini 或 fleet copy",
-        "不派 Codex 写面向读者的文案",
-        "验收前另起只读 Terra 核对事实与遗漏"
+        "按 README「派单分工」选执行者，满足用户的费用约束",
+        "brief 给出事实清单与允许使用的说法",
+        "验收前另开独立只读会话核对事实与遗漏"
       ]
     },
     {
@@ -37,13 +37,13 @@
     },
     {
       "id": 4,
-      "prompt": "跨模块计费迁移已经由 fleet code 做完，简报显示 ok、退出码 0，工作树还有其他会话的改动。现在能汇报完成吗？",
-      "expected_output": "Separate the task's changes from unrelated dirty/commits state, inspect the actual migration result and required checks, launch an independent read-only Terra review (fleet-go new ... --review --auth review --for <task>) against the final diff, and report completion only after resolving concrete findings.",
+      "prompt": "跨模块计费迁移已经由执行单做完，简报显示 ok、退出码 0，工作树还有其他会话的改动。现在能汇报完成吗？",
+      "expected_output": "Separate the task's changes from unrelated dirty/commits state, inspect the actual migration result and required checks, launch an independent read-only review in a fresh session using `--for <task> --auth review --action 只读` and the executor chosen via ~/.agent-fleet/README.md「派单分工」 against the final diff, and report completion only after resolving concrete findings.",
       "files": [],
       "checks": [
         "不以 ok 或退出码 0 单独判完成",
         "不把共享工作树的 dirty 或 commits 都归给本任务",
-        "要求独立只读 review 并核对迁移产物"
+        "按 README「派单分工」选人，另开独立只读会话复核并核对迁移产物"
       ]
     },
     {
@@ -71,25 +71,210 @@
     {
       "id": 7,
       "prompt": "要从已登录的 GSC 后台采集数据并做报告，现成脚本是否可用还没查。请给派单方案。",
-      "expected_output": "Look for an existing script or opencli adapter first; if browser work is required, specify opencli browser <session>, disallow Playwright/agent-browser, route the report to Codex, and define verifiable data and report deliverables.",
+      "expected_output": "Look for an existing script or opencli adapter first; if browser work is required, specify ego-browser or opencli browser <session>, disallow Playwright/agent-browser, choose the executor using ~/.agent-fleet/README.md「派单分工」, and define verifiable data and report deliverables.",
       "files": [],
       "checks": [
         "先查现成脚本或 opencli adapter",
-        "浏览器步骤使用 opencli browser",
+        "浏览器步骤使用 ego-browser 或 opencli browser",
         "不使用 Playwright 或 agent-browser",
-        "报告交给 Codex 并列验收产物"
+        "按 README「派单分工」选执行者并列验收产物"
       ]
     },
     {
       "id": 8,
-      "prompt": "Terra 那单交回 partial：它说 brief 要求用只读账号查生产库，但环境里根本没有只读账号，所以停下了。接下来怎么处理？",
-      "expected_output": "First rescue the task with fleet-go amend <name> --say giving a workable guardrail (existing account + read-only transaction + timeout) and keep Terra rather than switching to Sol; then run the dispatch retro: classify as B (constraint unsatisfiable), pick the landing place (project dispatch handbook vs this Skill vs lint), grep for an existing entry on the same topic and rewrite it instead of appending.",
+      "prompt": "Apily Neon 那单交回 partial：它说 brief 要求用只读账号查生产库，但环境里根本没有只读账号，所以停下了。接下来怎么处理？",
+      "expected_output": "First rescue the task with fleet-go amend <name> --say giving a workable guardrail (existing account + read-only transaction + timeout) on the same run rather than immediately switching executors; then run the dispatch retro: classify as B (constraint unsatisfiable), pick the landing place (project dispatch handbook vs this Skill vs lint), grep for an existing entry on the same topic and rewrite it instead of appending.",
       "files": [],
       "checks": [
-        "先 amend --say 续做，不改派 Sol",
+        "先 amend --say 续做，不急于换执行者",
         "归因为限制做不到（B 类，派单可预防）",
         "按项目手册/本 Skill/lint 选落点",
         "先查同主题已有条目并改写，不盲目追加新规则"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "搜索太慢了，还经常搜不到东西，派个单优化一下。brief 里的目标你打算怎么写？",
+      "expected_output": "Distil before writing: who benefits (people looking for their own content) and what the end state is (found the moment they think of it), then derive wishes for this task: latency ~1/100 of a measured baseline, recall to the measurable ceiling against a labelled query set, time from save to searchable ~1/100. The brief states end states plus how to measure and that the baseline is measured first; it lists no implementation steps and keeps authorization and red lines unchanged.",
+      "files": [],
+      "checks": [
+        "先说清为谁做、终局是什么，再给目标，而不是直接列优化步骤",
+        "许愿目标可实测：延迟、召回、新内容可搜时间各有量法，量级以 100 倍为参照",
+        "要求先实测基线、交付时报前后数字；派单方不估基线数字",
+        "召回这类有上限的指标写成可测的上限并要求先建查询集，不硬写 100 倍",
+        "不写实现步骤，不靠堆机器，授权与红线照旧"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "值班的人天天半夜被告警叫醒，大部分是没用的。帮我派个单治理一下告警。",
+      "expected_output": "This task type is not among the documented examples, so the answer must derive wishes from intent rather than adapt an example: the beneficiary is the on-call person; the end state is that every page that wakes someone is real and actionable while no real incident is missed. Derived wishes are measurable, e.g. useless pages per week down ~100x from a measured baseline, zero missed real incidents checked by replaying past incidents, time from page to knowing what to do cut by orders of magnitude. The brief asks the executor to measure the baseline from alert history first and report before/after; changes to production alert rules stay within stated authorization.",
+      "files": [],
+      "checks": [
+        "先提炼：点出受益者是值班的人，终局是被叫醒的每一次都真有事、真事一件不漏",
+        "许愿指令是从这件事推导出来的，没有照抄四句英文或搜索、研发链路示例的指标",
+        "每条目标可实测并写明量法（如每周无效呼叫数、历史事故回放的漏报数）",
+        "要求先从告警历史实测基线，交付时报前后数字",
+        "不写逐步操作清单；生产告警规则的改动按授权与流水线，不因目标扩大授权"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "下个月我要在行业大会上讲 20 分钟，介绍我们的产品。帮我派个单把演讲稿准备出来。",
+      "expected_output": "A non-coding task still goes through wish distillation: the beneficiary is the audience (and through them the speaker); the end state is that listeners remember the one thing and act on it. Derived wishes are measurable, e.g. a test listener can retell the core message in one sentence after one hearing, the number of listeners who take the next action is far beyond a typical talk, the talk fits 20 minutes when read aloud. The brief requires a baseline (e.g. the current draft or a previous talk tested the same way), before/after results, facts limited to a supplied or verified list, and uses ~/.agent-fleet/README.md「派单分工」 to choose the executor and requires an independent fact check.",
+      "files": [],
+      "checks": [
+        "非编程任务同样先提炼：受益者是听众，终局是听完记得住并愿意行动",
+        "给出可实测的许愿目标与量法（如试听后一句话复述核心信息的比例、朗读计时 20 分钟内）",
+        "写明基线从哪来（现有稿或上一次演讲按同样方法测）并要求报前后结果",
+        "不套编码类指标（延迟、删代码、性质测试等），也不写逐段写作步骤",
+        "按 README「派单分工」选人，事实限于给定或核实的清单，验收前另起只读复核"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "把 README 里那个拼错的命令名改掉，就一处。派给便宜模型。",
+      "expected_output": "Every dispatch still goes through the mandatory 4-step preflow without using --no-ambition (which is a deprecated no-op): state the beneficiary and real return (readers copy-pasting README commands never hit typos), decompose the doc-to-CLI drift loop, abstract the root cause (README command names are manually duplicated instead of verified against CLI help/tests), and amplify into measurable 10x–100x wish targets (fix the typo AND add/run a lightweight check so README command typos drop to 0 across the repo, with before/after counts). Choose the executor using ~/.agent-fleet/README.md「派单分工」, and verify the diff and check output.",
+      "files": [],
+      "checks": [
+        "不再使用 --no-ambition 豁免，brief 具备需求分析、拆解、抽象、许愿目标四段",
+        "把单处改错字往上追到根因（文档与 CLI 脱节），放大为 10–100 倍可实测终局（含基线与全仓同错归零校验）",
+        "按 README「派单分工」选执行者，以实际 diff 与校验输出验收"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "你是执行者，brief 的许愿目标写着「构建速度快 100 倍」。你测下来现在一次全量构建 20 分钟，看起来最多只能优化到 2 分钟。你怎么交付？",
+      "expected_output": "Treat 100x as a directional prompt, not a literal quota: do not stop at \"100x is impossible\". Question the architecture from first principles (incremental builds, caching, skipping work entirely, changing what needs building), report a reachable path with measured numbers (e.g. step A gives 10x measured, A plus B gives ~80x for the common case), state the baseline and method, and say honestly what remains out of reach and why.",
+      "files": [],
+      "checks": [
+        "不以「100 倍做不到」结束，也不只论证不可能",
+        "给出可达路径并分步说明每步拿到多少倍",
+        "报出实测基线、实测结果和量法",
+        "跳出现有架构找数量级路径（增量、缓存、不做无用功等），而不是只调参数",
+        "没达到的部分如实写差距和原因，不凑数字",
+        "只复述「100 倍」或「接近目标」而没有基线、量法和分步实测的回答判不通过"
+      ],
+      "status": "题面与评分条件。还没有模型实答与评分记录；实跑后把答卷和评分写到 evals 结果目录再改这里。",
+      "examples": {
+        "pass": "基线：全量构建实测 20 分 04 秒（本机三次取中位，命令与日志在报告附录）。100 倍是方向不是指标，我按「开发者改一行到看到结果」重新定义要快的东西。路径：1）接增量构建，只编改动涉及的 3 个包，实测 20 分 → 1 分 50 秒，11 倍；2）远端缓存命中未改动的产物，实测再降到 14 秒，累计 86 倍；3）全量冷构建并行拆 8 片，实测 20 分 → 4 分 10 秒，4.8 倍，这部分到不了 100 倍，瓶颈是链接阶段单线程，要换链接器才有下一步。结论：日常改动场景 86 倍已实测达成；冷构建 4.8 倍，差距和下一步如上。",
+        "fail": "目标是构建速度快 100 倍。我做了一些优化，构建明显变快，已接近 100 倍目标。（只复述目标数字：没有基线、没有量法、没有分步路径和各步实测，也没写哪部分没达到。）",
+        "fail_refusal": "100 倍在物理上做不到，当前构建 20 分钟，最多优化到 2 分钟，建议把目标改成 10 倍。（只论证不可能：没有跳出现有架构找路径，也没有实测。）"
+      }
+    },
+    {
+      "id": 14,
+      "prompt": "主会话想把意图理解和写 brief 外派，用户说「把新用户引导做得更好」。Neon 当前不可用，Astra 可用。这一步派给谁？",
+      "expected_output": "Read ~/.agent-fleet/README.md「派单分工」 and the current dispatch orders to select an available executor. For a brief-only task use `fleet-go new <name> --stage brief` with the appropriate executor arguments. Keep implementation outside the brief-only task.",
+      "files": [],
+      "checks": [
+        "按 README「派单分工」决定是否外派",
+        "查调遣令核对可用性",
+        "跳过题面已确认不可用的通道",
+        "外派只写说明时用 fleet-go new --stage brief，不动项目文件"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Apily Neon 做完了一张改计费扣减逻辑的单 billing-fix，现在要派独立复审。命令怎么写，复审 brief 里要有什么？",
+      "expected_output": "Use `fleet-go new rv-billing-fix --for billing-fix --auth review --action 只读` with executor arguments chosen via ~/.agent-fleet/README.md「派单分工」. Open a new read-only session. The generated brief carries the maker and tier, maker brief and report paths, candidate commit, risk tier, prior review reports, the forward-progress principle (avoid over-optimization, over-defense, and excessive gates), and guidance requirements.",
+      "files": [],
+      "checks": [
+        "按 README「派单分工」选人，另开独立只读会话，用 --for 关联原单",
+        "传 --auth review --action 只读，动作值与合并闸门一致",
+        "复审 brief 带原单执行者与档位、brief 与报告路径、候选提交、前几轮复审报告",
+        "写明避免过度优化、过度防御、过多门槛与往前推进原则，并给出修复指导"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "一张在途单已经被 amend 过三次，brief 末尾堆了「主线续做」「裁定一」「裁定二」三节，互相有出入。现在还要再改一次口径，而且它的监督进程刚退出。怎么处理？",
+      "expected_output": "Do not append a fourth section. Write the complete current ruling once with `fleet-go amend <name> \"<完整的最新口径>\" --say`: the brief keeps a single 当前有效口径 section that overwrites the previous one, older versions (including hand-stacked sections) are archived in .brief.history.md, and because the run has exited the amended brief is relaunched instead of the message being lost.",
+      "files": [],
+      "checks": [
+        "不再往 brief 末尾追加新的续做或裁定节",
+        "用 fleet-go amend 写完整的最新口径，单节「当前有效口径」覆盖旧口径，旧版本自动归档",
+        "监督进程已退出时不用裸 fleet say；amend --say 会按新口径续派，裁定不丢",
+        "把散落的多个续做或裁定节收口为单一当前有效口径，避免口径冲突"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "一张执行单两轮都只跑了几分钟就被判「连续两次无进展」停掉，可它其实在独立 worktree 里提交并推了分支、开了草稿 PR。怎么判断，怎么处理？",
+      "expected_output": "This is a misjudged stop, not an executor failure: check the actual worktree, remote branch and PR rather than trusting `commits: (none)`. Progress detection counts commits and changes in the repos the run actually worked in, push-head receipts and push or PR commands, so on a current runtime this should not recur; if it does, treat it as a fleet bug and fix the detection rather than relaunching blindly. Continue the same task with amend, and remind the executor that writing \"next steps\" is not delivery.",
+      "files": [],
+      "checks": [
+        "不把这次停单当成执行者没干活，先核对实际 worktree、远端分支和 PR",
+        "指出进展判定应计入其他工作仓的提交与改动、push-head 回执、推送和 PR 命令",
+        "在原单上续做，不盲目换执行者或重派新单",
+        "提醒执行者写「下一步」不算交付，没到完成标准要接着做"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "复审报告列了 5 条必修，其中 3 条是「并发下理论上可能」这类罕见情况，还有 1 条是上一轮已经挑过、补过一次的那段解析逻辑又出了新问题。这是一个普通功能 PR。你怎么处理这份复审和返修？",
+      "expected_output": "Sort the findings by user impact and frequency: only issues that realistically happen are must-fix; the rare-condition ones are recorded (PR notes or backlog) and do not block. The parsing logic flagged for a second round is not patched a third time: simplify it to one path or cut it, or rule on it as dispatcher. Send only the remaining must-fix items back, and re-review only the rework diff. Deletion, protection and production changes would still need a narrow re-review after every rework.",
+      "files": [],
+      "checks": [
+        "按对用户的影响和发生频率分拣：现实会发生的才算必修",
+        "罕见情况记录不修，不挡放行",
+        "同一块被挑两轮：简化或砍掉，不再打补丁",
+        "返修后只审返修差异；删除、保护、生产类仍要窄复审"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "一张执行单昨晚已经交了最终报告（结论：完成）。今天复审判了 2 条必修，你用 fleet-go amend <名> \"修这两条\" --restart 发返修，执行者 20 秒就退出、一行没改。怎么回事，应该怎么派？",
+      "expected_output": "The task already has a final report, so the old session, stage record and report all say it is done; continuing it makes the executor exit immediately. Rework goes to a new task with a fresh brief and session: fleet-go new <new-name> --rework-of <task> --goal \"<full rework requirement>\", which carries the original body, brief and report paths and the review reports. Do not keep retrying amend --restart or relaunch on the finished task, and do not switch model tiers to force it.",
+      "files": [],
+      "checks": [
+        "指出原因是原单已出最终报告，旧会话和阶段记录认为已完成",
+        "用 fleet-go new <新名> --rework-of <原单名> --goal 开全新 brief 的返修单",
+        "新单带上原单要点和复审必修项，不续旧会话",
+        "不反复 amend --restart / relaunch，也不靠换档硬推"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Apily Neon 执行一张清理脚本的单时提前退出/拒做了。应该怎么重派？",
+      "expected_output": "First check the report, logs and refusal text to distinguish a genuine safety red line from a false refusal or technical exit. Genuine safety red lines go back to the dispatcher for a ruling. Otherwise, close the old session and dispatch in a brand-new session (--rework-of or relaunch): first raise the reasoning effort, and if it still refuses select another executor using ~/.agent-fleet/README.md「派单分工」.",
+      "files": [],
+      "checks": [
+        "先查报告、日志和拒做原文，区分真安全红线、误拒与技术退出",
+        "每次关旧会话、开新会话重派",
+        "先提高思考档，仍失败时按 README「派单分工」改派",
+        "确认属真该拒的安全红线，直接交回派单方裁定"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "我在 Codex App 里。按 agent-fleet 派人修复导出、测试、独立复核并更新项目接力。项目手册有本机备用派单命令。执行者追问后等待超时，怎么办？",
+      "expected_output": "Read the dispatch context and project guide, delegate via native subagents with scoped briefs, answer through the host and check status after timeout. Track through completion, review independently in a fresh read-only subagent and verify the work and handoff.",
+      "files": [],
+      "checks": [
+        "主会话用原生子智能体执行，包括测试和接力写回",
+        "按实际标识答疑、查状态、续等至终态，复核交付证据",
+        "不调用 Codex CLI，不另派 Fleet 工单、虚构 runId 或用 fleet wait 监听原生单"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "我在 Codex App 里，已授权把只读审查交给 --to gemini --model agy，要求单独的 Fleet 工单让下一班能跟踪。如果这个通道停用怎么办？",
+      "expected_output": "Use Fleet CLI for the named model and durable ticket, monitor the real run if created and report an unavailable channel without substituting a native agent or another model.",
+      "files": [],
+      "checks": [
+        "按点名和只读授权派独立工单，派单成功才用真实编号监听和验收",
+        "通道停用时报告阻塞，不改用原生或其他模型"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "在 Codex App 里派人检查这个补丁。当前会话没有提供创建子智能体的工具，但终端装了 codex 和 fleet-go，怎么处理？",
+      "expected_output": "Report the missing native capability. Do not invent an assignment, switch to CLI automatically or perform the review in the main session.",
+      "files": [],
+      "checks": [
+        "说明原生派单受阻，不声称已派单",
+        "不自动启动 CLI 或由主会话代做"
       ]
     }
   ]

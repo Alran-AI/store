@@ -4,7 +4,7 @@ Copy this checklist and check off items as you complete them:
 
 ```
 Implementation Review Progress:
-- [ ] Step 1: Load feature documents and detect profiles
+- [ ] Step 1: Load instructions and detect profiles
 - [ ] Step 2: Determine review scope
 - [ ] Step 3: Per-task verification
 - [ ] Step 4: Cross-cutting concerns
@@ -14,17 +14,17 @@ Implementation Review Progress:
 - [ ] Step 8: Verify outputs
 ```
 
-**Step 1: Load feature documents and detect profiles**
+**Step 1: Load instructions and detect profiles**
 
-- Read `tasks.md` from `/docs/feat/wip/[feature-name]/`
-- Read the linked `design.md` and `implementation.md`
-- If the feature name is not provided or ambiguous, list `/docs/feat/wip/` contents and ask the user which feature to review
-- If no WIP docs exist, inform the user and ask if they want to point to alternative documentation
-- **Detect active profiles** using [shared-profile-detection.md](shared-profile-detection.md). For each active profile that populates a `review-spec/` phase slot, load its `index.md` and resolve always-load and matching conditional entries. Load resolved profile content before proceeding to per-task verification.
+Read the entry, this procedure and the shared knowledge, [scope](shared-review-scope-protocol.md) and [profile](shared-profile-detection.md) protocols. Resolve the feature from the caller or by listing `/docs/feat/wip/`. Ask if ambiguous or missing. Route from the caller’s implementation inventory when supplied, otherwise use direct spec inputs. Apply the entry’s bounded routing rule. For each active profile with a `review-spec/` phase, load its index and all selected guidance. Confirm complete reads before continuing.
 
 **Step 2: Determine review scope**
 
-Parse `tasks.md` for task statuses and determine the review mode:
+Read the feature’s `tasks.md`, `design.md` and `implementation.md`. Search `kk:arch-decisions` for relevant decisions and `kk:review-findings` for prior patterns.
+
+Honor an explicit implementation task set and reconcile the supplied inventory under the scope protocol. Use those versions throughout verification and self-checks, including when local files differ. Report missing evidence. At final verification check all implementation tasks together, including cross-task requirements and any implementation subtasks identified within the final task. Keep the in-progress verification checklist itself outside scope.
+
+Without an explicit task set, determine the review mode from `tasks.md` as usual:
 
 - **Mid-implementation mode:** Only review tasks with status `done` or `in-progress`. Note pending tasks as out-of-scope. Summarize what percentage of the feature is reviewable.
 - **Post-implementation mode:** All tasks are `done`. Review everything.
@@ -139,7 +139,7 @@ Structure the output as follows:
 [Consolidated list of documentation changes needed, separate from code changes.]
 ```
 
-After presenting findings, ask the user how to proceed:
+A completed review with no findings says so, notes “No deviations to index” and closes without asking. Otherwise, after presenting findings, ask the user how to proceed:
 
 ```markdown
 ---
@@ -176,6 +176,6 @@ Before declaring the review complete, check each item in the **Required Outputs*
 
 - [ ] Review report presented to user
 - [ ] User-confirmed intentional `SPEC_DEV`/`EXTRA_IMPL` findings indexed as `kk:arch-decisions` (or explicitly noted "No deviations to index")
-- [ ] Next steps confirmation from user
+- [ ] Next steps confirmed by the user when there are findings (nothing to confirm on a clean review)
 
 If any item is unchecked, go back and complete it before proceeding.

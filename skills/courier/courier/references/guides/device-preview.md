@@ -1,6 +1,6 @@
 # Device Preview
 
-Device Preview renders a template's email on real email clients (Outlook, Gmail, Apple Mail, webmail, light and dark mode) and returns a screenshot from each. An agent can start a run, read the screenshots, fix what it sees, and run again, all before anything is sent.
+Device Preview renders a template's email on real email clients (Outlook, Gmail, Apple Mail, webmail, light and dark mode) and returns a screenshot from each. An agent can start a run, read the screenshots, fix what it sees, and run again, all before anything is sent. It works for email that Courier doesn't send, too: put the HTML in a template and preview that ([Preview HTML from another platform](#preview-html-from-another-platform)). No email provider is needed.
 
 Examples assume an initialized `client`. Install and API key setup are in [quickstart.md](./quickstart.md).
 
@@ -16,12 +16,12 @@ Examples assume an initialized `client`. Install and API key setup are in [quick
 - **Only Design Studio templates with an email channel.** Anything else returns a `422`. To preview HTML from another platform, wrap it in a template first ([below](#preview-html-from-another-platform)).
 - **It renders the latest draft by default.** Pass `template_version: "published"` for the live version, or a zero-padded published version such as `v002` (`v2` returns a `400`).
 - **Name the devices with exactly one of `device_set_id` or `device_ids`.**
-- **Look up Courier Recommended by name.** Every workspace has one, with a different `pvs_` id in each environment.
-- **Pass test values in `data`**: `data.profile` fills `{{profile.*}}`, `data.tenant` fills `{{tenant.*}}`, and other keys fill the template's own variables.
+- **Look up Courier Recommended by name.** Most workspaces have one, with a different `pvs_` id in each environment. If it's missing, pick devices from the catalog and pass `device_ids` ([Choose devices](#choose-devices)).
+- **Pass test values in `data`**: `data.profile` fills `{{profile.*}}`, `data.tenant` fills `{{tenant.*}}`, and other keys fill `{{data.*}}`.
 - **Send an `Idempotency-Key`: a new one per run, the same one when retrying a create.** A key reused within 25 hours returns the earlier run; a retry with a new key starts, and bills, a second run.
 - **Runs finish asynchronously**, in 10 to 120 seconds; Outlook clients usually report last. Read the run every 10 seconds for up to 5 minutes. It's done at `COMPLETED` or `FAILED`; each device settles on its own, and one failing device doesn't fail the run.
 - **Screenshot URLs are short-lived signed links**, re-signed on every read. Download the images when you read the run, and read it again for fresh links later.
-- Runs can't be cancelled or deleted. History is kept for a year: `client.notifications.previews.runs.list(templateId)` (MCP: `list_preview_runs`) and the editor's **Preview history**.
+- Runs can't be cancelled or deleted. Past runs are in `client.notifications.previews.runs.list(templateId)` (MCP: `notifications_previews_runs_list`) and the editor's **Preview history**. Screenshots are kept only as long as the plan keeps message logs, so download any you need to keep.
 
 ### Common Mistakes
 
@@ -47,7 +47,7 @@ Examples assume an initialized `client`. Install and API key setup are in [quick
 ```typescript
 const { results: sets } = await client.previews.listDeviceSets();
 const recommended = sets.find((s) => s.name === "Courier Recommended");
-if (!recommended) throw new Error("No Courier Recommended set in this workspace");
+if (!recommended) throw new Error("No Courier Recommended set: pick devices with listDevices() instead");
 ```
 
 ### 2. Start the run
@@ -66,7 +66,7 @@ const run = await client.notifications.previews.runs.create("nt_01abc123", {
 // run.status === "PENDING", run.device_ids lists the devices it will render
 ```
 
-**CLI:** `courier notifications:previews:runs create --id nt_01abc123 --device-set-id "$SET_ID" --data '{"order_id": "1042"}' --idempotency-key "$(uuidgen)"`. **MCP:** `list_preview_device_sets`, then `create_preview_run`.
+**CLI:** `courier notifications:previews:runs create --id nt_01abc123 --device-set-id "$SET_ID" --data '{"order_id": "1042"}' --idempotency-key "$(uuidgen)"`. **MCP:** `previews_list_device_sets`, then `notifications_previews_runs_create` with `{ pathParams: { id: "nt_01abc123" }, bodyParams: { device_set_id, data }, idempotencyKey }`.
 
 Optional: `template_version` (`published`, `v002`) and `locale` (see [Localized previews](#localized-previews)).
 
@@ -92,16 +92,16 @@ for (const r of detail.results) {
   if (r.status !== "COMPLETED" || !r.screenshot_url) continue;
   const res = await fetch(r.screenshot_url); // download now; the link expires
   if (!res.ok) throw new Error(`Download failed (${res.status}); read the run again for a fresh link`);
-  const ext = (res.headers.get("content-type") ?? "image/png").split("/")[1];
+  const ext = (res.headers.get("content-type") ?? "image/webp").split("/")[1];
   await writeFile(`preview-${r.device_id}.${ext}`, Buffer.from(await res.arrayBuffer()));
 }
 ```
 
 **Python:** the same loop with `client.notifications.previews.runs.retrieve(run.id, id=run.template_id)` and `time.sleep(10)`; download each `screenshot_url` as soon as you read it.
 
-**MCP:** `get_preview_run` with the template id and run id.
+**MCP:** `notifications_previews_runs_retrieve` with `pathParams.id` (the template) and `pathParams.previewRunId`.
 
-`results` can be empty while the run is in progress; entries appear as devices report, in no fixed order, so match them by `device_id`. Each finished result has a full-size `screenshot_url` and a grid-size `thumbnail_url`. Most screenshots are PNG, but take the file type from `Content-Type`, as above. `detail.template_version` records what was rendered: the published version if the draft matches it, otherwise `draft`.
+`results` can be empty while the run is in progress; entries appear as devices report, in no fixed order, so match them by `device_id`. Each finished result has a full-size `screenshot_url` and a grid-size `thumbnail_url`. Both are WebP files, though older runs can still return PNG. Take the extension from `Content-Type`, as above, not from the file name in the URL. `detail.template_version` records what was rendered: the published version if the draft matches it, otherwise `draft`.
 
 | Run `status` | Meaning |
 |---|---|
@@ -139,12 +139,12 @@ Pass `locale` to render a translation. Use the key exactly as the template store
 | Field | Values |
 |---|---|
 | `category` | `desktop`, `mobile`, `webmail` |
-| `app` | Mobile: the app (`apple_mail`, `gmail`, `outlook`). Desktop: the app with its version (`apple_mail_16`, `outlook_2016` … `outlook_2024`, `outlook_microsoft_365`, `outlook_office_365`). Webmail: the service (`gmail_com`, `outlook_com`, `yahoo_com`, `aol_com`, and more) |
+| `app` | Mobile: the app (`apple_mail`, `gmail`, `outlook`). Desktop: the app with its version (`apple_mail_16`, `outlook_2016` … `outlook_2024`, `outlook_for_windows`, `outlook_microsoft_365`, `outlook_office_365`). Webmail: the service (`gmail_com`, `outlook_com`, `yahoo_com`, `aol_com`, and more) |
 | `platform`, `platform_version` | Phone or browser (`iphone`, `pixel`, `chrome`, `edge`, `firefox`) and its model or version. `platform` is `null` on desktop, and `platform_version` is `null` on desktop and webmail |
 | `os`, `os_version` | `windows`, `macos`, `ios`, `android`, and the OS version |
 | `theme` | `light`, `dark` |
 
-Always filter on `category` as well as `app`: `outlook` alone is the iPhone app, and an `outlook` prefix also matches `outlook_com` webmail. A filter can match many devices (there are 14 Outlook desktop ones), so pick the ones you mean and check the count before running. The two 120-dpi Outlook devices match their 100% siblings on every field except `name`:
+Always filter on `category` as well as `app`: `outlook` alone is the iPhone app, and an `outlook` prefix also matches `outlook_com` webmail. A filter can match many devices (there are 16 Outlook desktop ones), so pick the ones you mean and check the count before running. The two 120-dpi Outlook devices match their 100% siblings on every field except `name`:
 
 ```typescript
 const { results: devices } = await client.previews.listDevices();
@@ -159,18 +159,23 @@ const device_ids = picks.map((d) => d.id); // 2 devices = 2 previews
 - **Reusable set:** `client.previews.createDeviceSet({ name, device_ids })` (Python: `create_device_set(name=..., device_ids=...)`). It also appears in the editor's **Targets** dropdown.
 - `updateDeviceSet(id, { name, device_ids })` replaces both fields in full. `archiveDeviceSet(id)` archives it; past runs keep their own copy of the devices.
 - **Courier Recommended can't be changed or archived** (`409`). Copy its `device_ids` into your own set to adjust it.
-- MCP: `list_preview_devices`, `create_preview_device_set`, `replace_preview_device_set`, `archive_preview_device_set`.
+- MCP: `previews_list_devices`, `previews_list_device_sets`, `previews_retrieve_device_set`, `previews_create_device_set`, `previews_update_device_set`, `previews_archive_device_set`. A set's id goes in `pathParams.deviceSetId`.
 
 ## Preview HTML from another platform
 
-Device Preview doesn't need Courier to send the email. [Create a template](./templates.md#create-a-template) whose email channel holds a `meta` element for the subject and an `html` element for the markup, then run a preview on its `id`:
+Device Preview doesn't need Courier to send the email. [Create a template](./templates.md#create-a-template) whose email channel holds the markup in `raw.html` and the subject in a `meta` element, then run a preview on its `id`. Courier previews the HTML exactly as pasted, including the doctype, `<head>`, styles, and Outlook conditional comments:
 
 ```json
-{ "type": "channel", "channel": "email", "elements": [
-  { "type": "meta", "title": "Your order has shipped" },
-  { "type": "html", "content": "<table role=\"presentation\" width=\"600\"><tr><td>Hi {{profile.name}}, order {{order_id}} is on its way.</td></tr></table>" }
-] }
+{ "type": "channel", "channel": "email",
+  "elements": [{ "type": "meta", "title": "Your order has shipped" }],
+  "raw": {
+    "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body><table role=\"presentation\" width=\"600\"><tr><td>Your order is on its way.</td></tr></table></body></html>"
+  } }
 ```
+
+To fill test values instead, add `"transformers": ["handlebars"]` to `raw` and write variables as `{{data.x}}` or `{{profile.x}}`.
+
+**Don't put a complete email in an `html` element.** It renders as one block inside the brand's layout, with its doctype, `<meta>` tags, and comments removed, Outlook conditionals included, so the screenshots show a different email.
 
 ## Errors
 

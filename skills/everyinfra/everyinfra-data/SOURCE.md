@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `workbuddy/connectors/everyinfra/skills/everyinfra-data` from https://github.com/everyinfra/everyinfra-agent-plugins
-at commit 6796f199fe4b6aac88e0dc1f1abe0b2dcf15fe2e (2026-11-18), under the Apache-2.0 licence.
+at commit de769e693c7723b9237241daddfe31eb07db2296 (2027-01-02), under the Apache-2.0 licence.
 
 Copyright 2026 EveryInfra
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.cursor/skills/kv-cache-prefix-optimizer` from https://github.com/roedyrustam/vibes-plug
-at commit 83218abc6864436f1ae2a1019d2bc3cfc0589011 (2026-11-19), under the MIT licence.
+at commit 21d026ff0166d280cdc2de7afd0fdc6654802e7a (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 Roedy Rustam
 

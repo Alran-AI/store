@@ -3,7 +3,7 @@ name: night-market-change-control
 description: 'Classify, gate, and review changes. Use when landing a PR, releasing, or amending rules. Do not use for failure triage; use night-market-debugging-playbook.'
 ---
 
-# Night Market Change Control
+# Night Market Flow Change Control
 
 Every change to this repo passes through a fixed law stack, a
 classification step, and a gauntlet of automated gates. This skill tells
@@ -109,7 +109,9 @@ avoid import-path collisions.
    `validate-<plugin>-plugin` hook per plugin,
    `check-context-optimization`, `validate-description-budget`,
    `check-markdown-links`, `capabilities-sync-check`,
-   `check-skill-graph-drift`, `check-skill-exit-criteria-drift`.
+   `check-skill-graph-drift`, `check-skill-exit-criteria-drift`,
+   `check-scaffolding-drift` (no skill gains pressure prose over
+   `scripts/scaffolding_pressure_baseline.json`).
 5. Standard file hygiene (trailing whitespace, YAML/TOML/JSON syntax,
    merge conflicts, debug statements).
 6. `bandit` security scan.
@@ -143,7 +145,7 @@ matching tier:
 ### 5. Release
 
 1. Bump the ecosystem version. `.claude-plugin/marketplace.json` is
-   the source of truth; the bumper fans it out to every plugin's
+   the source of truth. The bumper fans it out to every plugin's
    `plugin.json`, `metadata.json`, `openpackage.yml`, `pyproject.toml`,
    and `__init__.py`:
 

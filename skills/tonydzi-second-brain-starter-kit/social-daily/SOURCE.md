@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/social-daily` from https://github.com/tonydzi/second-brain-starter-kit
-at commit fdb53d7f98ebafccbe3daf2dac0d5fa3600eb282 (2026-11-18), under the MIT licence.
+at commit 09ea4c4b4b18897e003ae4ac4d261a469151511d (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Palo Alto AI Research Lab
 

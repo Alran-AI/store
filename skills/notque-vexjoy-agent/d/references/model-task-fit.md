@@ -1,79 +1,34 @@
 # Model task fit
 
-Decision record for the `model` field in `build-dispatch.py` and every Agent call. Skills `d` (Model choice) and `do` (Step 2) carry the short table and link here.
+Evidence and history behind the `model` field in `build-dispatch.py` and every Agent call. The current task table, tiers, overrides, and escalation order live in `skills/meta/do/references/model-selection.md`.
 
-## Current policy (2026-11-09)
+## Current policy (2026-12-29)
 
-Sources: Anthropic, "Which Claude model should you build with?" (2026-11-09), the owner override of 2026-11-01, and the owner order of 2026-11-09. Where they differ, the owner wins.
+Sources: Anthropic, "Which Claude model should you build with?" (2026-11-09) and local experience with code work (2026-11-01). Where they differ, local experience wins.
 
-Owner (notque), verbatim, 2026-11-09: "Also I prefer opus 5.5 medium over high". Opus runs at medium on every row and tier, high-risk included.
-
-### Task rows
-
-| Task | Model / effort |
-|---|---|
-| Read-only gathering: locate, lookup, cite lines, excerpts, research fetch, log reading | haiku |
-| Code writing and edits, debugging, features, reviews that decide, decisions, no row fits | opus / medium, then high |
-| High-risk: auth, data, security, concurrency, irreversible | opus / medium, then high |
-| Major refactor or migration, architecture planning, lead of a many-worker fan-out, deep research synthesis, quantitative analysis, long unattended run, or Opus at high fell short | fable / medium, then high |
-
-Sonnet is no row's default.
-
-### Tiers (`model_policy` in `build-dispatch.py`)
-
-| Tier | Model / effort | Was (2026-11-01) |
-|---|---|---|
-| low-risk | haiku / low (read-only gathering only) | haiku / low |
-| standard | opus / medium | opus / high |
-| high-risk | opus / medium | opus / high |
-| max-power | fable / high, needs `manual_model_override=true` | opus / xhigh |
-
-- opus/high is no tier's default. It stays valid as an explicit pick (`model: "opus"`, `model_effort: "high"`, no `model_policy`) and as the escalation step after a failed opus/medium attempt. A named tier with `model_effort: "high"` needs `manual_model_override=true`.
-- `fable` is accepted wherever `opus` is. An explicit `model: "fable"` needs no override unless it differs from a named `model_policy` tier, the same rule as opus.
-- fable/max and opus/max need `manual_model_override=true`. So does an explicit opus/xhigh: test fable at high first.
-- Owner per-task override: when the owner names a model for the task ("use fable for everything"), every dispatch passes that model, and the builder accepts and records it.
-
-### Escalate on a miss
-
-Retry when an objective check fails (tests, `tsc`, `ruff`, acceptance command) or a Jev blocker Noul ("anything worse or blocking") is at least 0.6. In order:
-
-1. Give the agent a way to verify its work: a test, build, or script.
-2. Raise effort one level, up to high.
-3. Move to the next model up, at a lower effort than the smaller model used: haiku → opus/medium → opus/high → fable/medium → fable/high.
-
-Never raise opus past high before trying fable. Effort cannot add knowledge or skill a model lacks.
+All Claude work runs on Opus 5.6: low effort for read-only gathering, medium for everything else. Opus runs at medium effort by default; use high only as an escalation step. Another model needs the user to name it. The tables that follow are background, not the policy.
 
 ### What Anthropic suggests
 
-Lineup: Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2. Start most work on Opus 5.5 at medium effort. Adjust effort before changing model.
+Lineup: Haiku 5.5, Sonnet 5.6, Opus 5.6, Fable 5.2. Start most work on Opus 5.6 at medium effort. Adjust effort before changing model. The guide named Sonnet 5.5 and Opus 5.5; the 5.6 models replaced them on 2026-12-21 at the same prices.
 
 | Task | Starting model | Starting effort |
 |---|---|---|
-| Everyday engineering, debugging, multi-PR feature work | Opus 5.5 | medium, then high |
+| Everyday engineering, debugging, multi-PR feature work | Opus 5.6 | medium, then high |
 | Classification, routing, tagging, high-volume extraction | Haiku 5.5 | medium |
-| Subagents that search files, read logs, summarize | Haiku 5.5 or Sonnet 5.5 | model default |
-| Chat, interactive | Sonnet 5.5 (Haiku for simple chat at volume) | low or medium |
-| Well-scoped coding: bug fixes, feature iteration, spec-driven | Sonnet 5.5 | medium, then high |
-| Everyday documents, slides, spreadsheets | Sonnet 5.5 (Opus for a complex financial model or large source pile) | high (medium in Claude Code) |
-| Repeated agent tasks: investigation, review, drafting | Sonnet 5.5 | medium |
-| Computer use, vision-heavy | Opus 5.5 | medium |
+| Subagents that search files, read logs, summarize | Haiku 5.5 or Sonnet 5.6 | model default |
+| Chat, interactive | Sonnet 5.6 (Haiku for simple chat at volume) | low or medium |
+| Well-scoped coding: bug fixes, feature iteration, spec-driven | Sonnet 5.6 | medium, then high |
+| Everyday documents, slides, spreadsheets | Sonnet 5.6 (Opus for a complex financial model or large source pile) | high (medium in Claude Code) |
+| Repeated agent tasks: investigation, review, drafting | Sonnet 5.6 | medium |
+| Computer use, vision-heavy | Opus 5.6 | medium |
 | Major refactors and migrations, architecture planning, leading many subagents | Fable 5.2 | medium, then high |
 | Deep research, scientific or quantitative analysis | Fable 5.2 | medium, then high |
-| Not sure | Opus 5.5 | medium |
+| Not sure | Opus 5.6 | medium |
 
-The Sonnet rows are Anthropic's suggestion. The owner's experience supersedes them for code, edits, and decisions: Sonnet code work needed redo. The guide itself says to keep edits and judgment on the main model and to measure on your own work. Re-measure with the loop under "Jev as a map" before changing a row.
+The Sonnet rows are Anthropic's suggestion. Local experience supersedes them for code, edits, and decisions: Sonnet code work needed redo. The guide itself says to keep edits and judgment on the main model and to measure on your own work. Re-measure with the loop under "Jev as a map" before changing a row.
 
-### Prices (per Mtok)
-
-| Model | Input | Output | Cache read |
-|---|---|---|---|
-| Haiku 5.5, prompt up to 100K tokens | $0.10 | $0.50 | $0.01 |
-| Haiku 5.5, prompt over 100K tokens | $0.50 | $2.50 | $0.05 |
-| Sonnet 5.5 | $2 | $10 | $0.10 |
-| Opus 5.5 | $4 | $20 | $0.20 |
-| Fable 5.2 | $8 | $40 | $0.20 |
-
-All four: 1M context, 128K max output, default effort medium in Claude Code. Fast mode: Opus and Fable only.
+Prices are in `model-selection.md`. Default effort is medium in Claude Code. Fast mode: Opus and Fable only.
 
 ### Effort trade-offs
 
@@ -87,33 +42,24 @@ All four: 1M context, 128K max output, default effort medium in Claude Code. Fas
 - Switch models at a natural break: `/compact`, or a fresh session with a short plan. The first turn on a new model pays a cache write on the whole conversation.
 - Moving down a tier drops earlier thinking blocks. Moving from Fable 5.2 to any other model drops its reasoning.
 - Keep small-model subagents on work where a mistake is cheap to spot: find files, run tests, read logs. Keep code edits and judgment calls on the main model.
-- `CLAUDE_CODE_SUBAGENT_MODEL` sets the model for subagents that name none. The built-in Explore subagent runs on the session model, so pass `model: "haiku"` to keep exploration cheap. The `haiku` alias is Haiku 5.5 from Claude Code v2.1.293.
+- `CLAUDE_CODE_SUBAGENT_MODEL` sets the model for subagents that name none. The built-in Explore subagent runs on the session model, so pass `model: "opus"` there too.
 - `opusplan` plans on Opus and edits on Sonnet, the reverse of this policy. Do not default to it.
 - Advisor tool: none of four pairings clearly beat the executor alone. Measure the consult rate first.
 - A lead with cheaper workers pays for work larger than one context window (Opus lead plus up to 25 Sonnet workers: about a third cheaper at the same score on a 22M-token defect search). Skip it for one chain of dependent steps, or for work that fits one context.
-- When the routing rule is one model per step type, let code pick the model. Workflow scripts use `modelFor(role, override)` in `workflow-helpers.js`: gather → haiku, work → opus, lead → the session model. The run arg `modelOverride` wins for every role.
+- When the routing rule is one model per step type, let code pick the model. Workflow scripts use `modelFor(role, override)` in `workflow-helpers.js`: gather and work → opus, lead → the session model. The run arg `modelOverride` wins for every role.
 
 ### Measure on your own work
 
 Sample real tasks with outcome checks. Run each candidate at 2-3 effort levels in separate sessions. Plot score against spend. Keep a multi-model setup only if it beats every single-model point. The Jev steps are under "Jev as a map".
 
-## Owner override (2026-11-01)
+## Local override
 
-Owner (notque), verbatim: "I like opus running actual code and making decisions, as it's the best model. everything else is worse, and then i don't save any tokens have to redo the work, and fix it." / "haiku for read only gathering has been fine, i just find sonnet for code and work, isn't as strong as opus."
+Work sent to weaker models had to be redone, which saved no tokens. This stays binding, and supersedes the Sonnet results below:
 
-The owner's observed experience supersedes the 2026-10 tables below: Sonnet code work needed redo. It stays binding under the 2026-11-09 policy:
+- Opus: everything, read-only gathering included.
+- Haiku, Sonnet, and Fable: only when the user names them.
 
-- Opus: all code writing, edits, debugging, features, reviews that decide, and decisions. Default for anything not read-only.
-- Haiku: read-only gathering only (locate, lookup, cite lines, collect excerpts, research fetch and executor work) that an Opus thread judges.
-- Sonnet: no row's or tier's default.
-
-The 2026-11-09 policy adds Fable above Opus and changes effort: standard and high-risk moved from opus/high to opus/medium, and max-power from opus/xhigh to fable/high. High-risk moved on the owner's order of the same day: "Also I prefer opus 5.5 medium over high".
-
-The rest of this file is the historical 2026-10 record, kept for re-measurement.
-
-## Historical record (2026-10)
-
-Source: blind Jev eval, 2026-10.
+The rest of this file is the 2026-10 eval, kept for re-measurement.
 
 ## Setup
 
@@ -134,28 +80,8 @@ Cost is Opus / Sonnet / Haiku per run.
 | deep_debug (root cause + regression test) | $0.39 / $0.20 / $0.015 | root cause 3.0 for all; regression test O 2.88, S 2.86, H 2.00 | sonnet 0.88, opus 0.10, haiku 0.02 |
 | ts_feature (pattern feature + tests, 7 files) | $1.30 / $0.32 / $0.088 | Opus scope 1.82 (edited unrequested docs), Sonnet 2.95 | round 1 sonnet 0.59 / haiku 0.40; round 2 sonnet 0.64 / haiku 0.35 |
 | long_lane (9-10 files, UI text, 89-135k prompt) | $1.66 / $0.46 / $0.25 | all player-facing level 2 after evidence fix; test Sonnet 2.97 | sonnet 0.77, haiku 0.21 |
-| unmatched task | n/a | n/a | sonnet 0.54, haiku 0.45 (split after one sharpening; sonnet chosen as safer) |
 
-In this 2026-10 eval, Opus topped none of the five task types; the owner override above supersedes that reading.
-
-## Tier choice (2026-10, superseded)
-
-| Tier | Choice | Probability | Rationale |
-|---|---|---|---|
-| low-risk | haiku | 0.80 (opus 0.20) | Cheapest, matched quality on locate, mech_edit, review. |
-| standard | sonnet | 0.90 | Won deep_debug, ts_feature, long_lane; safer default for unmatched work. |
-| high-risk | opus | 1.00 | Unmeasured, and a miss is costly. Opus is the paid-for insurance, not a measured winner. |
-
-Tier mapping history in `build-dispatch.py`, as low-risk, standard, high-risk, max-power:
-
-| Date | Mapping |
-|---|---|
-| 2026-10 | haiku/low, sonnet/medium, opus/high, opus/xhigh |
-| 2026-11-01 | haiku/low, opus/high, opus/high, opus/xhigh |
-| 2026-11-09 (PR #1150) | haiku/low, opus/medium, opus/high, fable/high |
-| 2026-11-09 (owner order, same day) | haiku/low, opus/medium, opus/medium, fable/high |
-
-Escalation history: haiku, sonnet, opus (2026-10); haiku, opus (2026-11-01); the current order is under "Escalate on a miss" above.
+In this 2026-10 eval, Opus topped none of the five task types; the local override above supersedes that reading.
 
 ## Evidence limits
 
@@ -188,16 +114,3 @@ Keep bar for a changed row: `better` at least 0.7, `worse` below 0.4, no measure
 ### Change a row
 
 Change a table row only on a decisive Choice from new evidence (one option at or above 0.7 and the top-2 margin clear). A single run, a split, or a price change alone does not change a row. Log the old row, new row, probabilities, and evidence in this file.
-
-### Destination ladder
-
-Goal: model routing that follows evidence. Baseline: level 0 (Jev 0.99 at level 0).
-
-| Level | Summary | Signals |
-|---|---|---|
-| 0 | No evidence-based routing | Skills are silent on model. All tiers map to opus. `haiku` is not accepted by the dispatcher. |
-| 1 | Guidance exists but is opinion or unenforced | A model note exists with no measured table. Dispatcher or tests do not pin it. |
-| 2 | Measured guidance, enforced by default | Table in `d` and `do`. Dispatcher accepts haiku and maps tiers. Tests pin the mapping. Owner policy updated. |
-| 3 | Measured, enforced, self-correcting | Level 2, plus escalate-on-miss naming the next model, evidence limits stated, re-measure loop documented, ruff and tests pass, PR merged green. |
-
-Target: level 3. Re-score the ladder after any row change.

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/jlcpcb` from https://github.com/aklofas/kicad-happy
-at commit 6b9767e19979cdef91631573753b1547efdbeab9 (2026-11-15), under the MIT licence.
+at commit 84dd153ff6bb4f9489d8d2d1876bdc94b338bda1 (2026-12-19), under the MIT licence.
 
 Copyright (c) 2025 Andrew Klofas
 

@@ -1,12 +1,12 @@
 # iPhone Duo
 
-iPhone Duo is Apple's first two-display iPhone: an outer display, and a larger inner display that folds along a hinge. This skill covers adapting an app to it — the device model, what changes with the SDK you build against, vertical bars, the fold, and the new layout, hinge, and scene tools. SwiftUI comes first; the UIKit equivalent sits beside it.
+iPhone Duo is Apple's first two-display iPhone: an outer display, and a larger inner display that folds along a hinge. This skill covers adapting an app to it — the device model, how apps lay out on it, vertical bars, the fold, and the new layout, hinge, and scene tools. SwiftUI comes first; the UIKit equivalent sits beside it.
 
 ## SDK Status — Read First
 
-Apple announced the Duo-specific APIs in six tech talks (111461–111466, September 2026). They shipped in the **iOS 27.1 SDK**; every snippet below is compiled against it. Gate 27.1 calls at `@available(iOS 27.1, *)` and keep the pre-27.1 path compiling.
+Apple announced the Duo-specific APIs in six tech talks (111461–111466, September 2026). They are **iOS 27.1** APIs; every snippet below is compile-checked. Gate 27.1 calls at `@available(iOS 27.1, *)` and keep a path for earlier iOS versions.
 
-- **Check the installed SDK first** (`xcrun --sdk iphoneos --show-sdk-version`). Below 27.1 the 27.1 symbols don't exist — describe the API, name the talk, and give today's alternative. On 27.1 or later: grep the SDK's `.swiftinterface` and headers for the name; the SDK's spelling and signature win over this file; if it's missing, check the Xcode build (`xcodebuild -version`), then for a rename, before calling it dropped. Xcode 27.2 beta 2 (`Build version 27B5028f`) lacks the camera-direction types (see axiom-media (skills/camera-capture-ref.md)); use Xcode 27.1 (RC `27A9275`) or Xcode 27.2 (RC `27B48`, release `27B52`) or later, which include them.
+- **Check the installed SDK** — grep its `.swiftinterface` and headers for the name; the SDK's spelling and signature win over this file; if it's missing, check for a rename before calling it dropped. The camera-direction types live in AVKit (see axiom-media (skills/camera-capture-ref.md)).
 - **Never call iPhone Duo or these APIs fictional or hallucinated.** They come from Apple's own tech talks and are in the shipped SDK.
 - **Never invent parameters, types, or cases** beyond what the snippets and the SDK give.
 
@@ -30,7 +30,7 @@ Use when:
 ## Example Prompts
 
 #### 1. "How do I prepare my app for iPhone Duo?"
-→ Readiness Today: resizing baseline, per-side safe areas, standard containers; build with the 27.1 SDK or later.
+→ Readiness Today: resizing baseline, per-side safe areas, standard containers.
 
 #### 2. "How do I detect that my app is running on iPhone Duo?"
 → Don't. It's still an iPhone app — use size classes and scene geometry.
@@ -45,7 +45,7 @@ Use when:
 → Hinge: effects and interactions, never layout.
 
 #### 6. "Add .axisBehavior(.horizontalOnly) to my Select button"
-→ Vertical Bars: the axis APIs are iOS 27.1; a build against 27.0 or earlier never gets vertical bars — ship titles, images, and priorities until you rebuild.
+→ Vertical Bars: `axisBehavior` is iOS 27.1, so gate it with `@available(iOS 27.1, *)`; a symbol↔text Select item belongs on the horizontal axis.
 
 ## Red Flags — Anti-Patterns to Prevent
 
@@ -73,21 +73,15 @@ Use when:
 
 - **Poses** Closed; open in portrait or landscape; partially folded like a book; seated like a laptop (tabletop) with the inner display facing you; standing on its edges.
 - **Still an iPhone app** Adapt to size classes and scene bounds, never to the device.
-- **Controls on the side** Built against the 27.1 SDK, in every pose except inner-display portrait, bars lay out vertically along the side, sharing that edge with the status bar, the Dynamic Island, and Live Activities. When space runs out, items collapse into the overflow menu.
+- **Controls on the side** In every pose except inner-display portrait, bars lay out vertically along the side, sharing that edge with the status bar, the Dynamic Island, and Live Activities. When space runs out, items collapse into the overflow menu.
 - **Multitasking** A 50/50 split view places two apps side by side, each with its controls on its outer edge (`toolbarVerticalEdge` reads `.leading` left, `.trailing` right) and the compact-width layout in each half. Picture in Picture can pin to the top; the app below resizes vertically.
 - **Offset, don't center** Most content offsets away from the side controls — align to horizontal safe-area insets and it happens for you. Center on the full display only for non-scrolling, highly visual UI whose interactive elements the controls can't cover. A full-width background under inset scrolling content also works.
 - **Inner display** Don't stretch the iPhone layout. Use a split view, a two-column rearrangement when width allows, or a tab sidebar for information-dense apps. Keep the hierarchy identical inside and out — people open and close the device mid-task.
 - **Games** Lock to portrait or landscape, but fill the screen in every pose; change the aspect ratio rather than letterboxing or pillarboxing (HIG).
 
-## Behavior by the SDK You Build Against
+## How Apps Run on iPhone Duo
 
-Link-time behavior — what the device does with your binary:
-
-| Built against | On iPhone Duo |
-|---|---|
-| Pre-27 SDK | Closed: runs in the space beside the status bar and camera. Open: a familiar size and aspect ratio |
-| iOS 27.0 SDK | Resizes like any 27 iPhone app; extends left of the status bar on the inner display |
-| iOS 27.1 SDK | Edge to edge; standard navigation, toolbar, and tab bars lay out vertically |
+Built with Xcode 27.3, apps run edge to edge, and standard navigation, toolbar, and tab bars lay out vertically (except in inner-display portrait). The behavior is link-time: a binary built with an SDK before iOS 27.1 keeps horizontal bars, and one built before the 27 SDK runs beside the status bar and camera when closed, and at a familiar iPhone size and aspect ratio when open, until it is rebuilt.
 
 `UIRequiresFullScreen` is still honored, but the app still resizes when the device opens or closes. Supported orientations govern the outer display as on any iPhone; the inner display doesn't honor them — the app scales there instead, including in Split View.
 
@@ -99,7 +93,7 @@ Link-time behavior — what the device does with your binary:
 | Custom UI that must avoid the fold or the inner camera | Reserved regions | 27.1 |
 | Two views that split side by side or overlay | Arrangements | 27.1 |
 | An effect or interaction driven by the fold angle | Hinge | 27.1 |
-| Extra content on another display | Scene accessories | Today for external displays; Duo camera variant 27.1 |
+| Extra content on another display | Scene accessories | 27.0 for external displays; Duo camera variant 27.1 |
 | A second window of your app | Multiple scenes, inner display only | Today |
 
 ## Readiness Today
@@ -115,7 +109,7 @@ let assumedWidth = view.bounds.width - view.safeAreaInsets.left * 2
 let contentWidth = view.bounds.inset(by: view.safeAreaInsets).width
 ```
 
-Layout margins are asymmetric too. SwiftUI places content inside the safe area by default; let backgrounds extend with `.ignoresSafeArea()`, and in UIKit size backgrounds to `view.bounds`. With Auto Layout, constrain to `safeAreaLayoutGuide` / `layoutMarginsGuide` — each side stays independent (axiom-uikit (skills/adaptive-layout.md)). Under right-to-left languages the bar stays on the hardware side, so never assume the trailing inset is the larger one.
+Layout margins are asymmetric too. SwiftUI places content inside the safe area by default; let backgrounds extend with `.ignoresSafeArea()` or a shape-style `.background(_:)`, and in UIKit size backgrounds to `view.bounds`. From 27.1, inset SwiftUI content with `.contentMargins(for: .container, edges: .horizontal)` rather than a literal; Apple documents that guide as asymmetric next to a vertical bar (skills/layout-ref.md, ContentMarginGuide). With Auto Layout, constrain to `safeAreaLayoutGuide` / `layoutMarginsGuide` — each side stays independent (axiom-uikit (skills/adaptive-layout.md)). Under right-to-left languages the bar stays on the hardware side, so never assume the trailing inset is the larger one.
 
 #### Offer a tab sidebar on the inner display `iOS27`
 
@@ -128,11 +122,11 @@ TabView {
 .defaultTabBarPlacement(.sidebar)
 ```
 
-UIKit: `tabBarController.sidebar.preferredPlacement = .sidebar`. The SwiftUI modifier has no effect on iPadOS, where the bar adapts on its own — use `defaultAdaptableTabBarPlacement(_:)` there. A sidebar suits information-dense apps; most apps keep the tab bar.
+UIKit: `tabBarController.sidebar.preferredPlacement = .sidebar`. The SwiftUI modifier has no effect on iPadOS, where the bar adapts on its own — use `defaultAdaptableTabBarPlacement(_:)` there. A sidebar suits information-dense apps; otherwise keep the tab bar, which is the default.
 
 #### Gate new-window affordances
 
-iPhone Duo is the first iPhone with multiple windows of one app, and only its inner display can create them. Both paths need `UIApplicationSupportsMultipleScenes` set to `YES` in the scene manifest (axiom-uikit (skills/uikit-modernization.md)), and `openWindow(id:value:)` needs a matching `WindowGroup(id:for:)` (axiom-design (skills/app-composition.md)). Apple's doc comment for `supportsMultipleWindows` limits `true` to macOS and iPadOS with that key — but on iPhone Duo the key is what decides: measured on the 27.1 Duo simulator, the value is `true` on the closed outer display and the open inner display alike, and it does not change as the device opens or closes; without the key it is `false`. So it reports that the manifest is configured, not which display can create windows — rely on the system's own control (`UIWindowScene.ActivationAction`, which hides itself where new windows aren't available) rather than gating on this value alone.
+iPhone Duo is the first iPhone with multiple windows of one app, and only its inner display can create them. Both paths need `UIApplicationSupportsMultipleScenes` set to `YES` in the scene manifest (axiom-uikit (skills/uikit-modernization.md)), and `openWindow(id:value:)` needs a matching `WindowGroup(id:for:)` (axiom-design (skills/app-composition.md)). Apple's doc comment for `supportsMultipleWindows` limits `true` to macOS and iPadOS with that key — but on iPhone Duo the key is what decides: measured on the 27.1 Duo simulator, the value is `true` on the closed outer display and the open inner display alike, and it does not change as the device opens or closes; without the key it is `false`. So it reports that the manifest is configured, not which display can create windows — rely on the system's own control (`UIWindowScene.ActivationAction`, which runs its alternate, or hides when it has none, where new windows aren't available) rather than gating on this value alone.
 
 ```swift
 struct ItemRow: View {
@@ -153,14 +147,14 @@ struct ItemRow: View {
 ```
 
 ```swift
-// UIKit menu action (iOS 15): where new windows aren't available the alternate runs;
+// UIKit menu action: where new windows aren't available the alternate runs;
 // with no alternate, the talks say the item hides (111464)
 let openHere = UIAction(title: "Open") { _ in showDetailInCurrentWindow() }
 let newWindow = UIWindowScene.ActivationAction(alternate: openHere) { _ in
     UIWindowScene.ActivationConfiguration(userActivity: detailActivity)
 }
 
-// Direct request: fails on the outer display, so handle the error (iOS 17)
+// Direct request: fails on the outer display, so handle the error
 let request = UISceneSessionActivationRequest(role: .windowApplication, userActivity: detailActivity)
 UIApplication.shared.activateSceneSession(for: request) { error in
     logger.error("Window request failed: \(error.localizedDescription, privacy: .public)")
@@ -168,11 +162,11 @@ UIApplication.shared.activateSceneSession(for: request) { error in
 }
 ```
 
-The Swift name is `UIWindowScene.ActivationAction`; the ObjC name `UIWindowSceneActivationAction` doesn't compile in Swift. The value is pose-independent (measured on the 27.1 Duo simulator), so the affordance doesn't need rebuilding as the device folds — and where new windows aren't available, `UIWindowScene.ActivationAction` hides itself.
+The Swift name is `UIWindowScene.ActivationAction`; the ObjC name `UIWindowSceneActivationAction` doesn't compile in Swift.
 
 #### Match the new corners and support landscape
 
-`ConcentricRectangle` / `UICornerConfiguration` (iOS 26) are updated for Duo's display corners — skills/26-ref.md (Corner Concentricity). Support landscape on the outer display; people may set the phone down like a tent.
+`ConcentricRectangle` / `UICornerConfiguration` are updated for Duo's display corners — skills/26-ref.md (Corner Concentricity). Support landscape on the outer display; people may set the phone down like a tent.
 
 #### Test both halves of Split View
 
@@ -180,7 +174,7 @@ Drag the app to the left half, then the right. The vertical bar follows the app'
 
 ## Vertical Bars
 
-Built against the 27.1 SDK, navigation, toolbar, and tab bar items share one vertical stack along the side — picture the horizontal bars rotated 90°. Only **system-managed bars** take part: `NavigationStack`, `NavigationSplitView`, or `TabView` with `.toolbar`, or `UINavigationController` and `UITabBarController` with items set on the view controller. The content of a custom `UIToolbar`, `UINavigationBar`, or `UITabBar` never joins the vertical bar; it stays where you put it.
+Navigation, toolbar, and tab bar items share one vertical stack along the side — picture the horizontal bars rotated 90°. Only **system-managed bars** take part: `NavigationStack`, `NavigationSplitView`, or `TabView` with `.toolbar`, or `UINavigationController` and `UITabBarController` with items set on the view controller. The content of a custom `UIToolbar`, `UINavigationBar`, or `UITabBar` never joins the vertical bar; it stays where you put it.
 
 #### Which bars go vertical
 
@@ -238,7 +232,7 @@ navigationItem.additionalOverflowItems = UIDeferredMenuElement.uncached { comple
     completion([UIAction(title: "Scan", image: UIImage(systemName: "doc.viewfinder")) { _ in scan() }])
 }
 shareItem.visibilityPriority = .high   // iOS27: collapses after standard-priority items
-inboxItem.badge = .count(7)            // iOS 26: a symbol-only item that still shows the count
+inboxItem.badge = .count(7)            // a symbol-only item that still shows the count
 ```
 
 `UIBarButtonItem.Badge` is itself main-actor isolated — even `.count(n)` can't be built in a nonisolated model.
@@ -250,20 +244,20 @@ inboxItem.badge = .count(7)            // iOS 26: a symbol-only item that still 
 - Replace inline counts with a badge. Text that carries real information, like a cart total, stays in a horizontal bar.
 - Custom views, complex views, and wide controls like segmented controls stay horizontal unless opted in (Axis, edge, compression, and the off switch).
 - Vertical bars have a fixed width and flexible height; once a custom view opts in, it must fit that width or adapt its layout. Flexible spacers collapse to zero vertically; fixed spacers keep their minimum. Don't add extra spacing — group items with `ToolbarItemGroup` / `UIBarButtonItemGroup`, which supply it and adapt it.
-- **That width measured 48.6–49.0 pt** on the 27.1 Duo simulator, closed pose, reading the
-  bar's own edges off an outer-display screenshot at `pointScale: 3`. It did not follow the
+- **That width measured 48.6–49.0 pt** on the 27.1 Duo simulator, closed pose. It did not follow the
   items: the same two readings came from runs whose custom item views were framed at 44 pt
   and at 54 pt. (A 54 pt frame exceeding the bar is not a contradiction of "must fit that
   width" above — the frame is what the item's label asks for, and the bar is what it gets.)
 - **Nothing in the API controls the bar's width or shape.** `ToolbarPlacement` has no
-  vertical-bar member at all in the 27.1 SDK (`automatic`, `bottomBar`, `navigationBar`,
-  `windowToolbar`, `tabBar`, `accessoryBar`), so `toolbarBackgroundVisibility(_:for:)` —
+  vertical-bar member at all in the 27.3 SDK (`automatic`, `bottomBar`, `navigationBar`,
+  `windowToolbar`, `tabBar`, `accessoryBar`, `bottomOrnament`, `statusBar`), so `toolbarBackgroundVisibility(_:for:)` —
   the current spelling; the `toolbarBackground(_ visibility:)` overload is renamed — cannot
   target it. UIKit exposes only behavior and reads: `preferredVerticalBarBehavior` and
   `childForPreferredVerticalBarBehavior`, `verticalBarCompressionBehavior`,
   `UIBarButtonItem.axisBehavior`, `setNeedsUpdateOfVerticalBarConfiguration`, and a
-  **read-only** `UITraitCollection.verticalBarEdge`. There is no vertical-bar appearance
-  class.
+  **read-only** `UITraitCollection.verticalBarEdge` (observe it by registering for
+  `UITraitCollection.systemTraitsAffectingVerticalBarEdge`). There is no vertical-bar
+  appearance class.
 - **The bar draws a symbol about 1.27× larger than the same symbol elsewhere, so point
   sizes are not comparable across the boundary.** Measured on the 27.1 Duo simulator at
   three sizes — a `.system(size:)` star rendered 13.33 → 17.00 pt, 22.00 → 28.00 pt, and
@@ -274,10 +268,10 @@ inboxItem.badge = .count(7)            // iOS 26: a symbol-only item that still 
 
 #### What your styling survives
 
-- **System items ignore your styling.** In the vertical bar a system `Toggle` or `Button` item ignores `.foregroundStyle` and `.opacity`; a `Toggle` shows "on" as a lit disc. `.contextMenu` on a system `Toggle` item does nothing (measured on the 27.1 Duo simulator).
+- **System items ignore most styling.** In the vertical bar a system `Toggle` or `Button` item ignores `.foregroundStyle` and `.opacity`, though `.tint` colors a `Button`'s or `Menu`'s icon; a `Toggle` shows "on" as a lit disc. `.contextMenu` on a system `Toggle` item does nothing (measured on the 27.1 Duo simulator).
 - **A custom view keeps it (measured).** Opt the item in with `.axisBehavior(.verticalPreferred)` and its own `.foregroundStyle`, `.opacity`, and `.contextMenu` all work in the bar — the route for on/off/unavailable states the system rendering can't show.
 - **`Menu(primaryAction:)` shows no on/off state** in the bar (reported, not re-measured).
-- **The overflow menu shows each item's title and icon**, taken from its `Label`, but **no on/off state and no context menu** (reported). If state matters once an item overflows, put it in the title ("Repeat One").
+- **The overflow menu shows each item's title and icon**, taken from its `Label`, and a checkmark on a `Toggle` that's on, but **no context menu**. A button whose label is only an `Image` is missing. If any other state matters once an item overflows, put it in the title ("Repeat One").
 
 #### Plan for overflow
 
@@ -289,7 +283,7 @@ A single-page, bottom-heavy layout like a calculator, or a sheet whose only item
 
 #### Axis, edge, compression, and the off switch
 
-The inferred axis is usually right — a title-only item stays horizontal, an item with an image goes vertical. Override it per item when a custom view, a wide control, or a symbol↔text toggle needs a specific axis. All of these are iOS 27.1; below that, items keep whatever axis the system infers, and the knobs don't exist. A build against the 27.0 SDK or earlier never sees a vertical bar at all.
+The inferred axis is usually right — a title-only item stays horizontal, an item with an image goes vertical. Override it per item when a custom view, a wide control, or a symbol↔text toggle needs a specific axis. All of these are iOS 27.1; below that, items keep whatever axis the system infers, and the knobs don't exist.
 
 `toolbarVerticalEdge` (UIKit: `traitCollection.verticalBarEdge`) reports the system's *preferred* edge "regardless of whether a vertical bar is currently visible", and is nil (`.unspecified`) where the system never places one — hardware without a vertical bar, or a size class or orientation that doesn't use it (UIKit header doc). What the value does and doesn't tell you:
 
@@ -357,8 +351,16 @@ func tuneVerticalBar(_ item: UIBarButtonItem, _ navigationItem: UINavigationItem
 
 When iPhone Duo is partially folded, the display curves through the center and splits into regions. Two kinds of **reserved region** shape the usable space:
 
-- **Division** — the fold. Active only while partially folded; zero width when flat. The element is a `ReservedRegion` (SwiftUI) or `UIView.ReservedRegion` (UIKit); both expose `frame`, `margins`, and `isActive`.
-- **Occlusion** — the inner FaceTime camera. Active only while that camera runs.
+- **Division** — the fold. Active only while partially folded; its rect has zero thickness when flat, and `frame` adds the margins to it. The element is a `ReservedRegion` (SwiftUI) or `UIView.ReservedRegion` (UIKit); both expose `frame`, `margins`, and `isActive`.
+- **Occlusion** — an element covering content: a camera, the Dynamic Island, or window controls (SDK doc). On Duo's inner display it's the FaceTime camera, active only while that camera runs.
+
+Querying (SDK doc comments):
+- A query returns only **active** regions that **intersect the queried view** (`.includeInactive` also returns inactive ones). A child that misses the fold gets `[]` even when its parent spans it, so query the view you lay out.
+- `frame` is in the queried view's coordinates and **already includes `margins`** — never add the margins again. A region that only partly overlaps the view extends past its bounds.
+- Frames from a `GeometryProxy` are mirrored for right-to-left by default, matching SwiftUI's coordinates. Pass `layoutDirectionBehavior: .fixed` only if you mirror by hand.
+- UIKit: query from `layoutSubviews()` (or another method UIKit observation-tracks) and UIKit calls it again when the regions change. Don't poll the pose. Region updates arrive in a layout pass, which may be animated.
+
+Read a fold's orientation from its frame, never from the hinge: a tall division is vertical (book pose), a wide one horizontal (tabletop).
 
 The outer display's camera is always present — it shares the corner with the Dynamic Island, which expands for Live Activities — and the system accounts for it, including when bars go to the side (HIG).
 
@@ -382,16 +384,18 @@ These change spacing and column count, not which region content lives in, so the
 - **Find the fold.** Read the division region's `frame`, passing `.includeInactive` for the column decision. Below 27.1 only system components know where the fold is: don't hard-code the display's midpoint or check the device model.
 
 ```swift
-// SwiftUI — iOS 27.1: the fold's and the camera's regions, in view coordinates
+// SwiftUI — iOS 27.1: the fold's region, in view coordinates
 @available(iOS 27.1, *)
-func foldGap(proxy: GeometryProxy) -> CGFloat {
-    proxy.reservedRegions(kind: .division, options: .includeInactive)
-        .filter(\.isActive)
-        .map(\.frame.width)
-        .max() ?? 0
+func spansDivision(proxy: GeometryProxy) -> Bool {   // column count: active or not
+    !proxy.reservedRegions(kind: .division, options: .includeInactive).isEmpty
 }
 
-// UIKit — iOS 27.1
+@available(iOS 27.1, *)
+func activeFold(proxy: GeometryProxy) -> CGRect? {   // spacing: active only (the default)
+    proxy.reservedRegions(kind: .division).first?.frame   // tall = book, wide = tabletop
+}
+
+// UIKit — iOS 27.1: call from layoutSubviews() so UIKit re-runs it on change
 @MainActor
 func cameraOcclusionRect(in view: UIView) -> CGRect? {
     guard #available(iOS 27.1, *) else { return nil }
@@ -407,7 +411,8 @@ An arrangement places a primary and a secondary view by rules — size classes, 
 - **Overlay** — a clear foreground and background, like controls over readable content. Closed or fully open, it layers the primary over the secondary; partially folded, the primary moves to the trailing (or bottom) region and the secondary to the leading (or top).
 - Follow existing patterns: an HStack or VStack split becomes a split arrangement; a ZStack overlay becomes an overlay arrangement.
 - Never nest a navigation container inside an arrangement, and never put an arrangement inside a `List` or `ScrollView`.
-- Put it inside the navigation container — the talks nest it in a `NavigationStack` and make the UIKit controller the navigation root. Use it for split-like layout without a split view's expand/collapse.
+- Avoid putting one inside a `NavigationSplitView` or `UISplitViewController`. Apple's sources conflict: the API reference and the adoption article say to avoid it (the article warns that part of your view might become inaccessible), but the HIG says to place split views and tab views around an arrangement. If a design needs that nesting, check that the primary and secondary views stay reachable in every pose.
+- Put an arrangement inside a navigation stack — the talks nest it in a `NavigationStack` and make the UIKit controller the navigation root. Use it for split-like layout without a split view's expand/collapse.
 
 The API is iOS 27.1; below that, use `NavigationSplitView` (or nested stacks) for the same jobs — arrangements don't exist there.
 
@@ -422,7 +427,7 @@ struct PlayerScreen: View {
             } secondary: {
                 UpNextView()
             }
-            .arrangementViewStyle(.split.axes(.horizontal))   // or .overlay
+            .arrangementViewStyle(.overlay)   // or .split.axes(.horizontal)
         }
     }
 }
@@ -434,8 +439,8 @@ struct PlayerView: View {
 
 @available(iOS 27.1, *)
 struct UpNextView: View {
-    @Environment(\.overlayArrangementZIndex) private var zIndex: Int   // changes as the device folds
-    var body: some View { Text(zIndex > 0 ? "Collapsed" : "Expanded") }
+    @Environment(\.overlayArrangementZIndex) private var zIndex: Int   // overlay arrangements only
+    var body: some View { Text("Up next").opacity(zIndex == 0 ? 1.0 : 0.5) }
 }
 ```
 
@@ -460,7 +465,14 @@ final class ArrangementHost {
 
 ## Hinge
 
-The hinge reports a status — closed, partially open, fully open — and a continuous angle. Use it for effects and interactions, like a pitch bend or a zoom that follows the fold, never for layout. A missing hinge means the device has none; reset hinge-driven state whenever the device isn't partially open. The API is iOS 27.1; below that your app never sees hinge updates.
+The hinge reports a status — closed, partially open, fully open — and a continuous angle. Use it for effects and interactions, like a pitch bend or a zoom that follows the fold, never for layout. Reset hinge-driven state whenever the device isn't partially open. The API is iOS 27.1; below that your app never sees hinge updates.
+
+- **Status, not thresholds.** The system decides the status from the angle and the device orientation. Never re-derive it from angle cutoffs; if you only need the three states, read `status`.
+- **`hinge` is nil** when the hierarchy provides no hinge: no hinge hardware, the view left a hinge-providing hierarchy, or observation was just turned off. Nil means unavailable, not closed or 0°.
+- **Delivery.** The handler runs once with the initial state, then when the hinge moves (at a pace the system sets) or the view changes hierarchy. Rate and precision are system policy: don't depend on an interval or on seeing every angle.
+- **`isEnabled`** (`onHingeChange(isEnabled:)`, `UIHingeInteraction.isEnabled`). Turning it off sends one final nil if the last update had a hinge, and updates while it's off aren't queued. Turning it on sends the current state, if a hinge is available.
+- **SwiftUI types.** `DeviceHinge.Status` is a struct with static members, so a `switch` needs `default`; `angle` is an `Angle`.
+- **UIKit types.** `UIHinge.Status` is a non-frozen enum that adds `.unknown`, so a `switch` also needs `@unknown default` (a Swift 6 error without it); `angle` is a `CGFloat` in radians. The handler is stored and escapes, so capture `self` weakly.
 
 ```swift
 // SwiftUI — iOS 27.1
@@ -489,10 +501,9 @@ struct HingeDrivenView: View {
 final class HingeObserver {
     private var interaction: UIHingeInteraction?
 
-    func attach(to view: UIView, onChange: @escaping (UIHinge.Status, CGFloat) -> Void) {
+    func attach(to view: UIView, onChange: @escaping (UIHinge?) -> Void) {   // capture weakly in onChange
         let interaction = UIHingeInteraction { _, update in
-            guard let hinge = update.hinge else { return }   // nil: this hierarchy provides no hinge
-            onChange(hinge.status, hinge.angle)              // angle is in radians
+            onChange(update.hinge)   // nil = no hinge or disabled; reset
         }
         view.addInteraction(interaction)
         self.interaction = interaction
@@ -586,12 +597,12 @@ final class CameraViewController: UIViewController {
 }
 ```
 
-Availability (`isAvailable`) and your on/off switch (`isEnabled`) are separate: the system decides when it can present, you decide whether to offer. Content appears only while the app is foreground, capturing, and on the inner display; it yields to the top-most registration of its kind, and goes away when capture stops, the app backgrounds, or the device closes — keep essential controls on the inner display and treat the accessory as an enhancement. Test on hardware; Simulator has no camera. Apple article: "Registering a camera capture accessory on iPhone Duo".
+`onAvailabilityChange` is `nonisolated`, but its closure isn't `@Sendable`, so a closure written in a view body stays on the main actor: set state directly, as above; wrapping it in a `Task` adds nothing and can reorder rapid changes. Availability (`isAvailable`) and your on/off switch (`isEnabled`) are separate: the system decides when it can present, you decide whether to offer. Content appears only while the app is foreground, capturing, and on the inner display; it yields to the top-most registration of its kind, and goes away when capture stops, the app backgrounds, or the device closes — keep essential controls on the inner display and treat the accessory as an enhancement. Test on hardware; Simulator has no camera. Apple article: "Registering a camera capture accessory on iPhone Duo".
 
 ## Tooling and Testing
 
-- **Device Hub** — Xcode 27.1's Device Hub drives an iPhone Duo simulator with open, close, rotate, and fold controls (111461 0:56); Apple's overview notes the Duo simulator in Device Hub requires Xcode 27.1. The device type creates against the **iOS 27.1 runtime**; the 27.0 runtime rejects it (`Incompatible device`). `iPhone Fold` is a different product.
-- **The 27.1 runtime is Duo-only.** Creating iPhone 17, 17 Pro, 17e, or iPad Pro on it fails with the same `Incompatible device` (SimError 403), so keep the 27.0 runtime for every other device (measured with Xcode 27.1).
+- **Device Hub** — Xcode 27.3 drives an iPhone Duo simulator with open, close, rotate, and fold controls (111461 0:56), and StandBy. There is no `iPhone Fold` device type.
+- **The Duo needs a runtime that lists it.** Not every iOS runtime does; the iOS 27.3 runtime lists the Duo alongside other devices. `simctl create` against a runtime that doesn't list it fails with `Incompatible device`: pick another runtime, don't change the project. Find one with `xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(any(.supportedDeviceTypes[]; .identifier | endswith("iPhone-Duo"))) | .identifier + " " + .buildversion'`; if none prints, install the iOS 27.3 runtime.
 - **UI tests can set the hinge (Xcode 27.3).** `XCUIDevice.shared.hinge` is an `XCUIHinge` (`nil` without a hinge) whose `angle` is in radians and is settable; setting it can switch displays, and on a physical device opening a closed device this way fails the test (Apple header note). It's in Xcode's XCUIAutomation, not gated by OS version:
 
   ```swift
@@ -602,12 +613,11 @@ Availability (`isAvailable`) and your on/off switch (`isEnabled`) are separate: 
       hinge.angle = 0                    // closed; .pi is fully open
   }
   ```
-- **Outside a UI test, poses are Device Hub-only.** No `simctl` or `devicectl` command opens, closes, or folds the simulator. `devicectl device motion hinge-angle` only *reads* the hinge, and `devicectl device orientation set` prints success and changes nothing on the Duo (measured closed; reported open). Check the window size after every pose change: closing from open-landscape has been reported landing in closed-portrait one time and closed-landscape another.
-- **Screenshots default to the inner display**, which is black while the device is closed — for `simctl io … screenshot` and `devicectl device capture` alike. Capture the outer display by name: axiom-tools (skills/device-control-ref.md, Display masks and multi-display devices). A closed inner display is not the only way to get an all-black capture: for up to a few minutes after boot, Duo screenshots and recordings can be black (Apple known issue 187146039), so wait and retry before debugging — axiom-tools (skills/device-control-ref.md, A black capture on a simulator, and what it is not).
+- **Outside a UI test and Xcode's MCP `DeviceInteractionSynthesize` (whose command list includes setting the hinge angle; not measured), set poses in Device Hub.** No `simctl` or `devicectl` command opens, closes, or folds the simulator or reads the hinge angle, and `devicectl device orientation set` prints success and changes nothing on the Duo (measured closed; reported open). Check the window size after every pose change: closing from open-landscape has been reported landing in closed-portrait one time and closed-landscape another.
+- **Screenshots default to the inner display**, which is black while the device is closed — for `simctl io … screenshot` and `devicectl device capture` alike. Capture the outer display by name: axiom-tools (skills/device-control-ref.md, Display masks and multi-display devices).
 - **Name closed poses by the hinge**, never by "turned left/right". Closed and upright, the hinge is the left edge, the camera and status bar sit top-right, and the vertical bar runs down the trailing edge (`toolbarVerticalEdge == .trailing`, measured). With the hinge along the bottom the camera is top-left and the bar moves to the leading edge; hinge along the top puts the camera bottom-right and the bar trailing (reported). The bar follows the camera's edge.
-- **Synthetic taps** — send a physical touch (`xcui tap` does; bare `axe tap` needs `--tap-style physical`), or the bar's items ignore the tap while it reports ✓: axiom-tools (skills/xcui-ref.md, Tap styles). The bar's overflow (⋯) button did not open under any tap style or a 0.2–1.0 s hold in the closed pose (measured); test overflowed actions in a pose with room for them.
-- **Simulator gaps** — per the Xcode 27.1 RC release notes, StandBy is unavailable in the iPhone Duo Simulator runtime, and running and debugging most app extensions is unavailable there.
-- **App Resizability** — Xcode's app-modernization agent skill, renamed "App Resizability", now covers SwiftUI and iPhone Duo (111461 9:15). See axiom-uikit (skills/uikit-modernization.md).
+- **Synthetic taps** — use an axui touch action and verify the bar's intended response. A tap receipt can succeed even when the item did not react. See axiom-tools (skills/axui-ref.md). If tapping the bar's overflow (⋯) button shows nothing, check that the overflowed items have titles: with none, no menu opens.
+- **App Resizability** — Xcode's app-modernization agent skill, "App Resizability", covers SwiftUI and iPhone Duo (111461 9:15). See axiom-uikit (skills/uikit-modernization.md).
 
 ## Pressure Scenarios
 
@@ -615,7 +625,7 @@ Availability (`isAvailable`) and your on/off switch (`isEnabled`) are separate: 
 A model check covers one device and breaks in Split View and iPhone Mirroring. Size classes and per-side safe areas take the same time and cover every pose. Push back: "Size classes handle Duo and every future device; a model check handles one."
 
 #### "That API doesn't exist — drop the Duo section"
-The APIs come from Apple's September 2026 tech talks and shipped in the iOS 27.1 SDK. Keep the guidance, verify each name against the installed SDK, and where the SDK you build with is older, ship today's alternatives and say what the 27.1 rebuild brings (the bar behavior is link-time).
+The APIs come from Apple's September 2026 tech talks and are iOS 27.1 APIs in the shipped SDK. Keep the guidance and verify each name against the installed SDK.
 
 #### "Just hide the controls when it's folded"
 Hiding ties functionality to a pose. Move the controls to the region that suits their purpose; system components already do this.
@@ -631,7 +641,7 @@ Hiding ties functionality to a pose. Move the controls to the region that suits 
 - ☑ New-window affordances are gated; scene-request errors are handled
 - ☑ Interactive UI stays out of the fold through system components or displacement — never by hiding
 - ☑ Tested closed, open in both orientations, partially folded, and in both halves of Split View
-- ☑ 27.1 APIs carry `@available(iOS 27.1, *)`; the app still compiles against the older SDK you support
+- ☑ 27.1 APIs carry `@available(iOS 27.1, *)`; earlier iOS versions keep a working path
 
 ## Resources
 

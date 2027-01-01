@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/plan-reviewer` from https://github.com/antonbabenko/deliberation
-at commit 13f8e8b0c98bd188d7a0b98787ed09a772259749 (2026-11-18), under the MIT licence.
+at commit 3e67e93085a01fb998e0c5f27e87ed95b4cf211c (2026-12-27), under the MIT licence.
 
 Copyright (c) 2026 Anton Babenko
 

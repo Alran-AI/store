@@ -7,35 +7,35 @@ Use when:
 - Implementing Dynamic Type on watch faces, watch UI, complications, or notifications
 - Making a custom watch control (counter, scrubber, picker) VoiceOver-adjustable
 - Fixing AssistiveTouch cursor frames that clip or miss tappable elements
-- Supporting the large accessibility text sizes introduced in watchOS 8
+- Supporting the large accessibility text sizes
 - Debugging why a view element isn't focusable via AssistiveTouch
 
 #### Related Skills
 
 - Use the rest of `axiom-accessibility` for general (cross-platform) VoiceOver, Dynamic Type, and contrast guidance — this skill covers watchOS-specific additions
-- Use `axiom-watchos/skills/design-for-watchos.md` for the watchOS 10 navigation model and Always-On design
+- Use `axiom-watchos/skills/design-for-watchos.md` for the vertical navigation model and Always-On design
 - Use `axiom-watchos/skills/smart-stack-and-complications.md` for complication surfaces that need accessibility labels
 - Use `axiom-watchos/skills/controls-and-live-activities.md` for control surfaces and the Double Tap primary action
 
 ## Core Principle
 
-**Three assistive technologies ship on Apple Watch: VoiceOver, AssistiveTouch, and Double Tap.** Each has a distinct input model and SwiftUI support surface. An accessible watchOS app addresses all three, plus Dynamic Type at the large accessibility sizes that watchOS 8 introduced. Most of what works on iOS carries over — what follows is the watchOS-specific additions and pressure points.
+**Three input paths need watchOS-specific support: VoiceOver and AssistiveTouch (assistive technologies), and Double Tap (a system hand gesture).** Each has a distinct input model and SwiftUI support surface. An accessible watchOS app addresses all three, plus Dynamic Type at the large accessibility sizes. Most of what works on iOS carries over — what follows is the watchOS-specific additions and pressure points.
 
 > "Accessibility is about people using their devices in the way that's best for them. And that means, to give your app the best user experience, accessibility must be considered." — Daniel Sykes-Turner, Apple Accessibility
 
-## Watch-Specific Assistive Technologies
+## Watch-Specific Input Paths
 
 | Technology | What it does | Primary API surface |
 |---|---|---|
 | VoiceOver | Reads UI aloud; gestures navigate | `accessibilityLabel`, `accessibilityValue`, `accessibilityAdjustableAction`, `accessibilityElement(children:)` |
-| AssistiveTouch (watchOS 8+) | Hand-gesture and wrist-motion control; on-screen cursor; action menu | `accessibilityRespondsToUserInteraction`, `contentShape`, `accessibilityAction` |
-| Double Tap (watchOS 11+) | Pinch-fingers gesture triggers primary action | `handGestureShortcut(.primaryAction)` |
+| AssistiveTouch | Hand-gesture and wrist-motion control; on-screen cursor; action menu | `accessibilityRespondsToUserInteraction`, `contentShape`, `accessibilityAction` |
+| Double Tap | Pinch-fingers gesture triggers primary action | `handGestureShortcut(.primaryAction)` |
 
 Design for any combination — a user may have VoiceOver on **and** AssistiveTouch enabled. Neither should step on the other.
 
 ## Dynamic Type — Three Rules
 
-The watchOS 8 accessibility large text sizes put more pressure on Dynamic Type than any earlier release. First-run setup now asks every user to pick a text size; if they don't, watchOS picks the closest size to their iPhone's.
+The large accessibility text sizes put real pressure on Dynamic Type. First-run setup asks every user to pick a text size; if they don't, watchOS picks the closest size to their iPhone's.
 
 ### Rule 1 — Always use a text style, never a fixed font size
 
@@ -181,7 +181,7 @@ struct FrequencyCounter: View {
 
 The result: VoiceOver says "Watering frequency. 8 days. Adjustable." — and a swipe up/down adjusts it. One element, one label, one value, one action. That is the shape VoiceOver users expect for every custom control.
 
-## AssistiveTouch Support (watchOS 8+)
+## AssistiveTouch Support
 
 AssistiveTouch gives users with motor impairments full control via hand gestures (clench, double-clench, pinch, double-pinch) or wrist-motion cursor steering. Two concepts shape what the framework expects from your UI: focusable elements and cursor frames.
 
@@ -241,7 +241,7 @@ NavigationLink {
 }
 ```
 
-Minimum tappable region is 44×44pt regardless of visual size. `contentShape(Circle())` makes the AssistiveTouch cursor trace a circle that matches the visual icon shape.
+Aim for a 44×44pt tappable region regardless of visual size (the HIG's default watchOS control size; 28×28pt is its minimum). `contentShape(Circle())` makes the AssistiveTouch cursor trace a circle that matches the visual icon shape.
 
 ### Action menu
 
@@ -257,13 +257,13 @@ Adjustable elements surface increment/decrement. Custom actions without an expli
 
 ```swift
 .accessibilityAction {
-    Label("Complete", systemImage: "checkmark.circle.fill")
-} action: {
     task.complete()
+} label: {
+    Label("Complete", systemImage: "checkmark.circle.fill")
 }
 ```
 
-## Double Tap (watchOS 11+)
+## Double Tap
 
 Double Tap is a pinch-fingers gesture bound globally to the primary action of the frontmost view. For most UI, the primary action is the obvious "default" button: "Start" in a workout app, "Reply" on an incoming message.
 
@@ -278,7 +278,9 @@ Button("Start Workout") {
 
 ### Rules
 
-- Only one primary action per screen — Double Tap becomes ambiguous otherwise
+- Only one primary action per screen — the system resolves a single target, leading-to-trailing, which may not be the one you meant
+- Lists and ScrollViews (and vertical TabViews) already scroll on Double Tap; don't also bind a primary action inside a List or ScrollView
+- Double Tap triggers the primary action only while that control is on screen
 - Double Tap is an accelerator, not a replacement — every primary-action button must remain tappable
 - The user can disable Double Tap globally; don't make it the only path to any action
 - Controls (see `axiom-watchos/skills/controls-and-live-activities.md`) bind to Double Tap automatically when the control widget is frontmost
@@ -288,7 +290,7 @@ Button("Start Workout") {
 | Test | How |
 |---|---|
 | VoiceOver reads every row with context | Settings → Accessibility → VoiceOver; swipe through a list and listen |
-| Dynamic Type reflows at `accessibility5` | Settings → Accessibility → Display & Text Size → Larger Text → All the way up |
+| Dynamic Type reflows at `accessibility3` (watchOS's largest size) | Settings → Accessibility → Display & Text Size → Larger Text → All the way up |
 | Custom adjustable controls speak label + value separately | Focus and listen; swipe up/down to increment |
 | AssistiveTouch highlights every tappable element | Settings → Accessibility → AssistiveTouch → on; pinch-step through the screen |
 | AssistiveTouch cursor doesn't clip icons | Visual check with cursor visible |
@@ -308,7 +310,7 @@ Button("Start Workout") {
 | Static `Text` inside a tappable `VStack` isn't AssistiveTouch-focusable | Cursor skips rows; users can't reach the tap target | Add `.accessibilityRespondsToUserInteraction(true)` on the text elements |
 | Small glyph button without `contentShape` | AssistiveTouch cursor clips the icon; tap area smaller than 44×44 | `.frame(width: 44, height: 44).contentShape(...)` |
 | Custom accessibility actions with no image | Menu shows one-letter placeholders | Attach a `Label(_:systemImage:)` to each `accessibilityAction` |
-| Binding Double Tap to multiple primary actions | Double Tap becomes unpredictable on the screen | Use exactly one `.handGestureShortcut(.primaryAction)` per surface |
+| Binding Double Tap to multiple primary actions | The system resolves a single target in leading-to-trailing order, which may not be the action you meant | Use exactly one `.handGestureShortcut(.primaryAction)` per surface |
 | Using `handGestureShortcut(.primaryAction)` as the only path | Users who disable Double Tap can't reach the action | Keep the button tappable; Double Tap is an accelerator only |
 | Abbreviated complication text without an unabridged `accessibilityLabel` | VoiceOver reads "Wed Mar 9" instead of "Wednesday, March 9th" | Provide `accessibilityLabel` for every abbreviated string in complications and notifications |
 
@@ -316,6 +318,6 @@ Button("Start Workout") {
 
 **WWDC**: 2021-10223, 2021-10308, 2024-10205
 
-**Docs**: /watchos-apps/create-accessible-experiences-for-watchos, /swiftui/environmentvalues/sizecategory, /swiftui/view/accessibilityelement(children:), /swiftui/view/accessibilityrespondstouserinteraction(_:), /swiftui/view/accessibilityadjustableaction(_:), /swiftui/view/accessibilityaction(_:_:), /swiftui/view/contentshape(_:), /swiftui/view/handgestureshortcut(_:isenabled:)
+**Docs**: /watchos-apps/create-accessible-experiences-for-watchos, /swiftui/environmentvalues/dynamictypesize, /swiftui/view/accessibilityelement(children:), /swiftui/view/accessibilityrespondstouserinteraction(_:), /swiftui/view/accessibilityadjustableaction(_:), /swiftui/view/accessibilityaction(action:label:), /swiftui/view/contentshape(_:eofill:), /swiftui/view/handgestureshortcut(_:isenabled:)
 
 **Skills**: axiom-accessibility (accessibility-diag, ux-flow-audit), axiom-watchos (design-for-watchos, smart-stack-and-complications, controls-and-live-activities)

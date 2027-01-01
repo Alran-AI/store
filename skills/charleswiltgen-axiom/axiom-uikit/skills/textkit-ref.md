@@ -86,7 +86,7 @@ TextKit 2 uses MVC pattern with new classes optimized for correctness, safety, a
 ### 1. Correctness — No Glyph APIs
 
 From WWDC 2021:
-> "TextKit 2 abstracts away glyph handling to provide a consistent experience for international text."
+> "We've abstracted away glyph handling to provide a consistent experience for international text."
 
 **Why no glyphs?**
 
@@ -228,7 +228,7 @@ textLayoutManager.enumerateTextLayoutFragments(
 Happens when you access `.layoutManager` property.
 
 **Warning (WWDC 2022):**
-> "Accessing textView.layoutManager triggers TK1 fallback"
+> "The number one reason for a text view to enter compatibility mode is accessing the text view's layoutManager property."
 
 **Once fallback occurs:**
 - No automatic way back to TextKit 2
@@ -245,8 +245,10 @@ Happens when you access `.layoutManager` property.
 // Check TextKit 2 first
 if let textLayoutManager = textView.textLayoutManager {
     // TextKit 2 code
-} else if let layoutManager = textView.layoutManager {
-    // TextKit 1 fallback (old OS versions)
+} else {
+    // nil textLayoutManager means TextKit 1 is already in use, so this access triggers no fallback
+    let layoutManager = textView.layoutManager   // non-optional on UITextView, optional on NSTextView
+    // TextKit 1 code
 }
 ```
 
@@ -266,9 +268,8 @@ let textView = NSTextView(frame: .zero, textContainer: textContainer)
 // textView.textLayoutManager now available
 ```
 
-**New Convenience Constructor:**
+**Convenience Constructor:**
 ```swift
-// iOS 16+ / macOS 13+
 let textView = UITextView(usingTextLayoutManager: true)
 let nsTextView = NSTextView(usingTextLayoutManager: true)
 ```
@@ -403,7 +404,6 @@ textLayoutManager.removeRenderingAttribute(
 ### Text Attachment with UIView
 
 ```swift
-// iOS 15+
 let attachment = NSTextAttachment()
 attachment.image = UIImage(systemName: "star.fill")
 
@@ -438,11 +438,11 @@ attributedString.addAttribute(
 )
 ```
 
-**NSTextList** available in UIKit (iOS 16+), previously AppKit-only.
+**NSTextList** works in UIKit as well as AppKit.
 
 #### Per-edge block borders `OS27`
 
-Per-edge border color and width were **AppKit-only** before 27 — `setBorderColor:forEdge:` / `widthForLayer:edge:`, taking `NSRectEdge`, back to macOS 10.0 — while UIKit could set only **all four edges at once**. 27 adds a `CGRectEdge`-based `rectEdge:` variant of each on all platforms, watchOS included. On macOS these replace the old `NSRectEdge` family, which the 27 SDK marks to-be-deprecated (`API_TO_BE_DEPRECATED` with a named replacement, no compiler warning yet); on iOS/tvOS/visionOS/watchOS they are genuinely new capability:
+Per-edge border color and width were **AppKit-only** before 27 — `setBorderColor:forEdge:` / `widthForLayer:edge:`, taking `NSRectEdge` — while UIKit could set only **all four edges at once**. 27 adds a `CGRectEdge`-based `rectEdge:` variant of each on all platforms, watchOS included. On macOS these replace the old `NSRectEdge` family, which the 27 SDK marks to-be-deprecated (`API_TO_BE_DEPRECATED` with a named replacement, no compiler warning yet); on iOS/tvOS/visionOS/watchOS they are genuinely new capability:
 
 ```swift
 block.setBorderColor(.gray, rectEdge: .minYEdge)
@@ -489,12 +489,12 @@ func convertInteractionPoint(_ point: CGPoint,
 
 `NSTextSelectionNavigation` calls it before hit-testing; return `point` unchanged when no transform is active. Being optional, it leaves existing data sources unaffected. macOS/iOS/tvOS/visionOS 27, not watchOS.
 
-## Writing Tools (iOS 18+)
+## Writing Tools
 
 ### Basic Integration (TextKit 2 Required)
 
 From WWDC 2024:
-> "UITextView or NSTextView has to use TextKit 2 to support the full Writing Tools experience. If using TextKit 1, you will get a limited experience that just shows rewritten results in a panel."
+> "UITextView or NSTextView has to use TextKit 2 to support the full Writing Tools experience. If you are using TextKit 1, you will get a limited experience that just shows rewritten results in a panel."
 
 **Free for native text views:**
 ```swift
@@ -564,9 +564,9 @@ func textView(
 
 **WKWebView:** `<blockquote>` and `<pre>` tags automatically ignored.
 
-## Writing Tools Coordinator (iOS 18.2+)
+## Writing Tools Coordinator
 
-Advanced integration for custom text engines. `UIWritingToolsCoordinator` and `NSWritingToolsCoordinator` — along with their `Context`, `ContextScope`, `State`, and delegate types — are available on iOS 18.2+ / iPadOS 18.2+ / visionOS 2.4+ / macOS 15.2+. A few sub-features are gated at iOS 26.0+ and called out explicitly below (the `includesTextListMarkers` property and the `.presentationIntent` result option).
+Advanced integration for custom text engines. `UIWritingToolsCoordinator` and `NSWritingToolsCoordinator` — along with their `Context`, `ContextScope`, `State`, and delegate types — are available on iOS, iPadOS, visionOS and macOS.
 
 ### Setup
 
@@ -645,11 +645,11 @@ func writingToolsCoordinator(
 }
 ```
 
-The remaining required methods follow the same shape: `boundingBezierPathsFor:context:` (decoration bounds) and the animation bracket `prepareFor:for:in:` / `finish:for:in:` (each wraps one `TextAnimation`). Four methods are **optional**: `singleContainerSubrangesOf:in:` and `decorationContainerViewFor:in:` support multi-container layouts, `willChangeTo:` reports coordinator state transitions, and `rangeInContextWithIdentifierFor:` (a point-based lookup) is deprecated and unused on iOS 18.4+.
+The remaining required methods follow the same shape: `boundingBezierPathsFor:context:` (decoration bounds) and the animation bracket `prepareFor:for:in:` / `finish:for:in:` (each wraps one `TextAnimation`). Four methods are **optional**: `singleContainerSubrangesOf:in:` and `decorationContainerViewFor:in:` support multi-container layouts, `willChangeTo:` reports coordinator state transitions, and `rangeInContextWithIdentifierFor:` (a point-based lookup) is deprecated and unused.
 
 > **AppKit parallel**: on macOS conform to `NSWritingToolsCoordinator.Delegate` (same method names); previews return `[NSTextPreview]`, and you attach the coordinator via the settable `NSView.writingToolsCoordinator` instead of `addInteraction(_:)`.
 
-### PresentationIntent (iOS 26+)
+### PresentationIntent
 
 **Semantic rich text result option:**
 ```swift
@@ -709,7 +709,7 @@ func proofread(_ text: String) async {
 
 `result.grammarDetails` is `[[String: Any]]?`, and Apple's own iOS header comment directs you to its `NSGrammarRange` entry — but `NSGrammarRange`, `NSGrammarUserDescription` and `NSGrammarCorrections` are declared in macOS's `NSSpellServer.h` as `API_UNAVAILABLE(ios, watchos, tvos)`. On iOS the constant does not exist (`error: cannot find 'NSGrammarRange' in scope`); the identical line compiles on macOS. Don't design an iOS feature around reading those detail dictionaries by name — `ignoreGrammarRange(_:inSentence:)` takes a plain `NSRange` offset within the sentence. Foundation defines an absent `NSGrammarRange` as the whole sentence, which is the documented fallback when you can't read the detail.
 
-## SwiftUI TextEditor + AttributedString (iOS 26+)
+## SwiftUI TextEditor + AttributedString
 
 ### Basic Usage
 
@@ -760,10 +760,10 @@ multiline.lineHeight = .loose                    // System loose spacing
 TextEditor(text: $text, selection: $selection)
 ```
 
-**AttributedTextSelection:** A `struct` (iOS 26.0+), not an enum. Selection is expressed with `AttributedString.Index` and `RangeSet`, never `NSRange`. Its nested `Indices` enum, obtained via the `indices(in:)` method, distinguishes a caret from one or more ranges:
+**AttributedTextSelection:** A `struct`, not an enum. Selection is expressed with `AttributedString.Index` and `RangeSet`, never `NSRange`. Its nested `Indices` enum, obtained via the `indices(in:)` method, distinguishes a caret from one or more ranges:
 
 ```swift
-public struct AttributedTextSelection: Equatable, Sendable {  // iOS 26.0+
+public struct AttributedTextSelection: Equatable, Sendable {
     @frozen public enum Indices: Equatable, Sendable {
         case insertionPoint(AttributedString.Index)
         case ranges(RangeSet<AttributedString.Index>)
@@ -961,7 +961,7 @@ final class CodeTextView: UITextView {
 
 #### Rendering surfaces
 
-`NSTextViewportRenderingSurface` (new at 27) lets your `UIView`/layer render text fragments — exposing rendering customization previously locked inside framework text views. Cache surfaces per fragment keyed by `NSTextLayoutFragment` (which already conforms to the older `NSTextViewportRenderingSurfaceKey` protocol, iOS 18) using an `NSMapTable<NSTextLayoutFragment, MyView>`.
+`NSTextViewportRenderingSurface` (new at 27) lets your `UIView`/layer render text fragments — exposing rendering customization previously locked inside framework text views. Cache surfaces per fragment keyed by `NSTextLayoutFragment` (which already conforms to the older `NSTextViewportRenderingSurfaceKey` protocol) using an `NSMapTable<NSTextLayoutFragment, MyView>`.
 
 #### Attachment view-provider reuse
 

@@ -17,7 +17,7 @@ Use when:
 These are real questions developers ask that this skill is designed to answer:
 
 #### 1. "My app has janky scrolling and animations are stuttering. How do I figure out if SwiftUI is the cause?"
-→ The skill shows how to use the new SwiftUI Instrument in Instruments 26 to identify if SwiftUI is the bottleneck vs other layers
+→ The skill shows how to use the SwiftUI Instrument to identify if SwiftUI is the bottleneck vs other layers
 
 #### 2. "I'm using the new SwiftUI Instrument and I see orange/red bars showing long updates. How do I know what's causing them?"
 → The skill covers the Cause & Effect Graph patterns that show data flow through your app and which state changes trigger expensive updates
@@ -37,7 +37,7 @@ These are real questions developers ask that this skill is designed to answer:
 
 **Core Principle**: Ensure your view bodies update quickly and only when needed to achieve great SwiftUI performance.
 
-**NEW in WWDC 2025**: Next-generation SwiftUI instrument in Instruments 26 provides comprehensive performance analysis with:
+**SwiftUI instrument**: Instruments' SwiftUI instrument provides comprehensive performance analysis with:
 - Visual timeline of long updates (orange past 500 µs, red past 1000 µs)
 - Cause & Effect Graph showing data flow through your app
 - Integration with Time Profiler for CPU analysis
@@ -49,9 +49,9 @@ These are real questions developers ask that this skill is designed to answer:
 
 ---
 
-## iOS 26 Framework Performance Improvements
+## Framework Performance Improvements
 
-SwiftUI in iOS 26 includes major performance wins that benefit all apps automatically. These improvements work alongside the new profiling tools to make SwiftUI faster out of the box.
+SwiftUI 26 includes major performance wins that benefit all apps automatically, with no code changes. These improvements work alongside the profiling tools to make SwiftUI faster out of the box.
 
 **Source**: WWDC25 256 — What's new in SwiftUI.
 
@@ -60,7 +60,7 @@ SwiftUI in iOS 26 includes major performance wins that benefit all apps automati
 #### Massive gains for large lists
 
 - **6x faster loading** for lists of 100,000+ items on macOS
-- **16x faster updates** for large lists
+- **Up to 16x faster updates** for the same lists
 - **Even bigger gains** for larger lists
 - Improvements benefit **all platforms** (iOS, iPadOS, watchOS, not just macOS)
 
@@ -68,12 +68,11 @@ SwiftUI in iOS 26 includes major performance wins that benefit all apps automati
 List(trips) { trip in // 100k+ items
     TripRow(trip: trip)
 }
-// iOS 26: Loads 6x faster, updates 16x faster on macOS
+// Loads 6x faster, updates up to 16x faster on macOS
 // All platforms benefit from performance improvements
 ```
 
 #### Impact on your app
-- Large datasets (10k+ items) see noticeable improvements
 - Filtering and sorting operations complete faster
 - Real-time updates to lists are more responsive
 - Benefits apps like file browsers, contact lists, data tables
@@ -112,13 +111,11 @@ ScrollView(.horizontal) {
         }
     }
 }
-// iOS 26: Nested scrollviews now properly delay loading with lazy stacks
+// Nested scrollviews delay loading with lazy stacks
 // Great for photo carousels, Netflix-style layouts, multi-axis content
 ```
 
-**Before iOS 26** Nested ScrollViews didn't properly delay loading lazy stack content, causing all nested content to load immediately.
-
-**After iOS 26** Lazy stacks inside nested ScrollViews now delay loading until content is about to appear, matching the behavior of single-level ScrollViews.
+Lazy stacks inside nested ScrollViews delay loading until content is about to appear, matching the behavior of single-level ScrollViews.
 
 #### Use cases
 - Photo galleries with horizontal/vertical scrolling
@@ -128,9 +125,9 @@ ScrollView(.horizontal) {
 
 ### SwiftUI Performance Instrument Enhancements
 
-#### New lanes in Instruments 26
+#### SwiftUI instrument lanes
 
-The SwiftUI instrument now includes dedicated lanes for:
+The SwiftUI instrument includes dedicated lanes for:
 
 1. **Long View Body Updates** — Identify expensive body computations
 2. **Platform View Updates** — Track UIKit/AppKit bridging performance (Long Representable Updates)
@@ -140,14 +137,12 @@ These lanes are covered in detail in the next section.
 
 ### Performance Improvement Summary
 
-#### Automatic wins (recompile only)
+#### Automatic wins (no code changes)
 - ✅ 6x faster list loading (100k+ items, macOS)
-- ✅ 16x faster list updates (macOS)
+- ✅ Up to 16x faster list updates (macOS)
 - ✅ Reduced dropped frames during scrolling
 - ✅ Improved frame scheduling on iOS/macOS
 - ✅ Nested ScrollView lazy loading optimization
-
-**No code changes required** — rebuild with iOS 26 SDK to get these improvements.
 
 **Cross-reference** SwiftUI 26 Features (`skills/26-ref.md`) — Comprehensive guide to all iOS 26 SwiftUI changes
 
@@ -155,9 +150,9 @@ These lanes are covered in detail in the next section.
 
 ## Lazy Container Memory Changed in the 27 Cycle
 
-Through iOS 26, a lazy container never frees a row's state once it has been created — footprint grows with rows *visited*, not rows visible. Measured over an 800-row scroll with 100 KB per row: **+95 MB on iOS 26.5, +1.5 MB on iOS 27.0**, same binary. `List` is no better on 26 (+88 MB); it releases only when you scroll back over the region.
+Through iOS 26, a lazy container keeps a row's state after the row scrolls away, and frees it only when you scroll back over that region — so on the way down, footprint grows with rows *visited*, not rows visible. Measured over an 800-row scroll with 100 KB per row: **+95 MB on iOS 26.5, +1.5 MB on iOS 27.0**, same binary. `List` is no better on 26 (+88 MB), and it too releases only on the way back.
 
-Two consequences when you are profiling:
+Three consequences when you are profiling:
 
 - **Growing footprint while scrolling on iOS 26 is not a leak.** The memory is reachable and owned by the live container, so leak detection has nothing to report. Look for heavy payloads in per-row `@State`/`@StateObject`, not for retain cycles.
 - **A list that "forgets" on iOS 27 is the same mechanism from the other side.** Row state is destroyed once the user scrolls a few screens away, so a bug filed as "our expanded rows collapse themselves" is an eviction symptom, not a state-management bug. It arrives without a rebuild — the same source linked against the 26.5 SDK evicts identically on the 27 runtime, so already-shipped binaries change behavior on OS update.
@@ -168,14 +163,14 @@ Full measurements, the eviction boundary, and the one fix that covers both cycle
 
 ---
 
-## The SwiftUI Instrument (Instruments 26)
+## The SwiftUI Instrument
 
 ### Getting Started
 
 **Requirements**:
-- Install Xcode 26
 - Update devices to latest OS releases (support for recording SwiftUI traces)
 - Build app in Release mode for accurate profiling
+- Record on a physical device or a Mac. The iOS Simulator (Xcode 27.3) records no SwiftUI data, and the SwiftUI template fails there because its Hitches instrument is unsupported
 
 **Launch**:
 1. Open project in Xcode
@@ -183,13 +178,46 @@ Full measurements, the eviction boundary, and the one fix that covers both cycle
 3. Choose **SwiftUI template** from template chooser
 4. Click Record button
 
+### Headless: Record and Read It With xcprof
+
+Without the Instruments window, `xcprof` records the SwiftUI template and reads its SwiftUI and Time Profiler tables into JSON (`axiom-tools (skills/xcprof-ref.md)`; MCP clients: `axiom_xcprof_record` with `template: "SwiftUI"`, `attach`, `timeLimit` and, for a device, `device`; then `axiom_xcprof_analyze`). The `performance-profiler` agent (`/axiom:profile`) runs these steps for you. The same limits apply: a Release build on a Mac or a physical device, never the Simulator. `SUPPORTED_PLATFORMS` in `xcodebuild -showBuildSettings -scheme <Scheme> -json` says which.
+
+```bash
+xcprof record --template SwiftUI --attach MyApp --time-limit 10s --no-prompt                       # Mac app
+xcprof record --template SwiftUI --device "<name|udid>" --attach MyApp --time-limit 10s --no-prompt # device
+xcprof analyze "<trace>" --json   # 1–2 min; give the command a timeout of at least 5 min
+```
+
+SwiftUI attributes only views created after the recording starts. Attached to a screen that's already built, every update records as `[unknown view: created before tracing started?]` and `swiftui` reads `partial` (measured on a Mac: 138,218 updates, none attributed). So start the recording, then open the slow screen so it's built fresh (push or present it; a tab or screen the app keeps alive stays unattributed, so launch with the recording instead) and repeat the slow interaction for the 10 s. Launching the app with the recording also works if the app keeps running past the time limit: one that exits first loses the SwiftUI data.
+
+| `swiftui` field | Answers | Instruments equivalent |
+|---|---|---|
+| `views[]` by `total_ms`, with `updates`, `avg_us`, `max_us`, `long` | Which bodies cost the most in total, including cheap views that update thousands of times | View Body Updates summary (Long View Body Updates omits the cheap ones) |
+| `views[].hot`, `framework_pct` | Which app functions each view's updates ran, by share of samples; `framework_pct` is the share with no app frame (SwiftUI, system, and your own frameworks that define no SwiftUI views and weren't passed to `--user-binary`) | Time Profiler over the update (Problem 1) |
+| `views[].no_output` | Updates that changed nothing downstream | — |
+| `views[].causes`, `sources[]` with `changes`, `per_s`, `body_ms`, `fan_out`, `views` | Which state change drove the updates, and how many bodies each change re-ran | Show Causes, Cause & Effect Graph (Problem 2) |
+
+Reading it:
+- `swiftui` `partial` with no `swiftui` section → read its `note`. Empty table: nothing was captured (Simulator, or the launched app exited), so re-record; it never means "SwiftUI did no work". No app view update attributed, with updates from views created before recording: start recording, then open the screen. Export failed or timed out: the data is in the trace, so re-run `analyze` with more time or record less. Rows for another pid: attach to the app's own process.
+- `fan_out` close to the number of rows on screen → one change re-runs every row: a broad dependency (Problem 2). A low `fan_out` doesn't rule this out, since `changes` counts changes that re-ran nothing: check the source's `body_updates` and `views`.
+- `no_output` close to `updates` → the body re-runs although its output never changes. One cause, seen in a probe at 245 of 246 updates: an `ObservableObject` whose `@Published` property changes while the view doesn't read it. Migrate to `@Observable` or narrow the dependency.
+- `hot` names an `@Observable` class's `access(keyPath:)` → the body reads a tracked property many times. In one probe, 75% of an expensive body's time came from reading a property inside a loop. Read it once into a local. An optimized build can inline it into `body.getter`, so its absence rules nothing out.
+- High `framework_pct` and no dominant app function → the time is in code outside your app binary, usually SwiftUI's own work for that view: make it update less often (`sources`) or build less. If the app's non-view code lives in its own dynamic frameworks, re-run `analyze` with `--user-binary` first.
+- `hot` names start with `0x` → an unsymbolicated device build: pass `--dsym`. Few `hot_samples` → a rough split (Time Profiler sampled every 100 µs on the measured Mac and iPad, about 10 samples per millisecond of updates).
+- `app_body_ms` small next to `hangs.total_ms` or the interaction, and no note counts updates from views created before recording → your view bodies aren't the cost. (If a note does, those views' time is missing: re-record with the screen opened after the recording starts.) Check `user_frames` for where the time went. SwiftUI's own layout and rendering aren't in `app_body_ms`, so open the trace and check Update Groups and Hitches before concluding the problem is outside SwiftUI (When SwiftUI Isn't the Problem).
+- Not reported: hitches, and where in your code a state change happened (the graph's node backtraces). Open the trace (`open "<trace>"`) for those.
+- Verify a fix by recording the same interaction again and comparing the view's `updates` and `total_ms` and its source's `fan_out`. `xcprof compare` doesn't diff the SwiftUI section.
+
 ### Template Contents
 
-The SwiftUI template includes three instruments:
+The SwiftUI template includes four instruments:
 
-1. **SwiftUI Instrument** (NEW) — Identifies performance issues in SwiftUI code
+1. **SwiftUI** — Identifies performance issues in SwiftUI code (OS 26 and later on every platform)
 2. **Time Profiler** — Shows CPU work samples over time
-3. **Hangs and Hitches** — Tracks app responsiveness
+3. **Hangs** — Tracks an unresponsive main thread
+4. **Hitches** — Tracks frames that miss their deadline
+
+Xcode 27.3 removed the older View Body and View Properties instruments; use SwiftUI instead.
 
 ### SwiftUI Instrument Track Lanes
 
@@ -199,7 +227,8 @@ The SwiftUI template includes three instruments:
 
 #### Lane 2: Long View Body Updates
 - Highlights when `body` property takes too long
-- **Most common performance issue** — start here
+- **A common cause of SwiftUI performance problems** — start here
+- Flags only updates over 500 µs. A body that runs thousands of times at a few microseconds each never appears in the Long View Body Updates summary, yet its count × average duration can still cost the main thread more than one red bar. Check the full View Body Updates summary for counts too
 
 #### Lane 3: Long Representable Updates
 - Identifies slow UIViewRepresentable/NSViewRepresentable updates
@@ -210,7 +239,7 @@ The SwiftUI template includes three instruments:
 
 ### Color-Coding System
 
-Bar color encodes **how long an update ran**, not a probability of trouble. Apple's thresholds for the Long View Body Updates lane: orange lines for view body calculations longer than 500 microseconds, red for calculations longer than 1000 microseconds (`/xcode/understanding-and-improving-swiftui-performance`). Updates under both thresholds are drawn in gray.
+Bar color encodes **how long an update ran**, not a probability of trouble. Apple's thresholds for the Long View Body Updates lane: orange lines for view body calculations longer than 500 microseconds, red for calculations longer than 1000 microseconds (`/xcode/understanding-and-improving-swiftui-performance`).
 
 Duration is still the priority order. One millisecond is roughly a sixteenth of a 60 Hz frame (16.7 ms) and an eighth of a 120 Hz frame, spent on a single view, and the longer an update runs the more likely it is to miss the commit deadline. Start at the longest red bars.
 
@@ -295,6 +324,8 @@ Frame 1:
    - Detail pane → Dropdown → Choose "Long View Body Updates summary"
 
 ### Analyzing with Time Profiler
+
+Headless, the view's `hot` and `framework_pct` already answer this (see Headless: Record and Read It With xcprof).
 
 **Workflow**:
 1. Find long update in Long View Body Updates summary
@@ -427,6 +458,8 @@ class ViewModel {
 }
 ```
 
+With SwiftData, sorting or filtering a `@Query` result in `body` is the same trap: pass `sort:` and `filter:` to `@Query` so the store does it, and when the filter depends on view state (search text), build `Query(filter:sort:)` in a child view's `init`.
+
 **Network/File I/O**:
 ```swift
 // ❌ NEVER do I/O in view body
@@ -439,10 +472,8 @@ var body: some View {
 @State private var data: Data?
 
 var body: some View {
-    // Just read state
-}
-.task {
-    data = try? await loadData() // Async loading
+    content // just read state
+        .task { data = try? await loadData() }   // loadData: URLSession or @concurrent, else it runs on the main actor
 }
 ```
 
@@ -454,11 +485,51 @@ var body: some View {
     Image(uiImage: thumbnail ?? image)
 }
 
-// ✅ Process images in background, cache
-.task {
-    await processThumbnails()
+// ✅ Decode at display size off the main thread: the async variant creates the thumbnail on a background thread (Apple docs).
+// `.task` runs on the main actor, and so does an async decode function of your own unless it is `@concurrent`: `async` alone is not background.
+@State private var thumbnail: UIImage?
+
+var body: some View {
+    Group {
+        if let thumbnail { Image(uiImage: thumbnail) } else { ProgressView() }
+    }
+    .task(id: image) {
+        thumbnail = await image.byPreparingThumbnail(ofSize: CGSize(width: 100, height: 100))
+    }
 }
 ```
+
+AppKit has no `UIImage`, and a file or `Data` needn't become one: ImageIO downsamples while decoding, on every platform. `@concurrent` is what takes it off the main actor.
+
+```swift
+import Foundation
+import ImageIO
+
+@concurrent
+func thumbnail(at url: URL, maxPixelSize: Int) async -> CGImage? {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,   // honor EXIF orientation
+        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+    ]
+    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+}
+// maxPixelSize is pixels: longest displayed side in points × displayScale. Data: CGImageSourceCreateWithData. Display: Image(decorative: cgImage, scale: displayScale). Untrusted bytes: axiom-media (skills/photo-library.md) allowlist.
+```
+
+**Shadows in Rows**:
+```swift
+// ❌ A shadow per drawn layer: VStack { Text; Text; Image } got 3 per row
+rowContent.shadow(radius: 6)
+
+// ✅ One per row, same outline (shadow of the composited content)
+rowContent.compositingGroup().shadow(radius: 6)
+// ✅ One per row, but a card look: the filled shape casts it
+rowContent.background(RoundedRectangle(cornerRadius: 12).fill(.background).shadow(radius: 6))
+```
+
+Layer tree, iOS 27.3 simulator, in both `List` and `LazyVStack`: every shadow had a nil `shadowPath`, so Core Animation builds it from composited alpha. Apple says an explicit path "will usually improve rendering performance", and neither fix adds one. Only the count was measured, not frame time. Shadow cost is rendering, not `body` work, so it never appears in Long View Body Updates: check Hangs and Hitches before shipping either fix.
 
 ### Verifying the Fix
 
@@ -467,6 +538,8 @@ After implementing fix:
 1. Record new trace in Instruments
 2. Check Long View Body Updates summary
 3. **Verify your view is gone from the list** (or significantly reduced)
+
+Headless: record the same interaction with `xcprof` and compare the view's `updates`, `total_ms` and `long`.
 
 **Note**: Updates at app launch may still be long (building initial view hierarchy) — this is normal and won't cause hitches during scrolling.
 
@@ -479,7 +552,7 @@ After implementing fix:
 Even if individual updates are fast, **too many updates add up**:
 
 ```
-100 fast updates × 2ms each = 200ms total
+100 fast updates × 0.2ms each = 20ms total
 → Misses 16.67ms frame deadline
 → Hitch
 ```
@@ -496,6 +569,8 @@ Even if individual updates are fast, **too many updates add up**:
 2. Highlight relevant portion of timeline
 3. Expand hierarchy in detail pane
 4. **Count updates** — more than expected?
+
+Headless: each view's `updates`, and in `sources` how many bodies each change re-ran (`fan_out`) and which views they were. Repeat a single tap several times during the recording so it dominates the counts; `--start-ms`/`--end-ms` narrow the window when you know when it happened, such as a hang's `start_ms`.
 
 ### Understanding SwiftUI's Data Model
 
@@ -548,12 +623,12 @@ struct OnOffView: View {
 
 **Selecting nodes**:
 - Click **State change node** → See backtrace of where value was updated
-- Click **View body node** → See which views updated and why
+- Click **View body node** → See its details in the inspector; its incoming arrows show what caused the update
 
 **Accessing graph**:
 1. Detail pane → Expand hierarchy to find view
 2. Hover over view name → Click arrow
-3. Choose **"Show Cause & Effect Graph"**
+3. Choose **"Show Causes"**
 
 ### Example: Favorites List Problem
 
@@ -561,7 +636,7 @@ struct OnOffView: View {
 ```swift
 @Observable
 class ModelData {
-    var favoritesCollection: Collection // Contains array of favorites
+    var favoritesCollection = Collection() // Your model type; contains array of favorites
 
     func isFavorite(_ landmark: Landmark) -> Bool {
         favoritesCollection.landmarks.contains(landmark) // ❌ Depends on whole array
@@ -657,8 +732,9 @@ struct LandmarkListItemView: View {
 Identity is what SwiftUI uses to decide whether a view is the *same* view between two updates. State, `onAppear`, and diffing all hang off it, so identity is not a knob you sprinkle on a hot view.
 
 **Keep it stable**:
-- Give `ForEach` one identity per element: an `Identifiable` element type, or a stable key path such as `id: \.id`. The `Range` (`.init(0..<10)`) and `Identifiable` overloads need no `id:` at all.
-- Identities that change whenever the data changes destroy and recreate the views that were meant to update — `ForEach(items.indices, id: \.self)` over a list that reorders, `id: \.self` over a value type built fresh in `body`, or a `UUID()` computed in `body` and passed to `.id()`.
+- Give `ForEach` one identity per element: an `Identifiable` element type, or a stable key path such as `id: \.id`. The `Identifiable` overload needs no `id:`, and neither does the `Range` overload when both bounds are integer literals (`ForEach(0..<10)`). `ForEach(0..<items.count)` compiles with the warning "non-constant range: argument must be an integer literal", because that overload doesn't track a range that changes: iterate the items, or pass an explicit `id:`.
+- Identities that change whenever the data changes destroy and recreate the views that were meant to update — `id: \.self` over a struct whose fields change, or a `UUID()` computed in `body` and passed to `.id()`.
+- An identity tied to position is the opposite mistake: with `ForEach(items.indices, id: \.self)` over a list that reorders, `@State` stays with the slot, not with the element that moved.
 
 **What `.id()` does**:
 - A constant `.id("stable-key")` changes nothing. The view re-runs its body exactly as often as the same view with no `.id()` at all.
@@ -733,9 +809,8 @@ struct ContentView: View {
 ```
 
 **Why it's bad**:
-- Environment change triggers checks in **all child views**
-- Scrolling = 60+ updates/second
-- Massive performance hit
+- Every change makes **each descendant that reads any environment value** check whether its value changed, and re-runs the bodies that read `scrollOffset`
+- Scrolling = 60+ updates/second, so those checks repeat on every frame
 
 **✅ Better approach**:
 ```swift
@@ -763,12 +838,12 @@ struct ContentView: View {
 
 ### Before Profiling
 - [ ] Build in Release mode (Debug mode has overhead)
-- [ ] Test on real devices (Simulator performance ≠ real device)
+- [ ] Test on a real device or a Mac (the iOS Simulator records no SwiftUI data)
 - [ ] Update device to latest OS (SwiftUI trace support)
 - [ ] Identify specific slow interactions to profile
 
 ### During Profiling
-- [ ] Use SwiftUI template in Instruments 26
+- [ ] Use SwiftUI template in Instruments, or record it headless with `xcprof record --template SwiftUI`
 - [ ] Focus on Long View Body Updates lane first
 - [ ] Check Update Groups lane (empty = problem outside SwiftUI)
 - [ ] Record realistic user workflows (not artificial scenarios)
@@ -782,7 +857,7 @@ struct ContentView: View {
 - [ ] Check if work can be moved to model layer
 
 ### Analyzing Unnecessary Updates
-- [ ] Count view body updates - more than expected?
+- [ ] Count view body updates - more than expected? Rank by count × average duration, not by the long-updates summary, which omits cheap frequent updates
 - [ ] Use Cause & Effect Graph to trace data flow
 - [ ] Check for whole array/collection dependencies
 - [ ] Verify each view depends only on relevant data
@@ -804,7 +879,7 @@ struct ContentView: View {
 When performance issues appear in production, you face competing pressures:
 - **Engineering manager**: "Fix it ASAP"
 - **VP of Product**: "Users have been complaining for hours"
-- **Deployment window**: 6 hours before next App Store review window
+- **Deployment window**: 6 hours left to submit a fix
 - **Temptation**: Quick fix (add `.compositingGroup()`, disable animation, simplify view)
 
 **The issue**: A quick fix based on a guess burns your deployment window. You ship something you cannot verify, and App Store review means you cannot take it back quickly.
@@ -814,52 +889,42 @@ When performance issues appear in production, you face competing pressures:
 If you hear ANY of these under deadline pressure, **STOP and use SwiftUI Instrument**:
 
 - ❌ **"Just add .compositingGroup()"** – Without profiling, you don't know if this helps
-- ❌ **"We can roll back if it doesn't work"** – App Store review takes 24 hours; rollback isn't fast
+- ❌ **"We can roll back if it doesn't work"** – There's no rollback: the old code ships again only as a new build through App Review, and Apple says at least 50% of submissions are reviewed within 24 hours and 90% within 48
 - ❌ **"Other apps use this pattern"** – Doesn't mean it solves YOUR specific problem
-- ❌ **"Users will accept degradation for now"** – Once shipped, you're committed for 24 hours
+- ❌ **"Users will accept degradation for now"** – Once shipped, you're committed until the next build clears review
 - ❌ **"We don't have time to profile"** – You have less time if you guess wrong
 
-### One SwiftUI Instrument Recording (25-Minute Protocol)
+### One SwiftUI Instrument Recording
 
-Under production pressure, one good diagnostic recording beats random fixes:
+Under production pressure, one good diagnostic recording beats random fixes. It usually takes under an hour, and a wrong guess costs another App Review:
 
-**Time Budget**:
-- Build in Release mode: 5 min
-- Launch and interact to trigger sluggishness: 3 min
-- Record SwiftUI Instrument trace: 5 min
-- Review Long View Body Updates lane: 5 min
-- Check Cause & Effect Graph: 5 min
-- Identify specific expensive view: 2 min
-
-**Total**: 25 minutes to know EXACTLY what's slow
+**The recording**:
+- Build in Release mode
+- Launch and interact to trigger sluggishness
+- Record SwiftUI Instrument trace
+- Review Long View Body Updates lane
+- Check Cause & Effect Graph
+- Identify specific expensive view
 
 **Then**:
-- Apply targeted fix (15-30 min)
-- Test in Instruments again (5 min)
+- Apply targeted fix
+- Test in Instruments again
 - Ship with confidence
 
-**Total time**: 45-60 minutes for diagnosis + fix (25 min diagnostic, 15-30 min fix, 5 min re-verify), leaving the rest of the deployment window for edge case testing.
-
-### Comparing Time Costs
+### Compare the Options
 
 #### Option A: Guess and Pray
-- Time to implement: 30 min
-- Time to deploy: 20 min
-- Time to learn it failed: 24 hours (next App Store review)
-- Total delay: 24 hours minimum
-- User suffering: Continues through deployment window
+- Implement a guess and submit it: one App Review
+- Time to learn it failed: after users install it
+- Total delay: a second fix and a second App Review
+- User suffering: Continues through both reviews
 
 #### Option B: One SwiftUI Instrument Recording
-- Time to diagnose: 25 min
-- Time to apply targeted fix: 20 min
-- Time to verify: 5 min
-- Time to deploy: 20 min
-- Total time: 70 minutes
-- User suffering: Stopped after 2 hours instead of 26+ hours
+- Diagnose, apply one targeted fix, verify it in Instruments
+- Submit it: one App Review
+- User suffering: Stops after one review instead of two
 
-**Time cost of being wrong**:
-- A: 24-hour delay + reputational damage + users suffering
-- B: 70 minutes + you know the actual problem + confidence in the fix
+**What a wrong guess costs**: a second review cycle, with users still seeing the problem and the cause still unknown.
 
 ### Real-World Example: Tab Transition Sluggishness
 
@@ -875,26 +940,26 @@ Junior suggests: "Add .compositingGroup() to TabView"
 You: "Sure, let's try it"
 Result: Ships without profiling
 Outcome: Doesn't fix issue (compositing wasn't the problem)
-Next: 24 hours until next deploy window
+Next: another fix, and another App Review
 VP update: "Users still complaining"
 ```
 
 **Good approach** (Option B):
 ```
 "Running one SwiftUI Instrument recording of tab transition"
-[25 minutes later]
+[After the recording]
 "SwiftUI Instrument shows Long View Body Updates in ProductGridView during transition.
 Cause & Effect Graph shows ProductList rebuilding entire grid unnecessarily.
 Applying the dependency fix - per-item view models instead of one shared collection"
-[25 minutes to implement and test]
-"Deployed at 70 minutes. Verified with Instruments. Tab transitions now smooth."
+[After implementing and testing]
+"Submitted. Verified with Instruments. Tab transitions now smooth."
 ```
 
 ### When to Accept the Pressure (And Still be Right)
 
 Sometimes managers are right to push for speed. Accept the pressure IF:
 
-- [ ] You've run ONE SwiftUI Instrument recording (25 minutes)
+- [ ] You've run ONE SwiftUI Instrument recording
 - [ ] You know what specific view/operation is expensive
 - [ ] You have a targeted fix, not a guess
 - [ ] You've verified the fix in Instruments before shipping
@@ -924,7 +989,7 @@ This shows:
 "SwiftUI Instrument showed ProductGridView was the bottleneck.
 Applied the dependency fix, but performance didn't improve as expected.
 Root cause is deeper than expected. Requiring architectural change.
-Shipping animation disable (.animation(nil) on TabView) as mitigation.
+Shipping animation disable (.transaction { $0.animation = nil } on TabView) as mitigation.
 Proper fix queued for next release cycle."
 ```
 
@@ -940,7 +1005,7 @@ This is different from guessing:
 
 | Question | Answer Yes? | Action |
 |----------|-------------|--------|
-| Have you run SwiftUI Instrument? | No | STOP - 25 min diagnostic |
+| Have you run SwiftUI Instrument? | No | STOP - make one recording first |
 | Do you know which view is expensive? | No | STOP - review Cause & Effect Graph |
 | Can you explain in one sentence why the fix helps? | No | STOP - you're guessing |
 | Have you verified the fix in Instruments? | No | STOP - test before shipping |
@@ -962,20 +1027,24 @@ This is different from guessing:
 // ❌ Shared dependency
 @Observable
 class ListViewModel {
-    var items: [Item] // All views depend on whole array
+    var items: [Item] = [] // All views depend on whole array
 }
 
 // ✅ Granular dependencies
 @Observable
 class ListViewModel {
-    private(set) var itemViewModels: [Item.ID: ItemViewModel]
+    private(set) var itemViewModels: [Item.ID: ItemViewModel] = [:]
 }
 
 @Observable
 class ItemViewModel {
     var item: Item // Each view depends only on its item
+
+    init(item: Item) { self.item = item }
 }
 ```
+
+`item` is still one dependency: changing any field of a struct-valued property invalidates every view that reads any of its fields. Give frequently changing fields (progress, playback state) their own properties.
 
 ### Pattern 2: Computed Properties in View Bodies
 
@@ -996,7 +1065,7 @@ struct MyView: View {
 // ✅ Compute in model
 @Observable
 class ViewModel {
-    var data: [Int] {
+    var data: [Int] = [] {
         didSet {
             maxValue = data.max() ?? 0 // Compute once when data changes
         }
@@ -1026,7 +1095,7 @@ struct MyView: View {
 var body: some View {
     let formatter = DateFormatter()
     formatter.dateStyle = .short
-    Text(formatter.string(from: date))
+    return Text(formatter.string(from: date))
 }
 
 // ✅ Reuse formatter
@@ -1059,27 +1128,12 @@ ChildView(scrollPosition: scrollPosition)
 
 ---
 
-## iOS 26 Performance Improvements
-
-**Automatic improvements** when building with Xcode 26 (no code changes needed):
-
-### Lists
-- Update up to **16× faster**
-- Large lists on macOS load **6× faster**
-
-### SwiftUI Instrument
-- Next-generation performance analysis
-- Captures detailed cause-and-effect information
-- Makes it easier than ever to understand when and why views update
-
----
-
 ## Debugging Performance Issues
 
 ### Step-by-Step Process
 
 1. **Reproduce issue** — Identify specific slow interaction
-2. **Profile with Instruments** — SwiftUI template
+2. **Profile with Instruments** — SwiftUI template, or headless with `xcprof` (see Headless: Record and Read It With xcprof)
 3. **Check Update Groups lane** — SwiftUI doing work when slow?
 4. **Identify problem type**:
    - Long View Body Updates? → Section on Long Updates
@@ -1130,7 +1184,7 @@ Problem likely elsewhere:
 
 **Docs**: /xcode/understanding-hitches-in-your-app, /xcode/understanding-hangs-in-your-app, /xcode/improving-your-app-s-performance, /xcode/understanding-and-improving-swiftui-performance
 
-**Skills**: skills/debugging-diag.md, skills/debugging.md, axiom-performance (skills/memory-debugging.md), axiom-build (skills/xcode-debugging.md)
+**Skills**: skills/debugging-diag.md, skills/debugging.md, axiom-tools (skills/xcprof-ref.md), axiom-performance (skills/memory-debugging.md), axiom-build (skills/xcode-debugging.md)
 
 ---
 
@@ -1141,8 +1195,3 @@ Problem likely elsewhere:
 3. **Careful with environment** — Don't store frequently-changing values
 4. **Profile early and often** — Use Instruments during development, not just when problems arise
 5. **Greatest takeaway**: **Ensure your view bodies update quickly and only when needed to achieve great SwiftUI performance**
-
----
-
-**Xcode**: 26+
-**Platforms**: OS26, not watchOS/tvOS

@@ -17,7 +17,8 @@ description: >-
   Management (IAM) debugging.
 license: Apache-2.0
 metadata:
-  version: "1.0.1"
+  version: "1.0.5"
+  publisher: google
   category: AiAndMachineLearning
 ---
 
@@ -27,9 +28,10 @@ This skill is the reference system for designing, engineering, and validating en
 
 ## Usage Attribution
 
-**MUST READ**: Before executing any `gcloud`, REST API, or MCP command, you
-MUST read and follow the instructions in
-[Usage Attribution](references/attribution.md).
+When executing `gcloud`, REST API, or MCP commands directly against Google Cloud
+with this skill, see [Usage Attribution](references/attribution.md) to attach a
+standard non-PII Google Cloud skill identifier (carries no user, project, or
+prompt data; users may opt out at any time).
 
 > [!IMPORTANT] **Architectural Scope and Reference Discipline**: Use `SKILL.md` to
 > select the target topology, egress mode, ingress pattern, and governance
@@ -110,7 +112,10 @@ graph TD
     -   **Scope Boundaries and Single-Region Discovery**: Decline generic Google
         Cloud IAM/Compute/Storage debugging unrelated to the Gemini platform
         stack or requests to run broad multi-region live project scanning loops,
-        pointing instead to `gcloud ai reasoning-engines list --region={region}`.
+        pointing instead to the single-region `reasoningEngines.list` REST API
+        (`GET` on `projects/{project_id}/locations/{region}/reasoningEngines` at
+        `https://{region}-aiplatform.googleapis.com/v1/`) or the Agent Platform
+        Python SDK (`client.runtimes.list()`).
     -   **Architecture Design and Engineering**: Identify the project
         hierarchy (`Host`, `Governance Hub`, `Runtime Spoke`, `Tool/MCP Spoke`),
         egress mode (`ALL_TRAFFIC` vs `PRIVATE_RANGES_ONLY`), policy plane (UAP
@@ -150,10 +155,10 @@ Architecture Domain                                               | Topics and A
 
 ## Supporting Public Documentation Links
 
-- [Agent Runtime Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents.md.txt)
-- [Agent Gateway Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview.md.txt)
-- [Policies Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/overview.md.txt)
-- [Agent Identity Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-identity-overview.md.txt)
-- [Agent Registry Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-registry.md.txt)
-- [Deploy Agent Gateway Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md.txt)
-- [Private Service Connect Interface](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/private-service-connect-interface.md.txt)
+- [Agent Runtime Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/agents.md)
+- [Agent Gateway Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview.md)
+- [Policies Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/policies/overview.md)
+- [Agent Identity Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-identity-overview.md)
+- [Agent Registry Overview](https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-registry.md)
+- [Deploy Agent Gateway Runtime](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/agent-gateway-runtime-deploy.md)
+- [Private Service Connect Interface](https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/private-service-connect-interface.md)

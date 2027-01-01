@@ -14,7 +14,8 @@ Elemental is Courier's JSON-based templating language. It defines the `content` 
 - The shorthand `{ title, body }` (ElementalContentSugar) only works for **inline sends**. Never for template creation via the API.
 - **Wrap stored template content in `channel` elements**, one per channel. Create rejects flat top-level elements with a `400`. `replace` and `putContent` still store them, but Design Studio can't open the result, so wrap on every write. Inline sends need no `channel` wrapper.
 - When `channel` elements appear at the top level, **every** top-level sibling must also be a `channel` element.
-- Control flow (`if`, `loop`, `ref`, `channels`) works on any element type.
+- Control flow (`if`, `loop`, `ref`, `channels`) works on any element type. For a subject or title that changes with the data, put the condition inside the `meta` element's `title` (see [meta](#meta)).
+- Examples write variables as `{{data.field}}`, the way templates read send data. Inline `message.content` reads data at the root, so drop the prefix there ([templates.md](./templates.md#variables)).
 
 ### Common Mistakes
 - Nesting `channel` elements inside other `channel` elements (they must be top-level siblings).
@@ -51,29 +52,40 @@ All element types share these optional properties:
 Sets the notification title (email subject line, push notification title).
 
 ```json
-{ "type": "meta", "title": "Order #{{order_id}} Confirmed" }
+{ "type": "meta", "title": "Order #{{data.order_id}} Confirmed" }
 ```
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
 | `title` | `string` | No | Title displayed by channels that support it |
 
+**One `meta` per channel, with any condition inside `title`.** Each `channel` element holds one `meta`, and that's the subject or title Design Studio shows and keeps on save. For a subject that changes with the data, branch inside `title` with `condition`, and repeat the branch in each locale's `title`:
+
+```json
+{ "type": "meta",
+  "title": "{{#if (condition data.use_case \"==\" \"limit_increase\")}}Your limit increase is ready{{else}}Your offer is ready{{/if}}",
+  "locales": { "fr": { "title": "{{#if (condition data.use_case \"==\" \"limit_increase\")}}Votre augmentation de limite est prête{{else}}Votre offre est prête{{/if}}" } } }
+```
+
+Chain more cases with `{{else if (condition data.use_case "==" "…")}}`. The same pattern works for push and Inbox titles, and a Design Studio save keeps a Handlebars title written through the API unchanged (verified on email and push). In inline content the condition is `(condition use_case "==" "limit_increase")`.
+
 ### text
 
 Body text content with optional formatting.
 
 ```json
-{ "type": "text", "content": "Hi {{name}}, welcome to the platform.", "align": "left" }
+{ "type": "text", "content": "Hi {{data.name}}, welcome to the platform.", "align": "left" }
 ```
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
 | `content` | `string` | Yes* | Text content (supports `{{variables}}`). *Either `content` or `elements` |
 | `align` | `"left"` \| `"center"` \| `"right"` | No | Text alignment. Defaults to `"left"`; include it explicitly to avoid ambiguity across renderers |
-| `text_style` | `"text"` \| `"h1"` \| `"h2"` \| `"subtext"` | No | Heading level or subtext |
-| `format` | `"markdown"` | No | Enable markdown rendering (`**bold**`, `*italic*`, links) |
+| `text_style` | `"text"` \| `"h1"` \| `"h2"` \| `"h3"` \| `"subtext"` | No | Heading level or subtext |
+| `background_color` | `string` | No | Background for the whole block, e.g. `"#FFF4E5"`. This is how to put a background behind text. Applies to email; Inbox shows the text without it |
+| `padding` | `string` | No | Space inside the block, e.g. `"12px 16px"`. Pair it with `background_color`. Applies to email |
 
-**Styled text:** for color, bold, and other rich styling, `text` takes nested children via `elements` (instead of `content`), with the styling carried on the `string`/`link` children. This form works everywhere — inline sends and stored templates.
+**Styled text:** for color, bold, and other rich styling, `text` takes nested children via `elements` (instead of `content`), with the styling carried on the `string`/`link` children. This form works everywhere: inline sends and stored templates.
 
 ```json
 { "type": "text", "align": "left", "elements": [
@@ -86,13 +98,12 @@ Styling properties on `string`/`link` children:
 | Property | Type | Description |
 |----------|------|-------------|
 | `color` | `string` | CSS text color |
-| `highlight` | `string` | CSS highlight (background) color |
 | `bold` | `boolean` | Apply bold |
 | `italic` | `boolean` | Apply italic |
 | `strikethrough` | `boolean` | Apply strikethrough |
 | `underline` | `boolean` | Apply underline |
 
-Inline sends via `POST /send` also tolerate these styling properties flat on the `text` element itself, but the Templates API accepts only the nested form — use the nested form everywhere.
+Put these on the `string`/`link` children, which is where they render on inline sends and stored templates alike. If you set them on the `text` element itself, `POST /send` accepts them but renders the text unstyled, and the Templates API rejects them.
 
 ### action
 
@@ -102,7 +113,7 @@ Clickable button or link.
 {
   "type": "action",
   "content": "Reset Password",
-  "href": "https://example.com/reset?token={{token}}",
+  "href": "https://example.com/reset?token={{data.token}}",
   "style": "button",
   "align": "center",
   "background_color": "#1a73e8"
@@ -113,10 +124,11 @@ Clickable button or link.
 |----------|------|----------|-------------|
 | `content` | `string` | Yes | Button/link label |
 | `href` | `string` | Yes | Target URL |
-| `action_id` | `string` | No | Unique ID for tracking clicks |
 | `style` | `"button"` \| `"secondary"` \| `"tertiary"` \| `"link"` | No | `button` (default) is filled, `secondary` outlined, `tertiary` the quietest, `link` inline text. Each channel draws them as closely as it can. |
 | `align` | `"center"` \| `"left"` \| `"right"` \| `"full"` | No | Alignment (default: `"center"`) |
 | `background_color` | `string` | No | The fill for `button`; the border and label for `secondary`; for `tertiary`, the label (underlined in email) and the fill in the Inbox |
+
+`/send` accepts an `action_id` on an action, but no channel receives it: a Slack button gets the `action_id` Slack generates. Leave it out.
 
 ### image
 
@@ -139,7 +151,7 @@ Embedded image with optional link.
 | `href` | `string` | No | Link URL when image is clicked |
 | `alt_text` | `string` | No | Alt text for accessibility |
 | `width` | `string` | No | CSS width (e.g., `"300px"`, `"50%"`) |
-| `align` | `"center"` \| `"left"` \| `"right"` \| `"full"` | No | Image alignment |
+| `align` | `"center"` \| `"left"` \| `"right"` | No | Image alignment |
 
 ### channel
 
@@ -150,22 +162,22 @@ Channel-specific content branches. When present at the top level, **all** siblin
   "type": "channel",
   "channel": "email",
   "elements": [
-    { "type": "meta", "title": "Order #{{order_id}} Confirmed" },
+    { "type": "meta", "title": "Order #{{data.order_id}} Confirmed" },
     { "type": "text", "content": "Full order details with images and tracking.", "align": "left" },
-    { "type": "action", "content": "Track Order", "href": "{{tracking_url}}" }
+    { "type": "action", "content": "Track Order", "href": "{{data.tracking_url}}" }
   ]
 }
 ```
 
 | Property | Type | Required | Description |
 |----------|------|----------|-------------|
-| `channel` | `string` | Yes | Channel name: `"email"`, `"push"`, `"sms"`, `"inbox"`, `"direct_message"`, a provider like `"slack"`, or `"default"` (for every channel without its own block) |
+| `channel` | `string` | Yes | Channel name: `"email"`, `"push"`, `"sms"`, `"inbox"`, `"direct_message"`, a provider like `"slack"` or `"msteams"` (not `"teams"`), or `"default"` (for every channel without its own block) |
 | `elements` | `array` | No | Nested elements for this channel |
 | `raw` | `object` | No | Raw provider-specific payload (required if `elements` is omitted) |
 
 **`inbox` is a valid value and Design Studio writes it.** A template built in the designer for the in-app inbox stores `{ "type": "channel", "channel": "inbox", "elements": [...] }`, so wrap inbox content the same way. Channel-wrapped is the expected shape, not malformed.
 
-**SDK typing gap.** The generated SDK types cover `text`, `meta`, `channel`, `image`, `action`, `divider`, `quote` and `html`. They have no `group`, `columns`, `list`, `jsonnet` or `comment` node, and `text` has no `elements` field (the styled form), so those fail with TS2322 or TS2353 even though they're documented (and Design Studio produces `group`). A `locales` entry is typed with `content` only, so `title`, `href` or `src` in one also fails with TS2353. Keep the shape and add `// @ts-expect-error accepted by the API, missing from the SDK type` on that line, or cast the node. Python accepts them at runtime. Don't drop an element to satisfy the compiler. A channel's own `elements` are typed in 9.12.0; TS2353 on those alone means an older SDK, so upgrade. See [inbox.md](../channels/inbox.md#elemental-content-for-inbox).
+**SDK typing gap.** From `@trycourier/courier` 10.5.0 the Node types cover `text` (styled `elements` included), `meta`, `channel`, `image`, `action`, `divider`, `quote`, `list` and `html`, and a `locales` entry takes `content`, `title`, `href`, `src`, `elements` and `raw`. There is still no `group`, `columns`, `jsonnet` or `comment` node, and `meta` and `image` have no `locales` field, so those fail to compile even though they're documented (and Design Studio produces `group`). Keep the shape and cast that node: `{ type: "group", ... } as unknown as Courier.ElementalNodeNonChannel`. A `// @ts-expect-error` above its `type` line isn't enough once the node has `elements`: TypeScript reads it as a `list` and reports `Type '"text"' is not assignable to type '"list-item"'` on a child line the comment doesn't cover. Python accepts them at runtime. Don't drop an element to satisfy the compiler. To repeat a line per item, a `list` with a looped `list-item` is typed and needs no cast. A type error on `list`, styled `text` or a locale's `title` means an SDK older than 10.5.0, and one on a channel's own `elements` means older than 9.12.0, so upgrade. See [inbox.md](../channels/inbox.md#elemental-content-for-inbox).
 
 #### The channel element vs the three other places a channel is named
 
@@ -187,6 +199,8 @@ They don't override one another because they answer different questions. Routing
 ```json
 { "type": "channel", "channel": "email", "raw": { "html": "<p>Hi {{profile.first_name}}</p>", "transformers": ["handlebars"] } }
 ```
+
+Leave `raw.subject` out when the subject has variables: it's used as written and wins over `meta`.
 
 ### divider
 
@@ -218,7 +232,7 @@ Blockquote for highlighted text or testimonials.
 | `content` | `string` | Yes | Quote text |
 | `align` | `"center"` \| `"left"` \| `"right"` \| `"full"` | No | Alignment |
 | `border_color` | `string` | No | CSS border color |
-| `text_style` | `"text"` \| `"h1"` \| `"h2"` \| `"subtext"` | No | Text styling. Defaults to `"text"` |
+| `text_style` | `"text"` \| `"h1"` \| `"h2"` \| `"h3"` \| `"subtext"` | No | Text styling. Leave it out for the default quote style |
 
 ### group
 
@@ -249,15 +263,15 @@ Multi-column layouts for email and other rich channels.
       "type": "column",
       "width": "40%",
       "elements": [
-        { "type": "image", "src": "{{product_image}}", "alt_text": "Product" }
+        { "type": "image", "src": "{{data.product_image}}", "alt_text": "Product" }
       ]
     },
     {
       "type": "column",
       "width": "60%",
       "elements": [
-        { "type": "text", "content": "**{{product_name}}**", "format": "markdown", "align": "left" },
-        { "type": "text", "content": "${{price}}", "align": "left" }
+        { "type": "text", "content": "**{{data.product_name}}**", "align": "left" },
+        { "type": "text", "content": "${{data.price}}", "align": "left" }
       ]
     }
   ]
@@ -281,9 +295,9 @@ Multi-column layouts for email and other rich channels.
 ```json
 { "type": "columns", "gap": "12px", "elements": [
   { "type": "column", "width": "50%", "background_color": "#EEF9F7", "padding": "18px", "border_radius": "14px",
-    "elements": [{ "type": "text", "content": "**42%** faster onboarding", "format": "markdown", "align": "center" }] },
+    "elements": [{ "type": "text", "content": "**42%** faster onboarding", "align": "center" }] },
   { "type": "column", "width": "50%", "background_color": "#EEF9F7", "padding": "18px", "border_radius": "14px",
-    "elements": [{ "type": "text", "content": "**3×** more engagement", "format": "markdown", "align": "center" }] }
+    "elements": [{ "type": "text", "content": "**3×** more engagement", "align": "center" }] }
 ] }
 ```
 
@@ -313,7 +327,7 @@ Ordered and unordered lists with nesting support (up to 5 levels deep).
 
 ### html
 
-Raw HTML for formatting the other elements can't express. Renders in email only. Variables work (`{{order_id}}`), and so do Handlebars helpers such as `{{#each}}`. There is no `json` helper: `{{json x}}` fails the render with `Missing helper`. Put loops here or use `loop` on an element (see [Iteration](#iteration-loop)), never `{{#each}}` in a text element, which renders but can't be edited in the designer. The exception is an object, such as a journey batch's `batch.categories`, since `loop` only takes arrays. `$.item` is loop syntax for `loop`, not Handlebars.
+Raw HTML for formatting the other elements can't express. Renders in email only, as one block inside the brand's layout: write a fragment, since a doctype, `<meta>` tags, and HTML comments (Outlook conditionals included) are removed. For a complete HTML email, use the channel's `raw.html` ([channel](#channel)). Variables work (`{{data.order_id}}`), and so do Handlebars helpers such as `{{#each}}`. There is no `json` helper: `{{json x}}` fails the render with `Missing helper`. Put loops here or use `loop` on an element (see [Iteration](#iteration-loop)), never `{{#each}}` in a text element, which renders but can't be edited in the designer. The exception is an object, such as a journey batch's `batch.categories`, since `loop` only takes arrays. `$.item` is loop syntax for `loop`, not Handlebars.
 
 ```json
 {
@@ -329,6 +343,8 @@ Raw HTML for formatting the other elements can't express. Renders in email only.
 ### jsonnet
 
 `{ "type": "jsonnet", "template": "<Jsonnet source>" }`: evaluated to JSON at render time.
+
+It renders on Slack, Microsoft Teams and webhooks only; every other channel skips it. Route the send to one of those channels (for example `routing: { method: "single", channels: ["slack"] }`): with no routing the send follows the workspace's default routing, which can pick email, where jsonnet renders nothing. In Slack the template evaluates to a Block Kit block such as `{ type: "section", text: { type: "mrkdwn", text: "..." } }`, or to an array, which adds one block per item. On webhooks only the first block becomes the payload, so make jsonnet the only element there. Read send data with `data("path")` (a second argument is the default) and the profile with `profile("path")`. Bare `data.x` fails, because `data` is a function there.
 
 ### comment
 
@@ -352,6 +368,8 @@ The `if` expression is JavaScript, evaluated at render time against the message,
   "if": "data.tier === 'premium'"
 }
 ```
+
+Write the condition as plain JavaScript on `data.*`, in template and inline sends alike. `{{ }}` isn't evaluated inside `if`. A name that isn't defined there, such as a bare `tier` or `message.data.tier`, stops the send with a `js-block: … is not defined` render error, so guard nested paths: `data.order && data.order.items && data.order.items.length > 0`. For a conditional subject, see [meta](#meta).
 
 ### Iteration (`loop`)
 
@@ -390,6 +408,8 @@ Tag an element and reference it from another:
 ### Channel Filtering (`channels`)
 
 Show an element only on some channels without a `channel` container: add `"channels": ["email"]` to the element.
+
+The values are channel names: `email`, `push`, `sms`, `inbox`, `direct_message`. Slack and Teams are both `direct_message` here, and a provider name such as `"slack"` never matches, so the element silently disappears. For content that differs per provider, use top-level `channel` elements, which do accept provider names.
 
 ---
 

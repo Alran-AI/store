@@ -1,6 +1,6 @@
 ---
 name: llm-writing
-description: 'Load before you write a commit message, PR body, changelog entry, issue, report to the user, doc, README, AGENTS.md or .context/ page, KB page, or prompt: choose plain words, write for the reader''s context, and strip default LLM phrasing.'
+description: 'Load before you write a report to the user, doc, prompt, README, KB page, AGENTS.md or .context/ page, changelog entry, issue, commit message or PR body: name the reader and what they know, write to them in plain words, and strip default LLM phrasing.'
 metadata:
   type: guardrail
 ---
@@ -11,13 +11,18 @@ Load `/creative-writing-skills:intent-modeling` if it isn't already loaded.
 
 ## Write for the Reader
 
-Text that outlives the conversation (files, prompts, docs, commit messages, PRs) is read by someone without it: a cold agent, a teammate, or the person who asked, after they've forgotten it. Before writing, decide who reads it, what they know when they start, and what they came for, then lead with what serves them and cut what only serves you. Break the piece into beats, each one move in the reader's journey. Check the source material it rests on.
+Before you draft, state who the reader is and what they know when they start: what they already have (the project, its terms, the pages they've read) and what they lack (the files you read and the commands you ran, the names you coined while working, the reasons they need to act on a choice made here). Add what they came for.
 
-Draft the whole piece where you can revise it before it reaches its reader: the file itself, or a scratch file. Text sent straight into a chat, a PR or a commit gets no revision. Revise from the whole piece down to the words: is each part correct, does it follow from what came before, and does the reader need it? After a local change, reread the beat around it.
+Every reader lacks something you have. The person who asked was in the conversation but didn't see your work, so a reply in chat needs this as much as a file does. Text that outlives the conversation (files, prompts, docs, commit messages, PRs) is read by someone without the conversation too: a cold agent, a teammate, or the person who asked, after they've forgotten it. Skip this step and you write for yourself, and it reads fine to you.
+
+Then write to that reader: lead with what they came for, give them what they lack, skip what they already have, and cut what only serves you. Break the piece into beats, each one move in the reader's journey. Check the source material it rests on.
+
+Text sent straight into a chat, a PR or a commit gets no revision. Revise from the whole piece down to the words, as the reader you named: is each part correct, does it follow from what came before, can they follow it with what they know, and do they need it? After a local change, reread the beat around it.
 
 ## Choose Words
 
 - Use the short, everyday word: "use", not "utilize"; "help", not "facilitate". A long word has to buy its length with precision.
+- Use American English spelling by default.
 - The project's own names are the word list. Write the real name as the project spells it, whether a symbol, a file, a flag, a character, or an invented term, not a synonym or a description of it, and call each thing by one name everywhere.
 - Don't invent jargon. Use the words the reader would say out loud ("move", "delete", "a budget that only decreases"), not a coined metaphor ("evacuate", "ratchet"). A named pattern is fine when the text says what it means the first time.
 - Be specific over sterile: not "schema changes can cause issues" but "a column rename fails the build".
@@ -34,6 +39,19 @@ Draft the whole piece where you can revise it before it reaches its reader: the 
 - Repeating what you already said in different words, or summarizing the body as a conclusion ("In summary," "Overall").
 - Connecting ideas with transition words instead of meaning ("Moreover," "Furthermore," "Additionally"). If the relationship isn't clear without the word, restructure.
 - Pairing clauses where one half already carries the meaning ("It's not X, it's Y"). Keep the half that carries it.
-- Conversational bleed: writing as if replying inside the conversation that produced the text. Terms coined there, labels and IDs minted during the work (a ruling number, a finding ID, a lane name), the incident behind a rule, links into a work directory or anything else that won't last, "the old version," "as discussed," answers to questions the reader never asked. The reader wasn't there. Write for the reader, with reasons they can check without the conversation.
+
+## Conversational Bleed
+
+Text written as if replying inside the conversation that produced it. The reader wasn't there. Some of it stops them: terms coined there, labels minted during the work ("finding 3", "option B"), links into a work directory or anything else that won't last, "the old version," "as discussed."
+
+The rest reads smoothly, so it survives a normal reread. Go sentence by sentence and ask what question each one answers, and whether this reader, doing this job, would have asked it. Cut what:
+
+- defends or explains how things are set up (why this step or part exists, why there is this many of something, why one covers another's work) when the reader would act the same without it
+- argues with an alternative, or corrects a mistake, that nothing on the page raises
+- tells the reader their worth or standing
+- compares with how things were, or carries the incident behind a rule
+- takes a label, name, example, or measurement from one project or one past piece of work
+
+Keep a reason that changes what the reader does, in words they can check without the conversation.
 
 To commission a cold read of durable pages, and act on its findings, open `resources/cold-read.md`.

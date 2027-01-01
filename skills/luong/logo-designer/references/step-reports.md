@@ -33,7 +33,10 @@ Adapt the check names to match what the step actually validates. Use `√` for p
 ```
 ◆ Design (step 2 of 4 — [project name])
 ··································································
-  Style selected:             √ pass ([aesthetic direction])
+  Rules file:                 √ pass ([file], [N] bans) | √ pass (none)
+  Concept board:              √ pass (3 concepts, Gate 1 at 16/32/64/512 px; board opened | path printed; picked: [N], round [R]) | √ pass (geometry only, not viewed: no rasterizer) | — skipped ([reason])
+  Decisions confirmed:        √ pass ([mark type], [construction], [stroke], radius [r], [N] layers, [N] colours)
+  Mark idea:                  √ pass ([one sentence]; initial-only: idea tied to the letter | user request | n/a)
   Typography chosen:          √ pass ([font name and weight])
   SVG valid:                  √ pass | × fail — [validation errors]
   ____________________________
@@ -44,8 +47,10 @@ Adapt the check names to match what the step actually validates. Use `√` for p
 ```
 ◆ Deliverables (step 3 of 4 — [project name])
 ··································································
+  Gate 1 mark inspected:      √ pass (16/32/64/512 px viewed; cut: [layers] | none) | × fail — [finding]
   7 variants generated:       √ pass | × fail — [missing files]
   Files written:              √ pass (/assets/logo/ populated)
+  Gate 2 favicon inspected:   √ pass (16/32/48 px on #FAFAFA and #0A0A0A; min gap [n] unit; tile: yes | no) | × fail — [finding]
   PNGs rendered:              √ pass ([rasterizer], N PNGs, sizes measured) | × fail — no rasterizer, [install hint]
   ____________________________
   Result:                     PASS | FAIL | PARTIAL
@@ -58,6 +63,7 @@ Adapt the check names to match what the step actually validates. Use `√` for p
   Rationale documented:       √ pass | × fail — [missing sections]
   Colors specified:           √ pass ([N] hex codes documented)
   Showcase created:           √ pass (brand-showcase.html written)
+  Gate 3 output inspected:    √ pass (N PNGs viewed; showcase at 1440 and 390 px; no ban hit) | × fail — [finding or gate not run]
   ____________________________
   Result:                     PASS | FAIL | PARTIAL
 ```
@@ -76,9 +82,9 @@ Existing colors: None detected
 Assets found: None
 
 ## Design Rationale
-- **Symbol**: Abstract "F" formed by stacked horizontal bars suggesting speed and layered builds
-- **Colors**: Default style guide — dark base with Neon Green highlight on the speed bars
-- **Typography**: Inter for clean, modern readability
+- **Symbol**: A base block and a top block shifted forward, for an incremental build that moves only what changed (2 layers, filled, radius 2)
+- **Colors**: Default style guide — dark base with Neon Green on the shifted top block
+- **Typography**: Inter 600, outlined, lowercase as the user confirmed
 
 ## Colors
 Primary: #0A0A0A

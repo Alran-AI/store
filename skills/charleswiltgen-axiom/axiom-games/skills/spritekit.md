@@ -2,8 +2,6 @@
 # SpriteKit Game Development Guide
 
 **Purpose**: Build reliable SpriteKit games by mastering the scene graph, physics engine, action system, and rendering pipeline
-**iOS Version**: iOS 14+ (SwiftUI integration), iOS 11+ (SKRenderer)
-**Xcode**: Xcode 15+
 **Platforms**: iOS, macOS, tvOS, watchOS. On visionOS, only compatible iPhone/iPad apps should use it — don't build a native visionOS app on SpriteKit (use RealityKit)
 
 ## When to Use This Skill
@@ -130,7 +128,7 @@ override func didChangeSize(_ oldSize: CGSize) {
 }
 ```
 
-Keep it cheap — it runs repeatedly while the user drags. For the expensive reactions (regenerating parallax layers, rebuilding physics boundaries), do the work only when the resize settles: while the drag is in progress, throttle the game loop — pause the simulation or drop `preferredFramesPerSecond` — then rebuild once. `UIWindowSceneGeometry.isInteractivelyResizing` / SwiftUI `.onInteractiveResizeChange` distinguish the drag from the settled size (axiom-swiftui (skills/layout-ref.md)); Metal/rendering surfaces under live resize are axiom-graphics (skills/resizable-rendering.md).
+Keep it cheap — it runs repeatedly while the user drags. For the expensive reactions (regenerating parallax layers, rebuilding physics boundaries), do the work only when the resize settles: while the drag is in progress, throttle the game loop — pause the simulation or drop `preferredFramesPerSecond` — then rebuild once. `UIWindowScene.Geometry.isInteractivelyResizing` / SwiftUI `.onInteractiveResizeChange` distinguish the drag from the settled size (axiom-swiftui (skills/layout-ref.md)); Metal/rendering surfaces under live resize are axiom-graphics (skills/resizable-rendering.md).
 
 ### Camera Node Pattern
 
@@ -217,7 +215,7 @@ override func willMove(from view: SKView) {
 
 ### Bitmask Discipline
 
-**This is the #1 source of SpriteKit bugs.** Physics bitmasks use a 32-bit system where each bit represents a category.
+Physics bitmasks use a 32-bit system where each bit represents a category. **A wrong mask fails silently**: contacts don't fire, or bodies collide that shouldn't. Check the masks first when either happens.
 
 ```swift
 struct PhysicsCategory {
@@ -230,7 +228,7 @@ struct PhysicsCategory {
 }
 ```
 
-**Three bitmask properties** (all default to `0xFFFFFFFF` — everything):
+**Three bitmask properties** (category and collision default to `0xFFFFFFFF` — everything; contact test defaults to `0`):
 
 | Property | Purpose | Default |
 |----------|---------|---------|
@@ -238,7 +236,7 @@ struct PhysicsCategory {
 | `collisionBitMask` | What it BOUNCES off | `0xFFFFFFFF` |
 | `contactTestBitMask` | What TRIGGERS delegate | `0x00000000` |
 
-**The default `collisionBitMask` of `0xFFFFFFFF` means everything collides with everything.** This is the most common source of unexpected physics behavior.
+**The default `collisionBitMask` of `0xFFFFFFFF` means everything collides with everything.** Set it on every body.
 
 ```swift
 // CORRECT: Explicit bitmask setup
@@ -328,26 +326,28 @@ bullet.physicsBody = SKPhysicsBody(circleOfRadius: 5)
 
 ### Tunneling Prevention
 
-Fast-moving objects can pass through thin walls. Fix:
+Fast-moving objects can pass through other bodies. Fix:
 
 ```swift
-// Enable precise collision detection for fast objects
+// Needed when the target can move (isDynamic = true); setting it on either body is enough.
+// Static bodies and edges get the precise check without it.
 bullet.physicsBody?.usesPreciseCollisionDetection = true
 
-// Make walls thick enough (at least as wide as fastest object moves per frame)
-// At 60fps, an object at velocity 600pt/s moves 10pt/frame
+// When three or more fast bodies hit in the same frame, even on different walls, some get
+// through, flag or not. Then make walls at least as thick as the fastest object moves per
+// frame: at 60fps, an object at velocity 600pt/s moves 10pt/frame
 ```
 
 ### Forces vs Impulses
 
 ```swift
-// Force: continuous (applied per frame, accumulates)
+// Force: lasts one simulation step — call every frame for a continuous push
 body.applyForce(CGVector(dx: 0, dy: 100))
 
 // Impulse: instant velocity change (one-time, like a jump)
 body.applyImpulse(CGVector(dx: 0, dy: 50))
 
-// Torque: continuous rotation
+// Torque: lasts one simulation step — call every frame for continuous rotation
 body.applyTorque(0.5)
 
 // Angular impulse: instant rotation change
@@ -475,6 +475,11 @@ class Player: SKSpriteNode {
         isUserInteractionEnabled = true  // Required!
     }
 
+    required init?(coder aDecoder: NSCoder) {  // .sks-loaded nodes arrive here
+        super.init(coder: aDecoder)
+        isUserInteractionEnabled = true
+    }
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         // Handle touch on this specific node
     }
@@ -484,7 +489,7 @@ class Player: SKSpriteNode {
 ### Coordinate Space Conversion
 
 ```swift
-// Touch location in SCENE coordinates (most common)
+// Touch location in SCENE coordinates
 override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     guard let touch = touches.first else { return }
     let locationInScene = touch.location(in: self)
@@ -566,10 +571,10 @@ SKTextureAtlas.preloadTextureAtlases([atlas]) {
 
 ### SKShapeNode Trap
 
-**SKShapeNode generates one draw call per instance.** It cannot be batched. Use it for prototyping and debug visualization only.
+**SKShapeNode cannot be batched.** Each one costs one draw call when only stroked, three when only filled, four with both. Use it for prototyping and debug visualization only.
 
 ```swift
-// WRONG: 100 SKShapeNodes = 100 draw calls
+// WRONG: 100 SKShapeNodes = 100 draw calls, or 400 with a fill and a stroke
 for _ in 0..<100 {
     let dot = SKShapeNode(circleOfRadius: 5)
     addChild(dot)
@@ -648,17 +653,18 @@ override func update(_ currentTime: TimeInterval) {
 
 ## 7. Game Loop
 
-### Frame Cycle (8 Phases)
+### Frame Cycle (9 Phases)
 
 ```
 1. update(_:)              ← Your game logic here
-2. didEvaluateActions()    ← Actions completed
-3. [Physics simulation]    ← SpriteKit runs physics
-4. didSimulatePhysics()    ← Physics done, adjust results
-5. [Constraint evaluation] ← SKConstraints applied
-6. didApplyConstraints()   ← Constraints done
-7. didFinishUpdate()       ← Last chance before render
-8. [Rendering]             ← Frame drawn
+2. [Action evaluation]     ← SpriteKit runs actions on all nodes
+3. didEvaluateActions()    ← Actions completed
+4. [Physics simulation]    ← SpriteKit runs physics
+5. didSimulatePhysics()    ← Physics done, adjust results
+6. [Constraint evaluation] ← SKConstraints applied
+7. didApplyConstraints()   ← Constraints done
+8. didFinishUpdate()       ← Last chance before render
+9. [Rendering]             ← Frame drawn
 ```
 
 ### Delta Time
@@ -738,7 +744,7 @@ rocketNode.addChild(trail)
 let fire = SKEmitterNode(fileNamed: "Fire")!
 fire.numParticlesToEmit = 0  // 0 = infinite
 addChild(fire)
-// Memory leak — particles accumulate forever
+// Never removed — it keeps emitting and costing CPU/GPU for the life of the scene
 
 // CORRECT: Set emission limit or remove when done
 fire.numParticlesToEmit = 200  // Stops after 200 particles
@@ -755,7 +761,7 @@ fire.run(SKAction.sequence([
 
 ## 9. SwiftUI Integration
 
-### SpriteView (Recommended, iOS 14+)
+### SpriteView (Recommended)
 
 The simplest way to embed SpriteKit in SwiftUI. Use this unless you need custom SKView configuration.
 
@@ -825,7 +831,7 @@ renderer.render(
 
 ### Anti-Pattern 1: Default Bitmasks
 
-**Time cost**: 30-120 minutes debugging phantom collisions
+**Cost**: Phantom collisions
 
 ```swift
 // WRONG: Default collisionBitMask is 0xFFFFFFFF
@@ -841,7 +847,7 @@ body.contactTestBitMask = PhysicsCategory.enemy
 
 ### Anti-Pattern 2: Missing contactTestBitMask
 
-**Time cost**: 30-60 minutes wondering why didBegin never fires
+**Cost**: `didBegin` never fires, with no error
 
 ```swift
 // WRONG: contactTestBitMask defaults to 0 — no contacts ever fire
@@ -855,7 +861,7 @@ enemy.physicsBody?.categoryBitMask = PhysicsCategory.enemy
 
 ### Anti-Pattern 3: Actions on Physics Bodies
 
-**Time cost**: 1-3 hours of jittering and missed collisions
+**Cost**: Jittering and missed collisions
 
 ```swift
 // WRONG: SKAction.move overrides physics position each frame
@@ -863,18 +869,19 @@ playerNode.run(SKAction.moveTo(x: 200, duration: 1.0))
 // Physics body position is set by action, ignoring forces/collisions
 
 // CORRECT: Use physics for physics-controlled nodes
+// A force lasts one simulation step, so apply it from update(_:) every frame
 playerNode.physicsBody?.applyForce(CGVector(dx: 100, dy: 0))
 ```
 
 ### Anti-Pattern 4: SKShapeNode for Gameplay
 
-**Time cost**: Hours diagnosing frame drops
+**Cost**: Frame drops that grow with every shape on screen
 
-Each SKShapeNode is a separate draw call that cannot be batched. 50 shape nodes = 50 draw calls. See the pre-render-to-texture pattern in Section 6 (SKShapeNode Trap) for the fix.
+Each SKShapeNode is a separate draw call that cannot be batched. 50 shape nodes = 50 draw calls, or 200 with a fill and a stroke. See the pre-render-to-texture pattern in Section 6 (SKShapeNode Trap) for the fix.
 
 ### Anti-Pattern 5: Strong Self in Action Closures
 
-**Time cost**: Memory leaks, eventual crash
+**Cost**: Memory leaks, eventual crash
 
 ```swift
 // WRONG: Strong capture in repeating action
@@ -900,7 +907,7 @@ node.run(SKAction.repeatForever(SKAction.sequence([
 - [ ] Bodies needing contact detection have `contactTestBitMask` set
 - [ ] `physicsWorld.contactDelegate` is assigned
 - [ ] No world modifications inside `didBegin`/`didEnd` callbacks
-- [ ] Fast objects use `usesPreciseCollisionDetection`
+- [ ] Fast objects that hit movable bodies use `usesPreciseCollisionDetection`
 
 ### Actions
 - [ ] No `SKAction.move`/`rotate` on physics-controlled nodes
@@ -930,14 +937,14 @@ node.run(SKAction.repeatForever(SKAction.sequence([
 
 **Wrong approach**: Randomly changing bitmask values, adding `0xFFFFFFFF` everywhere, or disabling physics
 
-**Correct approach** (2-5 minutes):
+**Correct approach**:
 1. Enable `showsPhysics` — verify bodies exist and overlap
 2. Print all three bitmasks for both bodies
 3. Verify `contactTestBitMask` on body A includes category of body B (or vice versa)
 4. Verify `physicsWorld.contactDelegate` is set
 5. Verify you're not modifying the world inside the callback
 
-**Push-back template**: "Let me run the 5-step bitmask checklist. It takes 2 minutes and catches 90% of contact issues. Random changes will make it worse."
+**Push-back template**: "Let me run the 5-step bitmask checklist. It covers the usual causes of missed contacts. Random changes will make it worse."
 
 ### Scenario 2: "Frame Rate Is Fine on My Device"
 
@@ -948,11 +955,11 @@ node.run(SKAction.repeatForever(SKAction.sequence([
 **Correct approach**:
 1. Enable `showsFPS`, `showsNodeCount`, `showsDrawCount`
 2. Test on oldest supported device
-3. If >200 nodes or >30 draw calls, investigate
+3. If nodes pass ~1000 or draw calls pass ~50, investigate (rules of thumb, not SpriteKit limits; a sustained FPS dip matters more than either count)
 4. Check for SKShapeNode in gameplay
 5. Verify offscreen nodes are being removed
 
-**Push-back template**: "Performance varies by device. Let me check node count and draw calls — takes 30 seconds with debug overlays. If counts are low, we're safe to ship."
+**Push-back template**: "Performance varies by device. Let me check FPS, node count and draw calls on our oldest supported device with the debug overlays on. If the frame rate holds there, we're safe to ship."
 
 ### Scenario 3: "Just Use SKShapeNode, It's Faster to Code"
 
@@ -962,11 +969,11 @@ node.run(SKAction.repeatForever(SKAction.sequence([
 
 **Correct approach**:
 1. Check `showsDrawCount` — each SKShapeNode adds a draw call
-2. If >20 shape nodes in gameplay, pre-render to textures
+2. If gameplay uses shape nodes for more than a few objects, pre-render them to textures
 3. Use `view.texture(from:)` to convert once, reuse as SKSpriteNode
 4. Keep SKShapeNode only for debug visualization
 
-**Push-back template**: "Each SKShapeNode is a separate draw call. Converting to pre-rendered textures is a 15-minute refactor that can double frame rate. SKSpriteNode from atlas = 1 draw call for all of them."
+**Push-back template**: "Each SKShapeNode is a separate draw call. Converting to pre-rendered textures collapses those draw calls. SKSpriteNode from atlas = 1 draw call for all of them."
 
 ## Resources
 

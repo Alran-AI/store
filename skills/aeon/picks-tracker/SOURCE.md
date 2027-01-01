@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/picks-tracker` from https://github.com/aeonfun/aeon
-at commit 86217cecec9799bdb5a287a6655f68234dcdd9ac (2026-11-18), under the MIT licence.
+at commit 872eb2ae0bea5e100323a4d61aa890fc42eff884 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Aeon Inc
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/coderabbit-config` from https://github.com/coderabbitai/skills
-at commit bb71cd4c28ce384e2cc078bd6e1137496da56a8d (2026-11-18), under the MIT licence.
+at commit e021108f605c30133b8700cdb53cc79aa1838555 (2026-12-24), under the MIT licence.
 
 Copyright (c) 2026 CodeRabbit AI
 

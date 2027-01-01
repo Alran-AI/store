@@ -84,22 +84,29 @@ State tracked in `.attune/dorodango-state.json`:
     {
       "type": "correctness",
       "issues_found": 2,
-      "issues_fixed": 2
+      "issues_fixed": 2,
+      "exit_codes": {"tests": 1}
     },
     {
       "type": "clarity",
       "issues_found": 5,
-      "issues_fixed": 5
+      "issues_fixed": 5,
+      "exit_codes": {"lint": 0, "format": 0}
     },
     {
       "type": "consistency",
-      "issues_found": 0
+      "issues_found": 0,
+      "exit_codes": {"lint": 0, "format": 0}
     }
   ],
   "converged_dimensions": ["consistency"],
   "converged": false
 }
 ```
+
+Each pass records the exit codes its dimension converges on. Consistency
+is converged here because its reviewer count is 0 and both exit codes are
+0. Correctness is not: its last test run exited 1.
 
 This file enables resume across sessions. On resume,
 skip converged dimensions and continue from the next
@@ -133,14 +140,12 @@ files.
 
 - `pensive:code-refinement` - used in clarity pass
 - `conserve:code-quality-principles` - KISS/YAGNI/SOLID
-- `imbue:latent-space-engineering` - frame pass prompts
-  with emotional framing for better results
 
 ## Exit Criteria
 
 - [ ] `.attune/dorodango-state.json` exists with `"converged": true` and all four dimensions
   (`correctness`, `clarity`, `consistency`, `polish`) listed under `converged_dimensions`.
-- [ ] Total `pass_count` in the state file is <= 10; if 10 passes complete without full
+- [ ] Total `pass_count` in the state file is <= 10. If 10 passes complete without full
   convergence, the skill surfaces the unconverged dimensions to the user with a recommendation
   to split the target into smaller units.
 - [ ] The correctness dimension converges only after all tests pass (exit code 0). A

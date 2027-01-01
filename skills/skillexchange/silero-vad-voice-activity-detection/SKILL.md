@@ -6,6 +6,7 @@ description: "Silero VAD is a pre-trained enterprise-grade Voice Activity Detect
 github_stars: 8604
 verification: "security_reviewed"
 source: "https://github.com/snakers4/silero-vad"
+author: "Alexander Veysov"
 category: "Media & Transcription"
 framework: "Multi-Framework"
 tool_ecosystem:
@@ -19,20 +20,28 @@ Silero VAD is a pre-trained enterprise-grade Voice Activity Detector that identi
 
 ## Installation
 
-Use the upstream install or setup path that matches your environment:
-- pip install silero-vad
+Use an isolated Python environment with a compatible PyTorch installation and at least 1 GB of available RAM. Select a CPU build of PyTorch on CPU-only machines; check the [upstream dependency notes](https://github.com/snakers4/silero-vad#fast-start) before adding optional audio decoders.
 
-Requirements and caveats from upstream:
-- System requirements to run python examples on x86-64 systems:
-- python 3.8+;
+```bash
+pip install silero-vad
+```
 
-Basic usage or getting-started notes:
-- [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/snakers4/silero-vad/blob/master/silero-vad.ipynb) [![Test Package](https://github.com/snakers4/sile...
-- <summary>Real Time Example</summary>
-- onnxruntime>=1.16.1 (for ONNX model usage).
+Verify model loading and timestamp generation using one second of synthetic 16 kHz silence, with no microphone or private recordings:
+
+```python
+import torch
+from silero_vad import load_silero_vad, get_speech_timestamps
+
+torch.set_num_threads(1)
+model = load_silero_vad()
+segments = get_speech_timestamps(torch.zeros(16000), model, sampling_rate=16000)
+assert segments == [], segments
+print("PASS: silence produced no speech segments")
+```
+
+This checks setup, not speech accuracy. Evaluate consented speech fixtures separately. The basic package accepts tensors; file-decoding helpers require the appropriate upstream audio extras and system dependencies. Record resolved package versions, keep recordings local, and remove only the evaluation environment when finished.
 
 - Source: https://github.com/snakers4/silero-vad
-- Extracted from upstream docs: https://raw.githubusercontent.com/snakers4/silero-vad/HEAD/README.md
 
 ## Source
 

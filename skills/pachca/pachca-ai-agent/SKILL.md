@@ -36,6 +36,7 @@ Not this skill:
 | ---------------------------------------------------------------------------------------- | -------------------------- |
 | The agent lives in Pachca: called by @mention in a chat or thread, or written to in a DM | Bot (this skill)           |
 | An employee works from a program with an agent: Claude, Cursor, VS Code                  | MCP server (`pachca`)      |
+| Colleagues ask a model on a screen inside Pachca and keep the answers, no server         | An app (`pachca-apps`)     |
 | An agent runs commands in a terminal and saves context                                   | CLI                        |
 | You write your own integration or service                                                | API and SDK (`pachca-api`) |
 
@@ -127,7 +128,7 @@ Short version; the full procedure with the event fields, the "is it for me"
 rules and the reply table is in [references/handling-a-mention.md](references/handling-a-mention.md).
 
 1. **Receive.** Answer the webhook with `200` at once and do the rest in the
-   background: Pachca waits 5 seconds and does not resend an event after a
+   background: Pachca waits 7 seconds and resends the event after a
    timeout. Drop your own messages.
 2. **Decide if addressed:** every DM (`entity_type: "user"`), a mention of the
    bot in `content`, a command, a reply to one of the agent's messages
@@ -266,8 +267,8 @@ employee sees how long the agent has been working. The timer runs up to 5 minute
   longer, say so in the thread.
 - Calling the drafts methods with the bot token — `403`; the employee's
   authorization of the bot does not add the drafts scopes either.
-- Attaching `.html` with scripts or external resources — they are stripped; see
-  [references/rich-answers.md](references/rich-answers.md).
+- Attaching `.html` with scripts or external resources — they are stripped; how
+  to build a self-contained one is in the `pachca-reports` skill.
 
 ## Read more
 

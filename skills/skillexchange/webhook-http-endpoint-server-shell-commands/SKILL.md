@@ -6,6 +6,7 @@ description: "Webhook is a lightweight, configurable tool written in Go that cre
 github_stars: 11718
 verification: "security_reviewed"
 source: "https://github.com/adnanh/webhook"
+author: "Adnan Hajdarević"
 category: "Integrations & Connectors"
 framework: "Custom Agents"
 tool_ecosystem:
@@ -19,18 +20,29 @@ Webhook is a lightweight, configurable tool written in Go that creates HTTP endp
 
 ## Installation
 
-Requirements and caveats from upstream:
-- ## Interested in running webhook inside of a Docker container?
-- You can use one of the following Docker images, or create your own (please read [this discussion](https://github.com/adnanh/webhook/issues/63)):
-- [almir/webhook](https://github.com/almir/docker-webhook)
+Download a matching binary from the [official releases](https://github.com/adnanh/webhook/releases), inspect the release and any provided checksum, and extract it into an isolated evaluation directory. Use an unprivileged Linux account; do not register a system service.
 
-Basic usage or getting-started notes:
-- For example, if you're using Github or Bitbucket, you can use [webhook][w] to set up a hook that runs a redeploy script for your project on your staging server, whenever you push changes to the master branch of your p...
-- If you use Mattermost or Slack, you can set up an "Outgoing webhook integration" or "Slash command" to run various commands on your server, which can then report back directly to you or your channels using the "Incomi...
-- | Scriptable webhook gateway to safely run your custom builds, deploys, and proxy scripts on your servers. | An event gateway to reliably ingest, verify, queue, transform, filter, inspect, monitor, and replay webhooks. |
+Create `hooks.json` with a harmless, fixed command and no request-derived arguments:
+
+```json
+[{"id":"ase-smoke","execute-command":"/usr/bin/printf","pass-arguments-to-command":[{"source":"string","name":"ase-smoke-ok"}],"include-command-output-in-response":true,"http-methods":["POST"]}]
+```
+
+Confirm `/usr/bin/printf` exists, then start the extracted binary on loopback only:
+
+```bash
+./webhook -hooks hooks.json -ip 127.0.0.1 -port 9000
+```
+
+From a second terminal:
+
+```bash
+curl --fail -X POST http://127.0.0.1:9000/hooks/ase-smoke
+```
+
+Expect `ase-smoke-ok`, then stop the server. This unauthenticated fixture is local-only. Before accepting external requests, require signature validation, restricted methods and approved fixed commands; never pass untrusted payloads into a shell. Review the [hook definition](https://github.com/adnanh/webhook/blob/master/docs/Hook-Definition.md) and upstream rules before enabling writes or deployments.
 
 - Source: https://github.com/adnanh/webhook
-- Extracted from upstream docs: https://raw.githubusercontent.com/adnanh/webhook/HEAD/README.md
 
 ## Source
 

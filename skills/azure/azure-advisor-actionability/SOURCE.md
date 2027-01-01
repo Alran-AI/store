@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.github/plugins/azure-advisor/skills/azure-advisor-actionability` from https://github.com/microsoft/azure-skills
-at commit 0e26cd9c153ca37a04ad7b01f0dc8766a9e14038 (2026-11-18), under the MIT licence.
+at commit e64f40c83efc03501dd1d264bc6d8a5df3eff10f (2026-12-28), under the MIT licence.
 
 Copyright 2025 (c) Microsoft Corporation.
 

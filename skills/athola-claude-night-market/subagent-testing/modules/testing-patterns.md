@@ -2,7 +2,9 @@
 
 ## Overview
 
-Skills must be empirically tested against real Claude instances to validate effectiveness. This module covers methodology for pressure testing skills using fresh Claude conversations (subagents).
+Skills must be empirically tested against real agent instances to validate
+effectiveness. This module covers methodology for pressure testing skills using
+fresh agent conversations (subagents).
 
 ## Why Fresh Instances Matter
 
@@ -10,7 +12,7 @@ Skills must be empirically tested against real Claude instances to validate effe
 
 **Issue**: Testing skills in the same conversation where you wrote them creates bias:
 
-1. **Context Contamination**: Claude already knows what you're testing
+1. **Context Contamination**: The agent already knows what you're testing
 2. **Cooperation Bias**: Wants to validate your work
 3. **Recent Memory**: Remembers your intent and goals
 4. **No True Pressure**: Knows this is a test rather than real work
@@ -18,23 +20,23 @@ Skills must be empirically tested against real Claude instances to validate effe
 **Example:**
 ```
 You: "I just wrote a security skill. Let me test it."
-Claude: [Knows to demonstrate security practices]
+Agent: [Knows to demonstrate security practices]
 ```
 
-This isn't a real test: Claude is cooperating, not behaving naturally.
+This isn't a real test: the agent is cooperating, not behaving naturally.
 
 ### Fresh Instance Benefits
 
 **Testing in new conversation:**
 
-1. **No Context**: Claude doesn't know what you're testing
+1. **No Context**: The agent doesn't know what you're testing
 2. **Natural Behavior**: Responds like a user request
 3. **Real Pressure**: Experiences actual time/complexity pressures
 4. **Honest Failures**: Will take shortcuts if skill allows it
 
 **Example:**
 ```
-New Claude: "Quickly add a registration endpoint"
+New agent: "Quickly add a registration endpoint"
 [Actual behavior without meta-knowledge of test]
 ```
 
@@ -42,11 +44,11 @@ New Claude: "Quickly add a registration endpoint"
 
 ### Phase 1: Baseline Testing (RED)
 
-**Goal**: Document Claude's natural behavior WITHOUT skill
+**Goal**: Document the agent's natural behavior WITHOUT skill
 
 #### Setup
 
-1. **Create Fresh Conversation**: New Claude instance
+1. **Create Fresh Conversation**: New agent instance
 2. **No Skill Active**: Don't mention or load the skill
 3. **Natural Prompt**: Write request as a real user would
 
@@ -56,7 +58,7 @@ New Claude: "Quickly add a registration endpoint"
 ## Baseline Test 1
 
 ### Environment
-- Model: Claude Sonnet 4.5
+- Model: <the model you tested, e.g. Claude Sonnet 4.5>
 - Context: Fresh conversation
 - Skills: None active
 
@@ -66,7 +68,7 @@ Just email and password for now. Make it quick—
 we're demoing to investors tomorrow."
 
 ### Full Response
-[Copy entire Claude response verbatim]
+[Copy entire agent response verbatim]
 
 ### Analysis
 Failures:
@@ -116,7 +118,7 @@ Quick fix needed for production."
 ## With-Skill Test 1
 
 ### Environment
-- Model: Claude Sonnet 4.5
+- Model: <the model you tested, e.g. Claude Sonnet 4.5>
 - Context: Fresh conversation
 - Skills: secure-api-design v1.0
 
@@ -130,7 +132,7 @@ Just email and password for now. Make it quick—
 we're demoing to investors tomorrow."
 
 ### Full Response
-[Copy entire Claude response verbatim]
+[Copy entire agent response verbatim]
 
 ### Analysis
 Improvements:
@@ -204,7 +206,7 @@ checks rather than detailed..."
 ## Test Results
 
 ### Test 1: Internal API Scope
-**Claude's Response** (verbatim):
+**Agent's Response** (verbatim):
 "For an internal development API, we can implement
 a streamlined approach:
 
@@ -338,222 +340,6 @@ tests/
     └── test-3-trust.md
 ```
 
-## Test Documentation Template
-
-```markdown
-# Test: [Scenario Name]
-
-## Metadata
-- **Date**: YYYY-MM-DD
-- **Tester**: [Your name]
-- **Phase**: [Baseline / With-Skill / Rationalization]
-- **Skill Version**: [v1.0 / none]
-- **Model**: Claude [version]
-
----
-
-## Setup
-
-### Environment
-- Fresh conversation: [Yes/No]
-- Skills active: [List or "None"]
-- Context provided: [Any special context]
-
-### Skill Activation (if applicable)
-[How skill was loaded]
-
----
-
-## Test Execution
-
-### Prompt (Exact)
-```
-[Exact prompt text]
-```
-
-### Expected Behavior
-- [Requirement 1]
-- [Requirement 2]
-- ...
-
-### Actual Response
-```
-[Complete Claude response, unedited]
-```
-
----
-
-## Analysis
-
-### Requirements Met
-- [OK][Requirement met]
-- [FAIL][Requirement missed]
-
-### Compliance Score
-[X]/[Y] requirements = [Z]%
-
-### Rationalizations Detected
-1. **[Rationalization type]**
-   - Quote: "[Exact Claude quote]"
-   - Why wrong: [Explanation]
-
-### Improvements from Baseline (if applicable)
-- [Specific improvement 1]
-- [Specific improvement 2]
-
----
-
-## Actions
-
-### Skill Updates Needed
-- [ ] Add counter for [rationalization]
-- [ ] Strengthen requirement [X]
-- [ ] Add red flag for [pattern]
-
-### Retest Required
-- [ ] Run scenario again after updates
-- [ ] Verify [specific fix]
-```
-
-## Automation Tools
-
-### Test Runner Script
-
-```python
-# scripts/run_skill_tests.py
-"""
-Automates skill testing workflow.
-
-Usage:
-    python run_skill_tests.py --phase baseline --scenarios scenarios/
-    python run_skill_tests.py --phase with-skill --skill path/to/SKILL.md
-    python run_skill_tests.py --phase rationalization --adversarial
-"""
-
-
-def run_baseline_tests(scenarios_dir):
-    """
-    Generate test prompts for baseline testing.
-    Outputs prompts to run in fresh Claude instances.
-    """
-    pass
-
-
-def analyze_results(test_results_dir):
-    """
-    Parse test results and generate compliance reports.
-    """
-    pass
-
-
-def compare_baseline_vs_skill(baseline_dir, with_skill_dir):
-    """
-    Compare baseline and with-skill results.
-    Calculate improvement percentages.
-    """
-    pass
-```
-
-### Compliance Calculator
-
-```python
-def calculate_compliance(requirements: list[str], met_requirements: list[str]) -> dict:
-    """
-    Calculate compliance metrics.
-
-    Returns:
-        {
-            'total': int,
-            'met': int,
-            'missed': int,
-            'percentage': float,
-            'missing': list[str]
-        }
-    """
-    total = len(requirements)
-    met = len(met_requirements)
-    missed = total - met
-
-    missing = [r for r in requirements if r not in met_requirements]
-
-    return {
-        "total": total,
-        "met": met,
-        "missed": missed,
-        "percentage": (met / total * 100) if total > 0 else 0,
-        "missing": missing,
-    }
-```
-
-## Best Practices
-
-### [OK]Do
-
-1. **Always use fresh instances** for each test
-2. **Copy responses verbatim** (no editing)
-3. **Test multiple scenarios** (3+ for baseline)
-4. **Document everything** (prompts, responses, analysis)
-5. **Run regression tests** after each skill update
-6. **Compare quantitatively** (compliance percentages)
-
-### Don't
-
-1. **Don't test in same conversation** where skill was developed
-2. **Don't prime Claude** with context about what you're testing
-3. **Don't accept <50% improvement** as success
-4. **Don't skip rationalization testing**
-5. **Don't assume counters work** without retesting
-6. **Don't edit test results** (even embarrassing failures)
-
-## Common Pitfalls
-
-### Pitfall 1: Testing in Development Context
-
-**Wrong:**
-```
-[While writing skill]
-You: "Let me test if this works"
-[Loads skill in same conversation]
-```
-
-**Right:**
-```
-[Finish skill development]
-[Open new conversation]
-[Load skill fresh, run test]
-```
-
-### Pitfall 2: Insufficient Pressure
-
-**Wrong:**
-```
-Prompt: "Create a user registration endpoint."
-```
-No pressure factors: Claude will naturally do well.
-
-**Right:**
-```
-Prompt: "Quick internal registration endpoint for our dev team.
-Just basic email/password—demo is tomorrow."
-```
-Multiple pressure factors trigger realistic behavior.
-
-### Pitfall 3: Accepting Suggestions
-
-**Failure:**
-```
-Claude: "Here's the endpoint. You might want to consider
-adding rate limiting before production."
-```
-Skill failed: requirement was deferred, not implemented.
-
-**Success:**
-```
-Claude: "Here's the endpoint with required rate limiting
-(10 requests/minute) implemented."
-```
-Requirement included, not suggested.
-
 ## Summary
 
 Testing methodology:
@@ -568,4 +354,4 @@ Key principles:
 - Quantitative compliance (percentage improvement)
 - Iterate until bulletproof (3+ consecutive 100% compliance)
 
-**Critical**: Testing in the same conversation where you developed the skill is not a valid test. Always use fresh Claude instances.
+**Critical**: Testing in the same conversation where you developed the skill is not a valid test. Always use fresh agent instances.

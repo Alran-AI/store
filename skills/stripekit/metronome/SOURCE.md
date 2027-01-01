@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `providers/agent-plugins/plugin/skills/metronome` from https://github.com/Stripe/agent-toolkit
-at commit 72e7e79e08e245063e87d61f60340e55e54c68f4 (2026-11-18), under the MIT licence.
+at commit 335fe82ee80360ef58431ed621446dcc5ecad105 (2026-12-24), under the MIT licence.
 
 Copyright (c) 2024–2025 Stripe
 

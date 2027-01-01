@@ -10,6 +10,9 @@ author: WHOISABHISHEKADHIKARI
 tags: [sme, business, operations, database, csv, notion, sql, manage]
 tools: []
 source_repo: WHOISABHISHEKADHIKARI/sme-ops-system-builder
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/6d9d2dda3b352ac042b48e54e6366dc1dd51dbdf/LICENSE-CONTENT"
+license_attribution: "Original AAS prose contributed in PR #1692. Code and third-party material have separate terms."
 ---
 
 # Expense Management
@@ -40,7 +43,7 @@ empty templates only - it never holds or processes real employee or customer dat
 
 ## How It Works
 
-Follow the shared execution contract. The module-specific rules below define only domain fields, decisions, calculations, and safety constraints.
+The upstream shared execution contract is not bundled. For a local template, use the steps and Field Reference below. Before any external change, verify the target, available access and authorization. If a required procedure is unavailable, stop that step and provide a local draft.
 
 ### Step 1 - Identify intent
 

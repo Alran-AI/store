@@ -37,15 +37,15 @@ Use this skill when you need to:
 
 ### Complete Reference Table
 
-| Resource Key | Type | Purpose | Availability |
-|--------------|------|---------|--------------|
-| `volumeAvailableCapacityKey` | Int? | Total available space | iOS 4.0+ |
-| `volumeAvailableCapacityForImportantUsageKey` | Int64 | Space for content the user expects locally (replaceable) | iOS 11.0+; unavailable on tvOS/watchOS |
-| `volumeAvailableCapacityForOpportunisticUsageKey` | Int64 | Space for content nobody requested | iOS 11.0+; unavailable on tvOS/watchOS |
-| `volumeTotalCapacityKey` | Int? | Total volume capacity | iOS 4.0+ |
-| `isExcludedFromBackupKey` | Bool | Exclude from iCloud/iTunes backup | iOS 5.1+ |
-| `fileAllocatedSizeKey` | Int? | Actual disk space used | iOS 4.0+ |
-| `totalFileAllocatedSizeKey` | Int? | Total allocated (including metadata) | iOS 5.0+ |
+| Resource Key | Type | Purpose |
+|--------------|------|---------|
+| `volumeAvailableCapacityKey` | Int? | Total available space |
+| `volumeAvailableCapacityForImportantUsageKey` | Int64 | Space for content the user expects locally (replaceable); not on tvOS/watchOS |
+| `volumeAvailableCapacityForOpportunisticUsageKey` | Int64 | Space for content nobody requested; not on tvOS/watchOS |
+| `volumeTotalCapacityKey` | Int? | Total volume capacity |
+| `isExcludedFromBackupKey` | Bool | Exclude from iCloud/iTunes backup |
+| `fileAllocatedSizeKey` | Int? | Actual disk space used |
+| `totalFileAllocatedSizeKey` | Int? | Total allocated (including metadata) |
 
 ### Checking Available Space (Modern Approach)
 
@@ -336,8 +336,11 @@ class StorageMonitor {
 import BackgroundTasks
 
 // Call from application(_:didFinishLaunchingWithOptions:) — every launch handler
-// must be registered before it returns
-func registerBackgroundCleanup() {
+// must be registered before it returns.
+// `using: nil` runs the handler on a background queue, off the main thread. Keep this method,
+// handleStorageCleanup and cleanupOldFiles nonisolated: a closure formed in a @MainActor
+// method, as in every app delegate, traps there in Swift 6
+nonisolated func registerBackgroundCleanup() {
     let registered = BGTaskScheduler.shared.register(
         forTaskWithIdentifier: "com.example.app.cleanup",
         using: nil
@@ -366,7 +369,7 @@ func scheduleStorageCleanup() {
     }
 }
 
-func handleStorageCleanup(task: BGProcessingTask) {
+nonisolated func handleStorageCleanup(task: BGProcessingTask) {
     task.expirationHandler = {
         task.setTaskCompleted(success: false)
     }
@@ -570,9 +573,11 @@ Set encryption level per file. See axiom-security (skills/file-protection-ref.md
 | Level | When Accessible | Use For |
 |-------|----------------|---------|
 | `.complete` | Only while unlocked | Passwords, tokens, health data |
-| `.completeUnlessOpen` | After first unlock if already open | Active downloads, media recording |
+| `.completeUnlessOpen` | While unlocked; a file opened while unlocked stays readable after lock, and new files can be created while locked | Active downloads, media recording |
 | `.completeUntilFirstUserAuthentication` | After first unlock (default) | Most app data |
-| `.none` | Always, even before unlock | Background fetch data, push payloads |
+| `.none` | Always, even before first unlock | Non-sensitive files needed before first unlock |
+
+The SDK also declares `.completeWhenUserInactive` (not on macOS). Apple documents no access rule for it, so test before relying on it.
 
 ```swift
 // Set protection on file

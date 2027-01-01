@@ -1,7 +1,7 @@
 
 # MapKit API Reference
 
-Complete MapKit API reference for iOS development. Covers both SwiftUI Map (iOS 17+) and MKMapView (UIKit).
+Complete MapKit API reference for iOS development. Covers both SwiftUI Map and MKMapView (UIKit).
 
 ## Related Skills
 
@@ -12,16 +12,16 @@ Complete MapKit API reference for iOS development. Covers both SwiftUI Map (iOS 
 
 ## Part 1: Modern API Overview
 
-| Feature | SwiftUI Map (iOS 17+) | MKMapView |
+| Feature | SwiftUI Map | MKMapView |
 |---|---|---|
 | Declaration | `Map(position:) { content }` | `MKMapView()` |
 | Camera control | `MapCameraPosition` binding | `setRegion(_:animated:)` |
 | Annotations | `Marker`, `Annotation` in content | `addAnnotation(_:)` + delegate |
 | Overlays | `MapCircle`, `MapPolyline`, `MapPolygon` | `addOverlay(_:)` + renderer delegate |
 | User location | `UserAnnotation()` | `showsUserLocation = true` |
-| Selection | `.mapSelection($selection)` | delegate `didSelect` |
+| Selection | `Map(selection: $selection)` + `.tag()` on content | delegate `didSelect` |
 | Controls | `.mapControls { }` | `showsCompass`, `showsScale` |
-| Interaction modes | `.mapInteractionModes([])` | delegate methods |
+| Interaction modes | `Map(interactionModes: [])` | `isZoomEnabled`, `isScrollEnabled`, `isRotateEnabled`, `isPitchEnabled` |
 | Clustering | No built-in modifier — use MKMapView | `MKAnnotationView.clusteringIdentifier` + `MKClusterAnnotation` |
 
 ---
@@ -95,7 +95,7 @@ withAnimation {
     cameraPosition = .region(newRegion)
 }
 
-// Keyframe animation (iOS 17+)
+// Keyframe animation
 Map(position: $cameraPosition)
     .mapCameraKeyframeAnimator(trigger: flyToTrigger) { initialCamera in
         KeyframeTrack(\.centerCoordinate) {
@@ -155,18 +155,20 @@ Map(position: $cameraPosition) { ... }
 
 ### Interaction Modes
 
+Interaction modes are a `Map` initializer parameter, not a modifier:
+
 ```swift
 // Allow all interactions (default)
-.mapInteractionModes(.all)
+Map(interactionModes: .all)
 
 // Read-only map (no interaction)
-.mapInteractionModes([])
+Map(interactionModes: [])
 
 // Pan only, no zoom
-.mapInteractionModes([.pan])
+Map(interactionModes: [.pan])
 
 // Pan and zoom, no rotate/pitch
-.mapInteractionModes([.pan, .zoom])
+Map(interactionModes: [.pan, .zoom])
 ```
 
 ---
@@ -184,7 +186,7 @@ Marker("Coffee Shop", coordinate: coord)
 // With system image
 Marker("Coffee Shop", systemImage: "cup.and.saucer.fill", coordinate: coord)
 
-// With monogram (2 characters max)
+// With monogram (up to 3 characters)
 Marker("Coffee Shop", monogram: Text("CS"), coordinate: coord)
 
 // Color
@@ -210,7 +212,7 @@ Annotation("Custom Pin", coordinate: coord) {
     }
 }
 
-// Anchor point (default is bottom center)
+// Anchor point (default is .center; use .bottom to put a pin's tip on the coordinate)
 Annotation("Pin", coordinate: coord, anchor: .center) {
     Circle()
         .fill(.blue)
@@ -256,7 +258,7 @@ MapPolyline(route.polyline)
 
 ### Clustering
 
-SwiftUI's declarative `Map` has no built-in clustering modifier. Clustering is UIKit-only: set `clusteringIdentifier` on the `MKAnnotationView` vended by your `MKMapViewDelegate` (iOS 11+, macOS 10.13+, tvOS 11+; unavailable on watchOS). Annotation views that share an identifier collapse into an `MKClusterAnnotation` automatically.
+SwiftUI's declarative `Map` has no built-in clustering modifier. Clustering is UIKit-only: set `clusteringIdentifier` on the `MKAnnotationView` vended by your `MKMapViewDelegate` (unavailable on watchOS). Annotation views that share an identifier collapse into an `MKClusterAnnotation` automatically.
 
 ```swift
 func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
@@ -294,8 +296,12 @@ struct MapViewWrapper: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
-        // Guard against infinite loops
-        if !regionsAreEqual(mapView.region, region) {
+        context.coordinator.parent = self  // Keep the coordinator's copy current
+
+        // Don't undo the user's pan: compare with the last region applied or reported, not
+        // mapView.region, which MapKit adjusts and the user changes by panning
+        if context.coordinator.lastRegion != region.components {
+            context.coordinator.lastRegion = region.components
             mapView.setRegion(region, animated: true)
         }
 
@@ -317,6 +323,12 @@ struct MapViewWrapper: UIViewRepresentable {
         mapView.removeOverlays(mapView.overlays)
     }
 }
+
+extension MKCoordinateRegion {
+    var components: [Double] {  // MKCoordinateRegion isn't Equatable
+        [center.latitude, center.longitude, span.latitudeDelta, span.longitudeDelta]
+    }
+}
 ```
 
 ### Key MKMapViewDelegate Methods
@@ -324,6 +336,7 @@ struct MapViewWrapper: UIViewRepresentable {
 ```swift
 class Coordinator: NSObject, MKMapViewDelegate {
     var parent: MapViewWrapper
+    var lastRegion: [Double] = []
 
     init(_ parent: MapViewWrapper) {
         self.parent = parent
@@ -371,6 +384,7 @@ class Coordinator: NSObject, MKMapViewDelegate {
 
     // Region change tracking
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        lastRegion = mapView.region.components  // So updateUIView doesn't set it again
         parent.region = mapView.region
     }
 
@@ -393,7 +407,7 @@ class Coordinator: NSObject, MKMapViewDelegate {
 
 ## Part 5: Annotation Types and Customization
 
-### MKMarkerAnnotationView (iOS 11+)
+### MKMarkerAnnotationView
 
 Balloon-shaped marker with glyph:
 
@@ -452,7 +466,7 @@ func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnota
 ```
 
 Without reuse: 1000 annotations = 1000 views in memory.
-With reuse: ~20-30 views recycled as user scrolls.
+With reuse: roughly the views on screen, recycled as the user scrolls.
 
 ---
 
@@ -520,15 +534,15 @@ The 27 SDKs add 11 `MKPointOfInterestCategory` values (all platforms): `.airport
 // Filter what kind of results to return
 request.resultTypes = .address           // Street addresses only
 request.resultTypes = .pointOfInterest   // Businesses, landmarks
-request.resultTypes = .physicalFeature   // Mountains, lakes, parks (iOS 18+)
+request.resultTypes = .physicalFeature   // Mountains, lakes, parks
 request.resultTypes = [.pointOfInterest, .address]  // Multiple types
 ```
 
 ### Rate Limiting
 
 - `MKLocalSearchCompleter` handles its own throttling — safe to call on every keystroke
-- `MKLocalSearch` — Apple rate-limits these; don't fire more than ~1/second
-- If rate-limited, you'll get an error in the completion handler
+- `MKLocalSearch` — Apple throttles apps that make frequent requests over a short period; fire one only on submit or selection
+- If throttled, `start()` throws `MKError.loadingThrottled`
 - Reuse `MKLocalSearchCompleter` instances — don't create new ones per query
 
 ---
@@ -562,7 +576,8 @@ for route in response.routes {
 ```swift
 .automobile    // Driving directions
 .walking       // Pedestrian directions
-.transit       // Public transit (where available)
+.cycling       // Cycling directions
+.transit       // Public transit — ETA only (calculateETA), not calculate()
 .any           // All modes
 ```
 
@@ -585,7 +600,7 @@ for step in route.steps {
     step.instructions    // "Turn right onto Main St"
     step.distance        // CLLocationDistance in meters
     step.polyline        // MKPolyline for this step's segment
-    step.transportType   // May change for transit routes
+    step.transportType   // May differ from the route's overall transport type
     step.notice          // Optional advisory
 }
 ```
@@ -599,10 +614,13 @@ for step in route.steps {
 ```swift
 let request = MKLookAroundSceneRequest(coordinate: coordinate)
 do {
-    let scene = try await request.scene
-    // scene is non-nil — Look Around available at this coordinate
+    if let scene = try await request.scene {
+        // Look Around available at this coordinate
+    } else {
+        // No Look Around imagery here (scene is nil, no error)
+    }
 } catch {
-    // Look Around not available here
+    // Request failed (network, throttling)
 }
 ```
 
@@ -700,7 +718,7 @@ func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayR
 
 ```swift
 mapView.addOverlay(overlay, level: .aboveRoads)    // Above roads, below labels
-mapView.addOverlay(overlay, level: .aboveLabels)   // Above everything
+mapView.addOverlay(overlay, level: .aboveLabels)   // Above labels, below annotations and 3D buildings
 ```
 
 ### Gradient Polyline
@@ -723,11 +741,10 @@ options.region = MKCoordinateRegion(
     center: coordinate,
     span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
 )
-options.size = CGSize(width: 300, height: 200)
-options.scale = UIScreen.main.scale           // Retina support
-options.mapType = .standard
-options.showsBuildings = true
-options.pointOfInterestFilter = .excludingAll  // Clean map
+options.size = CGSize(width: 300, height: 200)  // scale defaults to the device's screen scale
+let configuration = MKStandardMapConfiguration()
+configuration.pointOfInterestFilter = .excludingAll  // Clean map
+options.preferredConfiguration = configuration       // replaces mapType/pointOfInterestFilter (showsBuildings is no longer supported)
 
 let snapshotter = MKMapSnapshotter(options: options)
 let snapshot = try await snapshotter.start()
@@ -760,36 +777,7 @@ let isVisible = CGRect(origin: .zero, size: snapshot.image.size).contains(point)
 
 ---
 
-## Part 11: iOS Version Feature Matrix
-
-| Feature | iOS Version |
-|---|---|
-| MKMapView | 3.0+ |
-| MKLocalSearch | 6.1+ |
-| MKDirections | 7.0+ |
-| MKMarkerAnnotationView | 11.0+ |
-| MKMapSnapshotter | 7.0+ |
-| MKLookAroundSceneRequest | 16.0+ |
-| LookAroundPreview (SwiftUI) | 17.0+ |
-| SwiftUI Map (content builder) | 17.0+ |
-| MapCameraPosition | 17.0+ |
-| .mapSelection | 17.0+ |
-| .mapCameraKeyframeAnimator | 17.0+ |
-| .onMapCameraChange | 17.0+ |
-| MapUserLocationButton | 17.0+ |
-| MapCompass | 17.0+ |
-| MapScaleView | 17.0+ |
-| .mapInteractionModes | 17.0+ |
-| MKLocalSearchResultType.physicalFeature | 18.0+ |
-| GeoToolbox / PlaceDescriptor | 26.0+ |
-| MKGeocodingRequest | 26.0+ |
-| MKReverseGeocodingRequest | 26.0+ |
-| MKAddress | 26.0+ |
-| 11 new MKPointOfInterestCategory values (airportTerminal, scenicView, restArea, …) | 27.0+ |
-
----
-
-## Part 12: GeoToolbox and Geocoding
+## Part 11: GeoToolbox and Geocoding
 
 ### GeoToolbox Framework
 
@@ -820,7 +808,7 @@ let statue = PlaceDescriptor(
 )
 ```
 
-The only public `PlaceDescriptor` initializers are `init(representations:commonName:supportingRepresentations:)` (non-failable) and `Codable`'s `init(from:)`. There is no `PlaceDescriptor(item:)` initializer — build a descriptor from representations as shown above.
+GeoToolbox's own initializers are `init(representations:commonName:supportingRepresentations:)` (non-failable) and `Codable`'s `init(from:)`. MapKit adds a failable `PlaceDescriptor(item: MKMapItem)` to build one from a map item.
 
 ### PlaceRepresentation
 
@@ -830,6 +818,7 @@ Enum representing a place using common mapping concepts:
 |---|---|
 | `.coordinate(CLLocationCoordinate2D)` | Latitude/longitude |
 | `.address(String)` | Full address string |
+| `.deviceLocation(CLLocation)` | A location as collected by a device |
 
 Convenience accessors on `PlaceDescriptor`:
 
@@ -882,14 +871,18 @@ guard let request = MKReverseGeocodingRequest(location: location) else {
 let mapItems = try await request.mapItems
 ```
 
-### MKAddress
+### From PlaceDescriptor to MKMapItem
 
-Structured address type used when creating `MKMapItem` from a `PlaceDescriptor`:
+Resolve a descriptor to a full map item with `MKMapItemRequest`, or build one locally with `MKMapItem(location:address:)`. `MKAddress` has no empty initializer — create one with `MKAddress(fullAddress:shortAddress:)`, which is failable, or pass `nil`:
 
 ```swift
+// Ask MapKit to resolve the descriptor
+let resolved = try await MKMapItemRequest(placeDescriptor: descriptor).mapItem
+
+// Or build an item locally from the descriptor's coordinate
 if let coordinate = descriptor.coordinate {
     let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
-    let address = MKAddress()
+    let address = descriptor.address.flatMap { MKAddress(fullAddress: $0, shortAddress: nil) }
     let mapItem = MKMapItem(location: location, address: address)
 }
 ```
@@ -908,7 +901,7 @@ if let coordinate = descriptor.coordinate {
 
 ## Resources
 
-**WWDC**: 2023-10043, 2024-10094
+**WWDC**: 2023-10043, 2024-10097
 
 **Docs**: /mapkit, /mapkit/map, /mapkit/mklocalsearch, /mapkit/mkdirections, /geotoolbox, /geotoolbox/placedescriptor, /mapkit/mkgeocodingrequest, /mapkit/mkreversegeocodingrequest, /mapkit/mkaddress
 

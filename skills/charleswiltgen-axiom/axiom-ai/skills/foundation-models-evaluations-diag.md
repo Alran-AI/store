@@ -103,7 +103,7 @@ digraph evaldiag {
 
 **Cause**: Your `subject(from:)` throws. A throwing subject does **not** fail the sample — the runner logs and skips it, sets **every metric for that sample to `.ignore`**, and `.ignore` is excluded from aggregation. The sample leaves the denominator entirely. So the inputs your feature is *worst* at are exactly the ones that stop being counted.
 
-For Foundation Models this is the common case, not a corner case: `LanguageModelError.guardrailViolation`, `.contextSizeExceeded`, `.refusal`, `.unsupportedLanguageOrLocale`, and `SystemLanguageModel.Error.assetsUnavailable` all throw out of a naive subject. Long reviews, dark literary fiction, and non-English text hit those three respectively.
+For Foundation Models this is the common case, not a corner case: `LanguageModelError.guardrailViolation`, `.contextSizeExceeded`, `.refusal`, `.unsupportedLanguageOrLocale`, and `SystemLanguageModel.Error.assetsUnavailable` all throw out of a naive subject. Long reviews hit `.contextSizeExceeded`, dark literary fiction hits `.guardrailViolation`, and text in a language the model doesn't support hits `.unsupportedLanguageOrLocale`.
 
 **Do the arithmetic — it tells you whether you have one bug or two.** Ignored rows enter neither the numerator nor the denominator, and your existing rows are untouched. So laundering *alone* **pins the mean flat** at its old value; it cannot raise it. Adding `K` samples to a suite of `N` at mean `m₀` bounds the new mean at `(m₀·N + K)/(N + K)` — every added sample surviving *and* passing.
 
@@ -191,7 +191,7 @@ precondition(k != -1, "alignment was never computed — check the label")
 
 **Cause**: You didn't attach the transcript. `ToolCallEvaluator` throws `EvaluationError.missingTranscript` — but that throw is **caught by the runner and recorded in the `EvaluatorErrors` column, not propagated**.
 
-Here is the part that misleads people: the metric column **still materializes** — as an all-`.ignore` column. So it is present, `containsColumn("ToolsAllPass", Metric.self)` returns **true**, and everything looks healthy. But an all-`.ignore` metric aggregates over an *empty set*, so no aggregate row is emitted, and `aggregateValue` falls through to the not-found sentinel `-1`. The suite reports green having measured **zero** tool behavior.
+Here is the part that misleads people: the metric column **still materializes** — as an all-`.ignore` column. So it is present, `containsColumn("ToolsAllPass", Metric.self)` returns **true**, and everything looks healthy. But an all-`.ignore` metric aggregates over an *empty set*, so no aggregate row is emitted, and `aggregateValue` falls through to the not-found sentinel `-1`. Unless a `>`, `>=` or `==` gate asserts on that metric — `-1` fails it — the suite stays green having measured **zero** tool behavior.
 
 **Do not check for a missing column.** It's there. Check the error column.
 
@@ -219,9 +219,9 @@ func subject(from sample: ModelSample<String>) async throws -> ModelSubject<Stri
 **Still `-1` after attaching the transcript?** Two more causes, and neither trips `EvaluatorErrors` — so the confirm step above comes back *clean* while the metric stays broken:
 
 1. **The aggregation was never registered.** `aggregateValue` reads back a precomputed aggregate; without `aggregator.computeMean(of: toolsAllPass)` you get `-1` no matter how healthy the metric is. (Pattern 2, cause 1.)
-2. **No sample carries a `TrajectoryExpectation`.** `ModelSample.init(…, expectations:)` defaults to **nil**, and `ToolCallEvaluator` is constrained on `Input.Expectation == TrajectoryExpectation` — a constraint your sample type satisfies **by type, not by content**. A dataset with zero expectations compiles, runs, goes green, and reports `-1` because there was simply nothing to score. Nothing threw, so `EvaluatorErrors` is absent and looks fine.
+2. **No sample carries a `TrajectoryExpectation`.** `ModelSample.init(…, expectations:)` defaults to **nil**, and `ToolCallEvaluator` is constrained on `Input.Expectation == TrajectoryExpectation` — a constraint your sample type satisfies **by type, not by content**. A dataset with zero expectations compiles, runs, reports `-1` because there was simply nothing to score, and stays green unless a `>`, `>=` or `==` gate asserts on that metric. Nothing threw, so `EvaluatorErrors` is absent and looks fine.
 
-Check `dataset.samples.filter { $0.expectations != nil }.count` before you believe any trajectory number.
+Count the samples that carry one — `samples.filter { $0.expectations != nil }.count` over the array you pass to `ArrayLoader(samples:)` (a `Loader` exposes only its `stream`) — before you believe any trajectory number.
 
 ---
 
@@ -229,9 +229,9 @@ Check `dataset.samples.filter { $0.expectations != nil }.count` before you belie
 
 **Symptom**: The eval gate passes on CI. It also passes on a runner with no Apple Intelligence.
 
-**Cause**: If the model is unavailable, *every* `subject(from:)` throws, *every* sample is `.ignore`d, and the aggregate is computed over an **empty set**. An empty aggregate is not a failing gate.
+**Cause**: If the model is unavailable, *every* `subject(from:)` throws, *every* sample is `.ignore`d, and every metric aggregates over an **empty set**: no aggregate is emitted, so `aggregateValue` returns the not-found sentinel `-1`. A floor gate (`>= 0.8`) then fails as if quality collapsed, but a ceiling gate — an error, refusal, or hallucination rate asserted `<= 0.05` — passes, because `-1` is under every ceiling.
 
-**Confirm**: Assert the wiring gate (Mandatory First Steps) *before* any quality assertion, and check the row count.
+**Confirm**: Assert the wiring gate (Mandatory First Steps) *before* any quality assertion: the `SubjectInferenceError` column and the `-1` check both catch it. Check the row count too.
 
 **Fix**: Make an unavailable model **skip**, never silently pass.
 
@@ -246,20 +246,19 @@ func quality() throws { /* … */ }
 
 ### Pattern 5: SIGABRT Right After `loadJSON`
 
-**Symptom**: The process aborts — not throws — on `aggregateValue`, `groupedSummary`, or `detailed[metric:]` (SIGABRT, exit 134):
+**Symptom**: The process aborts — not throws — when you read a column of a reloaded result (SIGABRT, exit 134):
 ```
 Could not cast value of type 'TabularData.Column<Swift.String>' (0x…)
-                          to 'TabularData.Column<Evaluations.AggregateMetric>' (0x…).
+                          to 'TabularData.Column<Evaluations.ModelSample<Swift.String>>' (0x…).
 ```
-`aggregateValue` and `groupedSummary` name `Column<Evaluations.AggregateMetric>`; `detailed[metric:]` names `Column<Evaluations.Metric>`. Same cause.
 
-**Cause**: **JSON persistence is lossy.** After `saveJSON` → `loadJSON` (or `init(jsonData:)` / `loadJSONLines`), *every* column comes back typed as `String`. The typed inspection API then hard-casts and **traps uncatchably**.
+**Cause**: **JSON persistence is lossy.** After `saveJSON` → `loadJSON` (or `init(jsonData:)` / `loadJSONLines`) in Xcode 27.3, the input, response, expected and error columns come back typed as `String`. A typed read hard-casts and **traps uncatchably**. Metric columns keep their type, so reading one as `String` traps too.
 
-**Fix**: The typed API works **only on the in-memory result returned by `run()`**. On a reloaded result, only `resultID`, `evaluationID`, `evaluationInfo`, `startTime`, `endTime`, and `duration` are safe; read cells as `String` (each holds the JSON text of the original value).
+**Fix**: On a reloaded result, use `aggregateValue`, `detailed[metric:]`, and `errors`. Read the other columns as `String` (each cell holds the JSON text of the original value), after checking `containsColumn(name, String.self)`. If the message names `Column<Evaluations.AggregateMetric>` or `Column<Evaluations.Metric>`, the metric columns were reloaded as `String` as well: use the in-memory result from `run()` instead.
 
-For cross-run comparison, use **Xcode's Compare view**, not reloaded results in code. Label runs with `info:` so they're identifiable.
+**Don't reuse the wiring gate here.** On a reloaded result, the typed `containsColumn` checks for `SubjectInferenceError` and `EvaluatorErrors` return `false` even when samples failed. Assert `!result.errors.hasFailures` instead (`errors` loads as `.clean` from a file that carries no `runErrors`).
 
-This looks like a beta defect. Do not build a trend-tracking harness on `loadJSON` until it's fixed.
+For cross-run comparison by eye, use **Xcode's Compare view**. Label runs with `info:` so they're identifiable.
 
 ---
 
@@ -283,6 +282,8 @@ aggregator.computeStandardDeviation(of: dimension.metric)
 #expect(result.aggregateValue(.standardDeviation(of: dimension.metric)) > 0.3)
 ```
 
+The 0.3 floor is a rule of thumb for a 1–4 scale: set yours from the spread your judge shows on samples you know differ in quality.
+
 **Fix**: this is a rubric bug, not a feature bug. Read the **rationales** first — they show you which criterion the judge invented or over-weighted. Then repair the scale and dimensions per `axiom-ai (skills/foundation-models-evaluations.md)` (Judge Discipline), which owns the how.
 
 ---
@@ -293,7 +294,7 @@ aggregator.computeStandardDeviation(of: dimension.metric)
 
 **Two distinct causes.**
 
-**(a) The judge genuinely isn't aligned.** This is *normal on the first run* — Apple's own sample judge starts at **kappa = −0.037**, worse than chance, while looking entirely reasonable. Fix it in this order, all configuration, no code: add app context to the `ModelJudgePrompt`; sharpen the dimension descriptions; add a *few* worked examples (keep them few, or you overfit the alignment score itself).
+**(a) The judge genuinely isn't aligned.** This is *normal on the first run* — the judge in Apple's WWDC demo starts at **kappa −0.04** for relevance, no better than chance, while its average scores look entirely reasonable. Fix it in this order, all configuration, no code: add app context to the `ModelJudgePrompt`; sharpen the dimension descriptions; add a *few* worked examples (keep them few, or you overfit the alignment score itself).
 
 **(b) Your score vectors are misaligned.** `custom(of:label:)` hands you `[Double]` containing **only the non-`.ignore`d scores**. If you align that positionally against a separately-built expert array — which is what **Apple's own Book Tracker sample does** — then the moment *one* sample is ignored, the two vectors shift relative to each other and you get a garbage kappa that still looks like a plausible number.
 
@@ -320,37 +321,32 @@ let response = try await session.respond(
 )
 ```
 
-2. **Accept that you cannot pin the judge.** `ModelJudgeEvaluator` accepts only a `LanguageModel` — there is no public API to hand it `GenerationOptions`. A model-as-judge stays a nondeterminism source even when the subject is greedy.
+2. **Treat the judge as unpinned.** `ModelJudgeEvaluator` has no `GenerationOptions` parameter, so nothing in its API pins the judge's sampling. Treat a model-as-judge as a nondeterminism source even when the subject is greedy.
 
 3. **Measure the noise floor, then gate above it.** Run the identical suite 5–10 times on unchanged code and look at the spread. If the metric's own standard deviation is 0.15, then 3.6 and 3.4 are the *same build*. Threshold and dataset-size guidance: `axiom-ai (skills/foundation-models-evaluations.md)`.
 
 ---
 
-### Pattern 9: Process Crashes With "Missing Required Entitlement"
+### Pattern 9: PCC Request Crashes the Process
 
-**Symptom**:
-```
-Fatal error: Process is missing required entitlement: com.apple.developer.private-cloud-compute
-```
-SIGTRAP, exit 133. Not a thrown error you can catch.
+**Symptom**: The first `respond()` against `PrivateCloudComputeLanguageModel` crashes the process (SIGTRAP). It is a precondition failure, not a thrown error you can catch.
 
-**Cause**: `PrivateCloudComputeLanguageModel` requires a **managed** entitlement you must apply for. And **`availability` lies**: an unentitled process still reports `.available`, then `respond()` hard-crashes. An availability check does not protect you.
+**Cause**: `PrivateCloudComputeLanguageModel` requires the **managed** entitlement `com.apple.developer.private-cloud-compute`, which you must apply for. And **`availability` lies**: an unentitled process still reports `.available`, then `respond()` hits the precondition failure. An availability check does not protect you.
 
-**Fix**: Confirm the entitlement before designing a judge (or a subject) around PCC. Its quota is also per-*person*, tied to a signed-in Apple Account — a CI runner with nobody signed in is a further unknown. Apple's own sample uses PCC for **offline dataset generation**, not as the model under test in CI.
+**Fix**: Confirm the entitlement before designing a judge (or a subject) around PCC. Its daily usage limits are also per-app and per-*user*, so a CI runner with nobody signed in is a further unknown. Apple's own sample uses PCC for **offline dataset generation**, not as the model under test in CI.
 
-Falling back to `SystemLanguageModel` as the judge is safe but costs you: it only half-mitigates self-enhancement bias when the subject is also `SystemLanguageModel`.
+Falling back to `SystemLanguageModel` as the judge needs no entitlement but costs you: when the subject is also `SystemLanguageModel`, nothing mitigates self-enhancement bias (PCC half-mitigates it).
 
 ---
 
 ### Pattern 10: The Evaluation Won't Compile
 
-Five errors specific to this framework:
+Four errors specific to this framework:
 
 | Error | Cause | Fix |
 |---|---|---|
-| `argument type '[any EvaluatorProtocol<…>]' does not conform to expected type 'EvaluatorProtocol'` | An **`if` without `else`** in the `evaluators` block. The dead `buildOptional` fires and returns an array that the variadic `buildBlock` can't consume. | Build the evaluator list outside the builder. |
-| `closure containing control flow statement cannot be used with result builder 'EvaluatorsBuilder'` | **`if/else`, `for`, or `if #available`** in the `evaluators` block. `@EvaluatorsBuilder` has no `buildEither`, no `buildArray`, no `buildLimitedAvailability` — so **no** conditional or loop of any kind compiles there. | Same — move the branching outside. |
-| `unsupported recursion for reference to type alias 'Evaluators'` | Declaring `var evaluators: Evaluators` makes associated-type resolution circular as soon as anything in the module touches `inputColumn`/`responseColumn` — which result triage does. Compiles fine alone; breaks the moment you add triage. | Spell the concrete type: `var evaluators: [any EvaluatorProtocol<ModelSample<T>, ModelSubject<T>>]`. Or add `typealias Sample` / `typealias Subject` to the struct. |
+| `closure containing control flow statement cannot be used with result builder 'EvaluatorsBuilder'` | **`if/else` (including `if #available … else`) or `for`** in the `evaluators` block. `@EvaluatorsBuilder` has no `buildEither` and no `buildArray`. An `if` (or `if #available`) **without** `else` compiles, through `buildOptional`. A `switch` fails too, with the generic `failed to produce diagnostic for expression`. | Build the list in a helper and write `return makeList()` in `evaluators`, without the `@EvaluatorsBuilder` attribute. Without `return`, the array goes through the builder and fails with the same generic diagnostic as `switch`. Or use an `if` with no `else`. |
+| `unsupported recursion for reference to type alias 'Evaluators' of type '…'` | Declaring `var evaluators: Evaluators` makes associated-type resolution circular once code in another file touches `inputColumn`/`responseColumn`/`expectedColumn`, which result triage does. Compiles alone, and can compile with the triage in the same file; breaks when the triage lives in a separate file. | Spell the concrete type: `var evaluators: [any EvaluatorProtocol<ModelSample<T>, ModelSubject<T>>]`. Or add `typealias Sample` / `typealias Subject` to the struct. |
 | `cannot convert value of type 'BookTags?' to expected argument type 'Optional<String>'` | You **omitted** `expected`. Its default argument is hard-typed `Optional<String>`, so omission only works when `ExpectedValue == String`. | Pass `expected: nil` explicitly. |
 | `generic parameter 'ExpectedValue' could not be inferred` | You passed `expected: nil` but didn't **name the generic** — `nil` carries no type information. | `ModelSample<BookTags>(prompt: "x", expected: nil)` |
 
@@ -372,11 +368,11 @@ Five errors specific to this framework:
 | Metric reads exactly `-1` | 2 — label mismatch, or 3 |
 | Tool metrics read `-1` (column present!), suite green | 3 — missing transcript / no expectations / unregistered aggregate |
 | CI green, model unavailable | 4 — empty denominator |
-| SIGABRT after `loadJSON` | 5 — lossy reload, typed API traps |
+| SIGABRT after `loadJSON` | 5 — lossy reload, some typed reads trap |
 | Judge scores everything the same | 6 — odd scale / vague levels / bundled dimension |
 | Kappa negative or nonsensical | 7 — uncalibrated judge, or positional misalignment |
-| Scores swing run to run | 8 — subject not greedy; judge can't be pinned |
-| SIGTRAP "missing required entitlement" | 9 — PCC, and `availability` lies |
+| Scores swing run to run | 8 — subject not greedy; judge sampling not pinned |
+| SIGTRAP on a PCC `respond()` (precondition failure) | 9 — missing PCC entitlement, and `availability` lies |
 | Won't compile | 10 — builder / typealias recursion / generic inference |
 | Fewer rows than samples | 11 — `JSONLoader` and `makeSamples` skip silently |
 
@@ -390,4 +386,4 @@ Five errors specific to this framework:
 
 ---
 
-**Platforms**: OS27, not tvOS
+**Platforms**: OS27, not tvOS. `SystemLanguageModel` is unavailable on watchOS, so there the Pattern 3 fix needs an explicit `LanguageModel` (watchOS note in the reference), and the Pattern 4 fix needs an availability check for the model you use; `PrivateCloudComputeLanguageModel().isAvailable` doesn't check the entitlement (Pattern 9).

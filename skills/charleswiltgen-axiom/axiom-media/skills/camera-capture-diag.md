@@ -12,7 +12,7 @@ Systematic troubleshooting for AVFoundation camera issues: frozen preview, wrong
 4. **Permissions** (denied, not requested)
 5. **Configuration** (wrong preset, missing input/output)
 
-**Always check threading and session state BEFORE debugging capture logic.** (For launch speed and recording sustainability, see Patterns 16-17.)
+**Always check threading and session state BEFORE debugging capture logic.** (For launch speed and recording sustainability, see Patterns 15-16.)
 
 ## Red Flags
 
@@ -24,17 +24,16 @@ Symptoms that indicate camera-specific issues:
 | Preview shows black screen | Session not started, permission denied, no camera input |
 | UI freezes when opening camera | `startRunning()` called on main thread |
 | Camera freezes on phone call | No interruption handling |
-| Preview rotated 90° wrong | Not using RotationCoordinator (iOS 17+) |
+| Preview rotated 90° wrong | Not using RotationCoordinator |
 | Captured photo rotated wrong | Rotation angle not applied to output connection |
 | Front camera photo not mirrored | This is correct! (preview mirrors, photo does not) |
 | "Camera in use by another app" | Another app has exclusive access |
 | Camera worked, then went black mid-session and never recovered | Runtime error posted to a notification nobody observed — see Step 5 |
-| Capture takes 2+ seconds | `photoQualityPrioritization` set to `.quality` |
-| Preview takes ~1s+ to appear at launch | All outputs initialize before first frame — no deferred start (iOS 26+) |
+| Capture is slow | `photoQualityPrioritization` set to `.quality` |
+| Preview slow to appear at launch | Outputs preview doesn't need initialize before the first frame — see Pattern 15 |
 | ProRes / high-bitrate recording drops frames | Non-deterministic file I/O or system pressure |
 | Session won't start, runtime error on start | `hardwareCost > 1.0` — configuration exceeds hardware budget |
-| Session won't start on iPad | Split View - camera unavailable |
-| Crash on older iOS | Using iOS 17+ APIs without availability check |
+| Session won't start on iPad | Split View or another multitasking mode, without multitasking camera access |
 
 ## Mandatory First Steps
 
@@ -116,9 +115,9 @@ NotificationCenter.default.addObserver(
 
 ### Step 5: Turn On the Error Channel — do this FIRST if the console is clean
 
-**A clean console is not evidence that capture is working.** `AVCaptureSession` reports most runtime failures through `NotificationCenter`, not by throwing. Configure it wrong and you get a thrown error; have it *fail while running* and you get a notification you never registered for. That is why "black preview, no error, everything prints fine" is the single most expensive camera symptom — the error was posted, and nobody was listening.
+**A clean console is not evidence that capture is working.** `AVCaptureSession` reports most runtime failures through `NotificationCenter`, not by throwing. Configure it wrong and you get a thrown error; have it *fail while running* and you get a notification you never registered for. That is why "black preview, no error, everything prints fine" is so hard to diagnose — the error was posted, and nobody was listening.
 
-Register all four before you debug anything else. Two minutes, and it converts silence into a named failure:
+Register all four before you debug anything else. It converts silence into a named failure:
 
 ```swift
 let c = NotificationCenter.default
@@ -146,11 +145,11 @@ c.addObserver(forName: AVCaptureSession.wasInterruptedNotification,
 }
 ```
 
-**A runtime error leaves the session stopped, and it does not restart itself.** Without an observer the camera stays black until the user force-quits and relaunches — they report "the camera broke", you cannot reproduce it, and there is no log. The handler must attempt recovery (reconfigure and `startRunning()` on your session queue), not just log.
+**A runtime error can leave the session stopped, and the automatic restart covers interruptions, not errors.** Without an observer the camera stays black until something rebuilds or restarts the session — they report "the camera broke", you cannot reproduce it, and there is no log. The handler must attempt recovery (reconfigure and `startRunning()` on your session queue), not just log.
 
 `didStopRunning` also fires for ordinary system causes — device sleep, screen lock — so a stop on its own is not a bug. It is a bug when it arrives with no interruption and no explanation.
 
-All four are iOS 4.0+ and **unavailable on watchOS**. `camera-auditor` checks for the runtime-error observer specifically; a FRAGILE score citing "dead-session silence" points here.
+All four are **unavailable on watchOS**. `camera-auditor` checks for the runtime-error observer specifically; a FRAGILE score citing "dead-session silence" points here.
 
 ## Decision Tree
 
@@ -180,21 +179,18 @@ Camera not working as expected?
 │  └─ Front camera "wrong" → See Pattern 10 (mirroring expected)
 │
 ├─ Capture too slow?
-│  ├─ 2+ seconds delay → See Pattern 11 (quality prioritization)
+│  ├─ Long delay (about a second or more) → See Pattern 11 (quality prioritization)
 │  └─ Slight delay → See Pattern 12 (deferred processing)
 │
 ├─ Launch too slow (preview late)?
-│  └─ See Pattern 16 (deferred start, iOS 26+)
+│  └─ See Pattern 15 (deferred start)
 │
 ├─ Recording drops frames / session unsustainable?
-│  └─ See Pattern 17 (hardware cost, system pressure, Pro Video Storage)
+│  └─ See Pattern 16 (hardware cost, system pressure, Pro Video Storage)
 │
-├─ Permission issues?
-│  ├─ Status: notDetermined → See Pattern 13 (request permission)
-│  └─ Status: denied → See Pattern 14 (settings prompt)
-│
-└─ Crash on some devices?
-   └─ See Pattern 15 (API availability)
+└─ Permission issues?
+   ├─ Status: notDetermined → See Pattern 13 (request permission)
+   └─ Status: denied → See Pattern 14 (settings prompt)
 ```
 
 ## Diagnostic Patterns
@@ -234,8 +230,6 @@ func startSession() {
 }
 ```
 
-**Time to fix**: 10 min
-
 ### Pattern 2: No Camera Input
 
 **Symptom**: `session.inputs.count = 0`
@@ -247,9 +241,9 @@ func startSession() {
 3. `canAddInput()` returned false
 4. Configuration not committed
 
-**Check cause 0 before reading further.** `AVCaptureDevice.default(for: .video)` returns `nil` on every Simulator — there is no camera hardware to discover, and no permission or session change makes one appear. The `guard` below therefore always fails there, so "No camera device found" on a Simulator is a device-testing problem, not a code problem. It is the single most common reason this message appears while following a camera tutorial, and it sends people hunting through permissions and session configuration for a fault that does not exist. Photo and video capture cannot be exercised in the Simulator at all — run on a device.
+**Check cause 0 before reading further.** `AVCaptureDevice.default(for: .video)` returns `nil` on every Simulator — there is no camera hardware to discover, and no permission or session change makes one appear. The `guard` below therefore always fails there, so "No camera device found" on a Simulator is a device-testing problem, not a code problem. The message sends people hunting through permissions and session configuration for a fault that does not exist. Photo and video capture cannot be exercised in the Simulator at all — run on a device.
 
-**Rewriting to `AVCaptureDevice.DiscoverySession` does not fix a nil device, and is the most common wrong turn here.** `default(for:)` is a thin convenience over the same enumeration `DiscoverySession` queries — where one returns `nil`, the other returns `[]`. The rewrite converts a thrown error into an empty array: identical failure, more code. `default(for:)` is not deprecated and not unreliable. Expect this suggestion under time pressure, from yourself or from a reviewer; the two-line disproof is cheaper than the rewrite:
+**Rewriting to `AVCaptureDevice.DiscoverySession` does not fix a nil device.** Both look for devices that are currently connected — where one returns `nil`, the other returns `[]`. The rewrite converts a `nil` into an empty array: identical failure, more code. `default(for:)` is not deprecated and not unreliable. Expect this suggestion under time pressure, from yourself or from a reviewer; the two-line disproof is cheaper than the rewrite:
 
 ```swift
 #if targetEnvironment(simulator)
@@ -294,8 +288,6 @@ session.beginConfiguration()
 session.commitConfiguration()
 ```
 
-**Time to fix**: 15 min
-
 ### Pattern 3: Preview Layer Not Connected
 
 **Symptom**: `isRunning = true`, inputs configured, but preview is black
@@ -323,11 +315,9 @@ previewLayer.videoGravity = .resizeAspectFill
 previewLayer.frame = view.bounds
 ```
 
-**Time to fix**: 10 min
-
 ### Pattern 4: Main Thread Blocking
 
-**Symptom**: UI freezes for 1-3 seconds when camera opens
+**Symptom**: UI freezes when the camera opens, for as long as `startRunning()` takes to start the session
 
 **Root cause**: `startRunning()` is a blocking call executed on main thread
 
@@ -350,8 +340,6 @@ func startSession() {
 }
 ```
 
-**Time to fix**: 15 min
-
 ### Pattern 5: Phone Call Interruption
 
 **Symptom**: Camera works, then freezes when phone call comes in
@@ -362,14 +350,12 @@ func startSession() {
 ```swift
 // Check if session is still running after returning from call
 print("Session running: \(session.isRunning)")
-// Will be false during active call, true after call ends
+print("Interrupted: \(session.isInterrupted)")   // true while the call holds the camera
 ```
 
 **Fix**: Add interruption observers (see camera-capture skill Pattern 5)
 
-**Key point**: Session AUTOMATICALLY resumes after interruption ends. You don't need to call `startRunning()` again. Just update your UI.
-
-**Time to fix**: 30 min
+**Key point**: When appropriate, the system restarts the session AUTOMATICALLY after the interruption ends, so you normally only update your UI. If `isRunning` is still `false` after `interruptionEndedNotification`, offer a Resume button that calls `startRunning()` on the session queue.
 
 ### Pattern 6: Split View Camera Unavailable
 
@@ -383,13 +369,18 @@ print("Session running: \(session.isRunning)")
 // InterruptionReason.videoDeviceNotAvailableWithMultipleForegroundApps
 ```
 
-**Fix**: Show appropriate UI message and resume when user exits Split View:
+**Fix**: Opt in to multitasking camera access where the session supports it, before it starts running. That removes this interruption:
+```swift
+if session.isMultitaskingCameraAccessSupported {
+    session.isMultitaskingCameraAccessEnabled = true
+}
+```
+
+It is supported only for apps with the `voip` background mode or the `com.apple.developer.avfoundation.multitasking-camera-access` entitlement. Otherwise, show a message and resume when the user returns to full screen:
 ```swift
 case .videoDeviceNotAvailableWithMultipleForegroundApps:
     showMessage("Camera unavailable in Split View. Use full screen.")
 ```
-
-**Time to fix**: 15 min
 
 ### Pattern 7: Thermal Pressure
 
@@ -404,21 +395,36 @@ print("Thermal state: \(ProcessInfo.processInfo.thermalState.rawValue)")
 // 0 = nominal, 1 = fair, 2 = serious, 3 = critical
 ```
 
-**Fix**: Reduce quality or show cooling message:
+**Fix**: Lower the frame rate while pressure is rising. By the time the interruption arrives, the camera has already stopped and stays stopped until the device cools:
 ```swift
-case .videoDeviceNotAvailableDueToSystemPressure:
-    // Reduce quality
-    session.sessionPreset = .medium
-    showMessage("Camera quality reduced due to device temperature")
+// Keep the observation in a property
+pressureObservation = camera.observe(\.systemPressureState, options: [.new]) { camera, _ in
+    let level = camera.systemPressureState.level
+    guard level == .serious || level == .critical,
+          camera.activeFormat.videoSupportedFrameRateRanges.contains(where: {
+              $0.minFrameRate <= 15 && 15 <= $0.maxFrameRate   // an unsupported rate raises
+          }) else { return }
+    do {
+        try camera.lockForConfiguration()
+        defer { camera.unlockForConfiguration() }
+        camera.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 15)
+    } catch {
+        print("Couldn't lower the frame rate: \(error)")
+    }
+}
 ```
 
-**Time to fix**: 20 min
+In the interruption handler, tell the user why the camera paused:
+```swift
+case .videoDeviceNotAvailableDueToSystemPressure:
+    showMessage("Camera paused until the device cools down")
+```
 
 ### Pattern 8: Preview Rotation Wrong
 
 **Symptom**: Preview is rotated 90° from expected
 
-**Root cause**: Not using RotationCoordinator (iOS 17+) or not observing updates
+**Root cause**: Not using RotationCoordinator or not observing updates
 
 **Diagnostic**:
 ```swift
@@ -427,8 +433,10 @@ print("Preview connection rotation: \(previewLayer.connection?.videoRotationAngl
 
 **Fix**:
 ```swift
-// Create and observe RotationCoordinator
+// Create and observe RotationCoordinator. Keep it in a property: a local one is
+// deallocated when the function returns, and the updates stop
 let coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: previewLayer)
+rotationCoordinator = coordinator
 
 // Set initial rotation
 previewLayer.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
@@ -438,8 +446,6 @@ observation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview) { 
     previewLayer?.connection?.videoRotationAngle = coord.videoRotationAngleForHorizonLevelPreview
 }
 ```
-
-**Time to fix**: 30 min
 
 ### Pattern 9: Captured Photo Rotation Wrong
 
@@ -466,8 +472,6 @@ func capturePhoto() {
 }
 ```
 
-**Time to fix**: 15 min
-
 ### Pattern 10: Front Camera Mirroring
 
 **Symptom**: Designer says "front camera photo doesn't match preview"
@@ -479,19 +483,20 @@ func capturePhoto() {
 - Captured photo is NOT mirrored (text reads correctly when shared)
 - This matches the system Camera app behavior
 
-**If business requires mirrored photos** (selfie apps):
+**If business requires mirrored photos** (selfie apps), mirror the photo output's connection:
 ```swift
-func mirrorImage(_ image: UIImage) -> UIImage? {
-    guard let cgImage = image.cgImage else { return nil }
-    return UIImage(cgImage: cgImage, scale: image.scale, orientation: .upMirrored)
+// Front camera only; set automaticallyAdjustsVideoMirroring back to true for the rear camera
+if let connection = photoOutput.connection(with: .video), connection.isVideoMirroringSupported {
+    connection.automaticallyAdjustsVideoMirroring = false   // or setting isVideoMirrored raises
+    connection.isVideoMirrored = true
 }
 ```
 
-**Time to fix**: 5 min (explanation) or 15 min (if mirroring required)
+Don't rebuild the image with `UIImage(cgImage:scale:orientation: .upMirrored)`: that discards the photo's own orientation, so a portrait shot can come out sideways.
 
 ### Pattern 11: Slow Capture (Quality Priority)
 
-**Symptom**: Photo capture takes 2+ seconds
+**Symptom**: Photo capture is slow, often a second or more per photo
 
 **Root cause**: `photoQualityPrioritization = .quality` requested in `AVCapturePhotoSettings` (the default is `.balanced`)
 
@@ -503,25 +508,20 @@ print("Max quality prioritization: \(photoOutput.maxPhotoQualityPrioritization.r
 
 **Fix**:
 ```swift
-var settings = AVCapturePhotoSettings()
+let settings = AVCapturePhotoSettings()
 
-// For fast capture (social/sharing)
+// For fast capture (social/sharing); .balanced, the default, suits general use
 settings.photoQualityPrioritization = .speed
-
-// For balanced (general use)
-settings.photoQualityPrioritization = .balanced
 
 // .quality needs the ceiling raised first:
 // photoOutput.maxPhotoQualityPrioritization = .quality (see camera-capture.md Pattern 1)
 ```
 
-**Time to fix**: 5 min
-
 ### Pattern 12: Deferred Processing
 
-**Symptom**: Want maximum responsiveness (zero-shutter-lag)
+**Symptom**: `.quality` captures hold up the next shot. (If the photo shows a moment *after* the tap, that is shutter lag: see Zero Shutter Lag in camera-capture.md Pattern 4a.)
 
-**Solution**: Enable deferred processing (iOS 17+)
+**Solution**: Enable deferred processing
 ```swift
 // Setting this while unsupported throws NSInvalidArgumentException — check support first
 if photoOutput.isAutoDeferredPhotoDeliverySupported {
@@ -532,8 +532,6 @@ if photoOutput.isAutoDeferredPhotoDeliverySupported {
 // - didFinishCapturingDeferredPhotoProxy fires *instead of* didFinishProcessingPhoto and yields the proxy (not the final image)
 // - the final image is rendered later in the Photo Library (PHAssetResource / PHImageManager)
 ```
-
-**Time to fix**: 30 min
 
 ### Pattern 13: Permission Not Requested
 
@@ -549,8 +547,6 @@ Task {
     }
 }
 ```
-
-**Time to fix**: 10 min
 
 ### Pattern 14: Permission Denied
 
@@ -574,30 +570,7 @@ func showSettingsPrompt() {
 }
 ```
 
-**Time to fix**: 15 min
-
-### Pattern 15: API Availability Crash
-
-**Symptom**: Crash on iOS 16 or earlier
-
-**Root cause**: Using iOS 17+ APIs without availability check
-
-**Fix**:
-```swift
-if #available(iOS 17.0, *) {
-    // Use RotationCoordinator
-    let coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: preview)
-} else {
-    // Fallback to deprecated videoOrientation
-    if let connection = previewLayer.connection {
-        connection.videoOrientation = .portrait
-    }
-}
-```
-
-**Time to fix**: 20 min
-
-### Pattern 16: Slow Camera Launch (Preview Appears Late)
+### Pattern 15: Slow Camera Launch (Preview Appears Late)
 
 **Symptom**: Noticeable blank preview after app launch; users miss the moment
 
@@ -613,21 +586,22 @@ if #available(iOS 17.0, *) {
 let t0 = CACurrentMediaTime()
 // ...after first preview frame renders:
 print("Launch to preview: \(CACurrentMediaTime() - t0)s")
-// ~1s without deferred start is typical; deferred start roughly halves it (WWDC 2026-303)
+// Compare against your own build without deferred start; Apple's demo app launched in
+// roughly half the time with it (WWDC 2026-303)
 ```
 
-**Fix** (iOS 26+): adopt deferred start — set `isDeferredStartEnabled = true` on every output not needed for preview, leave it `false` on the preview output, commit once, and pair with responsive capture so taps buffer while the photo output finishes initializing. Full pattern: camera-capture skill Pattern 8.
+**Fix**: check deferred start first. Apps linked on iOS 26 or later already run it automatically and defer photo and movie file outputs by default, so look for what defeats it. Set `isDeferredStartEnabled = true` (where `isDeferredStartSupported`) on the other outputs preview doesn't need, leave it `false` on the preview output, use manual mode if you render preview from a video data output, commit once, and pair with responsive capture so the photo output can buffer requests while it finishes initializing. Full pattern: camera-capture skill Pattern 8.
 
-**Time to fix**: 1 hour
-
-### Pattern 17: Recording Drops Frames / Unsustainable Session
+### Pattern 16: Recording Drops Frames / Unsustainable Session
 
 **Symptom**: High-data-rate recording (ProRes) stutters or drops frames; session stops after prolonged use
 
 **Diagnostic** (check in this order):
 ```swift
 // 1. Configuration over hardware budget? (> 1.0 won't even start — runtime error)
-print("hardwareCost: \(session.hardwareCost)")          // iOS 16+
+// A plain AVCaptureSession prints 0 unless it has 2+ video data outputs, or a movie file
+// output plus a video data output, so 0 there means "not computed", not "cheap"
+print("hardwareCost: \(session.hardwareCost)")
 // Multi-cam: also systemPressureCost (> 1.0 = will run, but not sustainably)
 
 // 2. System pressure rising during use?
@@ -640,18 +614,16 @@ print("pressure: \(device.systemPressureState.level), factors: \(device.systemPr
 2. Pressure rising → reduce frame rate, throttle GPU/Neural Engine work, minimize UI work
 3. ProRes file-write stutter on iOS 27 → adopt Pro Video Storage (pre-allocated, deterministic I/O) — camera-capture skill Pattern 9
 
-**Time to fix**: 30-60 min
-
-### Pattern 18: Controller Deallocated (Black Preview, No Error)
+### Pattern 17: Controller Deallocated (Black Preview, No Error)
 
 **Symptom**: Preview is black. No error, no exception, no log line. `start()` ran and appeared to succeed.
 
-The session is owned by a controller that went out of scope. When it deallocates, the session tears down and the preview layer keeps rendering its (now empty) backing layer. **Nothing reports this** — which is what makes it expensive: every visible signal says the code is correct, so people re-check permissions, presets, and layer wiring instead.
+The session is owned by a controller that went out of scope. Its delegates and observers go with it, along with anything its `deinit` stops, and the session itself goes too unless something else holds it. (A preview layer retains its `session`, so a layer that was already given this session keeps it alive; a preview given no session, or a second controller's unstarted one, stays black.) **Nothing reports this** — which is what makes it expensive: every visible signal says the code is correct, so people re-check permissions, presets, and layer wiring instead.
 
 Classic shape — the controller is a local, so it dies at the end of the initializer:
 
 ```swift
-// ❌ controller deallocates when init returns; preview goes black, silently
+// ❌ controller deallocates when init returns; nothing shows its session
 init() {
     let controller = CameraController()
     try? controller.start()
@@ -667,24 +639,21 @@ deinit { print("⚠️ CameraController deallocated — session torn down") }
 ```
 If that fires before the preview should have gone black, this is your bug and no session-configuration change will fix it.
 
-**Also check**: a `@StateObject`/`@State` rebuilt on every view update, a controller held only by a closure that has already run, and a `weak var` where the controller has no other owner.
-
-**Time to fix**: 5 min
+**Also check**: a view whose identity changes (a new `.id()`, or a move between `if` branches), which resets its `@StateObject`/`@State`, a controller held only by a closure that has already run, and a `weak var` where the controller has no other owner.
 
 ## Quick Reference Table
 
 | Symptom | Check First | Likely Pattern |
 |---------|-------------|----------------|
-| Black preview | Step 1 (session state) | 1, 2, 3, or 18 |
-| Black preview, no error at all | Add `deinit` print to the controller | 18 |
+| Black preview | Step 1 (session state) | 1, 2, 3, or 17 |
+| Black preview, no error at all | Add `deinit` print to the controller | 17 |
 | UI freezes | Step 2 (threading) | 4 |
 | Freezes on call | Step 4 (interruptions) | 5 |
 | Wrong rotation | Print rotation angle | 8 or 9 |
 | Slow capture | Print quality setting | 11 |
-| Slow launch | Time launch-to-preview | 16 |
-| Recording drops frames | hardwareCost + pressure state | 17 |
+| Slow launch | Time launch-to-preview | 15 |
+| Recording drops frames | hardwareCost + pressure state | 16 |
 | Denied access | Step 3 (permissions) | 14 |
-| Crash on old iOS | Check @available | 15 |
 
 ## Checklist
 
@@ -721,6 +690,6 @@ Before escalating camera issues:
 
 **WWDC**: 2021-10247, 2023-10105, 2026-303
 
-**Docs**: /avfoundation/avcapturesession, /avfoundation/avcapturesessionwasinterruptednotification
+**Docs**: /avfoundation/avcapturesession, /avfoundation/avcapturesession/wasinterruptednotification
 
 **Skills**: skills/camera-capture.md, skills/camera-capture-ref.md

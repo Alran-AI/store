@@ -65,18 +65,20 @@ NavigationStack {
         }
     }
 }
-// Recompile with Xcode 26 → Liquid Glass applied
+// Build with the current SDK → Liquid Glass applied
 ```
 
 #### ❌ DON'T: Override with Custom Backgrounds
 
 ```swift
 // ❌ Custom backgrounds interfere with Liquid Glass
-NavigationView { }
+NavigationStack { }
     .background(Color.blue.opacity(0.5)) // Breaks Liquid Glass effects
     .toolbar {
-        ToolbarItem { }
-            .background(LinearGradient(...)) // Overlays system effects
+        ToolbarItem {
+            Button("Add") { }
+                .background(LinearGradient(colors: [.blue, .purple], startPoint: .top, endPoint: .bottom)) // Overlays system effects
+        }
     }
 ```
 
@@ -94,9 +96,13 @@ NavigationView { }
 Liquid Glass adapts to: Reduce Transparency (frostier), Increase Contrast (black/white borders), Reduce Motion (no elastic animations). Verify legibility maintained under each setting and that custom elements provide fallback experiences. For detailed accessibility testing workflows, see `axiom-design (skills/liquid-glass.md)` discipline skill.
 
 ```swift
-app.launchArguments += ["-UIAccessibilityIsReduceTransparencyEnabled", "1",
-    "-UIAccessibilityButtonShapesEnabled", "1", "-UIAccessibilityIsReduceMotionEnabled", "1"]
+// In a UI test. The value must be the literal <true/>: "1" and "YES" do nothing.
+app.launchArguments += ["-EnhancedBackgroundContrastEnabled", "<true/>",  // Reduce Transparency
+    "-DarkenSystemColors", "<true/>",                                    // Increase Contrast
+    "-ReduceMotionEnabled", "<true/>", "-ButtonShapesEnabled", "<true/>"]
 ```
+
+These preference keys aren't documented by Apple, so have the app confirm the setting took (`UIAccessibility.isReduceTransparencyEnabled` and the like). Arguments named after the UIKit properties, such as `-UIAccessibilityIsReduceMotionEnabled`, have no effect.
 
 ### Avoid Overusing Liquid Glass
 
@@ -125,7 +131,7 @@ App icons now take on a design that's dynamic and expressive. Updates to the ico
 
 ### Platform Support
 
-Layered icons: iOS/iPadOS 26+, macOS Tahoe+, watchOS (circular mask). Appearance variants: default (light), dark, clear, tinted (Home Screen personalization).
+Layered icons: iOS, iPadOS, macOS, watchOS (circular mask). Appearance variants: default (light), dark, clear, tinted (Home Screen personalization).
 
 ### Design Principles
 
@@ -133,11 +139,11 @@ Design clean, simplified layers with solid fills and semi-transparent overlays. 
 
 ### Design Using Layers
 
-Three layers: foreground (primary elements), middle (supporting), background (foundation). Export each layer as PNG or SVG at @1x/@2x/@3x with transparency preserved.
+Three layers: foreground (primary elements), middle (supporting), background (foundation). Export each layer as SVG (PNG only for features SVG can't express) on the template canvas — 1024 × 1024 px for iPhone, iPad, and Mac, 1088 × 1088 px for Apple Watch — and don't export the canvas mask.
 
 ### Icon Composer
 
-Included in Xcode 26+ (also standalone from developer.apple.com/design/resources). Drag and drop layers, add optional background, adjust attributes (opacity, position, scale), preview with system effects and all appearance variants, export directly to asset catalog.
+Included in Xcode (also standalone from developer.apple.com/design/resources). Drag and drop layers, add optional background, adjust attributes (opacity, position, scale), preview with system effects and all appearance variants. Save the result as one Icon Composer file and add it to the Xcode project; it replaces the `AppIcon` asset catalog.
 
 ### Preview Against Updated Grids
 
@@ -151,7 +157,7 @@ Controls have refreshed look across platforms and come to life during interactio
 
 ### Updated Appearance
 
-Bordered buttons default to capsule shape (mini/small/medium on macOS retain rounded-rectangle). Knobs transform into glass during interaction; buttons morph into menus/popovers. `controlSize(.extraLarge)` (available since iOS 17) suits prominent controls; heights slightly taller on macOS. Use `controlSize(.small)` for backward-compatible high-density layouts. Standard controls adopt automatically — remove hard-coded `.frame()` dimensions.
+Bordered buttons default to capsule shape (mini/small/medium on macOS retain rounded-rectangle). Knobs transform into glass during interaction; buttons morph into menus/popovers. `controlSize(.extraLarge)` suits prominent controls; heights slightly taller on macOS. Use `controlSize(.small)` for high-density layouts. Standard controls adopt automatically — remove hard-coded `.frame()` dimensions.
 
 ### Review Updated Controls
 
@@ -167,15 +173,15 @@ Liquid Glass elements need breathing room. Use default `HStack` spacing (not `sp
 
 ### Optimize for Legibility with Scroll Edge Effects
 
-Use `.scrollEdgeEffectStyle(.hard, for: .top)` to obscure content scrolling beneath controls. System bars (toolbars, navigation bars, tab bars) adopt this automatically; custom bars need it explicitly.
+Use `.scrollEdgeEffectStyle(.hard, for: .top)` to obscure content scrolling beneath controls. System bars (toolbars, navigation bars, tab bars) adopt this automatically; register a custom bar with `.safeAreaBar(edge:)` (UIKit: `UIScrollEdgeElementContainerInteraction`) so content scrolling beneath it gets the edge effect.
 
 ### Align Control Shapes with Containers
 
-Use `ConcentricRectangle` (e.g. `.background(ConcentricRectangle().fill(.thinMaterial))`, or the `.rect(corners: .concentric)` shape sugar) to align control curvature with containers — creates concentric visual continuity from controls to sheets to windows to display. `ContainerRelativeShape` is the pre-26, rounded-rect-only equivalent; there is no `containerRelativeShape()` view modifier.
+Use `ConcentricRectangle` (e.g. `.background(ConcentricRectangle().fill(.thinMaterial))`, or the `.rect(corners: .concentric)` shape sugar) to align control curvature with containers — creates concentric visual continuity from controls to sheets to windows to display. `ContainerRelativeShape` is the older, rounded-rect-only equivalent; there is no `containerRelativeShape()` view modifier.
 
 ### New Button Styles
 
-iOS 26 adds dedicated glass button styles — prefer these over a raw `.glassEffect()` on a button:
+Dedicated glass button styles exist — prefer these over a raw `.glassEffect()` on a button:
 - `.glass` (`GlassButtonStyle`) — standard glass button
 - `.glassProminent` (`GlassProminentButtonStyle`) — emphasized/primary glass button
 - `.glass(_ glass: Glass)` — a configured glass button, e.g. `.buttonStyle(.glass(.regular.tint(.blue)))` (the `GlassButtonStyle(_:)` initializer is iOS 26.1+)
@@ -199,7 +205,7 @@ Maintain two distinct layers: **Navigation** (tab bar, sidebar, toolbar — Liqu
 
 ### Tab Bar Adapting to Sidebar
 
-Use `.tabViewStyle(.sidebarAdaptable)` (iOS 18+ / macOS 15+ / tvOS 18+ / visionOS 2+; watchOS unavailable) to let the tab bar adapt to sidebar on iPad/macOS while remaining a tab bar on iPhone. Transitions fluidly with adaptive window sizes.
+Use `.tabViewStyle(.sidebarAdaptable)` (unavailable on watchOS) to let the tab bar adapt to sidebar on iPad/macOS while remaining a tab bar on iPhone. Transitions fluidly with adaptive window sizes.
 
 ```swift
 TabView {
@@ -237,7 +243,7 @@ When glass extends edge-to-edge via `.ignoresSafeArea()`, use `.safeAreaPadding(
 // ✅ .safeAreaPadding(.horizontal, 20) — 20pt beyond safe areas
 ```
 
-Applies to: full-screen sheets with materials, edge-to-edge toolbars, floating panels, custom glass navigation bars. Requires iOS 17+. See `axiom-swiftui` (layout reference) for full `.safeAreaPadding()` vs `.padding()` guidance.
+Applies to: full-screen sheets with materials, edge-to-edge toolbars, floating panels, custom glass navigation bars. See `axiom-swiftui` (layout reference) for full `.safeAreaPadding()` vs `.padding()` guidance.
 
 Verify: content visible beneath sidebar/inspector, not cropped, peek-through looks intentional, properly inset from notch/Dynamic Island/home indicator.
 
@@ -256,7 +262,7 @@ NavigationSplitView {
 
 ### Automatically Minimize Tab Bar (iOS)
 
-Tab bars can recede when scrolling via `.tabBarMinimizeBehavior()` (iOS 26). Options: `.onScrollDown` (recommended for reading/media apps), `.onScrollUp`, `.automatic`, `.never`. Tab bar expands when scrolling in opposite direction.
+Tab bars can recede when scrolling via `.tabBarMinimizeBehavior()`. Options: `.onScrollDown` (recommended for reading/media apps), `.onScrollUp`, `.automatic`, `.never`. Tab bar expands when scrolling in opposite direction.
 
 ---
 
@@ -272,32 +278,23 @@ Menus now have consistent layout across iOS and macOS — icons on leading edge,
 
 #### Automatic Icon Adoption
 
+For menu items that perform standard actions, the system uses the menu item's **selector** to pick the icon, so menus get icons by using the standard selectors — UIKit's from `UIResponderStandardEditActions`, AppKit's the standard responder actions such as `cut:`, `copy:` and `paste:`:
+
 ```swift
-// ✅ Standard selectors get icons automatically
-Menu("Actions") {
-    Button(action: cut) {
-        Text("Cut")
-    }
-    Button(action: copy) {
-        Text("Copy")
-    }
-    Button(action: paste) {
-        Text("Paste")
-    }
-}
-// System uses selector to determine icon
-// cut() → scissors icon
-// copy() → documents icon
-// paste() → clipboard icon
+// ✅ UIKit: standard selectors get their icons automatically
+let menu = UIMenu(children: [
+    UICommand(title: "Cut", action: #selector(UIResponderStandardEditActions.cut(_:))),
+    UICommand(title: "Copy", action: #selector(UIResponderStandardEditActions.copy(_:))),
+    UICommand(title: "Paste", action: #selector(UIResponderStandardEditActions.paste(_:)))
+])
 ```
 
 #### Standard Selectors
-- `cut()` → ✂️ scissors
-- `copy()` → 📄 documents
-- `paste()` → 📋 clipboard
-- `delete()` → 🗑️ trash
-- `share()` → ↗️ share arrow
-- Many more...
+- `cut(_:)`, `copy(_:)`, `paste(_:)`, `delete(_:)`, `selectAll(_:)`
+- `find(_:)`, `rename(_:)`, `duplicate(_:)`, `move(_:)`, `export(_:)`, `printContent(_:)`
+- Full list: `UIResponderStandardEditActions`. There is no standard `share` selector.
+
+A SwiftUI `Button` runs a closure and has no selector, so give it the icon yourself with `Label` (below).
 
 #### Custom Actions
 ```swift
@@ -445,7 +442,7 @@ List(items) { item in
 
 ### Semantic Search Tabs
 
-For Tab API patterns including `Tab(role: .search)`, see `axiom-swiftui` navigation reference, Section 5 (Tab Navigation Integration).
+For Tab API patterns including `Tab(role: .search)`, see `axiom-swiftui (skills/nav-ref.md)`, "Tab + Navigation Integration".
 
 ---
 
@@ -457,8 +454,8 @@ Liquid Glass can have distinct appearance and behavior across platforms, context
 
 | Platform | Adoption | Key Requirement |
 |----------|----------|-----------------|
-| watchOS | Automatic on latest release, even without latest SDK | Use standard toolbar APIs and `.buttonStyle(.bordered)` from watchOS 10 |
-| tvOS | Focus-based — glass appears when controls gain focus (Apple TV 4K 2nd gen+) | Use `.focusable()` on standard controls; for custom controls, apply `.glassEffect()` with `@FocusState`-driven opacity |
+| watchOS | Automatic on latest release, even without latest SDK | Use standard toolbar APIs and `.buttonStyle(.bordered)` |
+| tvOS | Focus-based — glass appears when controls gain focus (Apple TV 4K 2nd gen+) | Standard controls adopt it automatically; apply `.glassEffect()` to custom controls yourself when they gain focus, detected with the standard focus APIs (`focusable(_:)`, `@FocusState` / `isFocused`) |
 
 ### visionOS: glassBackgroundEffect()
 
@@ -494,21 +491,21 @@ ZStack {
 }
 ```
 
-**Common issue**: Glass elements can clip or lose their effect at scroll view bounds. Use `.clipped()` on the scroll content (not the glass element) and ensure glass elements are outside the scroll view's hierarchy, not inside it.
+**Common issue**: A glass element inside a scroll view is cut off at the scroll view's edge, like any other view. To keep it whole, put it outside the scroll view (in an overlay, say), or add `.scrollClipDisabled()` to the scroll view.
 
 ### UIBlurEffect Migration Mapping
 
-| Legacy (Pre-iOS 26) | Liquid Glass Equivalent |
+| Legacy | Liquid Glass Equivalent |
 |---------------------|------------------------|
 | `UIBlurEffect(style: .systemMaterial)` | `.glassEffect()` (standard) |
 | `UIBlurEffect(style: .systemUltraThinMaterial)` | `.glassEffect(.clear)` (with conditions) |
 | `UIBlurEffect(style: .systemChromeMaterial)` | System toolbar/navigation glass (automatic) |
-| `UIVisualEffectView` with blur | Remove entirely — use `.glassEffect()` on SwiftUI view |
+| `UIVisualEffectView` with blur | UIKit: `UIVisualEffectView(effect: UIGlassEffect())` (group with `UIGlassContainerEffect`); SwiftUI: `.glassEffect()` |
 | `.background(.thinMaterial)` | `.glassEffect()` or keep material (adapts automatically) |
 | `.background(.ultraThinMaterial)` | `.glassEffect(.clear)` (with conditions) or keep material |
-| Custom `NSVisualEffectView` (macOS) | `.glassEffect()` or system components |
+| Custom `NSVisualEffectView` (macOS) | AppKit: `NSGlassEffectView`; SwiftUI: `.glassEffect()` or system components |
 
-**Migration steps**: (1) Remove `UIVisualEffectView`/`NSVisualEffectView` wrappers, (2) Replace with `.glassEffect()` on the SwiftUI view, (3) Test with Reduce Transparency to verify fallback, (4) Profile performance — glass effects use GPU compositing.
+**Migration steps**: (1) Swap the effect for your framework — UIKit: keep the `UIVisualEffectView` and set its effect to `UIGlassEffect()`; AppKit: replace `NSVisualEffectView` with `NSGlassEffectView`; SwiftUI: replace the material with `.glassEffect()`, (2) Test with Reduce Transparency to verify fallback, (3) Profile performance.
 
 ### Configuring the Glass Material
 
@@ -524,7 +521,7 @@ There are no material-named variants (no `.thin`/`.thick`); `tint`/`interactive`
 
 ### Combining and Morphing Custom Liquid Glass Effects
 
-Wrap multiple `.glassEffect()` views in `GlassEffectContainer(spacing:) { }` to optimize rendering, enable fluid morphing between glass shapes, and reduce compositor overhead. Use for nearby glass elements, morphing animations, and performance-critical interfaces.
+Wrap multiple `.glassEffect()` views in `GlassEffectContainer(spacing:) { }` to enable fluid morphing between glass shapes and improve rendering performance: the group needs only one sampling pass. Use for nearby glass elements, morphing animations, and performance-critical interfaces.
 
 Morphing between glass shapes uses a shared namespace:
 
@@ -550,7 +547,7 @@ Profile scrolling, animations, memory, and CPU with Instruments (Time Profiler, 
 
 ### Backward Compatibility
 
-Add `UIDesignRequiresCompatibility = true` to Info.plist to keep the pre-Liquid-Glass appearance temporarily (previous blur/material styles). The system ignores the key when the app is built with the 27 SDK and runs on OS 27; it still applies on 26.x (measured on iOS), and for apps still built with the 26 SDK. Migration strategy: audit in a build without the key, update incrementally, remove the key, and finish before or with the move to the 27 SDK. Details and the measured SDK × OS matrix: `skills/liquid-glass.md` (Backward Compatibility).
+Add `UIDesignRequiresCompatibility = true` to Info.plist to keep the pre-Liquid-Glass appearance temporarily (previous blur/material styles). In an app built with Xcode 27.3, the system ignores the key on OS 27; it still applies on 26.x (measured on iOS). Migration strategy: audit in a build without the key, update incrementally, remove the key. Details: `skills/liquid-glass.md` (Backward Compatibility).
 
 ---
 
@@ -570,7 +567,7 @@ Add `UIDesignRequiresCompatibility = true` to Info.plist to keep the pre-Liquid-
 - [ ] `.soft` style for gradual fade
 
 ### Controls and Shapes
-- [ ] `containerRelativeShape()` - Align control shapes with containers
+- [ ] `ConcentricRectangle` / `.rect(corners: .concentric)` - Align control shapes with containers
 - [ ] `.buttonStyle(.glass)` / `.glassProminent` - Glass button styles
 - [ ] `.borderedProminent` / `.bordered` button styles (also adapt to glass)
 - [ ] System colors with `.tint()` for adaptation
@@ -597,16 +594,16 @@ Add `UIDesignRequiresCompatibility = true` to Info.plist to keep the pre-Liquid-
 - [ ] Test with accessibility settings
 
 ### Backward Compatibility
-- [ ] `UIDesignRequiresCompatibility` in Info.plist only if needed, and adoption finished before or with the move to the 27 SDK (which ignores the key on OS 27)
+- [ ] `UIDesignRequiresCompatibility` in Info.plist only if needed (in an Xcode 27.3 build it applies only on OS 26.x; OS 27 ignores it)
 
 ---
 
 ## Audit Checklist
 
-Use this checklist when auditing app for Liquid Glass adoption. 30 highest-impact items grouped by category:
+Use this checklist when auditing app for Liquid Glass adoption. 29 highest-impact items grouped by category:
 
 ### Build and Test
-- [ ] Built with Xcode 26 SDK and run on latest platform releases
+- [ ] Built with the current SDK and run on latest platform releases
 - [ ] Tested with Reduce Transparency, Increase Contrast, and Reduce Motion
 - [ ] Performance profiled with Instruments (scrolling, animations, memory)
 
@@ -664,5 +661,5 @@ Use this checklist when auditing app for Liquid Glass adoption. 30 highest-impac
 
 ---
 
-**Platforms**: OS26, not visionOS (visionOS uses `glassBackgroundEffect`)
+**Platforms**: not visionOS (visionOS uses `glassBackgroundEffect`)
 **Xcode**: 26+

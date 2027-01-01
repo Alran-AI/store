@@ -76,6 +76,7 @@ Color/Font bans (ONLY when no brand is defined):
 - No oversaturated accent colors (saturation < 80%)
 
 Full ban reference: → references/anti-slop-rules.md
+Detect pass over a UI diff or page (10 items, grep or screenshot per item, pass/fail line each): → references/anti-slop-checklist.md
 
 ## 2. Design Tokens (Machine-Readable)
 
@@ -87,6 +88,8 @@ All design values MUST come from design-tokens.json (DTCG format).
 - Radius: Nested mathematical scale (6, 12, 16, 24, 40)
 
 Never guess spacing values. Never use arbitrary hex colors.
+StyleSeed or token-system requests route to `seed`; project tokens still win and DTCG stays the default format.
+Export existing CSS custom properties or Tailwind theme values to a DTCG `tokens.json` (mapping, example, validation): → references/dtcg-export.md
 
 ## 3. Motion & Physics
 
@@ -100,6 +103,7 @@ Never guess spacing values. Never use arbitrary hex colors.
 - Grain/noise filters on fixed pointer-events-none layers only
 
 Spring presets: → design-tokens.json > motion
+Scroll stories (pinned beats, frame-film, parallax): → `scroll-beat-kit` (`references/scrolltide-patterns.md`)
 Creative arsenal: → references/creative-arsenal.md
 Bento paradigm: → references/bento-paradigm.md
 
@@ -140,6 +144,17 @@ Silently validate ALL code against this before presenting to user:
 - [ ] Loading (skeleton, not spinner)?
 - [ ] Empty (friendly + next action)?
 - [ ] Error (recovery path)?
+
+After the build and before handoff, run the `design-router` finish gate (step 6: browser screenshots per width, PASS or recorded waiver).
+
+## Related design skills
+
+- `gemini-frontend-design` — opt-in web design direction with screenshot check
+- `design-control-loop` — interview to design an agentic control loop
+- `design-spells` — curated micro-interactions and delight details
+- `bdbdesignpro` — animation engine choice, DTCG motion tokens, motion a11y audit
+- `pb-redesign-app` — playbook: overhaul one app's UI from an audit
+- `ui-ux-pro-max` — palettes, typography and UX review guide
 
 ## 6. Harness Integration
 
@@ -186,7 +201,7 @@ Master orchestration skill for UI/UX design, enforcing high-agency design taste 
 
 <!-- aos:pack-index:start -->
 - **bdbdesignpro** — Choose animation engines, define DTCG motion tokens, add scroll effects and audit motion accessibility. Use for motion design work.
-- **bdb-ui-library** — Component and motion-icon lookup for UI work. In BDB projects routes to the BDB motion library first. Use when building UI, motion icons or loaders.
+- **bdb-ui-library** — Component and motion-icon lookup for UI work. Project's own library or tokens first; otherwise this library is one option. Use when building UI, motion icons or loaders.
 - **editable-design** — Fixed-canvas editable visual designs: posters, banners, covers with HTML/PNG output and a Design Replay. Use for poster.json projects, not websites.
 - **bdb-visual-edit** — Edit the source of a locally running app after a visual-edit item from plan-canvas. Posts a diff plan, edits one file after a yes. Not for remote sites.
 - **senior-frontend** — Use when building React components, optimizing Next.js performance, implementing accessibility, or reviewing frontend code quality for modern web applications.
@@ -199,13 +214,18 @@ Master orchestration skill for UI/UX design, enforcing high-agency design taste 
 - **web-performance-optimization** — Optimize website and web application performance including loading speed, Core Web Vitals, bundle size, caching strategies, and runtime performance
 - **wcag-audit-patterns** — Comprehensive guide to auditing web content against WCAG 2.2 guidelines with actionable remediation strategies.
 - **ux-persuasion-engineer** — Behavioral UX choice architecture, friction audits and commitment design to guide users without coercion. Use for conversion flows, onboarding or checkout.
-- **creative-direction** — Use before UI/UX, motion, visual identity or campaign work to find the insight and the idea, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. Not for final copy or media planning.
-- **seo** — Broad SEO audit across technical SEO, on-page, schema, sitemaps, content quality, AI readiness and GEO. Use as umbrella for a full SEO analysis or strategy.
+- **creative-direction** — Find the insight and idea before UI/UX, motion, identity or campaign work, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. Use before design work. Not for final copy or media planning.
+- **seo** — Broad SEO audit covering technical, on-page, schema, sitemaps, content, AI readiness and GEO. Use for a full SEO analysis or strategy.
 - **seo-audit** — Diagnose and audit SEO issues affecting crawlability, indexation, rankings, and organic performance.
 - **schema-markup** — Design, validate, and optimize schema.org structured data for eligibility, correctness, and measurable SEO impact.
 - **geo-fundamentals** — Generative Engine Optimization for AI search engines (ChatGPT, Claude, Perplexity).
 - **programmatic-seo** — Design and evaluate programmatic SEO strategies for creating SEO-driven pages at scale using templates and structured data.
 - **copywriting** — Write rigorous, conversion-focused marketing copy for landing pages and emails. Enforces brief confirmation and strict no-fabrication rules.
+- **design-router** — Route design work to 1 to 3 matching design skills by direction. Use when the user asks about design, UI, look and feel, which design skill, or landing page design.
+- **design-matrix** — Design matrix: a brand-neutral UI brief (tokens, contrast, states, motion, voice, checks) made before building UI. Use when a design matrix or design system brief is needed before building UI.
+- **apple-design-rules** — Calm, native, precise UI rules for web and app screens. Use when: Apple style, HIG, clean native feel, iOS design rules. Use when a UI should feel calm and precise.
+- **scroll-beat-kit** — Build scroll-driven pinned stories with four beats for scroll story, pinned scroll sections, beat or scroll-driven product story. Use when a page needs a pinned, scroll-timed sequence.
+- **seed** — Entry router for token-driven UI work with StyleSeed as token provider. Use for style seed, token seed, StyleSeed, or tokens.
 
 **Install:** `aos store install --pack web-design`
 <!-- aos:pack-index:end -->

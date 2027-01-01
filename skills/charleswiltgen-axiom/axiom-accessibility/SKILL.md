@@ -14,7 +14,7 @@ license: MIT
 > Available here: `skills/accessibility-auditor.md`.
 > Homed in another suite: `axiom-concurrency/skills/concurrency-auditor.md`, `axiom-data/skills/swiftdata-auditor.md`, `axiom-swiftui/skills/swiftui-nav-auditor.md`, `axiom-swiftui/skills/ux-flow-auditor.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -31,22 +31,24 @@ license: MIT
 | Color contrast (WCAG AA/AAA) | See `skills/accessibility-diag.md` |
 | Touch target sizes (< 44x44pt) | See `skills/accessibility-diag.md` |
 | Keyboard navigation (iPadOS/macOS) | See `skills/accessibility-diag.md` |
-| Button Shapes, Large Content Viewer, Full Keyboard Access, Switch Control | See `skills/accessibility-diag.md` |
+| Button Shapes / Show Borders, Large Content Viewer, Full Keyboard Access, Switch Control | See `skills/accessibility-diag.md` |
 | VoiceOver order broken after resize / column collapse; table & grid semantics | See `skills/accessibility-diag.md` |
 | Reduce Motion support | See `skills/accessibility-diag.md` |
-| Assistive Access (cognitive, iOS 17+) | See `skills/accessibility-diag.md` |
+| Assistive Access (cognitive) | See `skills/accessibility-diag.md` |
 | Accessibility Inspector workflows | See `skills/accessibility-diag.md` |
 | UX dead ends, dismiss traps | See `skills/ux-flow-audit.md` |
 | Buried CTAs, missing empty states | See `skills/ux-flow-audit.md` |
 | Missing loading/error states | See `skills/ux-flow-audit.md` |
 | Deep link dead ends | See `skills/ux-flow-audit.md` |
 | Accessibility dead ends (gesture-only) | See `skills/ux-flow-audit.md` |
-| watchOS-specific (VoiceOver rotor on Digital Crown, AssistiveTouch, Double Tap) | See `skills/watchos-a11y.md` |
+| watchOS-specific (VoiceOver, AssistiveTouch, Double Tap) | See `skills/watchos-a11y.md` |
 
 ## Cross-Suite Routes
 
 - Full watchOS development context → See axiom-watchos
-- Live accessibility validation on the simulator (set toggles, assert announcements) → `simulator-tester` agent + `xcui` — see axiom-tools (skills/xcui-ref.md)
+- Scoped simulator UI, session accessibility settings or native XCTest audit → `simulator-tester` and axiom-tools (skills/axui-ref.md)
+- Actual VoiceOver speech or one relative move → axiom-tools (skills/axui-ref.md, Actual speech is not element identity). Use independent VoiceOver-specific evidence or manual verification for a named focused element. Do not condition a move on a focus identity you cannot enforce.
+- Computed VoiceOver traversal → axiom-tools (skills/axui-ref.md). This is tree-derived evidence, never a replacement for actual utterances.
 - Asserting VoiceOver speech in an XCUITest (`XCUIDevice.shared.voiceOverService`, `OS27`) → axiom-testing (skills/ui-testing.md Pattern 7)
 
 ## Decision Tree
@@ -77,11 +79,11 @@ digraph accessibility {
 ```
 
 1. ANY VoiceOver, Dynamic Type (including tvOS Large Text), contrast, touch target, or WCAG issue → `skills/accessibility-diag.md`
-2. Assistive Access (cognitive disabilities, iOS 17+) → `skills/accessibility-diag.md`
+2. Assistive Access (cognitive disabilities) → `skills/accessibility-diag.md`
 3. Accessibility Nutrition Labels, or an App Review note about accessibility → `skills/accessibility-diag.md`
 4. Reading app: VoiceOver stops at paragraphs/pages, Speak Screen halts → `skills/accessibility-diag.md`
 5. UX dead ends, dismiss traps, buried CTAs, missing states → `skills/ux-flow-audit.md`
-6. watchOS-specific accessibility (rotor on Digital Crown, AssistiveTouch, Double Tap) → `skills/watchos-a11y.md`
+6. watchOS-specific accessibility (VoiceOver, AssistiveTouch, Double Tap) → `skills/watchos-a11y.md`
 7. Want automated accessibility scan? → `accessibility-auditor` agent or `/axiom:audit accessibility`
 
 ## Automated Scanning
@@ -111,10 +113,10 @@ digraph accessibility {
 |---------|---------|
 | "I'll add VoiceOver labels when I'm done building" | Accessibility is foundational, not polish. Retrofitting labels across a finished app takes far longer, and until they're done VoiceOver support can't be declared. |
 | "My app doesn't need accessibility" | All apps need accessibility. It isn't an App Store rule, but people who rely on VoiceOver or Larger Text can't use the app without it, and its Accessibility Nutrition Labels show that before they download. |
-| "Dynamic Type just needs .scaledFont" | Dynamic Type has 7 common violations. accessibility-diag catches them all. |
+| "Dynamic Type just needs .scaledFont" | Scaling fonts is half of it: fixed frames, line limits and horizontal rows still clip at accessibility sizes. accessibility-diag covers both. |
 | "Color contrast looks fine to me" | Visual assessment is unreliable. WCAG ratios require measurement. accessibility-diag validates. |
-| "UX issues are just polish" | UX dead ends cause 1-star reviews. They're defects, not enhancements. |
-| "The dismiss gesture handles it" | fullScreenCover has no dismiss gesture. That's the trap. |
+| "UX issues are just polish" | A dead end stops the user from finishing the task. That's a defect, not an enhancement. |
+| "The dismiss gesture handles it" | fullScreenCover has no dismiss gesture unless its content uses the zoom navigation transition. That's the trap. |
 
 ## Example Invocations
 

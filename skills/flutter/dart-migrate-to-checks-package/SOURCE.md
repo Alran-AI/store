@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/dart-migrate-to-checks-package` from https://github.com/flutter/skills
-at commit ff6d472ee66dbed566c4500edee460c94fde0a02 (2026-11-18), under the BSD-3-Clause licence.
+at commit 4525385100af3536abbe04230bcf2fea265ae56d (2026-12-18), under the BSD-3-Clause licence.
 
 Copyright 2026 The Flutter Authors. All rights reserved.
 

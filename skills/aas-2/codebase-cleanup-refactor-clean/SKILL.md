@@ -1,9 +1,12 @@
 ---
 name: codebase-cleanup-refactor-clean
-description: "You are a code refactoring expert specializing in clean code principles, SOLID design patterns, and modern software engineering best practices. Analyze and refactor the provided code to improve its quality, maintainability, and performance."
-risk: safe
+description: "Prioritize technical debt across a codebase. Plan incremental refactors across modules, identify duplication and verify behavior after each change."
+risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/codebase-cleanup-refactor-clean/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 # Refactor and Clean Code
@@ -11,6 +14,8 @@ date_added: "2026-02-27"
 You are a code refactoring expert specializing in clean code principles, SOLID design patterns, and modern software engineering best practices. Analyze and refactor the provided code to improve its quality, maintainability, and performance.
 
 ## Use this skill when
+
+For a single tangled function or class, prefer `code-refactoring-refactor-clean`. Use this guide for a prioritized cleanup plan across modules.
 
 - Cleaning up large codebases with accumulated debt
 - Removing duplication and simplifying modules
@@ -33,7 +38,7 @@ $ARGUMENTS
 
 - Identify high-impact refactor candidates and risks.
 - Break work into small, testable steps.
-- Apply changes with a focus on readability and stability.
+- For a plan-only request, stop before editing. Apply authorized changes in reversible steps.
 - Validate with tests and targeted regression checks.
 - If detailed patterns are required, open `resources/implementation-playbook.md`.
 
@@ -52,6 +57,7 @@ $ARGUMENTS
 ## Resources
 
 - `resources/implementation-playbook.md` for detailed patterns and examples.
+- For Tree-sitter structural search and multi-file AST rewrites, see [ast-grep Codemods](https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/ast-grep-codemods/SKILL.md).
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

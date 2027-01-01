@@ -32,7 +32,7 @@ Comprehensive guide to new SwiftUI features in iOS 26, iPadOS 26, macOS Tahoe, w
 
 ## System Requirements
 
-#### OS26, not tvOS
+**Platforms**: not tvOS
 
 ---
 
@@ -42,9 +42,9 @@ Comprehensive guide to new SwiftUI features in iOS 26, iPadOS 26, macOS Tahoe, w
 
 ### Automatic Adoption
 
-Recompile with iOS 26 SDK — navigation containers, tab bars, toolbars, toggles, segmented pickers, and sliders automatically adopt the new design. Bordered buttons default to capsule shape. Sheets get Liquid Glass background (remove any `presentationBackground` customizations).
+With no code changes, navigation containers, tab bars, toolbars, toggles, segmented pickers, and sliders automatically adopt the new design. Bordered buttons default to capsule shape. Sheets get Liquid Glass background (remove any `presentationBackground` customizations).
 
-### Toolbar APIs (iOS 26)
+### Toolbar APIs
 
 #### ToolbarSpacer
 
@@ -59,11 +59,11 @@ Recompile with iOS 26 SDK — navigation containers, tab bars, toolbars, toggles
 
 #### ToolbarItemGroup (Visual Grouping)
 
-Items in a `ToolbarItemGroup` share a single glass background "pill". `ToolbarItemPlacement` controls visual appearance: `confirmationAction` → `glassProminent` styling, `cancellationAction` → standard glass. Use `.sharedBackgroundVisibility(.hidden)` to exclude items (e.g., avatars) from group background.
+Items in a `ToolbarItemGroup` share a single glass background "pill". `ToolbarItemPlacement` says what an item does, and the system places it: use `confirmationAction` for the commit button and `cancellationAction` for dismiss. Apple documents an automatic accent background for `confirmationAction` only on macOS and Mac Catalyst; check how it renders on iOS, and apply `.buttonStyle(.glassProminent)` if it needs more emphasis. Use `.sharedBackgroundVisibility(.hidden)` to exclude items (e.g., avatars) from group background.
 
 #### Toolbar Morphing
 
-Attach `.toolbar {}` to individual views inside NavigationStack (not to NavigationStack itself). iOS 26 morphs between per-view toolbars during push/pop. Use `toolbar(id:)` with matching `ToolbarItem(id:)` across screens for items that should stay stable (no bounce):
+Attach `.toolbar {}` to individual views inside NavigationStack (not to NavigationStack itself). iOS 26 morphs between per-view toolbars during push/pop. Use `toolbar(id:)` with matching `ToolbarItem(id:)` across screens to keep items still. That works when both bars hold the same items; when one comes or goes, as "filter" does here, a matching item can still blur:
 
 ```swift
 // MailboxList
@@ -72,14 +72,14 @@ Attach `.toolbar {}` to individual views inside NavigationStack (not to Navigati
     ToolbarSpacer(.flexible, placement: .bottomBar)
     ToolbarItem(id: "compose", placement: .bottomBar) { Button("New Message") { } }
 }
-// MessageList — "filter" absent (animates out), "compose" stays stable
+// MessageList — "filter" absent (animates out)
 .toolbar(id: "main") {
     ToolbarSpacer(.flexible, placement: .bottomBar)
     ToolbarItem(id: "compose", placement: .bottomBar) { Button("New Message") { } }
 }
 ```
 
-**#1 gotcha**: Toolbar on NavigationStack = nothing to morph between.
+**Gotcha**: A toolbar on the NavigationStack itself shows no items.
 
 #### DefaultToolbarItem
 
@@ -90,7 +90,7 @@ DefaultToolbarItem(kind: .search, placement: .bottomBar)
 // Replaces system's default placement of matching kind
 ```
 
-Use in collapsed `NavigationSplitView` sidebar to specify which column shows search on iPhone. Wrap in `if #available(iOS 26.0, *)` for backward compatibility.
+Use in collapsed `NavigationSplitView` sidebar to specify which column shows search on iPhone.
 
 #### User-Customizable Toolbars
 
@@ -115,10 +115,10 @@ NavigationSplitView {
 // Use placement: .sidebar to restore sidebar-embedded search on iPad
 ```
 
-- `searchToolbarBehavior(.minimize)` — Compact search that expands on tap
-- `Tab(role: .search)` — Dedicated search tab; search field replaces tab bar. The role itself is iOS 18+, not new in 26. See swiftui-nav-ref Section 5.7
+- `searchToolbarBehavior(.minimize)` — Compact search that expands on tap; `.minimize` compiles only for iOS and visionOS
+- Search tab (`Tab(role: .search)`) — see swiftui-nav-ref Section 5.7
 
-#### Known Issue: `.onGeometryChange` breaks `Tab(role: .search)` morph on first activation
+#### Known Issue (iOS 26.0): `.onGeometryChange` breaks `Tab(role: .search)` morph on first activation
 
 **Symptom** On first activation of the search-role tab, the search field renders as a separate top bar (legacy `.navigationBarDrawer` placement) instead of morphing from the tab icon. The circular search-role icon still appears in the tab bar, so the visible failure is "two search affordances" rather than "no search." Subsequent activations render correctly.
 
@@ -130,13 +130,13 @@ NavigationSplitView {
 @State private var windowWidth: CGFloat = {
     UIApplication.shared.connectedScenes
         .compactMap { $0 as? UIWindowScene }
-        .first?.screen.bounds.width ?? 0
+        .first?.effectiveGeometry.coordinateSpace.bounds.width ?? 0
 }()
 ```
 
 For continuous size tracking, push the observer outside the TabView's coordinate space (sibling `Color.clear`) or read from a `GeometryReader` *above* the TabView.
 
-**Status** Reproduced on iOS 26.0. Retest on iOS 26.1+ — adjacent `tabViewBottomAccessory` AttributeGraph cycle bug ([Apple Forums 801431](https://developer.apple.com/forums/thread/801431)) was fixed in Xcode 26.1; this may be too. See `skills/nav-diag.md` Pattern 4e for full diagnosis, all 4 fix options, and verification steps.
+**Status** Reproduced on iOS 26.0, not on 26.5 or 27.3. Apply the fix only if you see the symptom. See `skills/nav-diag.md` Pattern 4e for full diagnosis, all the fix options, and verification steps.
 
 ### Glass Effect for Custom Views
 
@@ -153,8 +153,8 @@ Button("To Top", systemImage: "chevron.up") { scrollToTop() }
 ### Button & Control Changes
 
 - Capsule shape default for bordered buttons (override with `.buttonBorderShape(.roundedRectangle)`)
-- `.controlSize(.extraLarge)` — extra-large control size (available since iOS 17)
-- `.controlSize(.small)` on containers — Preserve pre-iOS 26 density
+- `.controlSize(.extraLarge)` — extra-large control size
+- `.controlSize(.small)` on containers — Denser controls
 - `.buttonStyle(.glass)` / `.glassProminent` / `.glass(.regular.tint(.blue))` — Glass button styles (the `GlassButtonStyle(_:)` initializer is iOS 26.1+)
 - `.buttonSizing(.automatic/.flexible/.fitted)` — Control button layout behavior
 - `Button(role: .close)` / `Button(role: .confirm)` — System-styled close/confirm
@@ -199,13 +199,13 @@ On iPhone Duo, concentricity follows each display's corner shape — `Concentric
 | `GeometryProxy.containerCornerInsets` | Insets of the container's corners, for manual layout near corners |
 | `GeometryProxy.concentricCornerRadii` / `concentricCornerRadii(in:)` `OS27` | Read back the resolved concentric radii for a frame without drawing a shape — for custom drawing (`Canvas`), animations, or a surface a `Shape` can't express (the result is optional) |
 
-There is no `.containerConcentric` corner style. Use `RoundedRectangle`/`Capsule` when the radius must not track the container; `ConcentricRectangle` supersedes `ContainerRelativeShape` (iOS 14, rounded-rect only) for concentric nesting.
+There is no `.containerConcentric` corner style. Use `RoundedRectangle`/`Capsule` when the radius must not track the container; `ConcentricRectangle` supersedes `ContainerRelativeShape` (rounded-rect only) for concentric nesting.
 
 ---
 
 ## Slider Enhancements
 
-iOS 26 adds custom tick marks, constrained selection ranges, current value labels, and thumb visibility control.
+Sliders support custom tick marks, constrained selection ranges, current value labels, and thumb visibility control.
 
 ### Slider Ticks
 
@@ -301,8 +301,8 @@ List(sections) { section in
 
 | API | Availability |
 |-----|--------------|
-| `sectionIndexLabel(_:)` | iOS, macOS, tvOS, watchOS, visionOS 26 |
-| `listSectionIndexVisibility(_:)` | iOS, watchOS, visionOS 26 — unavailable on macOS, tvOS |
+| `sectionIndexLabel(_:)` | All platforms |
+| `listSectionIndexVisibility(_:)` | iOS, watchOS, visionOS — unavailable on macOS, tvOS |
 
 Mind the asymmetry: `sectionIndexLabel` compiles on macOS and tvOS, but those platforms have no index to display it in, so the label is dead weight there.
 
@@ -321,7 +321,7 @@ List(groups) { group in
     }
     .sectionIndexLabel(group.letter)
 }
-.navigationLinkIndicatorVisibility(.hidden)   // iOS 17+
+.navigationLinkIndicatorVisibility(.hidden)
 ```
 
 ### Section Margins (`listSectionMargins`)
@@ -335,13 +335,13 @@ Section("Recents") {
 
 `listSectionMargins(_ edges: Edge.Set = .all, _ length: CGFloat?)`. Default margins derive from the list style, list section spacing, and the list's content margins; **this modifier overrides all of that completely** for the edges named, leaving other edges unchanged. For sections with headers or footers, the margins apply around those, not just the rows.
 
-iOS 26 and visionOS 26 only — unavailable on macOS, tvOS and watchOS.
+iOS and visionOS only — unavailable on macOS, tvOS and watchOS.
 
 Unlike `.padding()`, `length` here has **no default**, so the argument is mandatory — but `nil` is a legal value and restores the system margins. Mandatory argument, not mandatory number. Reach for a real value only when the system's section margins are demonstrably wrong; see axiom-design (skills/hig.md), "What spacing, padding, or margin value should I use?".
 
 ### dataDetection OS27
 
-`.dataDetection(_:options:)` makes detected data in a view's text content tappable — links, emails, phone numbers, postal addresses, calendar events, money, measurements, flight/shipment numbers, payment IDs. **iOS / watchOS / visionOS 27, and native macOS with the Xcode 27.3 SDK** — the 27.3 macOS SDK adds the `_DataDetection_SwiftUI` overlay, annotated `macOS 27.2`, but **macOS 27.2 (26B123) doesn't ship it**: loading its install name fails with `no such file`. macOS 27.3 (26C5035r) ships it, and the modifier renders there (measured through `ImageRenderer`; tapping not tested). Gate on `if #available(macOS 27.3, *)`, not the annotation's 27.2. A macOS deployment target of 27.2 links the overlay strongly (`LC_LOAD_DYLIB`; weakly at a 26.0 target, measured), so an app targeting exactly 27.2 that uses it won't launch on macOS 27.2 (dyld rejects a missing strong-linked library; not run on 27.2): target 27.3, or below 27.2 with the `#available` gate. With Xcode 27.2 it doesn't exist on macOS (`value of type 'Text' has no member 'dataDetection'`). **Mac Catalyst still has no overlay** in the 27.3 SDK (`no such module '_DataDetection_SwiftUI'`), although the interface's `@available` names `macCatalyst 27.2`. Gate with `#if !targetEnvironment(macCatalyst) && !os(tvOS)` (and `!os(macOS)` while you still build with Xcode 27.2): `#available` can't exclude a platform. When deploying below 27 (macOS: below 27.2; a 27.2 target isn't viable, above), also wrap the call in `if #available(iOS 27, watchOS 27, visionOS 27, macOS 27.3, *)`. SwiftUI equivalent of UIKit's `UITextView.dataDetectorTypes`, backed by the semantic `DataDetector` engine (not legacy `NSDataDetector`).
+`.dataDetection(_:options:)` makes detected data in a view's text content tappable — links, emails, phone numbers, postal addresses, calendar events, money, measurements, flight/shipment numbers, payment IDs. **iOS / watchOS / visionOS 27, and native macOS 27.3** — the macOS SDK has a `_DataDetection_SwiftUI` overlay, annotated `macOS 27.2`, but **macOS 27.2 doesn't ship it**: loading its install name fails with `no such file`. macOS 27.3 ships it, and the modifier renders there (measured through `ImageRenderer`; tapping not tested). Gate on `if #available(macOS 27.3, *)`, not the annotation's 27.2. A macOS deployment target of 27.2 links the overlay strongly (`LC_LOAD_DYLIB`; weakly at a 26.0 target, measured), so an app targeting exactly 27.2 that uses it won't launch on macOS 27.2 (dyld rejects a missing strong-linked library; not run on 27.2): target 27.3, or below 27.2 with the `#available` gate. **Mac Catalyst has no overlay** (`no such module '_DataDetection_SwiftUI'`), although the interface's `@available` names `macCatalyst 27.2`. Gate with `#if !targetEnvironment(macCatalyst) && !os(tvOS)`: `#available` can't exclude a platform. When deploying below 27 (macOS: below 27.2; a 27.2 target isn't viable, above), also wrap the call in `if #available(iOS 27, watchOS 27, visionOS 27, macOS 27.3, *)`. SwiftUI equivalent of UIKit's `UITextView.dataDetectorTypes`, backed by the semantic `DataDetector` engine (not legacy `NSDataDetector`).
 
 ```swift
 // From the _DataDetection_SwiftUI cross-import overlay
@@ -349,7 +349,7 @@ Text(message).dataDetection()                              // .all
 Text(message).dataDetection([.link, .phoneNumber, .calendarEvent])
 ```
 
-`DataDetector.MatchType` (DataDetection, iOS 26+): `.link`, `.emailAddress`, `.phoneNumber`, `.postalAddress`, `.calendarEvent`, `.moneyAmount`, `.measurement`, `.flightNumber`, `.shipmentTrackingNumber`, `.paymentIdentifier`, `.all`. `Options` supplies document date/timeZone/languageCode/region for relative parsing. For non-UI detection use `String.dataDetectorMatches(_:options:)` (async sequence of `DataDetector.Match`); in 27 the whole `Match` tree also gains `Codable`/`Hashable`.
+`DataDetector.MatchType` (DataDetection): `.link`, `.emailAddress`, `.phoneNumber`, `.postalAddress`, `.calendarEvent`, `.moneyAmount`, `.measurement`, `.flightNumber`, `.shipmentTrackingNumber`, `.paymentIdentifier`, `.all`. `Options` supplies document date/timeZone/languageCode/region for relative parsing. For non-UI detection use `String.dataDetectorMatches(_:options:)` (async sequence of `DataDetector.Match`); in 27 the whole `Match` tree also gains `Codable`/`Hashable`.
 
 ### onOpenURL Enhancement
 
@@ -361,49 +361,18 @@ Text(message).dataDetection([.link, .phoneNumber, .calendarEvent])
 
 ### searchToolbarBehavior
 
-See `skills/search-ref.md` for foundational `.searchable` APIs. iOS 26 adds:
+See `skills/search-ref.md` for foundational `.searchable` APIs. For compact search on iOS and visionOS (`.minimize` is unavailable on macOS, tvOS and watchOS):
 
 ```swift
 .searchable(text: $searchText)
 .searchToolbarBehavior(.minimize)  // Compact button, expands on tap
 ```
 
-Also: `.searchPresentationToolbarBehavior(.avoidHidingContent)` (iOS 17.1+) keeps title visible during search.
-
-**Backward-compatible wrapper** for apps targeting iOS 18+26:
-
-```swift
-extension View {
-    @ViewBuilder func minimizedSearch() -> some View {
-        if #available(iOS 26.0, *) {
-            self.searchToolbarBehavior(.minimize)
-        } else { self }
-    }
-}
-
-// Usage
-.searchable(text: $searchText)
-.minimizedSearch()
-```
-
-**Availability pattern for toolbar items**:
-
-```swift
-.toolbar {
-    if #available(iOS 26.0, *) {
-        DefaultToolbarItem(kind: .search, placement: .bottomBar)
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-    }
-    ToolbarItem(placement: .bottomBar) {
-        NewNoteButton()
-    }
-}
-.searchable(text: $searchText)
-```
+Also: `.searchPresentationToolbarBehavior(.avoidHidingContent)` keeps title visible during search.
 
 **Button roles, GlassButtonStyle, buttonSizing** — See Liquid Glass Design System section above.
 
-### lineHeight (iOS 26)
+### lineHeight
 
 Sets the baseline-to-baseline distance between text lines. More intuitive than `.lineSpacing()` which measures bottom-of-line to top-of-next-line.
 
@@ -444,11 +413,11 @@ s.lineHeight = .loose
 
 #### Comparison with Existing APIs
 
-| API | Measures | Available |
-|-----|----------|-----------|
-| `.lineHeight()` | Baseline to baseline | iOS 26+ |
-| `.lineSpacing()` | Bottom of line to top of next | iOS 13+ |
-| `.font(.body.leading(.tight))` | Font-level leading preset | iOS 14+ |
+| API | Measures |
+|-----|----------|
+| `.lineHeight()` | Baseline to baseline |
+| `.lineSpacing()` | Bottom of line to top of next |
+| `.font(.body.leading(.tight))` | Font-level leading preset |
 
 **Cross-reference** `axiom-design (skills/typography-ref.md)` — Full typography system including Dynamic Type, tracking, and internationalization
 
@@ -500,7 +469,7 @@ NavigationSplitView {
 ### Synchronized Window Resize Animations
 
 ```swift
-.windowResizeAnchor(.topLeading) // macOS 26+ only — a View modifier, not a Scene one
+.windowResizeAnchor(.topLeading) // macOS only — a View modifier, not a Scene one
 
 // SwiftUI now synchronizes animation between content view size changes
 // and window resizing - great for preserving continuity when switching tabs
@@ -515,7 +484,7 @@ NavigationSplitView {
 #### Massive gains for large lists
 
 - **6x faster loading** for lists of 100,000+ items on macOS
-- **16x faster updates** for large lists
+- **Up to 16x faster updates** for the same lists
 - Even bigger gains for larger lists
 - Improvements benefit all platforms (iOS, iPadOS, watchOS)
 
@@ -523,7 +492,7 @@ NavigationSplitView {
 List(trips) { trip in // 100k+ items
     TripRow(trip: trip)
 }
-// Loads 6x faster, updates 16x faster on macOS (iOS 26+)
+// Loads 6x faster, updates up to 16x faster on macOS
 ```
 
 ### Scrolling Performance
@@ -673,7 +642,7 @@ struct SunPositionView: View {
 }
 ```
 
-`Alignment3D` is not an `Alignment`, so it cannot be passed to `.overlay(alignment:)`. Depth-aware placement goes through `.spatialOverlay(alignment:content:)`, which takes an `Alignment3D` and is visionOS 26+.
+`Alignment3D` is not an `Alignment`, so it cannot be passed to `.overlay(alignment:)`. Depth-aware placement goes through `.spatialOverlay(alignment:content:)`, which takes an `Alignment3D` and is visionOS-only.
 
 ### Manipulable Modifier
 
@@ -715,7 +684,7 @@ Scene bridging allows your UIKit and AppKit lifecycle apps to interoperate with 
 - `MenuBarExtra` (macOS)
 - `ImmersiveSpace` (visionOS)
 - `RemoteImmersiveSpace` (macOS → Vision Pro)
-- `AssistiveAccess` (iOS 26)
+- `AssistiveAccess` (iOS)
 
 ### Scene Modifiers
 
@@ -850,44 +819,24 @@ popover.components[PresentationComponent.self] = PresentationComponent(
 
 ## WebView & WebPage
 
-### Overview
+WebKit adds SwiftUI-native `WebView` and `WebPage`. **Platforms**: not watchOS/tvOS. tvOS has no `WKWebView` at all; for script evaluation there use JavaScriptCore (see `axiom-swift (skills/tvos.md)`).
 
-WebKit now provides full SwiftUI APIs for embedding web content, eliminating the need to drop down to UIKit.
-
-### WebView
-
-#### Display web content
-
-```swift
-import WebKit
-
-struct ArticleView: View {
-    let articleURL: URL
-
-    var body: some View {
-        WebView(url: articleURL)
-    }
-}
-```
-
-### WebPage (Observable Model)
-
-#### Rich interaction with web content
+`WebView(url:)` (takes `URL?`) displays a page; `WebView(page)` with a `WebPage` (`@Observable`; `title` is a non-optional `String`, `url` is `URL?`) gives you state and control:
 
 ```swift
 import WebKit
 
 struct InAppBrowser: View {
+    let articleURL: URL
     @State private var page = WebPage()
 
     var body: some View {
         VStack {
-            Text(page.title.isEmpty ? "Loading…" : page.title)
+            Text(page.isLoading ? "Loading…" : page.title)
 
             WebView(page)
-                .ignoresSafeArea()  // full-bleed ONLY — see the NavigationStack note below
                 .onAppear {
-                    page.load(URLRequest(url: articleURL))
+                    if page.url == nil { page.load(articleURL) }
                 }
 
             HStack {
@@ -905,58 +854,155 @@ struct InAppBrowser: View {
 }
 ```
 
-#### WebPage features
-- History navigation via `backForwardList` (`backList` / `forwardList` / `currentItem`) + `load(_ item:)` — there are no `goBack()`/`goForward()`/`canGoBack`/`canGoForward` members
-- Access page properties (`title` is a non-optional `String`, `url` is `URL?`, `estimatedProgress`)
-- Observable — SwiftUI views update automatically
+**Keep the buttons in a view that also reads `isLoading`.** Before WebKit 27.3, changes to `backForwardList` aren't observed (184634983, fixed in Safari 27.3). Measured on the iOS 26.5 simulator: the list is right whenever it's read, but a view that reads only `backForwardList` never re-renders, so its Back button stays disabled. This sample stays current there because the same body also reads `page.isLoading`; reading `page.url` instead lagged one navigation. On the iOS 27.3 simulator, a list-only view updates too. macOS 26 should get the fix with the Safari 27.3 update (release notes; not measured).
 
 ### WebView view modifiers
 
-Ten modifiers ship in this family. Nine of them are `iOS 26.0` / `macOS 26.0`; the tenth, `webViewContextMenu(_:)`, is macOS-only.
+Ten modifiers ship in this family. Nine of them are available on iOS, macOS, and visionOS (not watchOS or tvOS); the tenth, `webViewContextMenu(menu:)`, is macOS-only.
 
 | Modifier | Argument |
 |---|---|
 | `webViewScrollPosition(_:)` | `Binding<ScrollPosition>` — read/restore scroll offset |
 | `webViewOnScrollGeometryChange(for:of:action:)` | observes the internal scroll view's `ScrollGeometry` |
-| `webViewScrollInputBehavior(_:for:)` | `ScrollInputBehavior` + `ScrollInputKind` — **not usable on iOS**, see below |
+| `webViewScrollInputBehavior(_:for:)` | `ScrollInputBehavior` + `ScrollInputKind` — **visionOS-only in practice**, see below |
 | `webViewContentBackground(_:)` | `Visibility` — whether the web content paints its own background |
 | `webViewBackForwardNavigationGestures(_:)` | `.automatic` / `.enabled` / `.disabled` |
 | `webViewMagnificationGestures(_:)` | `.automatic` / `.enabled` / `.disabled` |
 | `webViewLinkPreviews(_:)` | `.automatic` / `.enabled` / `.disabled` |
 | `webViewElementFullscreenBehavior(_:)` | `.automatic` / `.enabled` / `.disabled` |
 | `webViewTextSelection(_:)` | any `TextSelectability` |
-| `webViewContextMenu(_:)` | `ViewBuilder` closure over the activated element info — macOS only |
+| `webViewContextMenu(menu:)` | `ViewBuilder` closure over the activated element info — macOS only |
 
 **These modifiers carry no doc comments in the SDK.** Signatures and availability are verifiable; Apple's stated semantics are not. Treat behavioral claims below as ranked suspects to test, not as guarantees.
 
-#### `webViewScrollInputBehavior` is uncallable on iOS
+#### `webViewScrollInputBehavior` is visionOS-only in practice
 
-The modifier is available on iOS 26, but every member of its `ScrollInputKind` argument — `handGestureShortcut`, `look`, `look(axes:)` — is `@available(iOS, unavailable)` (watchOS and visionOS respectively). There is no iOS-constructible value to pass. It is not the fix for an iOS scrolling problem; don't spend time on it.
+It compiles on iOS and macOS, but every `ScrollInputKind` value is unavailable there (`handGestureShortcut` is watchOS-only; `look` and `look(axes:)` are visionOS-only), so nothing can be passed. It is not the fix for an iOS or macOS scrolling problem.
 
 #### WebView inside NavigationStack
 
 A `WebView` owns an internal scroll view, and a navigation container computes safe-area insets so content scrolls under the bar. Those two facts collide, and the collisions look like "scrolling is broken."
 
-- **`.ignoresSafeArea()` is the first thing to remove.** It is correct for a full-bleed presentation and wrong inside a `NavigationStack` with a toolbar — it discards the insets the stack just computed, and the internal scroll view's content inset is what suffers. The `InAppBrowser` example above is the full-bleed shape.
+- **`.ignoresSafeArea()` is the first thing to remove.** It is correct for a full-bleed presentation and wrong inside a `NavigationStack` with a toolbar — it discards the insets the stack just computed, and the internal scroll view's content inset is what suffers.
 - **Bar looks wrong rather than scrolling?** Try `webViewContentBackground(.hidden)`. If the web content paints an opaque background there is nothing for the bar material or scroll-edge effect to sample.
 - **Diagnose with `webViewOnScrollGeometryChange`** rather than guessing. It reports the real `ScrollGeometry`, which turns "feels wrong" into whether `contentInsets` is off by exactly the bar height.
 
-**Toolbar requires a navigation container.** `.toolbar` and `.navigationTitle` render into a `NavigationStack` / `NavigationSplitView` (or a sheet with its own stack). Outside one they silently do nothing — so toolbar chrome around a `WebView` means accepting the stack's inset management, not avoiding it.
+**On iOS, toolbar requires a navigation container.** `.toolbar` and `.navigationTitle` render into a `NavigationStack` / `NavigationSplitView` (or a sheet with its own stack). Outside one they silently do nothing — so toolbar chrome around a `WebView` means accepting the stack's inset management, not avoiding it.
 
 #### Form-submission hook + navigation tweaks OS27
 
-`WebPage.NavigationDeciding` gains `willSubmit(formInfo:) async` (default no-op), observing form submissions: `WebPage.FormInfo` (`@MainActor`, so implicitly `Sendable`) carries `targetFrame` / `sourceFrame` (`FrameInfo`), `submissionURL`, `httpMethod`, and `formValues: [String: String]`. `WebPage.NavigationPreferences` adds `alternateRequest: URLRequest?`, `overrideReferrer: String?`, `isGlobalPrivacyControlEnabled: Bool`, and `allowsJSHandleCreationInPageWorld: Bool`. Confirmed on iOS 27, macOS 27, and visionOS 27 (re-verified on the 27.0 SDK); **not watchOS/tvOS**, which are marked `unavailable` explicitly.
+`WebPage.NavigationDeciding` gains `willSubmit(formInfo:) async` (default no-op), observing form submissions: `WebPage.FormInfo` carries `targetFrame` / `sourceFrame` (`FrameInfo`), `submissionURL`, `httpMethod`, and `formValues: [String: String]`. `WebPage.NavigationPreferences` adds `alternateRequest: URLRequest?`, `overrideReferrer: String?`, `isGlobalPrivacyControlEnabled: Bool`, and `allowsJSHandleCreationInPageWorld: Bool`. iOS, macOS, and visionOS 27.
 
-As of beta 5 — still true in the 27.0 SDK — the iOS SDK stamps **real versions for all three platforms** — `@available(macOS 27.0, iOS 27.0, visionOS 27.0, *)`. Through beta 4 it wrote `macOS 9999, visionOS 9999` (the cross-SDK "not yet stamped" sentinel), so an availability check written against an early-beta SDK may be narrower than what actually ships.
+### WebPage is not WKWebView
 
-**tvOS**: WebView and WebPage are **not available on tvOS**. tvOS has no WKWebView at all. For web content parsing on tvOS, use JavaScriptCore. See `axiom-swift (skills/tvos.md)` for alternatives.
+Models routinely write `WKWebView` API, or plausible inventions, against `WebPage`. None of these exist:
 
-### Advanced WebKit Features
+| Written | Real API |
+|---|---|
+| `page.goBack()`, `goForward()`, `canGoBack`, `canGoForward` | `page.load(item)` with `backForwardList.backList.last` / `forwardList.first`; disable on `backList.isEmpty` / `forwardList.isEmpty` |
+| `page.loadFileURL(_:allowingReadAccessTo:)` | none; serve local files through a `URLSchemeHandler` (below) |
+| `page.navigationDecider = …`, `.webViewNavigationDecider(…)` | pass it to `WebPage(configuration:navigationDecider:)` |
+| `WebPage(configuration: WKWebViewConfiguration)` | `WebPage.Configuration`, a value type copied at init, so assigning its fields later does nothing; its `userContentController` is a shared object, so scripts and handlers added to it later do apply. `WebPage` has no `configuration` property |
+| `decidePolicyFor(navigationAction:preferences:)` | `decidePolicy(for:preferences:)`; the wrong name compiles silently (below) |
+| `WebPage.NavigationDecision` | returns `WKNavigationActionPolicy` / `WKNavigationResponsePolicy` |
+| `NavigationAction.targetFrame` | `NavigationAction.target` (`FrameInfo?`) |
+| `response.isForMainFrame`, `response.canShowMIMEType` | only `response.response` and `response.canShowMimeType` |
+| `URLSchemeHandler.transactions(for:)` | `reply(for:)` |
+| `page.userContentController` | `config.userContentController.add(_:contentWorld:name:)`, in your script's `.world(name:)`, not `.page`: a handler is callable from every frame in its world (`addScriptMessageHandler(_:contentWorld:name:)` is the `WKScriptMessageHandlerWithReply` form); the controller retains the handler strongly, so the handler holds the page or its owner only `weak` |
+| `page.evaluateJavaScript(_:)` | `callJavaScript(_:arguments:in:contentWorld:)`; the string is a function body, so `return` the value (`"document.title"` returns `nil`); pass values as `arguments`, never interpolated |
 
-- Custom user agents
-- JavaScript execution
-- Custom URL schemes
-- And more
+**A misnamed decider method fails silently.** Every `NavigationDeciding` requirement has a default, so a near-miss name (`decidePolicyFor(navigationAction:preferences:)`, a dropped `inout`) compiles with no warning and is never called; the default allows the navigation, so an allowlist or new-window handler in it does nothing. Log from the decider once and confirm it fires. `WKNavigationDelegate` near-misses usually warn "nearly matches optional requirement"; treat that warning as a defect. Prefer `func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy` over the `decisionHandler:` form (no handler to forget or call twice), and implement it or the `preferences:` variant, not both: with the `preferences:` variant present, the other is never called.
+
+**New-window links.** `WebPage` has no new-window API. A `target="_blank"` link reaches the decider with `action.target == nil`, and returning `.allow` does nothing; the page stays where it was. Load the request in place or open it externally, and return `.cancel`. Make the decider a class with a `weak` page: the page keeps its own copy of a struct decider, so setting `page` after init never reaches it, and the page retains its decider, so a strong back-reference leaks both.
+
+```swift
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+@MainActor final class PortalDecider: WebPage.NavigationDeciding {
+    weak var page: WebPage?
+    let allowedHosts: Set<String>
+    let openExternally: (URL) -> Void
+
+    init(allowedHosts: Set<String>, openExternally: @escaping (URL) -> Void) {
+        self.allowedHosts = allowedHosts
+        self.openExternally = openExternally
+    }
+
+    func decidePolicy(for action: WebPage.NavigationAction,
+                      preferences: inout WebPage.NavigationPreferences) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        guard url.scheme == "https", let host = url.host(), allowedHosts.contains(host) else {
+            if action.target?.isMainFrame ?? true, action.navigationType == .linkActivated,
+               url.scheme == "https" { openExternally(url) }
+            return .cancel
+        }
+        if action.target == nil {
+            page?.load(action.request)
+            return .cancel
+        }
+        return .allow
+    }
+}
+
+@MainActor func makePortalPage(store: WKWebsiteDataStore, helperJS: String,
+                               openExternally: @escaping (URL) -> Void) -> WebPage {
+    var config = WebPage.Configuration()
+    config.websiteDataStore = store
+    config.userContentController.addUserScript(WKUserScript(
+        source: helperJS, injectionTime: .atDocumentStart, forMainFrameOnly: true,
+        in: .world(name: "helper")))
+    let decider = PortalDecider(allowedHosts: ["portal.example.com"], openExternally: openExternally)
+    let page = WebPage(configuration: config, navigationDecider: decider)
+    decider.page = page
+    return page
+}
+
+nonisolated struct LocalFolderHandler: URLSchemeHandler {
+    let root: URL
+
+    func reply(for request: URLRequest) -> AsyncThrowingStream<URLSchemeTaskResult, any Error> {
+        let root = root.standardizedFileURL.resolvingSymlinksInPath()
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    guard let url = request.url else { throw URLError(.badURL) }
+                    let file = root.appending(path: url.path(percentEncoded: false))
+                        .standardizedFileURL.resolvingSymlinksInPath()
+                    guard file.pathComponents.starts(with: root.pathComponents) else {
+                        throw URLError(.noPermissionsToReadFile)
+                    }
+                    let data = try Data(contentsOf: file)
+                    let mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+                    continuation.yield(.response(URLResponse(url: url, mimeType: mime,
+                                                             expectedContentLength: data.count, textEncodingName: "utf-8")))
+                    continuation.yield(.data(data))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
+@MainActor func makeManualPage(folder: URL) -> WebPage {
+    var config = WebPage.Configuration()
+    config.urlSchemeHandlers[URLScheme("manual")!] = LocalFolderHandler(root: folder)
+    config.websiteDataStore = .nonPersistent()
+    let page = WebPage(configuration: config)
+    page.load(URL(string: "manual://local/index.html")!)
+    return page
+}
+```
+
+- **The decider also sees subframes.** An off-list iframe (payment, CAPTCHA, SSO) is cancelled, and so is a hostless `about:blank`/`about:srcdoc` frame: add the host, or return `.allow` first when `action.target?.isMainFrame == false`. Non-`https` links (`mailto:`, `tel:`) are cancelled too; widen the scheme check if the site uses them.
+- **Gating on `.linkActivated` keeps redirects and `location` assignments from opening Safari, but not a script-synthesized `click()`**, which also arrives as `.linkActivated`. `NavigationAction` has no user-gesture flag.
+- **Sign-out** with a per-user `WKWebsiteDataStore(forIdentifier: userID)`: release every `WebPage` and `WebView` using the store (WebKit requires it before removal), then `await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)` so the data is gone even if removal fails, and `try await WKWebsiteDataStore.remove(forIdentifier: userID)`.
+- **Relative paths** (`css/`, `images/`) in the manual resolve against `manual://local/` and come back through the handler. `URLScheme(_:)` is failable and rejects schemes WebKit already handles.
+- **JavaScript into the helper's world**: `page.callJavaScript(body, arguments: [...], contentWorld: .world(name: "helper"))`.
 
 ---
 
@@ -970,8 +1016,8 @@ SwiftUI's new support for rich text editing is great for experiences like commen
 
 #### Plain Text vs Rich Text
 
-- **For plain text**: Prefer `TextField("Label", text: $text, axis: .vertical)` over `TextEditor` — supports placeholder text, consistent styling, and automatic vertical expansion (iOS 16+)
-- **For rich text**: Use `TextEditor` with `AttributedString` binding (iOS 26+) — `TextField` does not support `AttributedString`
+- **For plain text**: Prefer `TextField("Label", text: $text, axis: .vertical)` over `TextEditor` — supports placeholder text, consistent styling, and automatic vertical expansion
+- **For rich text**: Use `TextEditor` with `AttributedString` binding — `TextField` does not support `AttributedString`
 
 ### Rich Text Editing
 
@@ -1193,7 +1239,7 @@ All existing chart axis modifiers have z-axis equivalents:
 
 ### Controls on watchOS and macOS
 
-#### watchOS 26
+#### watchOS
 
 ```swift
 struct FavoriteLocationControl: ControlWidget {
@@ -1270,7 +1316,7 @@ Apps must support resizable windows on iPad.
 
 ✅ Liquid Glass design for navigation, tab bars, toolbars
 ✅ Bottom-aligned search on iPhone
-✅ List performance improvements (6x loading, 16x updating)
+✅ List performance improvements (6x loading and up to 16x updating for 100,000+ items on macOS)
 ✅ Scrolling performance improvements
 ✅ System controls (toggles, pickers, sliders) new appearance
 ✅ Bordered buttons default to capsule shape
@@ -1296,11 +1342,11 @@ Apps must support resizable windows on iPad.
 🔧 `GlassEffectContainer` for multiple nearby glass elements
 🔧 `sharedBackgroundVisibility(.hidden)` to remove toolbar item from group background
 🔧 Sheet morphing from buttons (`.navigationTransition(.zoom(sourceID:in:))`)
-🔧 Compact search toolbar (`.searchToolbarBehavior(.minimize)`)
-🔧 Extra large control size (`.controlSize(.extraLarge)`, available since iOS 17)
+🔧 Compact search toolbar (`.searchToolbarBehavior(.minimize)`, iOS and visionOS only)
+🔧 Extra large control size (`.controlSize(.extraLarge)`)
 🔧 Concentric rectangle shape (`ConcentricRectangle`)
 🔧 iPad menu bar (`.commands`)
-🔧 Window resize anchor (`.windowResizeAnchor()`, macOS 26+ View modifier)
+🔧 Window resize anchor (`.windowResizeAnchor()`, macOS-only View modifier)
 🔧 @Animatable macro for custom shapes/modifiers
 🔧 WebView for web content
 🔧 TextEditor with AttributedString binding
@@ -1325,7 +1371,7 @@ Apps must support resizable windows on iPad.
 
 - **Performance**: Profile with new SwiftUI Instrument; use lazy stacks in nested ScrollViews; trust automatic list performance improvements
 - **Liquid Glass**: Recompile and test first; use toolbar spacers; attach `.toolbar {}` to individual views (not NavigationStack); remove `presentationBackground` from sheets; use `GlassEffectContainer` for nearby glass elements
-- **Layout**: `.padding()` and `.safeAreaPadding()` add the same spacing on a safe-area device — use `.ignoresSafeArea()` when you actually want content at the edge. See `skills/layout-ref.md` for the measured comparison
+- **Layout**: `.padding()` and `.safeAreaPadding()` frame content identically, but `.safeAreaPadding` reports its length as safe area to descendants, so shape-style backgrounds bleed through it. Both move a `ScrollView`'s indicator in; `.contentMargins(_:_:for: .scrollContent)` keeps it at the edge. Use `.ignoresSafeArea()` only when you want content at the edge. See `skills/layout-ref.md` for the measured comparison
 - **Rich Text**: Bind `AttributedString` to `TextEditor`; constrain attributes for your UX
 - **Spatial (visionOS)**: Use `Alignment3D` for depth; `.manipulable()` only where it makes sense
 
@@ -1335,20 +1381,20 @@ Apps must support resizable windows on iPad.
 
 | Symptom | Fix |
 |---------|-----|
-| Old design after updating to iOS 26 SDK | Clean build (Shift-Cmd-K), rebuild targeting iOS 26 SDK, check deployment target |
+| Old design still showing | Check Info.plist for `UIDesignRequiresCompatibility` (it keeps the old design on OS 26), then clean build (Shift-Cmd-K) and rebuild |
 | Search remains at top on iPhone | Place `.searchable` on `NavigationSplitView`, not on `List` directly |
-| @Animatable "Cannot automatically synthesize 'animatableData'" | Each property must conform to `Animatable` or `VectorArithmetic`, or be marked `@AnimatableIgnored`. `CGPoint`/`CGSize`/`CGRect`/`Angle` are `Animatable`, not `VectorArithmetic` — marking them ignored is not the fix |
+| @Animatable "Cannot automatically synthesize 'animatableData'" | Each stored `var` must conform to `Animatable` or `VectorArithmetic`, or be marked `@AnimatableIgnored`. A `let` is skipped with no diagnostic, so it never animates. `@State` fails even when marked (`produced an unexpected getter`): keep the state in a parent or child view, or write `animatableData` by hand. `CGPoint`/`CGSize`/`CGRect`/`Angle` are `Animatable`, not `VectorArithmetic` — marking them ignored is not the fix |
 | Rich text formatting lost in TextEditor | Bind `AttributedString`, not `String` |
 | Drag delete not working | Enable `.dragConfiguration(allowDelete: true)` AND observe `.onDragSessionUpdated` — macOS only; iOS has no `.delete` drop operation |
 | SliderTickContentForEach won't compile | Iterate over numeric values (`chapters.map(\.time)`), not custom structs — see Slider section |
 | Toolbar not morphing during navigation | Move `.toolbar {}` from NavigationStack to each view inside it — see Liquid Glass section |
-| `.toolbarBackground` on TabView ignored | Known buggy/no-op at the TabView level on iOS 26. Apply `toolbarBackground`/`toolbarBackgroundVisibility`/`toolbarColorScheme` for `.tabBar` on each Tab's content instead. (Separate from the wrong-glass-variant cold-start bug, which no modifier fixes — see `axiom-design (skills/liquid-glass.md)` Known iOS 26 Limitations.) |
+| `.toolbarBackground` for `.tabBar` ignored | It has no effect on the iPhone's floating tab bar, on the TabView or on a tab's content. Use `.toolbarColorScheme(_:for: .tabBar)` on each tab's content (on the TabView it does nothing) and `.tint(_:)` on the TabView for the selected item. (Separate from the wrong-glass-variant cold-start bug, which no modifier fixes — see `axiom-design (skills/liquid-glass.md)` Known iOS 26 Limitations.) |
 
 ---
 
 ## Resources
 
-**WWDC**: 2025-256, 2025-278 (What's new in widgets), 2025-287 (Meet WebKit for SwiftUI), 2025-310 (Optimize SwiftUI performance with instruments), 2025-323 (Build a SwiftUI app with the new design), 2025-325 (Bring Swift Charts to the third dimension), 2025-341 (Cook up a rich text experience in SwiftUI with AttributedString)
+**WWDC**: 2025-256, 2025-278 (What's new in widgets), 2025-231 (Meet WebKit for SwiftUI), 2025-306 (Optimize SwiftUI performance with Instruments), 2025-323 (Build a SwiftUI app with the new design), 2025-313 (Bring Swift Charts to the third dimension), 2025-280 (Cook up a rich text experience in SwiftUI with AttributedString)
 
 **Docs**: /swiftui, /swiftui/defaulttoolbaritem, /swiftui/toolbarspacer, /swiftui/searchtoolbarbehavior, /swiftui/view/toolbar(id:content:), /swiftui/view/tabbarminimizebehavior(_:), /swiftui/view/tabviewbottomaccessory(isenabled:content:), /swiftui/slider, /swiftui/slidertick, /swiftui/slidertickcontentforeach, /webkit, /foundation/attributedstring, /charts, /charts/chart3d, /charts/surfaceplot, /charts/chart3dpose, /charts/chart3dcameraprojection, /charts/chart3dsurfacestyle, /realitykit/presentationcomponent, /swiftui/view/sectionindexlabel(_:), /swiftui/view/listsectionindexvisibility(_:), /swiftui/view/listsectionmargins(_:_:)
 
@@ -1356,4 +1402,4 @@ Apps must support resizable windows on iPad.
 
 ---
 
-**Primary source** WWDC 2025-256 "What's new in SwiftUI". Additional content from 2025-323 (Build a SwiftUI app with the new design), 2025-287 (Meet WebKit for SwiftUI), and Apple documentation.
+**Primary source** WWDC 2025-256 "What's new in SwiftUI". Additional content from 2025-323 (Build a SwiftUI app with the new design), 2025-231 (Meet WebKit for SwiftUI), and Apple documentation.

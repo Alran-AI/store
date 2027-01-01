@@ -24,13 +24,13 @@ Skip: `*Tests.swift`, `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*
 ### Step 1: Identify Storage Locations
 
 ```
-Glob: **/*.swift, **/Info.plist, **/*.entitlements (excluding test/vendor paths)
+Glob: **/*.swift, **/*.plist, **/*.entitlements (excluding test/vendor paths)
 Grep for:
-  - `\.documentDirectory`, `Documents/` — user-visible storage
+  - `\.documents?Directory`, `Documents/` — user-visible storage (`FileManager`'s `.documentDirectory` and `URL.documentsDirectory`)
   - `\.cachesDirectory`, `Caches/` — purgeable cache
   - `\.applicationSupportDirectory`, `Application Support` — hidden persistent app data
-  - `NSTemporaryDirectory`, `tmp/` — truly temporary
-  - `containerURL(forSecurityApplicationGroupIdentifier:` — App Group shared container
+  - `NSTemporaryDirectory`, `temporaryDirectory`, `tmp/` — truly temporary (`FileManager.default.temporaryDirectory`, `URL.temporaryDirectory`)
+  - `containerURL\(forSecurityApplicationGroupIdentifier:` — App Group shared container
   - `forUbiquityContainerIdentifier` — iCloud Drive container
   - `Library/` — generic library subpaths
 ```
@@ -87,6 +87,7 @@ The size and duration numbers in this procedure (1MB payloads, 100KB config file
 **Issue**: `tmp/` is purged by iOS periodically, while your app is not running (and on device restore). Anything that needs to survive past a few minutes is at data-loss risk.
 **Search**:
 - `NSTemporaryDirectory`
+- `temporaryDirectory` — `FileManager.default.temporaryDirectory` and `URL.temporaryDirectory`, the same `tmp/` directory
 - `tmp/` in URL strings or path components
 - `\.itemReplacementDirectory` (if used to *persist*, not as scratch)
 **Verify**: Read matching files; check what's being written and whether the lifecycle is true scratch (delete within seconds/minutes) or persistence-intent.
@@ -99,17 +100,18 @@ The size and duration numbers in this procedure (1MB payloads, 100KB config file
 
 **Issue**: Files above the size threshold (>1MB) in backed-up locations consume the user's iCloud quota unnecessarily. Re-downloadable or regenerable content should be excluded.
 **Search**:
-- `\.documentDirectory.*write`, `\.applicationSupportDirectory.*write`
-- `URLResourceValues.*isExcludedFromBackup`
-**Verify**: Read matching files; determine whether the data is regenerable (cache, downloads, derived) or original (user-created).
+- `\.documents?Directory`, `\.applicationSupportDirectory` — backed-up locations (a URL is usually built on one line and written on another, so search for the directory and the write separately)
+- `\.write\(to:`, `createFile\(atPath:`, `copyItem\(at:`, `moveItem\(at:` — write sites
+- `isExcludedFromBackup` — existing exclusions (also matches `.isExcludedFromBackupKey`); check for one on each traced URL before reporting it
+**Verify**: Read matching files and trace each write site's URL back to its directory; determine whether the data is regenerable (cache, downloads, derived) or original (user-created).
 **Fix**: `setResourceValues` is mutating, so shadow a `let` URL or function parameter first — `var fileURL = url; var values = URLResourceValues(); values.isExcludedFromBackup = true; try fileURL.setResourceValues(values)` — for regenerable content, OR move it to `Caches/` instead.
 
 ### Pattern 3: Missing FileProtectionType (MEDIUM/MEDIUM)
 
-**Issue**: Default file protection is `.completeUntilFirstUserAuthentication`. Sensitive data needs `.complete`; clearly-public data can be `.none` for performance.
+**Issue**: Default file protection is `.completeUntilFirstUserAuthentication`. Sensitive data needs `.complete`. Use `.none` only for non-sensitive files that must be readable before the first unlock after a restart; it is not faster, because the files are still encrypted.
 **Search**:
 - `\.write\(to:` and `Data\(contentsOf:` — write/read sites
-- `FileProtectionType`, `\.completeFileProtection`, `\.complete`, `\.completeUntilFirstUserAuthentication`, `\.none` — explicit protection
+- `FileProtectionType`, `\.completeFileProtection`, `\.complete`, `\.completeUntilFirstUserAuthentication`, `\.none`, `\.noFileProtection` — explicit protection
 **Verify**: Read matching files; identify whether the data being written is sensitive (tokens, PII, financial) and whether explicit protection is set on the write call or the file's resource values.
 **Fix**: For sensitive data: `try data.write(to: url, options: [.atomic, .completeFileProtection])`. Better: move secrets to Keychain entirely.
 
@@ -117,9 +119,10 @@ The size and duration numbers in this procedure (1MB payloads, 100KB config file
 
 **Issue**: User-visible content hidden in Application Support/, regenerable content in Documents/ (backup bloat), app state in tmp/ (data loss), large data in UserDefaults (perf).
 **Search**:
-- `\.applicationSupportDirectory.*\.pdf|\.applicationSupportDirectory.*image|\.applicationSupportDirectory.*photo` — user content in hidden directory
-- `\.documentDirectory.*cache|\.documentDirectory.*\.tmp|\.documentDirectory.*download` — cache/temp content in backed-up directory
-**Verify**: Read matching files; classify the content type and confirm the location matches.
+- `(?i)\.applicationSupportDirectory.*(\.pdf|image|photo)` — user content in hidden directory
+- `(?i)\.documents?Directory.*(cache|\.tmp|download)` — cache/temp content in backed-up directory
+- The write sites traced to a directory in Pattern 2 — the file name is usually on a later line than the directory, which the two patterns above cannot see
+**Verify**: Read matching files; classify the content type of each match and each traced write site, and confirm the location matches.
 **Fix**: Apply the location decision tree (see Phase 3 questions for the rule).
 
 ### Pattern 5: Large Data in UserDefaults (MEDIUM/MEDIUM)
@@ -129,6 +132,8 @@ The size and duration numbers in this procedure (1MB payloads, 100KB config file
 - `UserDefaults.*set\(.*Data` — Data writes to UserDefaults
 - `UserDefaults.*set\(.*\[` — collection writes (could be large)
 - `UserDefaults.*set\(.*encoded` — Codable-encoded payloads
+- `\.set\(.*forKey:` — every defaults `set` call, including through a stored `UserDefaults` variable or a lowercase `data` argument the patterns above miss
+- `@AppStorage` — writes UserDefaults on assignment, with no `set` call; Read the ones holding `Data` or an encoded value
 **Verify**: Read matching files; estimate payload size from surrounding code (collection growth, image data, etc.).
 **Fix**: For payloads over the threshold: persist as a file in Application Support or use SwiftData / GRDB. UserDefaults should hold only small scalar settings.
 
@@ -138,14 +143,14 @@ Using the Storage Map from Phase 1 and your domain knowledge, check for what's *
 
 | Question | What it detects | Why it matters |
 |----------|----------------|----------------|
-| Are auth tokens, refresh tokens, and credentials in Keychain (not files)? | Sensitive data on disk | A file write of a token even with `.complete` protection is weaker than Keychain; files leak via backups, screen recording, sample-from-disk attacks |
-| Do extensions / widgets / Watch app share data via an App Group container? | Cross-process invisibility | Without App Group, the extension can't see the app's data — silent feature breakage |
+| Are auth tokens, refresh tokens, and credentials in Keychain (not files)? | Sensitive data on disk | A file write of a token even with `.complete` protection is weaker than Keychain; files leak via backups and sample-from-disk attacks |
+| Do extensions / widgets share data with the app on the same device via an App Group container? | Cross-process invisibility | Without App Group, the extension can't see the app's data — silent feature breakage. An App Group does not reach a paired device: iPhone-to-Watch data needs Watch Connectivity, CloudKit or the network |
 | Is there a bounded-size policy for `Caches/` (eviction or size cap)? | Unbounded cache growth | iOS purges Caches/ at low-storage events but timing is unpredictable; users see stale-cache hits or sudden empty cache |
 | Are temp files actually cleaned up (every NSTemporaryDirectory write has a corresponding removal)? | Temp accumulation between purges | Short-term `tmp/` can still accumulate gigabytes between OS-level purge events |
-| When a model/entity is deleted, are its associated files (images, attachments, external-storage blobs) also removed? | Orphan files | App container grows indefinitely; backup size compounds |
+| When a model/entity is deleted, are its associated files (images, attachments) also removed? | Orphan files | App container grows indefinitely; backup size compounds |
 | If both iCloud Drive AND a local Documents/ path exist, is there a clear policy on which one to use? | Confusion between containers | Both directories may be named `Documents/` but live in different containers; users see split state |
 | Is there a "low storage" handler that gracefully degrades (stops downloads, evicts cache)? | Hard failure on full disk | Write failures surface as `CocoaError.fileWriteOutOfSpace` (640) with `NSPOSIXErrorDomain` 28 underneath, or as a crash or silent data loss if unhandled |
-| Do file-protection levels match data sensitivity (tokens=`.complete`, app data=`.completeUntilFirstUserAuthentication`, public cache=`.none`)? | Misaligned protection | Either over-protected (write fails on locked device for a non-secret) or under-protected (sensitive data readable from backups) |
+| Do file-protection levels match data sensitivity (tokens=`.complete`, app data=`.completeUntilFirstUserAuthentication`, non-sensitive files needed before first unlock=`.none`)? | Misaligned protection | Either over-protected (write fails on locked device for a non-secret) or under-protected (sensitive data readable while the device is locked). The protection class does not keep a file out of backups |
 | Is there a migration path when storage layout changes between versions (renamed dirs, moved files)? | Data orphaned by version upgrade | Users on the old version have files at old path; new version doesn't find them |
 | For files in iCloud Drive, is there a fallback path when the user is signed out of iCloud? | Hard dependency on iCloud | Sign-out makes the data invisible; app may crash or lose features |
 
@@ -159,8 +164,8 @@ Bump severity for these combinations:
 |-----------|------------|-----------|----------|
 | Files in tmp/ (Pattern 1) | Critical user data (created docs, in-progress edits) | Guaranteed data loss on next OS purge | CRITICAL |
 | Missing isExcludedFromBackup (Pattern 2) | Auto-grow cache (downloads, generated thumbnails) | User's iCloud quota silently filled, possibly to the point of failed device backups | HIGH |
-| Sensitive data in files (Pattern 3) | Missing FileProtection or `.none` | Token / credential readable from device backup or jailbroken inspection | HIGH |
-| Tokens written to disk (any location) | No Keychain alternative | Even with `.complete` protection the file rides in the backup; a Keychain item is encrypted with the backup key, and only `…ThisDeviceOnly` accessibility keeps it off a restored device | HIGH |
+| Sensitive data in files (Pattern 3) | Missing FileProtection or `.none` | Token / credential readable while the device is locked, or by jailbroken inspection | HIGH |
+| Tokens written to disk (any location) | No Keychain alternative | Even with `.complete` protection the file rides in the backup; a Keychain item is encrypted with the backup key, and only `…ThisDeviceOnly` accessibility keeps it off a new device restored from the backup | HIGH |
 | Wrong location (Pattern 4) | Extension or widget needs to read it | Silent feature failure — extension shows nothing because it can't see the file | HIGH |
 | Large UserDefaults (Pattern 5) | Frequent updates (per-keystroke, per-scroll) | Compounding I/O — every write re-serializes the defaults domain and every read decodes the payload | MEDIUM |
 | Caches/ unbounded growth | Low-storage device | Eviction happens only while the app is not running — the next launch starts with an empty cache and must rebuild it, and anything cached that was not regenerable is gone | MEDIUM |
@@ -169,7 +174,6 @@ Bump severity for these combinations:
 
 Cross-auditor overlap notes:
 - iCloud Drive files / `forUbiquityContainerIdentifier` → compound with `icloud-auditor` (file coordination)
-- SwiftData `@Attribute(.externalStorage)` cleanup → compound with `swiftdata-auditor`
 - Sensitive data without Keychain → compound with `security-privacy-scanner`
 - `.sqlite` file location and protection → compound with `database-schema-auditor` and `core-data-auditor`
 - File operations on the wrong queue → compound with `axiom-concurrency`
@@ -187,10 +191,10 @@ Cross-auditor overlap notes:
 | UserDefaults size discipline | small scalars only / mixed / contains >1MB payloads |
 | **Health** | **SAFE / FRAGILE / DANGEROUS** |
 
-Scoring:
-- **SAFE**: No CRITICAL issues, all regenerable content excluded from backup, all sensitive data in Keychain, file-protection levels match sensitivity, App Group used where extensions need access, tmp/ is scratch-only, UserDefaults holds only small scalars.
-- **FRAGILE**: No CRITICAL issues, but some HIGH/MEDIUM patterns (missing backup exclusions on cache, default file protection on app data, large UserDefaults payloads, no cleanup on entity deletion).
-- **DANGEROUS**: Any CRITICAL issue (user data in tmp/, sensitive data in unprotected files, App Group required but missing, or compound: large files + no backup exclusion + auto-iCloud-backup).
+Scoring (use the first grade that applies):
+- **DANGEROUS**: Any CRITICAL issue (user data in tmp/), or sensitive data in files with `.none` protection.
+- **FRAGILE**: Any HIGH or MEDIUM issue (credentials in files instead of the Keychain, sensitive data at default file protection, regenerable files with no backup exclusion, an App Group an extension needs but lacks, large UserDefaults payloads), or no file cleanup on entity deletion.
+- **SAFE**: None of the above.
 
 ## Output Format
 
@@ -281,7 +285,6 @@ For file protection details: `axiom-security (skills/file-protection-ref.md)`
 For storage purging policies: `axiom-data (skills/storage-management-ref.md)`
 For iCloud Drive coordination: `icloud-auditor` agent
 For sensitive-data and credentials in Keychain: `security-privacy-scanner` agent
-For SwiftData external-storage cleanup: `swiftdata-auditor` agent
 
 ## Invocation Examples
 

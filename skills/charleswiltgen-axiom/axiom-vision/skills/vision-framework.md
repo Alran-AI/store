@@ -17,7 +17,7 @@ Use when you need to:
 - ☑ Recognize text in images (OCR)
 - ☑ Detect barcodes and QR codes
 - ☑ Scan documents with perspective correction
-- ☑ Extract structured data from documents (iOS 26+)
+- ☑ Extract structured data from documents
 - ☑ Build live scanning experiences (DataScannerViewController)
 
 ## Example Prompts
@@ -52,7 +52,7 @@ Signs you're making this harder than it needs to be:
 - ❌ Using AVFoundation + Vision when DataScannerViewController suffices
 - ❌ Processing every camera frame for scanning (skip frames, use region of interest)
 - ❌ Enabling all barcode symbologies when you only need one (performance hit)
-- ❌ Ignoring RecognizeDocumentsRequest when you need table/list structure (iOS 26+)
+- ❌ Ignoring RecognizeDocumentsRequest when you need table/list structure
 
 ## Mandatory First Steps
 
@@ -79,7 +79,7 @@ What do you need to do?
 │  └─ Separate mask per person (up to 4) → VNGeneratePersonInstanceMaskRequest
 │
 ├─ Detect hand pose/gestures?
-│  ├─ Just hand location → VNDetectHumanRectanglesRequest
+│  ├─ Just hand location → VNDetectHumanHandPoseRequest, bound its landmarks (no hand-rectangle request exists)
 │  └─ 21 hand landmarks → VNDetectHumanHandPoseRequest
 │     └─ Gesture recognition → Hand pose + distance checks
 │
@@ -97,19 +97,19 @@ What do you need to do?
 │  └─ VNDetectHumanRectanglesRequest
 │
 ├─ Recognize text in images?
-│  ├─ Real-time from camera + need UI → DataScannerViewController (iOS 16+)
+│  ├─ Real-time from camera + need UI → DataScannerViewController
 │  ├─ Processing captured image → VNRecognizeTextRequest
 │  │  ├─ Need speed (real-time camera) → recognitionLevel = .fast
 │  │  └─ Need accuracy (documents) → recognitionLevel = .accurate
-│  └─ Need structured documents (iOS 26+) → RecognizeDocumentsRequest
+│  └─ Need structured documents → RecognizeDocumentsRequest
 │
 ├─ Detect barcodes/QR codes?
-│  ├─ Real-time camera + need UI → DataScannerViewController (iOS 16+)
+│  ├─ Real-time camera + need UI → DataScannerViewController
 │  └─ Processing image → VNDetectBarcodesRequest
 │
 └─ Scan documents?
    ├─ Need built-in UI + perspective correction → VNDocumentCameraViewController
-   ├─ Need structured data (tables, lists) → RecognizeDocumentsRequest (iOS 26+)
+   ├─ Need structured data (tables, lists) → RecognizeDocumentsRequest
    └─ Custom pipeline → VNDetectDocumentSegmentationRequest + perspective correction
 ```
 
@@ -118,48 +118,30 @@ What do you need to do?
 **NEVER run Vision on main thread**:
 
 ```swift
-let processingQueue = DispatchQueue(label: "com.yourapp.vision", qos: .userInitiated)
-
-processingQueue.async {
-    do {
-        let request = VNGenerateForegroundInstanceMaskRequest()
-        let handler = VNImageRequestHandler(cgImage: image)
-        try handler.perform([request])
-
-        // Process observations...
-
-        DispatchQueue.main.async {
-            // Update UI
-        }
-    } catch {
-        // Handle error
-    }
+@concurrent
+func foregroundMask(in image: CGImage) async throws -> VNInstanceMaskObservation? {
+    let request = VNGenerateForegroundInstanceMaskRequest()
+    let handler = VNImageRequestHandler(cgImage: image)
+    try handler.perform([request])  // blocks a pool thread, not the UI
+    return request.results?.first
 }
+
+// From @MainActor code: the await suspends, the UI stays live
+mask = try await foregroundMask(in: image)
 ```
 
 ### 3. Choose the Right Request Handler
 
-Processing video frames? Use `VNSequenceRequestHandler` (maintains inter-frame state for temporal smoothing). For single images, use `VNImageRequestHandler`. Creating a new `VNImageRequestHandler` per frame discards temporal context and causes jittery results. See `skills/vision-ref.md` for full comparison and code examples.
+- **Tracking an object or rectangle across frames** (`VNTrackObjectRequest`, `VNTrackRectangleRequest`): one `VNSequenceRequestHandler`, reused for the whole sequence. It holds the tracking state. The Swift API has no sequence handler; there, reuse one `TrackObjectRequest` or `TrackRectangleRequest`.
+- **Stateful requests** (`VNStatefulRequest` subclasses such as `VNGeneratePersonSegmentationRequest` and `VNDetectTrajectoriesRequest`): the state is in the request, so create one **request** and reuse it for every frame. Either handler works.
+- **Everything else**, including single images and 2D body or hand pose on video: a `VNImageRequestHandler` per image.
+
+See `skills/vision-ref.md` for full comparison and code examples.
 
 ### 4. Verify Platform Availability
 
-| API | Minimum Version |
-|-----|-----------------|
-| Subject segmentation (instance masks) | iOS 17+ |
-| VisionKit subject lifting | iOS 16+ |
-| Hand pose | iOS 14+ |
-| Body pose (2D) | iOS 14+ |
-| Body pose (3D) | iOS 17+ |
-| Person instance segmentation | iOS 17+ |
-| VNRecognizeTextRequest (basic) | iOS 13+ |
-| VNRecognizeTextRequest (accurate, multi-lang) | iOS 14+ |
-| VNDetectBarcodesRequest | iOS 11+ |
-| VNDetectBarcodesRequest (revision 2: Codabar, MicroQR) | iOS 15+ |
-| VNDetectBarcodesRequest (revision 3: ML-based) | iOS 16+ |
-| DataScannerViewController | iOS 16+ |
-| VNDocumentCameraViewController | iOS 13+ |
-| VNDetectDocumentSegmentationRequest | iOS 15+ |
-| RecognizeDocumentsRequest | iOS 26+ |
+| API | Availability |
+|-----|--------------|
 | GenerateIterativeSegmentationRequest (tap-to-segment) | `OS27` (not watchOS) |
 | Vision on watchOS (modern Swift subset; no text/pose requests) | `watchOS27` |
 
@@ -175,19 +157,20 @@ Processing video frames? Use `VNSequenceRequestHandler` (maintains inter-frame s
 
 ```swift
 // 1. Get subject instance mask (modern async Vision API)
+// Assumes an upright image; otherwise pass `orientation:` to both handlers
 let handler = ImageRequestHandler(sourceImage)
 
 guard let subjectObservation = try await handler.perform(GenerateForegroundInstanceMaskRequest()) else {
-    fatalError("No subject detected")
+    return nil  // an ordinary outcome, not a programmer error
 }
 
-// 2. Get hand pose landmarks (hand pose still uses the legacy request handler)
+// 2. Get hand pose landmarks (legacy request shown; DetectHumanHandPoseRequest is the modern equivalent)
 let handRequest = VNDetectHumanHandPoseRequest()
 handRequest.maximumHandCount = 2
 let poseHandler = VNImageRequestHandler(cgImage: sourceImage)
 try poseHandler.perform([handRequest])
 
-guard let handObservation = handRequest.results?.first as? VNHumanHandPoseObservation else {
+guard let handObservation = handRequest.results?.first else {
     // No hand detected - use full subject mask
     let mask = try subjectObservation.generateScaledMask(
         for: subjectObservation.allInstances,
@@ -207,7 +190,7 @@ let subjectMask = try subjectObservation.generateScaledMask(
 )
 
 let subjectCIMask = CIImage(cvPixelBuffer: subjectMask)
-let handMask = createMaskFromRegion(handBounds, size: sourceImage.size)
+let handMask = createMaskFromRegion(handBounds, size: CGSize(width: sourceImage.width, height: sourceImage.height))
 let finalMask = subtractMasks(handMask: handMask, from: subjectCIMask)
 
 // 5. Calculate bounding box from final mask
@@ -217,7 +200,7 @@ let objectBounds = calculateBoundingBox(from: finalMask)
 **Helper: Convex Hull**
 
 ```swift
-func calculateConvexHull(from points: [VNRecognizedPointKey: VNRecognizedPoint]) -> CGRect {
+func calculateConvexHull(from points: [VNHumanHandPoseObservation.JointName: VNRecognizedPoint]) -> CGRect {
     // Get high-confidence points
     let validPoints = points.values.filter { $0.confidence > 0.5 }
 
@@ -241,8 +224,6 @@ func calculateConvexHull(from points: [VNRecognizedPointKey: VNRecognizedPoint])
 }
 ```
 
-**Cost**: 2-5 hours initial implementation, 30 min ongoing maintenance
-
 ### Pattern 2: VisionKit Simple Subject Lifting
 
 **Use case**: Add system-like subject lifting UI with minimal code.
@@ -252,11 +233,14 @@ func calculateConvexHull(from points: [VNRecognizedPointKey: VNRecognizedPoint])
 let interaction = ImageAnalysisInteraction()
 interaction.preferredInteractionTypes = .imageSubject
 imageView.addInteraction(interaction)
+// Nothing appears until an analysis is set
+interaction.analysis = try await ImageAnalyzer().analyze(image, configuration: .init([.text, .visualLookUp]))
 
 // macOS
 let overlayView = ImageAnalysisOverlayView()
 overlayView.preferredInteractionTypes = .imageSubject
 nsView.addSubview(overlayView)
+overlayView.analysis = try await ImageAnalyzer().analyze(image, orientation: .up, configuration: .init([.text, .visualLookUp]))
 ```
 
 **When to use**:
@@ -264,11 +248,9 @@ nsView.addSubview(overlayView)
 - ✓ Don't need custom processing pipeline
 - ✓ Image size within VisionKit limits (out-of-process)
 
-**Cost**: 15 min implementation, 5 min ongoing
-
 ### Pattern 3: Programmatic Subject Access (VisionKit)
 
-**Use case**: Need subject images/bounds without UI interaction.
+**Use case**: Need subject images/bounds in code. The interaction still has to be on a view: `subject.bounds` is in that view's coordinates and is `.zero` until the interaction is added, and `subject(at:)` takes a view point.
 
 ```swift
 let analyzer = ImageAnalyzer()
@@ -278,11 +260,14 @@ let analysis = try await analyzer.analyze(sourceImage, configuration: configurat
 
 // Subjects come from ImageAnalysisInteraction, NOT the ImageAnalyzer.analyze result.
 let interaction = ImageAnalysisInteraction()
+interaction.preferredInteractionTypes = .imageSubject  // subjects need a subject interaction type
+imageView.addInteraction(interaction)                   // bounds are .zero until it's on a view
 interaction.analysis = analysis
 
-// Get all subjects (`subjects` is async; `subject.image` is async throws)
+// Get all subjects. Use the interaction's image(for:): under Swift 6, `try await subject.image`
+// fails to compile from the main actor (non-Sendable Subject crosses into a nonisolated getter)
 for subject in await interaction.subjects {
-    let subjectImage = try await subject.image
+    let subjectImage = try await interaction.image(for: [subject])
     let subjectBounds = subject.bounds
 
     // Process subject...
@@ -293,8 +278,6 @@ if let subject = await interaction.subject(at: tapPoint) {
     let compositeImage = try await interaction.image(for: [subject])
 }
 ```
-
-**Cost**: 30 min implementation, 10 min ongoing
 
 ### Pattern 4: Vision Instance Mask for Custom Pipeline
 
@@ -322,15 +305,13 @@ filter.setValue(newBackground, forKey: kCIInputBackgroundImageKey)
 let compositedImage = filter.outputImage
 ```
 
-**Cost**: 1 hour implementation, 15 min ongoing
-
 ### Pattern 5: Tap-to-Select Instance
 
 **Use case**: User taps to select which subject/person to lift.
 
 ```swift
-// Tap-to-select uses instanceAtPoint + generateMask, which exist ONLY on the
-// modern InstanceMaskObservation (iOS 18+). Obtain it via the async handler:
+// Tap-to-select uses instanceAtPoint, which exists ONLY on the modern
+// InstanceMaskObservation. Obtain it via the async handler:
 let observation = try await ImageRequestHandler(sourceImage)
     .perform(GenerateForegroundInstanceMaskRequest())
 guard let observation else { return }
@@ -354,14 +335,13 @@ if tapped.isEmpty {
 let labelMask = observation.allInstancesMask
 let label = labelMask.pixel(at: tapPoint)  // Float; 0 = background
 
-// Or scan every label byte via the unsafe pointer:
+// Or scan every label byte via the unsafe pointer. The 27 SDK deprecates this call for
+// every deployment target; on 27, use labelMask.pixelBuffer.withUnsafeBuffer
 labelMask.withUnsafePointer { raw in
     let first = raw.load(fromByteOffset: 0, as: UInt8.self)
     _ = first
 }
 ```
-
-**Cost**: 45 min implementation, 10 min ongoing
 
 ### Pattern 6: Hand Gesture Recognition (Pinch)
 
@@ -373,7 +353,7 @@ request.maximumHandCount = 1
 
 try handler.perform([request])
 
-guard let observation = request.results?.first as? VNHumanHandPoseObservation else {
+guard let observation = request.results?.first else {
     return
 }
 
@@ -405,8 +385,6 @@ if isPinching {
     }
 }
 ```
-
-**Cost**: 2 hours implementation, 20 min ongoing
 
 ### Pattern 7: Separate Multiple People
 
@@ -448,8 +426,6 @@ if faceCount > 4 {
 }
 ```
 
-**Cost**: 1.5 hours implementation, 15 min ongoing
-
 ### Pattern 8: Body Pose for Action Classification
 
 **Use case**: Fitness app that recognizes exercises (jumping jacks, squats, etc.)
@@ -461,36 +437,27 @@ var poseObservations: [VNHumanBodyPoseObservation] = []
 let request = VNDetectHumanBodyPoseRequest()
 try handler.perform([request])
 
-if let observation = request.results?.first as? VNHumanBodyPoseObservation {
+if let observation = request.results?.first {
     poseObservations.append(observation)
 }
 
-// 2. When you have 60 frames of poses, prepare for CreateML model
+// 2. When you have the model's prediction window (60 frames here: 2 s at 30 fps, set in training),
+//    build the input the Create ML model was trained on:
+//    keypointsMultiArray() is [1, 3, joints] per frame (x, y, confidence; missing joints are 0),
+//    so concatenating 60 of them on axis 0 gives [60, 3, joints]. Don't index recognizedPoints(.all):
+//    dictionary order is unspecified, so joint columns would not line up with training.
 if poseObservations.count == 60 {
-    var multiArray = try MLMultiArray(
-        shape: [60, 19, 3],  // 60 frames, 19 joints, (x, y, confidence)
-        dataType: .double
-    )
-
-    for (frameIndex, observation) in poseObservations.enumerated() {
-        let allPoints = try observation.recognizedPoints(.all)
-
-        for (jointIndex, (_, point)) in allPoints.enumerated() {
-            multiArray[[frameIndex, jointIndex, 0] as [NSNumber]] = NSNumber(value: point.location.x)
-            multiArray[[frameIndex, jointIndex, 1] as [NSNumber]] = NSNumber(value: point.location.y)
-            multiArray[[frameIndex, jointIndex, 2] as [NSNumber]] = NSNumber(value: point.confidence)
-        }
-    }
+    let frames = try poseObservations.map { try $0.keypointsMultiArray() }
+    let multiArray = MLMultiArray(concatenating: frames, axis: 0, dataType: .double)
 
     // 3. Run inference with CreateML model
     let input = YourActionClassifierInput(poses: multiArray)
     let output = try actionClassifier.prediction(input: input)
 
     let action = output.label  // "jumping_jacks", "squats", etc.
+    poseObservations.removeAll()  // start the next window
 }
 ```
-
-**Cost**: 3-4 hours implementation, 1 hour ongoing
 
 **When to use Pattern 8 vs 8b** Use the CreateML classifier (Pattern 8) when you must distinguish *multiple* exercise types or judge nuanced form. To count reps of *one* known movement, you do NOT need a model — Pattern 8b is more reliable, debuggable, and ships today with zero training data.
 
@@ -534,14 +501,18 @@ struct SquatRepCounter {
 }
 
 // 3. Per frame: gate on confidence, average both legs, feed the counter.
-func kneeAngle(_ obs: VNHumanBodyPoseObservation, minConfidence: VNConfidence = 0.5) -> Double? {
+func kneeAngle(_ obs: VNHumanBodyPoseObservation, imageSize: CGSize,
+               minConfidence: VNConfidence = 0.5) -> Double? {
+    // Scale first: normalized x and y use different units on a non-square frame, which skews angles.
+    // imageSize is the oriented (display) size, not the raw pixel buffer's width and height
+    func px(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * imageSize.width, y: p.y * imageSize.height) }
     func leg(_ h: VNHumanBodyPoseObservation.JointName,
              _ k: VNHumanBodyPoseObservation.JointName,
              _ a: VNHumanBodyPoseObservation.JointName) -> Double? {
         guard let h = try? obs.recognizedPoint(h), h.confidence > minConfidence,
               let k = try? obs.recognizedPoint(k), k.confidence > minConfidence,
               let a = try? obs.recognizedPoint(a), a.confidence > minConfidence else { return nil }
-        return angle(h.location, k.location, a.location)
+        return angle(px(h.location), px(k.location), px(a.location))
     }
     let l = leg(.leftHip, .leftKnee, .leftAnkle), r = leg(.rightHip, .rightKnee, .rightAnkle)
     switch (l, r) { case let (l?, r?): return (l + r) / 2; case let (l?, nil): return l
@@ -550,14 +521,14 @@ func kneeAngle(_ obs: VNHumanBodyPoseObservation, minConfidence: VNConfidence = 
 ```
 
 **Why this is reliable**
-- **Angle, not pixels** — independent of camera distance and where the user stands in frame.
+- **Angle, not pixels** — independent of camera distance and where the user stands in frame. Compute it on points scaled to the image's pixel size; raw normalized points stretch angles on any non-square frame.
 - **Hysteresis + frame confirmation** — standing still keeps the angle near 175°; noise can't cross both the 100° down gate and the 160° up gate, so reps fire only on a real down-and-up.
 - **Confidence gating** — drop frames where joints are occluded instead of counting garbage.
 - **Pure counter** — `SquatRepCounter` and `angle` have no camera dependency; unit-test them with synthetic angle streams (standing → 0 reps, ten clean reps → 10, a single spike → 0).
 
-**Production add-ons** Smooth the angle (EMA or 3-5 sample median) before the counter; calibrate thresholds per user from a 1-2s "stand still" baseline; require a minimum rep duration (~600 ms) to reject bouncing. For real-time video, drive this from a single `VNSequenceRequestHandler` (see Mandatory First Steps #3) and run detection off the main thread.
+**Production add-ons** Smooth the angle (EMA or 3-5 sample median) before the counter; calibrate thresholds per user from a 1-2s "stand still" baseline; require a minimum rep duration (~600 ms) to reject bouncing. For real-time video, run detection off the main thread.
 
-**Cost**: ~1 day, no training data, no model.
+**Cost**: no training data, no model.
 
 ### Pattern 9: Text Recognition (OCR)
 
@@ -572,7 +543,7 @@ request.usesLanguageCorrection = true  // Helps accuracy
 let handler = VNImageRequestHandler(cgImage: image)
 try handler.perform([request])
 
-guard let observations = request.results as? [VNRecognizedTextObservation] else {
+guard let observations = request.results else {
     return
 }
 
@@ -599,9 +570,7 @@ for observation in observations {
 **Language tips**:
 - Order matters: first language determines ML model for accurate path
 - Use `automaticallyDetectsLanguage = true` only when language unknown
-- Query `supportedRecognitionLanguages` for current revision
-
-**Cost**: 30 min basic implementation, 2 hours with language handling
+- `.fast` reads only some Latin-script languages; Chinese, Japanese, Korean and others need `.accurate`. Query `supportedRecognitionLanguages()` on the configured request
 
 ### Pattern 10: Barcode/QR Code Detection
 
@@ -609,13 +578,12 @@ for observation in observations {
 
 ```swift
 let request = VNDetectBarcodesRequest()
-request.revision = VNDetectBarcodesRequestRevision3  // ML-based, iOS 16+
 request.symbologies = [.qr, .ean13]  // Specify only what you need!
 
 let handler = VNImageRequestHandler(cgImage: image)
 try handler.perform([request])
 
-guard let observations = request.results as? [VNBarcodeObservation] else {
+guard let observations = request.results else {
     return
 }
 
@@ -630,16 +598,11 @@ for barcode in observations {
 
 **Performance tip**: Specifying fewer symbologies = faster scanning
 
-**Revision differences**:
-- **Revision 1**: One code at a time, 1D codes return lines
-- **Revision 2**: Codabar, GS1Databar, MicroPDF, MicroQR, better with ROI
-- **Revision 3**: ML-based, multiple codes at once, better bounding boxes, fewer duplicates
-
-**Cost**: 15 min implementation
+**Revisions**: leave `revision` at its default, which is the latest for the SDK you link (`VNDetectBarcodesRequestRevision4`: more symbologies, better accuracy, supplemental payloads, inverted colors; observations may fall outside image bounds). Revisions 1 and 2 are deprecated.
 
 ### Pattern 11: DataScannerViewController (Live Scanning)
 
-**Use case**: Camera-based text/barcode scanning with built-in UI (iOS 16+).
+**Use case**: Camera-based text/barcode scanning with built-in UI.
 
 ```swift
 import VisionKit
@@ -670,7 +633,7 @@ let scanner = DataScannerViewController(
 
 scanner.delegate = self
 present(scanner, animated: true) {
-    try? scanner.startScanning()
+    do { try scanner.startScanning() } catch { print("Scanning failed to start: \(error)") }
 }
 ```
 
@@ -705,37 +668,54 @@ for await items in scanner.recognizedItems {
 }
 ```
 
-**Cost**: 45 min implementation with custom highlights
-
 ### Pattern 12: Document Scanning with VNDocumentCameraViewController
 
 **Use case**: Scan paper documents with automatic edge detection and perspective correction.
 
 ```swift
+import Vision
 import VisionKit
 
+guard VNDocumentCameraViewController.isSupported else { return }
 let documentCamera = VNDocumentCameraViewController()
 documentCamera.delegate = self
 present(documentCamera, animated: true)
 
-// In delegate
+// In delegate. The protocol is not @MainActor: under Swift 6 a @MainActor view controller
+// conforms with `@preconcurrency VNDocumentCameraViewControllerDelegate`, or with the
+// compiler-checked isolated conformance `@MainActor VNDocumentCameraViewControllerDelegate`
 func documentCameraViewController(_ controller: VNDocumentCameraViewController,
                                    didFinishWith scan: VNDocumentCameraScan) {
     controller.dismiss(animated: true)
 
-    // Process each page
-    for pageIndex in 0..<scan.pageCount {
-        let image = scan.imageOfPage(at: pageIndex)
-
-        // Now run text recognition on the corrected image
-        let handler = VNImageRequestHandler(cgImage: image.cgImage!)
-        let textRequest = VNRecognizeTextRequest()
-        try? handler.perform([textRequest])
+    // Recognize text on each corrected page. The async API keeps the work off the main actor
+    Task {
+        do {
+            for pageIndex in 0..<scan.pageCount {
+                let image = scan.imageOfPage(at: pageIndex)
+                guard let page = image.cgImage else { continue }
+                // cgImage drops the orientation, so pass it (initializer: vision-diag.md, Step 0)
+                let lines = try await RecognizeTextRequest()
+                    .perform(on: page, orientation: CGImagePropertyOrientation(image.imageOrientation))
+                print(lines.compactMap { $0.topCandidates(1).first?.string })
+            }
+        } catch {
+            print("Text recognition failed: \(error)")
+        }
     }
 }
-```
 
-**Cost**: 30 min implementation
+// The camera doesn't dismiss itself: do it on cancel and failure too
+func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+    controller.dismiss(animated: true)
+}
+
+func documentCameraViewController(_ controller: VNDocumentCameraViewController,
+                                   didFailWithError error: Error) {
+    print("Document camera failed: \(error)")
+    controller.dismiss(animated: true)
+}
+```
 
 ### Pattern 13: Document Segmentation (Custom Pipeline)
 
@@ -746,8 +726,7 @@ let request = VNDetectDocumentSegmentationRequest()
 let handler = VNImageRequestHandler(ciImage: inputImage)
 try handler.perform([request])
 
-guard let observation = request.results?.first,
-      let document = observation as? VNRectangleObservation else {
+guard let document = request.results?.first else {
     return
 }
 
@@ -757,29 +736,29 @@ let topRight = document.topRight
 let bottomLeft = document.bottomLeft
 let bottomRight = document.bottomRight
 
-// Apply perspective correction with CoreImage
+// Apply perspective correction with CoreImage. Scale to pixels; Vision and Core Image
+// both use a lower-left origin, so no Y flip is needed here.
+func pixels(_ p: CGPoint) -> CIVector {
+    CIVector(cgPoint: VNImagePointForNormalizedPoint(p, Int(imageSize.width), Int(imageSize.height)))
+}
 let correctedImage = inputImage
-    .cropped(to: document.boundingBox.scaled(to: imageSize))
     .applyingFilter("CIPerspectiveCorrection", parameters: [
-        "inputTopLeft": CIVector(cgPoint: topLeft.scaled(to: imageSize)),
-        "inputTopRight": CIVector(cgPoint: topRight.scaled(to: imageSize)),
-        "inputBottomLeft": CIVector(cgPoint: bottomLeft.scaled(to: imageSize)),
-        "inputBottomRight": CIVector(cgPoint: bottomRight.scaled(to: imageSize))
+        "inputTopLeft": pixels(topLeft),
+        "inputTopRight": pixels(topRight),
+        "inputBottomLeft": pixels(bottomLeft),
+        "inputBottomRight": pixels(bottomRight)
     ])
 ```
 
 **VNDetectDocumentSegmentationRequest vs VNDetectRectanglesRequest**:
 - Document: ML-based, trained on documents, handles non-rectangles, returns one document
-- Rectangle: Edge-based, finds any quadrilateral, returns multiple, CPU-only
+- Rectangle: Edge-based, finds any quadrilateral, CPU-only; returns one by default (set `maximumObservations = 0` for all) and skips any smaller than 20% of the image's shorter side (lower `minimumSize`)
 
-**Cost**: 1-2 hours implementation
-
-### Pattern 14: Structured Document Extraction (iOS 26+)
+### Pattern 14: Structured Document Extraction
 
 **Use case**: Extract tables, lists, paragraphs with semantic understanding.
 
 ```swift
-// iOS 26+
 let request = RecognizeDocumentsRequest()
 let observations = try await request.perform(on: imageData)
 
@@ -813,11 +792,9 @@ for data in allDetectedData {
 ```
 
 **Document hierarchy**:
-- Document → containers (text, tables, lists, barcodes)
+- Document → a container (title, text, paragraphs, tables, lists, barcodes)
 - Table → rows → cells → content
-- Content → text (transcript, lines, paragraphs, words, detectedData)
-
-**Cost**: 1 hour implementation
+- Content (a container) → text (transcript, lines, words, detectedData), paragraphs. `words` is `nil` for Chinese, Japanese, Korean and Thai
 
 ### Pattern 15: Real-time Phone Number Scanner
 
@@ -828,35 +805,44 @@ for data in allDetectedData {
 let textRequest = VNRecognizeTextRequest { request, error in
     guard let observations = request.results as? [VNRecognizedTextObservation] else { return }
 
-    for observation in observations {
-        guard let candidate = observation.topCandidates(1).first else { continue }
-
-        // Use domain knowledge to filter
-        if let phoneNumber = self.extractPhoneNumber(from: candidate.string) {
-            self.stringTracker.add(phoneNumber)
-        }
+    // Use domain knowledge to filter
+    let numbers = observations.compactMap { observation in
+        observation.topCandidates(1).first.flatMap { self.extractPhoneNumber(from: $0.string) }
     }
 
-    // Build evidence over frames
+    // Build evidence over frames: Apple's sample waits for 10 sightings; tune it
+    self.stringTracker.update(with: Set(numbers))
     if let stableNumber = self.stringTracker.getStableString(threshold: 10) {
         self.foundPhoneNumber(stableNumber)
+        self.stringTracker.reset(stableNumber)  // or it reports again on every frame
     }
 }
 
 textRequest.recognitionLevel = .fast  // Real-time
 textRequest.usesLanguageCorrection = false  // Codes, not natural text
-textRequest.regionOfInterest = guidanceBox  // Crop to user's focus area
+textRequest.regionOfInterest = guidanceBox  // Crop to user's focus area; boxes become relative to it
 
 // 2. String tracker for stability
 class StringTracker {
-    private var seenStrings: [String: Int] = [:]
+    private var frame = 0
+    private var seen: [String: (count: Int, lastFrame: Int)] = [:]
 
-    func add(_ string: String) {
-        seenStrings[string, default: 0] += 1
+    // Call once per frame, even when nothing was read. Results flicker, so one missed frame
+    // doesn't reset a count; a string unseen for more than 30 frames (about 1 s) is forgotten
+    func update(with strings: Set<String>) {
+        frame += 1
+        for string in strings {
+            seen[string] = (count: (seen[string]?.count ?? 0) + 1, lastFrame: frame)
+        }
+        seen = seen.filter { frame - $0.value.lastFrame <= 30 }
     }
 
     func getStableString(threshold: Int) -> String? {
-        seenStrings.first { $0.value >= threshold }?.key
+        seen.filter { $0.value.count >= threshold }.max { $0.value.count < $1.value.count }?.key
+    }
+
+    func reset(_ string: String) {
+        seen[string] = nil
     }
 }
 ```
@@ -867,8 +853,6 @@ class StringTracker {
 - Use region of interest to improve speed and focus
 - Build evidence over multiple frames (string tracker)
 - Apply domain knowledge (phone number regex)
-
-**Cost**: 2 hours implementation
 
 ## Anti-Patterns
 
@@ -883,16 +867,19 @@ try handler.perform([request])  // Blocks UI!
 
 **Right**:
 ```swift
-DispatchQueue.global(qos: .userInitiated).async {
+@concurrent
+func foregroundMask(in image: CGImage) async throws -> VNInstanceMaskObservation? {
     let request = VNGenerateForegroundInstanceMaskRequest()
     let handler = VNImageRequestHandler(cgImage: image)
-    try handler.perform([request])
-
-    DispatchQueue.main.async {
-        // Update UI
-    }
+    try handler.perform([request])  // blocks a pool thread, not the UI
+    return request.results?.first
 }
+
+// From @MainActor code
+mask = try await foregroundMask(in: image)
 ```
+
+See skills/vision-diag.md Pattern 5a, and axiom-concurrency (skills/swift-concurrency.md) for `@concurrent`.
 
 **Why it matters**: Vision is resource-intensive. Blocking main thread freezes UI.
 
@@ -945,13 +932,13 @@ let uiPoint = CGPoint(
 **Wrong**:
 ```swift
 let request = VNDetectHumanHandPoseRequest()
-request.maximumHandCount = 10  // "Just in case"
+request.maximumHandCount = 6  // "Just in case" (the Revision 1 maximum)
 ```
 
 **Right**:
 ```swift
 let request = VNDetectHumanHandPoseRequest()
-request.maximumHandCount = 2  // Only compute what you need
+request.maximumHandCount = 1  // Only compute what you need (default is 2)
 ```
 
 **Why it matters**: Performance scales with `maximumHandCount`. Pose computed for all detected hands ≤ max.
@@ -970,7 +957,7 @@ let arSession = ARBodyTrackingConfiguration()
 let request = VNDetectHumanBodyPoseRequest()
 ```
 
-**Why it matters**: ARKit body pose requires rear camera, AR session, supported devices. Vision works everywhere (even offline).
+**Why it matters**: ARKit body pose requires rear camera, AR session, supported devices. Vision body pose works on still images and offline, on every platform except watchOS.
 
 ## Pressure Scenarios
 
@@ -980,14 +967,14 @@ let request = VNDetectHumanBodyPoseRequest()
 
 **Pressure**: "It's working on my iPhone 15 Pro, let's ship it."
 
-**Reality**: Vision blocks UI on older devices. Users on iPhone 12 will experience frozen app.
+**Reality**: A `VN` request handler blocks the thread it runs on. On the main thread the UI freezes until the request finishes, and an older device takes longer.
 
 **Correct action**:
-1. Implement background queue (15 min)
-2. Add loading indicator (10 min)
-3. Test on iPhone 12 or earlier (5 min)
+1. Implement background queue
+2. Add loading indicator
+3. Test on iPhone 12 or earlier
 
-**Push-back template**: "Subject lifting works, but it freezes the UI on older devices. I need 30 minutes to add background processing and prevent 1-star reviews."
+**Push-back template**: "Subject lifting works, but it freezes the UI while it runs, and for longer on older devices. I need to move it off the main thread and test on an older iPhone before we ship."
 
 ### Scenario 2: "Training Our Own Model"
 
@@ -995,29 +982,14 @@ let request = VNDetectHumanBodyPoseRequest()
 
 **Pressure**: "We need perfect bounds, let's train a model."
 
-**Reality**: Training requires labeled dataset (weeks), ongoing maintenance, and still won't generalize to new objects. Built-in Vision APIs + hand pose solve it in 2-5 hours.
+**Reality**: Training requires a labeled dataset (start with about 30 annotated images per class and expect to need hundreds, so usually weeks of work) and ongoing maintenance, and still won't generalize to new objects. Built-in Vision APIs + hand pose solve it without training.
 
 **Correct action**:
 1. Explain Pattern 1 (combine subject mask + hand pose)
-2. Prototype in 1 hour to demonstrate
-3. Compare against training timeline (weeks vs hours)
+2. Build a small prototype to demonstrate
+3. Compare against what training needs (a labeled dataset, then maintenance)
 
-**Push-back template**: "Training a model takes weeks and only works for specific objects. I can combine Vision APIs to solve this in a few hours and it'll work for any object."
-
-### Scenario 3: "We Can't Wait for iOS 17"
-
-**Context**: You need instance masks but app supports iOS 15+.
-
-**Pressure**: "Just use iOS 15 person segmentation and ship it."
-
-**Reality**: `VNGeneratePersonSegmentationRequest` (iOS 15) returns single mask for all people. Doesn't solve multi-person use case.
-
-**Correct action**:
-1. Raise minimum deployment target to iOS 17 (best UX)
-2. OR implement fallback: use iOS 15 API but disable multi-person features
-3. OR use `@available` to conditionally enable features
-
-**Push-back template**: "Person segmentation on iOS 15 combines all people into one mask. We can either require iOS 17 for the best experience, or disable multi-person features on older OS versions. Which do you prefer?"
+**Push-back template**: "A trained model needs a labeled dataset and only works for specific objects. I can combine Vision APIs to solve this without training, and it'll work for any object."
 
 ## Checklist
 
@@ -1040,8 +1012,7 @@ Before shipping Vision features:
 - ☑ UI overlays aligned correctly with image
 
 **Platform Support**:
-- ☑ `@available` checks for iOS 17+ APIs (instance masks)
-- ☑ Fallback for iOS 14-16 (or raised deployment target)
+- ☑ `#available` gates on `OS27` requests (tap-to-segment), with a 26 fallback
 - ☑ Tested on actual devices, not just simulator
 
 **Edge Cases**:
@@ -1066,7 +1037,7 @@ Before shipping Vision features:
 
 ## Resources
 
-**WWDC**: 2019-234, 2021-10041, 2022-10024, 2022-10025, 2025-272, 2023-10176, 2023-111241, 2020-10653, 2026-237
+**WWDC**: 2018-716, 2019-234, 2020-10099, 2021-10040, 2021-10041, 2022-10024, 2022-10025, 2025-272, 2023-10176, 2023-111241, 2020-10653, 2026-237
 
 **Docs**: /vision, /visionkit, /vision/vnrecognizetextrequest, /vision/vndetectbarcodesrequest, /vision/generateiterativesegmentationrequest
 

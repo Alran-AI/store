@@ -2,6 +2,7 @@
 name: rails-application-bootstrap
 description: Use when creating, initializing, or intentionally reshaping a Rails application with rails new, including standard monoliths, API-only applications, database choices, frontend/build choices, templates, skip options, and reproducible project bootstrap.
 license: MIT
+compatibility: "Ruby >= 3.2, Rails >= 7.1 (Solid Queue/Cache/Cable and Propshaft bootstrap defaults require Rails >= 8.0)."
 ---
 
 # Rails Application Bootstrap
@@ -41,7 +42,7 @@ Inspect, in order:
 
 1. `.ruby-version`, `.tool-versions`, or other runtime declarations;
 2. Gemfile/Gemfile.lock and Rails dependency constraints;
-3. existing application type, frontend/build strategy, database, and test stack when bootstrapping an existing repository;
+3. existing application type, `config/application.rb` (`load_defaults`), frontend/build strategy, database, test runner (Minitest vs RSpec), and `.ai-kit/` presence when bootstrapping an existing repository;
 4. CI/deployment setup when reproducing an existing project's bootstrap;
 5. target directory state before running `rails new`.
 
@@ -154,7 +155,7 @@ bin/rails --version
 bin/rails about
 bin/rails runner 'puts Rails.version'
 bin/rails db:prepare
-bin/rails test
+<pack test command>   # agentic-rails-pack#commands.test
 ```
 
 Run only tasks supported by the selected application shape.

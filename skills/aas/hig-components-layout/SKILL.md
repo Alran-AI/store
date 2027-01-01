@@ -1,10 +1,13 @@
 ---
 name: hig-components-layout
 description: Apple Human Interface Guidelines for layout and navigation components.
+license: MIT
 metadata:
   aas-risk: none
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/raintree-technology/hig-doctor/blob/16fcffa2e8c1c41346a004fae0f7765c96bb7be1/LICENSE
+  aas-license-attribution: Adapted for AAS from raintree-technology/hig-doctor (.agents/skills/hig-components-layout/SKILL.md). Apple HIG reference material is excluded from MIT. See LICENSE.
 ---
 
 # Apple HIG: Layout and Navigation Components
@@ -93,7 +96,7 @@ Use existing project design context when available, including `.claude/apple-des
 *Built by [Raintree Technology](https://raintree.technology) · [More developer tools](https://raintree.technology)*
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when deciding how sidebars, split views or navigation containers should organize an Apple app.
 
 ## Example
 

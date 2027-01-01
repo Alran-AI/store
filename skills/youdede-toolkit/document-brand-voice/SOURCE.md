@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `artifacts/skills/marketing/content/document-brand-voice` from https://github.com/youdede/toolkit
-at commit bba6bf933400e9fa6c71b58f1d48ecc8dd8907e7 (2026-11-15), under the MIT licence.
+at commit 572f419dad2ab06664c07d085d9cc80d252ab310 (2026-12-15), under the MIT licence.
 
 Copyright (c) 2026 Youdede
 

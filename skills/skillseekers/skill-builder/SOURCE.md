@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `distribution/claude-plugin/skills/skill-builder` from https://github.com/yusufkaraaslan/Skill_Seekers
-at commit 15a67e3c1e7ceb6c63b88f9f3fe480d7b547fe22 (2026-11-16), under the MIT licence.
+at commit 64140df0668dc5bfe2409ae68b74701248247c99 (2026-12-16), under the MIT licence.
 
 Copyright (c) 2025 Yusuf Karaaslan
 

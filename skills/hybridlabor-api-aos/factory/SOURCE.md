@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `skills/global_config/factory` from https://github.com/hybridlabor-api/aos
-at commit fbcad59932212eaf09048322654d9be61de34efc (2026-11-09), under the Apache-2.0 licence.
+at commit 12ba4dc81eb6ef03d35cade76e49f69993de3427 (2026-12-24), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

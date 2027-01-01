@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/document-changes` from https://github.com/PrefectHQ/prefect
-at commit 67380b6d06065205ee507d23daa9bcd044ed641e (2026-11-18), under the Apache-2.0 licence.
+at commit 5415af5af2a916faf8cec1514e42f95af41a7dd2 (2026-12-31), under the Apache-2.0 licence.
 
 Copyright 2019- Prefect Technologies, Inc.
 

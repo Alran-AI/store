@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/html` from https://github.com/plannotator/effective-html
-at commit 5ce160a3e76dc1c0f9301f8a1903704ec607636a (2026-10-31), under the MIT licence.
+at commit f285e00857e393b07c3f7bdfddc811161c36d1ec (2026-12-24), under the MIT licence.
 
 Copyright (c) 2026 plannotator
 

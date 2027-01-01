@@ -1,10 +1,13 @@
 ---
 name: hubspot-automation
 description: Automate HubSpot CRM operations (contacts, companies, deals, tickets, properties) via Rube MCP using Composio integration.
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/hubspot-automation/SKILL.md. See LICENSE.'
 ---
 
 # HubSpot CRM Automation via Rube MCP
@@ -183,7 +186,7 @@ Resolve the exact account and discover current schemas before using these histor
 | Verify connection | `HUBSPOT_GET_ACCOUNT_INFO` | None |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the HubSpot CRM connection in Rube MCP to match a contact to a company or update CRM records. Confirm the account and scope before making changes.
 
 ## Example
 

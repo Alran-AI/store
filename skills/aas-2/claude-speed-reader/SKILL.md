@@ -4,6 +4,9 @@ description: "-Speed read Claude's responses at 600+ WPM using RSVP with Spritz-
 risk: safe
 source: "https://github.com/SeanZoR/claude-speed-reader"
 date_added: "2026-02-27"
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/e0bcf882d89316b924ed2416dd42eb4b1099ea53/LICENSE-CONTENT"
+license_attribution: "Original AAS prose in the revised guide, PR #1926. The original directory entry pointed to seanzor/claude-speed-reader. Earlier material, software and supporting files are outside this declaration."
 ---
 
 # Claude Speed Reader
@@ -31,6 +34,8 @@ custom text. Other hosts may not implement that slash command.
 
 RSVP presentation rate is not proof of comprehension. This skill does not guarantee
 600 WPM reading ability and does not install browser assets automatically.
+
+For a local fallback, ask for a target words-per-minute rate and divide 60,000 by that rate to compute the interval in milliseconds. Prepare a local viewer with adjustable speed, pause, restart and keyboard access. Render supplied words as text (for example via `textContent`) without inserting user text into an HTML or script template. Test play, pause and restart with a short sample before opening or delivering the viewer. Keep the original text available for reference.
 
 ## Example
 

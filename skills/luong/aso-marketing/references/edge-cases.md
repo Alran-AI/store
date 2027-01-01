@@ -84,7 +84,7 @@ Emit exactly 5 reports per run — `M` is always 5, and the groupings below are 
 ### Skill-specific checks per phase
 
 - **Phase: Analyze (Phase 1)** — `Current state analysis`, `Metadata audit complete`, `Competitive landscape identified`, `Baseline documented`
-- **Phase: Plan + Compliance (Phases 2-3)** — `Plan completeness`, `Policy compliance`, `Prohibited keyword scan`, `Trademark check`
+- **Phase: Plan + Compliance (Phases 2-3)** — `Plan completeness`, `Title options` (2 alternatives per title field, each Phase 3 pass; fewer only when no compliant replacement fits, with the reason), `Policy compliance`, `Prohibited keyword scan`, `Trademark check`
 - **Phase: Execute (Phase 4)** — `Metadata fields updated`, `Character limits respected`, `Keywords correctly formatted`, `Implementation quality`
 - **Phase: Review + Verify (Phases 5-6)** — `No policy violations re-introduced`, `Best practices met`, `Cross-field keyword combinations valid`, `Localization market-aware`
 - **Phase: Summarize (Phase 7)** — `Summary report with Measurement Plan`, `Metadata comparison table present`, `Compliance status stated`, `Files modified listed`
@@ -97,4 +97,5 @@ Works well combined with:
 - **`asc-metadata-sync`** — Sync local metadata with App Store Connect
 - **`asc-whats-new-writer`** — Generate engaging release notes
 - **`asc-shots-pipeline`** — Automated screenshot capture
-- **`seo-ai-optimizer`** — Align ASO and SEO keyword strategies
+- **`seo-ai-optimizer`** — Align ASO and SEO keyword strategies; the app website's side of the pages AI answers cite
+- **`product-launch`** — Directories and outreach to the review sites and lists AI answers cite (`aso_best_practices.md` → Outside the store)

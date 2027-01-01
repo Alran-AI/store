@@ -10,8 +10,8 @@ When moving from SwiftData to SQLiteData pays off (large-dataset performance, Cl
 │ Should I switch from SwiftData to SQLiteData?           │
 ├─────────────────────────────────────────────────────────┤
 │                                                         │
-│  Performance problems with 10k+ records?                │
-│    YES → SQLiteData (10-50x faster for large datasets)  │
+│  Profiling shows SwiftData is the bottleneck?           │
+│    YES → SQLiteData (measure your own queries on both)  │
 │                                                         │
 │  Need CloudKit record SHARING (not just sync)?          │
 │    YES → SQLiteData (SwiftData cannot share records)    │
@@ -148,7 +148,7 @@ struct TaskListView: View {
 
 ## CloudKit Sharing (SwiftData Can't Do This)
 
-SwiftData supports CloudKit **sync** but NOT **sharing**. SQLiteData is the only persistence framework with a sharing API — Apple's own route is CloudKit's `CKSyncEngine` and `CKShare` by hand.
+SwiftData supports CloudKit **sync** but NOT **sharing**. SQLiteData has a sharing API, and so does Core Data (`NSPersistentCloudKitContainer.share(_:to:)`); otherwise you drive CloudKit's `CKSyncEngine` and `CKShare` by hand.
 
 ```swift
 // 1. Setup SyncEngine with sharing
@@ -177,19 +177,6 @@ func shareProject(_ project: Project) async throws {
 ```
 
 **Sharing enables:** Collaborative lists, shared workspaces, family sharing, team features.
-
----
-
-## Performance Comparison
-
-| Operation | SwiftData | SQLiteData | Improvement |
-|-----------|-----------|------------|-------------|
-| Insert 50k records | ~4 minutes | ~45 seconds | **5x** |
-| Query 10k with predicate | ~2 seconds | ~50ms | **40x** |
-| Memory (10k objects) | ~80MB | ~20MB | **4x smaller** |
-| Cold launch (large DB) | ~3 seconds | ~200ms | **15x** |
-
-*Benchmarks approximate, vary by device and data shape.*
 
 ---
 

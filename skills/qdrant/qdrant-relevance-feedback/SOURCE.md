@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/qdrant-search-quality/search-strategies/relevance-feedback` from https://github.com/qdrant/skills
-at commit 5f9622219114df85877e9ea88479feac54a466cf (2026-11-18), under the Apache-2.0 licence.
+at commit 2c98f03ee53458ce77e9a7da4e7985d4ae516b51 (2026-12-30), under the Apache-2.0 licence.
 
 Copyright 2026 Qdrant Solutions GmbH
 

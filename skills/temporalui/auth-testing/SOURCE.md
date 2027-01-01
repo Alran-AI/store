@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/auth-testing` from https://github.com/temporalio/ui
-at commit cbd2aba38208e8b98cf266735cb3fa15dbba0f36 (2026-11-17), under the MIT licence.
+at commit dc1bc0b538da544c2d2ccf30f09ef6bc9e10f5c1 (2026-12-17), under the MIT licence.
 
 Copyright (c) 2022 Temporal Technologies Inc. All rights reserved.
 

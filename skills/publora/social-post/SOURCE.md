@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/social-post` from https://github.com/publora/skills
-at commit 8964d4987ea64238d2a396bc079ca1875dcba54e (2026-11-18), under the MIT licence.
+at commit 3c9a565cc675a767b4b681e228e42a2962b5f74a (2026-12-21), under the MIT licence.
 
 Copyright (c) 2025 Publora
 

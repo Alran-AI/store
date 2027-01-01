@@ -2,6 +2,7 @@
 name: ruby-data-types
 description: Use when choosing, parsing, validating, or reviewing Ruby values such as strings, numbers, symbols, ranges, nil, arrays, hashes, or domain value representations.
 license: MIT
+compatibility: "MRI Ruby >= 3.2 (Data.define requires Ruby >= 3.2; stdlib JSON decimal_class and linear-time Regexp matching)."
 ---
 
 # Ruby Data Types
@@ -122,7 +123,7 @@ Money = Struct.new(:cents, :currency) do
   def self.of(amount, currency) = new((amount * 100).round, currency).freeze
 
   def +(other)
-    raise "currency mismatch" unless currency == other.currency
+    raise ArgumentError, "currency mismatch" unless currency == other.currency
     Money.new(cents + other.cents, currency).freeze
   end
 
@@ -177,3 +178,40 @@ When implementing text matching:
 - [ ] newline and empty-input behavior are tested
 - [ ] dynamic regexp fragments are escaped or otherwise constrained
 - [ ] supported Ruby behavior has been verified
+
+## Regular expression engineering
+
+Treat regular expressions as a parsing contract with performance and safety consequences, not as compact string magic.
+
+- Decide whether the operation is search, extraction, replacement, tokenization, or whole-input validation before choosing anchors and methods.
+- Use `match?` for Boolean checks; use `match` or `MatchData` when captures are part of the contract.
+- Use `\A` and `\z` for whole-input validation when newline behavior matters; test empty input and trailing newlines.
+- Escape untrusted fragments with `Regexp.escape`; never interpolate untrusted text into executable regexp syntax.
+- Consider matching cost on attacker-controlled or very large input; avoid catastrophic backtracking and test pathological cases.
+- Keep failed-match behavior explicit so a failed extraction is not confused with a successful partial match.
+
+## JSON serialization
+
+Use stdlib JSON deliberately at boundaries where Ruby objects, API payloads, and persistence meet.
+
+- Parse with explicit options (`symbolize_names`, `decimal_class`) when precision or key types matter.
+- Distinguish parse errors from valid empty/nil data.
+- Encode only the intended public representation; do not serialize secrets, internal state, or unstable object graphs.
+- Keep JSON contracts versioned and tested when consumed by other services or clients.
+
+## Agent review checklist additions
+
+- [ ] regexp operation intent is explicit
+- [ ] full-string versus partial matching is tested
+- [ ] captures and failed-match behavior are tested
+- [ ] dynamic regexp fragments are escaped or constrained
+- [ ] JSON parse/generate options and error behavior are explicit
+- [ ] serialized representation excludes sensitive/internal data
+
+## References
+
+Load only when needed; each reference is one level deep.
+
+| Load when | Reference | Covers |
+|---|---|---|
+| choosing between Struct, Data.define, and OpenStruct | [references/openstruct-and-struct.md](references/openstruct-and-struct.md) | Container selection, mutability, equality, serialization, concurrency hazards |

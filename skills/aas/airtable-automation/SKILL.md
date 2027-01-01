@@ -1,10 +1,13 @@
 ---
 name: airtable-automation
 description: 'Automate Airtable tasks via Rube MCP (Composio): records, bases, tables, fields, views. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/airtable-automation/SKILL.md. See LICENSE.'
 ---
 
 # Airtable Automation via Rube MCP
@@ -40,14 +43,14 @@ Reading data does not authorize record/schema writes and deletion. Resolve exact
 1. `AIRTABLE_LIST_BASES` - Discover available bases [Prerequisite]
 2. `AIRTABLE_GET_BASE_SCHEMA` - Inspect table structure [Prerequisite]
 3. `AIRTABLE_LIST_RECORDS` - List/filter records [Optional]
-4. `AIRTABLE_CREATE_RECORD` / `AIRTABLE_CREATE_RECORDS` - Create records [Optional]
+4. `AIRTABLE_CREATE_RECORDS` - Create one or more records [Optional]
 5. `AIRTABLE_UPDATE_RECORD` / `AIRTABLE_UPDATE_MULTIPLE_RECORDS` - Update records [Optional]
 6. `AIRTABLE_DELETE_RECORD` / `AIRTABLE_DELETE_MULTIPLE_RECORDS` - Delete records [Optional]
 
 **Key parameters**:
 - `baseId`: Base ID (starts with 'app', e.g., 'appXXXXXXXXXXXXXX')
 - `tableIdOrName`: Table ID (starts with 'tbl') or table name
-- `fields`: Object mapping field names to values
+- `records`: For creation, wrap even one row in an array, e.g. `[{"fields":{"Name":"Example"}}]`. Use `fields` directly only when the update schema calls for it.
 - `recordId`: Record ID (starts with 'rec') for updates/deletes
 - `filterByFormula`: Airtable formula for filtering
 - `typecast`: Set true for automatic type conversion
@@ -164,8 +167,7 @@ Reading data does not authorize record/schema writes and deletion. Resolve exact
 | Get schema | AIRTABLE_GET_BASE_SCHEMA | baseId |
 | List records | AIRTABLE_LIST_RECORDS | baseId, tableIdOrName |
 | Get record | AIRTABLE_GET_RECORD | baseId, tableIdOrName, recordId |
-| Create record | AIRTABLE_CREATE_RECORD | baseId, tableIdOrName, fields |
-| Create records | AIRTABLE_CREATE_RECORDS | baseId, tableIdOrName, records |
+| Create 1–10 records | AIRTABLE_CREATE_RECORDS | baseId, tableIdOrName, records |
 | Update record | AIRTABLE_UPDATE_RECORD | baseId, tableIdOrName, recordId, fields |
 | Update records | AIRTABLE_UPDATE_MULTIPLE_RECORDS | baseId, tableIdOrName, records |
 | Delete record | AIRTABLE_DELETE_RECORD | baseId, tableIdOrName, recordId |
@@ -175,7 +177,7 @@ Reading data does not authorize record/schema writes and deletion. Resolve exact
 | List comments | AIRTABLE_LIST_COMMENTS | baseId, tableIdOrName, recordId |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Airtable connection in Rube MCP to filter base records, inspect table fields or prepare a record update. Confirm the account and scope before making changes.
 
 ## Example
 

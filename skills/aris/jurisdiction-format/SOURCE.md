@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/jurisdiction-format` from https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep
-at commit ca70fe2c2f87e8c8e70729acad4f472ef19472d1 (2026-11-18), under the MIT licence.
+at commit a8fa389fc7a5b92c9c65cb59401f3baa89ee60a0 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 wanshuiyin
 

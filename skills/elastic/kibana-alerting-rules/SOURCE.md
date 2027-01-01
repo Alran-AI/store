@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/kibana/skills/kibana-alerting-rules` from https://github.com/elastic/agent-skills
-at commit 09d879dfe23436684e11391a5e5a74a2aedd6b04 (2026-10-29), under the Apache-2.0 licence.
+at commit 73360597b91126b30626295178c943d6df685795 (2026-12-22), under the Apache-2.0 licence.
 
 Copyright 2026 Elasticsearch BV
 

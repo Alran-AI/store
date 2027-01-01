@@ -10,9 +10,9 @@ Comprehensive API reference for CallKit, PushKit VoIP, LiveCommunicationKit, and
 - **CXTransaction** — One or more `CXAction`s submitted together.
 - **CXCallUpdate** — Mutable description of a call's metadata (handle, video, caller name).
 - **PKPushRegistry** — Delivers VoIP pushes; each push must report a call or conversation (CallKit or LiveCommunicationKit) — unless the push's metadata exempts it (Part 6).
-- **ConversationManager** — LiveCommunicationKit's CXProvider analogue (watch/visionOS, default apps).
+- **ConversationManager** — LiveCommunicationKit's CXProvider analogue; Apple recommends it over `CXProvider`.
 - **CXCallDirectoryProvider** — Bulk, offline caller identification/blocking extension.
-- **LiveCallerIDLookupManager** — Real-time, PIR-based caller ID/blocking (iOS 18+).
+- **LiveCallerIDLookupManager** — Real-time, PIR-based caller ID/blocking.
 
 ---
 
@@ -50,7 +50,7 @@ func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession)
 func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession)
 ```
 
-Every `perform` overload must call `action.fulfill()` or `action.fail()`.
+Every `perform` overload must call `action.fulfill()` or `action.fail()`. In `timedOutPerforming`, call neither: the action has already failed.
 
 ---
 
@@ -155,12 +155,20 @@ APNs VoIP push: `apns-push-type: voip`, `apns-topic: <bundleID>.voip`.
 
 ---
 
-# Part 7: LiveCommunicationKit (iOS 17.4+)
+# Part 7: LiveCommunicationKit
 
 ```swift
 import LiveCommunicationKit
 
-let config = ConversationManager.Configuration(/* ringtoneName, iconTemplateImageData, supportsVideo, supportedHandleTypes */)
+let config = ConversationManager.Configuration(   // every argument is required
+    ringtoneName: "ringtone.caf",
+    iconTemplateImageData: nil,
+    maximumConversationGroups: 1,
+    maximumConversationsPerConversationGroup: 1,
+    includesConversationInRecents: true,
+    supportsVideo: true,
+    supportedHandleTypes: [.phoneNumber, .generic]   // also .emailAddress
+)
 let manager = ConversationManager(configuration: config)
 manager.delegate = delegate                  // ConversationManagerDelegate
 
@@ -172,15 +180,16 @@ if let conversation = manager.conversations.first(where: { $0.uuid == id }) {
 }
 manager.conversations                         // [Conversation]; ConversationManager is Observable
 
-// Cellular / default dialer (iOS 26+, EU) — singleton, no public init
+// Cellular / default dialer (EU, iOS only) — singleton, no public init
 let telephony = TelephonyConversationManager.sharedInstance
 try await telephony.startCellularConversation(action)   // action: StartCellularConversationAction
 telephony.cellularServices                     // [CellularService] — the available cellular accounts
 ```
 
 - `Conversation` — a call. `ConversationAction` — system-initiated action (mirror of `CXAction`); fulfill/fail it.
+- `ConversationManager` isn't `Sendable`. In the Swift 6 language mode, awaiting `reportNewIncomingConversation` or `perform` on a manager that a `@MainActor` type or an actor keeps is an error, "sending 'self.manager' risks causing data races". `@preconcurrency import LiveCommunicationKit` turns it into a warning.
 - `Handle` — participant identifier (mirror of `CXHandle`).
-- Availability: iOS 17.4+, iPadOS 17.4+, Mac Catalyst 17.4+, visionOS 1.1+, watchOS 10.4+.
+- Availability: iOS, iPadOS, Mac Catalyst, visionOS, watchOS. `TelephonyConversationManager` is unavailable on watchOS and visionOS.
 
 ---
 
@@ -201,7 +210,7 @@ class DirectoryHandler: CXCallDirectoryProvider {
 
 Entries must be added in **ascending** numeric order. No per-call runtime lookups.
 
-## Live Caller ID Lookup (real-time, PIR) — IdentityLookup, iOS 18+
+## Live Caller ID Lookup (real-time, PIR) — IdentityLookup
 
 ```swift
 import IdentityLookup
@@ -234,8 +243,8 @@ class MessageFilter: ILMessageFilterExtension, ILMessageFilterQueryHandling {
 # Part 9: Entitlements and Info.plist
 
 - `UIBackgroundModes` → `voip` (required for VoIP pushes)
-- `com.apple.developer.calling-app` — default calling app (iOS 18.2+)
-- `com.apple.developer.dialing-app` — default dialer app (iOS 26.0+, EU)
+- `com.apple.developer.calling-app` — default calling app
+- `com.apple.developer.dialing-app` — default dialer app (EU)
 - A Call Directory or Live Caller ID Lookup **app extension** target for caller ID/blocking
 - `SRResearchDataGeneration` = `NO` — stops SensorKit research apps collecting Speech Metrics while your CallKit/LiveCommunicationKit app is in use
 
@@ -245,7 +254,7 @@ Privacy: when someone places a call (CallKit) or starts a conversation (LiveComm
 
 ## Resources
 
-**WWDC**: 2016-230, 2019-707, 2020-10113
+**WWDC**: 2016-230, 2019-707, 2020-10113, 2026-226
 
 **Docs**: /callkit, /callkit/cxprovider, /callkit/cxproviderconfiguration, /callkit/cxcallcontroller, /callkit/cxcallupdate, /callkit/cxproviderdelegate, /callkit/cxcalldirectoryprovider, /pushkit, /pushkit/pkpushregistry, /livecommunicationkit, /livecommunicationkit/conversationmanager, /identitylookup, /identitylookup/livecalleridlookupmanager
 

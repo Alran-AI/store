@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/rdd-advisory-transport` from https://github.com/Gentleman-Programming/gentle-ai
-at commit 08317b9589598f99ebcc00498c39a60f352f05e4 (2026-11-18), under the MIT licence.
+at commit 0daac667671c991dd8a038be74e2b73516d1e818 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 Gentleman Programming
 

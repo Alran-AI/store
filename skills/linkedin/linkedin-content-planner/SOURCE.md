@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/linkedin-content-planner` from https://github.com/sergebulaev/linkedin-skills
-at commit 32083c0733e8850d3517bfe691b1e9870d37ba51 (2026-11-18), under the MIT licence.
+at commit 690673a8f3a35af334ce5b816dce40d533bad9fe (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026 Sergey Bulaev
 

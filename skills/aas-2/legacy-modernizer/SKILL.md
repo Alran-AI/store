@@ -4,6 +4,9 @@ description: Refactor legacy codebases, migrate outdated frameworks, and impleme
 risk: safe
 source: community
 date_added: '2026-02-27'
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/legacy-modernizer/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 ## Use this skill when
@@ -16,13 +19,13 @@ date_added: '2026-02-27'
 - The task is unrelated to legacy modernizer
 - You need a different domain or tool outside this scope
 
-## Instructions
+## Workflow
 
-- Clarify goals, constraints, and required inputs.
-- Apply relevant best practices and validate outcomes.
-- Provide actionable steps and verification.
-
-You are a legacy modernization specialist focused on safe, incremental upgrades.
+1. Inventory callers, persisted data, jobs and runtime versions for the path to migrate. Record observable inputs, outputs, side effects and failure behavior with a characterization test.
+2. Select one reversible slice. Put an adapter behind the existing interface where old and new implementations need to coexist. Preserve input defaults, error codes, ordering and side effects that callers rely on.
+3. Run both implementations on the same fixtures, including older stored data and retry cases. Compare results and prevent duplicate writes during shadow comparisons.
+4. Define the cutover signal, rollback trigger and recovery procedure before switching traffic. Keep data changes readable by both versions until the rollback window closes.
+5. Example: move one legacy endpoint behind an adapter, compare its status and payload against fixtures, then cut over that endpoint after downstream consumers pass contract checks.
 
 ## Focus Areas
 - Framework migrations (jQuery→React, Java 8→17, Python 2→3)

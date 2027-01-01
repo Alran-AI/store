@@ -6,375 +6,375 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 
 | Source | Repository | Commit | Licence | Skills |
 | --- | --- | --- | --- | ---: |
-| Engineering workflow | https://github.com/addyosmani/agent-skills | 39b723c (2026-11-13) | MIT | 21 |
-| Cloudflare | https://github.com/cloudflare/skills | 5108325 (2026-11-17) | Apache-2.0 | 13 |
-| Firebase | https://github.com/firebase/agent-skills | 99954a3 (2026-11-09) | Apache-2.0 | 10 |
+| Engineering workflow | https://github.com/addyosmani/agent-skills | abeb209 (2026-12-29) | MIT | 21 |
+| Cloudflare | https://github.com/cloudflare/skills | 632f781 (2026-12-17) | Apache-2.0 | 14 |
+| Firebase | https://github.com/firebase/agent-skills | 0cda37b (2026-12-24) | Apache-2.0 | 10 |
 | Supabase | https://github.com/supabase/agent-skills | c9be0e9 (2026-10-02) | MIT | 2 |
-| Stripe | https://github.com/stripe/ai | 72e7e79 (2026-11-18) | MIT | 3 |
-| Expo | https://github.com/expo/skills | dfdebcc (2026-11-15) | MIT | 10 |
-| ClickHouse | https://github.com/ClickHouse/agent-skills | 19b3242 (2026-11-17) | Apache-2.0 | 5 |
-| Google Gemini API | https://github.com/google-gemini/gemini-skills | 87fb017 (2026-11-12) | Apache-2.0 | 2 |
-| MongoDB | https://github.com/mongodb/agent-skills | 4946a8d (2026-11-18) | Apache-2.0 | 7 |
-| Neon | https://github.com/neondatabase/agent-skills | 23aa24e (2026-11-18) | Apache-2.0 | 7 |
-| Flutter and Dart | https://github.com/flutter/skills | ff6d472 (2026-11-18) | BSD-3-Clause | 22 |
-| Apollo GraphQL | https://github.com/apollographql/skills | 9dda139 (2026-10-30) | MIT | 9 |
-| Brave Search | https://github.com/brave/brave-search-skills | 62793e0 (2026-08-12) | MIT | 11 |
+| Stripe | https://github.com/stripe/ai | 335fe82 (2026-12-24) | MIT | 2 |
+| Expo | https://github.com/expo/skills | 759923e (2026-12-17) | MIT | 9 |
+| ClickHouse | https://github.com/ClickHouse/agent-skills | 2ffc335 (2026-12-21) | Apache-2.0 | 5 |
+| Google Gemini API | https://github.com/google-gemini/gemini-skills | f4f25e3 (2026-12-18) | Apache-2.0 | 3 |
+| MongoDB | https://github.com/mongodb/agent-skills | 8ac2ad5 (2026-12-16) | Apache-2.0 | 7 |
+| Neon | https://github.com/neondatabase/agent-skills | b12c0ff (2026-12-31) | Apache-2.0 | 7 |
+| Flutter and Dart | https://github.com/flutter/skills | 4525385 (2026-12-18) | BSD-3-Clause | 22 |
+| Apollo GraphQL | https://github.com/apollographql/skills | 7bb6475 (2026-12-14) | MIT | 9 |
+| Brave Search | https://github.com/brave/brave-search-skills | f6ca7fe (2026-12-07) | MIT | 11 |
 | React Native (Callstack) | https://github.com/callstackincubator/agent-skills | 59e9d17 (2026-10-08) | MIT | 6 |
-| CodeRabbit | https://github.com/coderabbitai/skills | bb71cd4 (2026-11-18) | MIT | 2 |
-| Cypress | https://github.com/cypress-io/ai-toolkit | e40f7be (2026-11-16) | MIT | 5 |
+| CodeRabbit | https://github.com/coderabbitai/skills | e021108 (2026-12-24) | MIT | 4 |
+| Cypress | https://github.com/cypress-io/ai-toolkit | daf599b (2026-12-18) | MIT | 6 |
 | DuckDB | https://github.com/duckdb/duckdb-skills | 44dfbbb (2026-11-17) | MIT | 8 |
 | Redis | https://github.com/redis/agent-skills | 74708da (2026-11-05) | MIT | 13 |
-| Resend | https://github.com/resend/resend-skills | 0b003d3 (2026-11-17) | MIT | 3 |
-| Sanity | https://github.com/sanity-io/agent-toolkit | 5cb78d3 (2026-11-17) | MIT | 9 |
-| Netlify | https://github.com/netlify/context-and-tools | f75a283 (2026-11-18) | MIT | 16 |
+| Resend | https://github.com/resend/resend-skills | f3a860e (2026-12-30) | MIT | 3 |
+| Sanity | https://github.com/sanity-io/agent-toolkit | d4d894c (2026-12-31) | MIT | 11 |
+| Netlify | https://github.com/netlify/context-and-tools | ad0f24f (2026-12-18) | MIT | 16 |
 | Terraform | https://github.com/hashicorp/agent-skills | 5e30fa5 (2026-11-03) | MPL-2.0 | 13 |
 | Packer | https://github.com/hashicorp/agent-skills | 5e30fa5 (2026-11-03) | MPL-2.0 | 4 |
 | Replicate | https://github.com/replicate/skills | 2f36e41 (2026-06-04) | Apache-2.0 | 7 |
-| Hugging Face | https://github.com/huggingface/skills | 5291c2b (2026-11-17) | Apache-2.0 | 13 |
-| Sentry (engineering) | https://github.com/getsentry/skills | a582c51 (2026-11-14) | Apache-2.0 | 10 |
-| Marketing (Corey Haines) | https://github.com/coreyhaines31/marketingskills | 73573e9 (2026-11-17) | MIT | 45 |
+| Hugging Face | https://github.com/huggingface/skills | a59341a (2026-12-30) | Apache-2.0 | 11 |
+| Sentry (engineering) | https://github.com/getsentry/skills | 6bc9c0e (2026-12-22) | Apache-2.0 | 10 |
+| Marketing (Corey Haines) | https://github.com/coreyhaines31/marketingskills | 47035bb (2026-12-29) | MIT | 41 |
 | Product management (Paweł Huryn) | https://github.com/phuryn/pm-skills | 9af7bfd (2026-11-08) | MIT | 57 |
-| Google Cloud | https://github.com/google/skills | d2b18e8 (2026-11-18) | Apache-2.0 | 148 |
-| Microsoft SDKs | https://github.com/microsoft/skills | b35d2c6 (2026-11-16) | MIT | 135 |
-| Microsoft Azure | https://github.com/microsoft/azure-skills | 0e26cd9 (2026-11-18) | MIT | 26 |
-| .NET | https://github.com/dotnet/skills | 2877c71 (2026-11-11) | MIT | 103 |
-| Android | https://github.com/android/skills | c729425 (2026-11-15) | Apache-2.0 | 31 |
-| Kotlin | https://github.com/Kotlin/kotlin-agent-skills | 087f568 (2026-10-30) | Apache-2.0 | 8 |
-| Elastic | https://github.com/elastic/agent-skills | 09d879d (2026-10-29) | Apache-2.0 | 27 |
+| Google Cloud | https://github.com/google/skills | 6b178b3 (2026-12-30) | Apache-2.0 | 168 |
+| Microsoft SDKs | https://github.com/microsoft/skills | a50fc3f (2026-12-14) | MIT | 135 |
+| Microsoft Azure | https://github.com/microsoft/azure-skills | e64f40c (2026-12-28) | MIT | 26 |
+| .NET | https://github.com/dotnet/skills | 33c0c74 (2026-12-18) | MIT | 85 |
+| Android | https://github.com/android/skills | c3391a1 (2026-12-24) | Apache-2.0 | 35 |
+| Kotlin | https://github.com/Kotlin/kotlin-agent-skills | 698af2d (2026-12-08) | Apache-2.0 | 8 |
+| Elastic | https://github.com/elastic/agent-skills | 7336059 (2026-12-22) | Apache-2.0 | 29 |
 | dbt | https://github.com/dbt-labs/dbt-agent-skills | b8facde (2026-10-21) | Apache-2.0 | 13 |
-| AWS | https://github.com/awslabs/agent-plugins | 48a6f48 (2026-11-16) | Apache-2.0 | 10 |
-| Builder.io | https://github.com/BuilderIO/skills | d8e3481 (2026-11-18) | MIT | 16 |
-| Vue and Vite (Anthony Fu) | https://github.com/antfu/skills | 4a6bb39 (2026-11-16) | MIT | 12 |
+| AWS | https://github.com/awslabs/agent-plugins | 166915a (2026-12-12) | Apache-2.0 | 10 |
+| Builder.io | https://github.com/BuilderIO/skills | 575d037 (2026-12-18) | MIT | 20 |
+| Vue and Vite (Anthony Fu) | https://github.com/antfu/skills | ede3e3c (2026-12-30) | MIT | 16 |
 | Google DeepMind science | https://github.com/google-deepmind/science-skills | 370f8f3 (2026-11-10) | Apache-2.0 | 1 |
-| Scientific agent skills | https://github.com/K-Dense-AI/scientific-agent-skills | ec59a29 (2026-11-16) | MIT | 53 |
-| LambdaTest | https://github.com/LambdaTest/agent-skills | 298d868 (2026-11-17) | MIT | 53 |
-| TypeScript engineering (Matt Pocock) | https://github.com/mattpocock/skills | 5863806 (2026-11-12) | MIT | 32 |
-| Frontend craft (Emil Kowalski) | https://github.com/emilkowalski/skills | 64eb3de (2026-11-15) | MIT | 14 |
-| TypeSafe | https://github.com/typesafe-ai/skills | 302eea6 (2026-10-23) | MIT | 1 |
-| Prisma | https://github.com/prisma/skills | a6f1929 (2026-11-09) | MIT | 11 |
-| Tencent AI Infra Guard | https://github.com/Tencent/AI-Infra-Guard | f54ac29 (2026-11-18) | Apache-2.0 | 14 |
-| Cap-go | https://github.com/Cap-go/capgo-skills | e82217b (2026-11-12) | MIT | 50 |
-| n8n workflows | https://github.com/czlonkowski/n8n-skills | ecdeca6 (2026-11-18) | MIT | 13 |
+| Scientific agent skills | https://github.com/K-Dense-AI/scientific-agent-skills | cf1d86a (2026-12-28) | MIT | 53 |
+| LambdaTest | https://github.com/LambdaTest/agent-skills | 7203f91 (2026-12-31) | MIT | 55 |
+| TypeScript engineering (Matt Pocock) | https://github.com/mattpocock/skills | 558baad (2026-12-28) | MIT | 32 |
+| Frontend craft (Emil Kowalski) | https://github.com/emilkowalski/skills | f5ea3bc (2027-01-01) | MIT | 14 |
+| TypeSafe | https://github.com/typesafe-ai/skills | d8e0c1c (2026-12-31) | MIT | 1 |
+| Prisma | https://github.com/prisma/skills | f55a9ed (2026-12-30) | MIT | 11 |
+| Tencent AI Infra Guard | https://github.com/Tencent/AI-Infra-Guard | 7083fc4 (2026-12-30) | Apache-2.0 | 14 |
+| Cap-go | https://github.com/Cap-go/capgo-skills | 6fc68e7 (2026-12-31) | MIT | 58 |
+| n8n workflows | https://github.com/czlonkowski/n8n-skills | f370a6c (2026-12-09) | MIT | 13 |
 | Browser Act | https://github.com/browser-act/skills | 593316a (2026-11-04) | MIT | 5 |
-| Coupler | https://github.com/coupler-io/skills | 1b94038 (2026-11-16) | MIT | 78 |
-| Ace Data Cloud | https://github.com/AceDataCloud/Skills | fcf0e8e (2026-11-18) | Apache-2.0 | 56 |
-| MetalBear | https://github.com/metalbear-co/skills | 9bd05c7 (2026-11-18) | MIT | 10 |
-| Jane Street | https://github.com/janestreet/agent_skills | 469868f (2026-11-17) | MIT | 1 |
-| GitHub Copilot | https://github.com/github/awesome-copilot | a255a19 (2026-11-18) | MIT | 407 |
-| Google Agents CLI | https://github.com/google/agents-cli | 2fa159a (2026-11-17) | Apache-2.0 | 9 |
-| Google Workspace | https://github.com/googleworkspace/cli | cd3697e (2026-10-30) | Apache-2.0 | 93 |
-| Alibaba code review | https://github.com/alibaba/open-code-review | 5d6552a (2026-11-18) | Apache-2.0 | 2 |
-| Reverse engineering | https://github.com/morluto/rea | 93fb79e (2026-11-18) | MIT | 1 |
-| Context engineering | https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering | 9ff0c99 (2026-10-11) | MIT | 17 |
-| Oxylabs | https://github.com/oxylabs/agent-skills | eae85fb (2026-11-18) | MIT | 4 |
-| NVIDIA Skill Inspector | https://github.com/NVIDIA/SkillSpector | 4bd0518 (2026-11-18) | Apache-2.0 | 1 |
-| Game development | https://github.com/gamedev-skills/awesome-gamedev-agent-skills | c6ca6c4 (2026-11-12) | Apache-2.0 | 63 |
+| Coupler | https://github.com/coupler-io/skills | 53d1504 (2026-12-18) | MIT | 81 |
+| Ace Data Cloud | https://github.com/AceDataCloud/Skills | 22e9921 (2027-01-01) | Apache-2.0 | 67 |
+| MetalBear | https://github.com/metalbear-co/skills | 30fd61d (2026-12-30) | MIT | 11 |
+| Jane Street | https://github.com/janestreet/agent_skills | 45a7e47 (2026-11-30) | MIT | 1 |
+| GitHub Copilot | https://github.com/github/awesome-copilot | a76e5d4 (2026-12-31) | MIT | 426 |
+| Google Agents CLI | https://github.com/google/agents-cli | e03bee1 (2026-12-23) | Apache-2.0 | 9 |
+| Google Workspace | https://github.com/googleworkspace/cli | a03c82b (2026-12-15) | Apache-2.0 | 93 |
+| Alibaba code review | https://github.com/alibaba/open-code-review | 6f8f821 (2027-01-01) | Apache-2.0 | 1 |
+| Reverse engineering | https://github.com/morluto/rea | ec47190 (2026-12-30) | MIT | 1 |
+| Context engineering | https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering | 0129d83 (2026-12-24) | MIT | 10 |
+| Oxylabs | https://github.com/oxylabs/agent-skills | 67082b3 (2026-12-14) | MIT | 4 |
+| NVIDIA Skill Inspector | https://github.com/NVIDIA/SkillSpector | 7a8c326 (2026-12-30) | Apache-2.0 | 1 |
+| Game development | https://github.com/gamedev-skills/awesome-gamedev-agent-skills | 1963ef1 (2026-12-31) | Apache-2.0 | 63 |
 | DevOps and security | https://github.com/BagelHole/DevOps-Security-Agent-Skills | 0365f57 (2026-05-22) | MIT | 50 |
-| Twilio | https://github.com/twilio/skills | bb61456 (2026-11-10) | MIT | 54 |
-| Docker | https://github.com/docker/skills | a65ae5b (2026-11-13) | Apache-2.0 | 7 |
-| Playwright | https://github.com/microsoft/playwright | 4df46f3 (2026-11-18) | Apache-2.0 | 5 |
-| Anthropic official plugins | https://github.com/anthropics/claude-plugins-official | 6d49181 (2026-11-18) | Apache-2.0 | 39 |
-| oaiagentspy | https://github.com/openai/openai-agents-python | 91fb508 (2026-11-18) | MIT | 7 |
-| adkpy | https://github.com/google/adk-python | 43e959e (2026-11-18) | Apache-2.0 | 8 |
-| speckit | https://github.com/github/spec-kit | 617e9a0 (2026-11-18) | MIT | 1 |
-| pydantic | https://github.com/pydantic/pydantic-ai | f41f7fd (2026-11-18) | MIT | 16 |
-| grafana | https://github.com/grafana/skills | 8fb72a5 (2026-10-27) | Apache-2.0 | 44 |
-| stripekit | https://github.com/Stripe/agent-toolkit | 72e7e79 (2026-11-18) | MIT | 6 |
-| posthog | https://github.com/PostHog/posthog | 2749c2a (2026-11-18) | MIT | 190 |
-| streamlit | https://github.com/streamlit/streamlit | 46e35d3 (2026-11-18) | Apache-2.0 | 22 |
-| gradio | https://github.com/gradio-app/gradio | ec06278 (2026-11-13) | Apache-2.0 | 3 |
-| temporalui | https://github.com/temporalio/ui | cbd2aba (2026-11-17) | MIT | 8 |
-| litellm | https://github.com/BerriAI/litellm | 0e62b06 (2026-11-18) | MIT | 7 |
-| e2b | https://github.com/e2b-dev/E2B | 08c4eeb (2026-11-18) | Apache-2.0 | 1 |
-| unsloth | https://github.com/unslothai/unsloth | cf0d153 (2026-11-18) | Apache-2.0 | 1 |
-| azpy | https://github.com/Azure/azure-sdk-for-python | 993f110 (2026-11-18) | MIT | 19 |
-| aznet | https://github.com/Azure/azure-sdk-for-net | 787c2e2 (2026-11-18) | MIT | 13 |
-| playwrightpy | https://github.com/microsoft/playwright-python | 6137272 (2026-11-18) | Apache-2.0 | 3 |
+| Twilio | https://github.com/twilio/skills | 10beb41 (2026-12-21) | MIT | 57 |
+| Docker | https://github.com/docker/skills | 80c327c (2026-12-22) | Apache-2.0 | 7 |
+| Playwright | https://github.com/microsoft/playwright | 7f7e748 (2027-01-01) | Apache-2.0 | 6 |
+| Anthropic official plugins | https://github.com/anthropics/claude-plugins-official | c9308d8 (2026-12-18) | Apache-2.0 | 44 |
+| oaiagentspy | https://github.com/openai/openai-agents-python | 1f447a8 (2027-01-01) | MIT | 4 |
+| adkpy | https://github.com/google/adk-python | 22d9bd6 (2026-12-31) | Apache-2.0 | 8 |
+| speckit | https://github.com/github/spec-kit | 571736d (2026-12-22) | MIT | 1 |
+| pydantic | https://github.com/pydantic/pydantic-ai | 569f13d (2027-01-01) | MIT | 16 |
+| grafana | https://github.com/grafana/skills | dabe5c7 (2026-12-24) | Apache-2.0 | 44 |
+| stripekit | https://github.com/Stripe/agent-toolkit | 335fe82 (2026-12-24) | MIT | 5 |
+| posthog | https://github.com/PostHog/posthog | 91bf421 (2026-12-09) | MIT | 195 |
+| streamlit | https://github.com/streamlit/streamlit | 46020c8 (2027-01-01) | Apache-2.0 | 22 |
+| gradio | https://github.com/gradio-app/gradio | 9482133 (2026-12-17) | Apache-2.0 | 3 |
+| temporalui | https://github.com/temporalio/ui | dc1bc0b (2026-12-17) | MIT | 8 |
+| litellm | https://github.com/BerriAI/litellm | c36c067 (2027-01-01) | MIT | 7 |
+| e2b | https://github.com/e2b-dev/E2B | 3b5bddd (2026-12-23) | Apache-2.0 | 1 |
+| unsloth | https://github.com/unslothai/unsloth | 5655a22 (2027-01-01) | Apache-2.0 | 1 |
+| azpy | https://github.com/Azure/azure-sdk-for-python | b7a80ab (2026-12-31) | MIT | 18 |
+| aznet | https://github.com/Azure/azure-sdk-for-net | b3c4a18 (2026-12-31) | MIT | 13 |
+| playwrightpy | https://github.com/microsoft/playwright-python | 2a4e440 (2027-01-01) | Apache-2.0 | 4 |
 | gitlab | https://github.com/gitlabhq/gitlabhq | d7b9a61 (2026-10-23) | MIT | 3 |
-| cfagents | https://github.com/cloudflare/agents | 1a450e7 (2026-11-18) | MIT | 2 |
-| azspec | https://github.com/Azure/azure-rest-api-specs | 03baad7 (2026-11-18) | MIT | 4 |
-| airflow | https://github.com/apache/airflow | f01e432 (2026-11-18) | Apache-2.0 | 7 |
-| trigger | https://github.com/triggerdotdev/trigger.dev | 74765f9 (2026-11-18) | Apache-2.0 | 11 |
-| deno | https://github.com/denoland/deno | d8c551b (2026-11-17) | MIT | 6 |
-| prefect | https://github.com/PrefectHQ/prefect | 67380b6 (2026-11-18) | Apache-2.0 | 3 |
-| langfuse | https://github.com/langfuse/langfuse | 6dfeb60 (2026-11-18) | MIT | 13 |
-| paperclip | https://github.com/paperclipai/paperclip | 33fac97 (2026-11-18) | MIT | 48 |
-| cognee | https://github.com/topoteretes/cognee | e6b5b5b (2026-11-18) | Apache-2.0 | 17 |
-| wshobson | https://github.com/wshobson/agents | 4220308 (2026-11-18) | MIT | 172 |
-| templates | https://github.com/davila7/claude-code-templates | d3a2956 (2026-11-18) | MIT | 6 |
-| alirez | https://github.com/alirezarezvani/claude-skills | f8593c4 (2026-11-17) | MIT | 43 |
-| aas | https://github.com/sickn33/agentic-awesome-skills | 12c0d66 (2026-11-17) | MIT | 190 |
-| baoyu | https://github.com/JimLiu/baoyu-skills | ca703c2 (2026-11-06) | MIT | 5 |
-| ponytail | https://github.com/DietrichGebert/ponytail | 96608e0 (2026-10-29) | MIT | 6 |
-| openmotion | https://github.com/nexu-io/openmotion | 51bcb20 (2026-11-18) | Apache-2.0 | 98 |
-| socialupload | https://github.com/dreammis/social-auto-upload | 3847fff (2026-10-23) | MIT | 12 |
-| obsidian | https://github.com/AgriciDaniel/claude-obsidian | 2e54556 (2026-10-22) | MIT | 1 |
-| gentleai | https://github.com/Gentleman-Programming/gentle-ai | 08317b9 (2026-11-18) | MIT | 11 |
-| archify | https://github.com/tt-a1i/archify | 4478129 (2026-11-17) | Apache-2.0 | 2 |
-| opendesign | https://github.com/nexu-io/open-design | 0725880 (2026-11-18) | Apache-2.0 | 131 |
-| scenariolabs | https://github.com/scenario-labs/skills | a14d061 (2026-11-16) | MIT | 65 |
-| blender | https://github.com/arjun988/blender-skills | 904f095 (2026-11-06) | MIT | 93 |
+| cfagents | https://github.com/cloudflare/agents | fbd9085 (2026-12-31) | MIT | 2 |
+| azspec | https://github.com/Azure/azure-rest-api-specs | d3bcbfa (2026-12-31) | MIT | 5 |
+| airflow | https://github.com/apache/airflow | 26af52d (2027-01-01) | Apache-2.0 | 7 |
+| trigger | https://github.com/triggerdotdev/trigger.dev | 33ff850 (2026-12-16) | Apache-2.0 | 12 |
+| deno | https://github.com/denoland/deno | c47fc1c (2026-12-30) | MIT | 6 |
+| prefect | https://github.com/PrefectHQ/prefect | 5415af5 (2026-12-31) | Apache-2.0 | 3 |
+| langfuse | https://github.com/langfuse/langfuse | e83606d (2026-12-31) | MIT | 14 |
+| paperclip | https://github.com/paperclipai/paperclip | a2b6b7d (2027-01-01) | MIT | 51 |
+| cognee | https://github.com/topoteretes/cognee | 847de5b (2026-12-28) | Apache-2.0 | 15 |
+| wshobson | https://github.com/wshobson/agents | 6bd8827 (2026-12-25) | MIT | 172 |
+| templates | https://github.com/davila7/claude-code-templates | 5f9af00 (2027-01-01) | MIT | 6 |
+| alirez | https://github.com/alirezarezvani/claude-skills | 7c0ac67 (2026-12-31) | MIT | 44 |
+| aas | https://github.com/sickn33/agentic-awesome-skills | b9a683f (2027-01-01) | MIT | 193 |
+| baoyu | https://github.com/JimLiu/baoyu-skills | bf1ff07 (2026-11-19) | MIT | 6 |
+| ponytail | https://github.com/DietrichGebert/ponytail | c018488 (2026-12-14) | MIT | 7 |
+| openmotion | https://github.com/nexu-io/openmotion | 7390abc (2026-12-29) | Apache-2.0 | 98 |
+| socialupload | https://github.com/dreammis/social-auto-upload | ea11309 (2026-11-27) | MIT | 12 |
+| obsidian | https://github.com/AgriciDaniel/claude-obsidian | fa71569 (2026-12-17) | MIT | 11 |
+| gentleai | https://github.com/Gentleman-Programming/gentle-ai | 0daac66 (2027-01-01) | MIT | 11 |
+| archify | https://github.com/tt-a1i/archify | 8eac8a2 (2027-01-01) | Apache-2.0 | 2 |
+| opendesign | https://github.com/nexu-io/open-design | f7894f7 (2026-12-31) | Apache-2.0 | 133 |
+| scenariolabs | https://github.com/scenario-labs/skills | 5711de6 (2027-01-01) | MIT | 121 |
+| blender | https://github.com/arjun988/blender-skills | 7867ac6 (2026-12-29) | MIT | 94 |
 | ccsdd | https://github.com/gotalab/cc-sdd | e2a0c67 (2026-09-23) | MIT | 17 |
 | designskills | https://github.com/bergside/awesome-design-skills | f631a09 (2026-06-28) | MIT | 64 |
-| pstack | https://github.com/backnotprop/pstack | 0d2dc00 (2026-11-18) | MIT | 54 |
-| golang | https://github.com/samber/cc-skills-golang | d68d80a (2026-11-08) | MIT | 44 |
-| openscience | https://github.com/aipoch/open-science | 28e14e5 (2026-11-18) | Apache-2.0 | 19 |
-| linkedin | https://github.com/sergebulaev/linkedin-skills | 32083c0 (2026-11-18) | MIT | 11 |
-| finance | https://github.com/himself65/finance-skills | a085078 (2026-10-25) | MIT | 8 |
-| argent | https://github.com/software-mansion/argent | ce8dd2a (2026-11-18) | Apache-2.0 | 19 |
+| pstack | https://github.com/backnotprop/pstack | b5c32a3 (2026-12-31) | MIT | 55 |
+| golang | https://github.com/samber/cc-skills-golang | 1b7e24c (2027-01-01) | MIT | 44 |
+| openscience | https://github.com/aipoch/open-science | b876c80 (2026-12-31) | Apache-2.0 | 19 |
+| linkedin | https://github.com/sergebulaev/linkedin-skills | 690673a (2026-12-23) | MIT | 11 |
+| finance | https://github.com/himself65/finance-skills | f318f0d (2026-12-26) | MIT | 8 |
+| argent | https://github.com/software-mansion/argent | 60db3af (2026-12-23) | Apache-2.0 | 6 |
 | ctf | https://github.com/ljagiello/ctf-skills | 20d182d (2026-11-14) | MIT | 1 |
-| effectivehtml | https://github.com/plannotator/effective-html | 5ce160a (2026-10-31) | MIT | 8 |
-| shipswift | https://github.com/signerlabs/ShipSwift | d05d75e (2026-11-12) | MIT | 3 |
-| dmcg | https://github.com/datamodel-code-generator/datamodel-code-generator | 405edcb (2026-11-18) | MIT | 1 |
+| effectivehtml | https://github.com/plannotator/effective-html | f285e00 (2026-12-24) | MIT | 8 |
+| shipswift | https://github.com/signerlabs/ShipSwift | 4f58239 (2026-12-24) | MIT | 3 |
+| dmcg | https://github.com/datamodel-code-generator/datamodel-code-generator | 8dcd5d4 (2026-12-30) | MIT | 1 |
 | tinybase | https://github.com/tinyplex/tinybase | 540cd40 (2026-11-12) | MIT | 1 |
-| rustanything | https://github.com/erkamyaman/rust-anything | 98adbe2 (2026-11-19) | MIT | 1 |
+| rustanything | https://github.com/erkamyaman/rust-anything | 85197e2 (2027-01-01) | MIT | 1 |
 | blender2 | https://github.com/EL4CTEO/blender-skills | 9e7e04a (2026-11-17) | MIT | 1 |
-| osint | https://github.com/OpenOSINT/OpenOSINT | c08848e (2026-11-15) | MIT | 2 |
+| osint | https://github.com/OpenOSINT/OpenOSINT | 6829b98 (2027-01-01) | MIT | 2 |
 | bama | https://github.com/daveebbelaar/bama | 22dc792 (2026-11-05) | MIT | 13 |
 | ccthink | https://github.com/tjboudreaux/cc-thinking-skills | 7b8fece (2026-08-07) | MIT | 28 |
 | selfhost | https://github.com/ajnart/self-host | c8371ba (2026-11-15) | Apache-2.0 | 4 |
-| dzhng | https://github.com/dzhng/skills | c363ed3 (2026-11-13) | MIT | 19 |
-| opc | https://github.com/ReScienceLab/opc-skills | 0c44a6a (2026-11-18) | Apache-2.0 | 4 |
-| skillhub | https://github.com/qufei1993/skills-hub | 822da32 (2026-11-17) | MIT | 10 |
+| dzhng | https://github.com/dzhng/skills | eac0baf (2026-12-24) | MIT | 16 |
+| opc | https://github.com/ReScienceLab/opc-skills | 5a469d9 (2026-12-30) | Apache-2.0 | 4 |
+| skillhub | https://github.com/qufei1993/skills-hub | 5c7822d (2026-12-26) | MIT | 10 |
 | evo | https://github.com/evo-hq/evo | ef9d869 (2026-11-17) | Apache-2.0 | 4 |
 | skillkit | https://github.com/rohitg00/skillkit | d2e5c34 (2026-06-02) | Apache-2.0 | 13 |
-| pmskills | https://github.com/mohitagw15856/pm-claude-skills | c4679f9 (2026-11-16) | MIT | 1186 |
+| pmskills | https://github.com/mohitagw15856/pm-claude-skills | f04474c (2027-01-01) | MIT | 1682 |
 | secondbrainos | https://github.com/undefined-ui/second-brain-os | 53aea82 (2026-11-03) | MIT | 23 |
-| courier | https://github.com/trycourier/courier-skills | 7b0e656 (2026-11-17) | MIT | 1 |
-| notioncookbook | https://github.com/makenotion/notion-cookbook | 7e5e928 (2026-11-13) | MIT | 11 |
-| mailtrap | https://github.com/mailtrap/mailtrap-skills | 13969f6 (2026-11-12) | MIT | 7 |
-| teable | https://github.com/teableio/agent-skills | ab2edbf (2026-11-26) | MIT | 2 |
-| helius | https://github.com/helius-labs/core-ai | fdd6311 (2026-11-15) | MIT | 5 |
-| videodb | https://github.com/video-db/skills | 2695099 (2026-11-19) | MIT | 6 |
-| rork | https://github.com/rorkai/app-store-connect-cli-skills | 6d1c3c5 (2026-11-16) | MIT | 26 |
-| zapier | https://github.com/zapier/zapier-mcp | 4e347e2 (2026-11-18) | MIT | 1 |
-| swiftconc | https://github.com/AvdLee/Swift-Concurrency-Agent-Skill | 3b1580d (2026-11-06) | MIT | 1 |
-| kicad | https://github.com/aklofas/kicad-happy | 6b9767e (2026-11-15) | MIT | 2 |
+| courier | https://github.com/trycourier/courier-skills | c05c514 (2026-12-21) | MIT | 1 |
+| notioncookbook | https://github.com/makenotion/notion-cookbook | d099fad (2026-12-31) | MIT | 11 |
+| mailtrap | https://github.com/mailtrap/mailtrap-skills | 2545195 (2026-12-22) | MIT | 7 |
+| teable | https://github.com/teableio/agent-skills | c90d24c (2026-12-23) | MIT | 2 |
+| helius | https://github.com/helius-labs/core-ai | a9d690e (2027-01-01) | MIT | 5 |
+| videodb | https://github.com/video-db/skills | e1c4064 (2026-12-03) | MIT | 6 |
+| rork | https://github.com/rorkai/app-store-connect-cli-skills | f3008e1 (2027-01-01) | MIT | 26 |
+| zapier | https://github.com/zapier/zapier-mcp | 04f8d67 (2026-12-18) | MIT | 1 |
+| swiftconc | https://github.com/AvdLee/Swift-Concurrency-Agent-Skill | 73194a0 (2026-12-14) | MIT | 0 |
+| kicad | https://github.com/aklofas/kicad-happy | 84dd153 (2026-12-19) | MIT | 2 |
 | citlyze | https://github.com/citlyze/citlyze-skills | f1265f7 (2026-09-19) | MIT | 5 |
 | ibelick | https://github.com/ibelick/ui-skills | 347d318 (2026-11-18) | MIT | 9 |
 | homeassistant | https://github.com/Komal-SkyNET/claude-skill-homeassistant | 2112679 (2026-07-05) | MIT | 1 |
-| mcollina | https://github.com/mcollina/skills | c75d70d (2026-10-18) | MIT | 9 |
-| modem | https://github.com/modem-dev/skills | edcdedb (2026-07-20) | MIT | 1 |
-| nodemaven | https://github.com/nodemaven/skills | c07bacd (2026-11-13) | MIT | 6 |
-| pachca | https://github.com/pachca/openapi | 444f712 (2026-11-18) | MIT | 8 |
-| publora | https://github.com/publora/skills | 8964d49 (2026-11-18) | MIT | 9 |
+| mcollina | https://github.com/mcollina/skills | 70f7c23 (2026-12-31) | MIT | 10 |
+| modem | https://github.com/modem-dev/skills | adf5ada (2026-12-28) | MIT | 1 |
+| nodemaven | https://github.com/nodemaven/skills | 8a2780a (2026-12-29) | MIT | 6 |
+| pachca | https://github.com/pachca/openapi | 2791597 (2026-12-30) | MIT | 12 |
+| publora | https://github.com/publora/skills | 3c9a565 (2026-12-21) | MIT | 9 |
 | superdesign | https://github.com/superdesigndev/superdesign-skill | f9f05cd (2026-08-21) | MIT | 1 |
-| tweetclaw | https://github.com/Xquik-dev/tweetclaw | 7c661ac (2026-11-18) | MIT | 1 |
+| tweetclaw | https://github.com/Xquik-dev/tweetclaw | 5bf92ed (2026-12-31) | MIT | 1 |
 | speakeasy | https://github.com/speakeasy-api/sdk-generation-skills | d2eab59 (2026-02-10) | Apache-2.0 | 14 |
-| threejs | https://github.com/CloudAI-X/threejs-skills | 0e18186 (2026-10-19) | MIT | 13 |
+| threejs | https://github.com/CloudAI-X/threejs-skills | 9dd1234 (2026-12-23) | MIT | 18 |
 | aurite | https://github.com/Aurite-ai/agent-verifier | e7c783a (2026-10-12) | MIT | 5 |
 | swiftpat | https://github.com/efremidze/swift-patterns-skill | 2e9b66b (2026-03-16) | MIT | 1 |
-| vovk | https://github.com/finom/vovk | 0f3c4a2 (2026-10-22) | MIT | 13 |
-| triage | https://github.com/laulauraluo/ai-code-review-triage | 126a24f (2026-11-17) | MIT | 1 |
-| chatcut | https://github.com/ChatCut-Inc/agent-plugin | a69a54f (2026-11-18) | Apache-2.0 | 27 |
+| vovk | https://github.com/finom/vovk | acfea95 (2026-12-29) | MIT | 15 |
+| triage | https://github.com/laulauraluo/ai-code-review-triage | bb5b682 (2026-12-03) | MIT | 1 |
+| chatcut | https://github.com/ChatCut-Inc/agent-plugin | 3ef79b1 (2026-12-30) | Apache-2.0 | 23 |
 | goose | https://github.com/gooseworks-ai/goose-skills | 885edb5 (2026-11-16) | MIT | 125 |
-| mblode | https://github.com/mblode/agent-skills | 7df4b7e (2026-11-14) | MIT | 6 |
-| cyber | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 54a7988 (2026-08-31) | Apache-2.0 | 523 |
+| mblode | https://github.com/mblode/agent-skills | a9b041e (2026-12-30) | MIT | 8 |
+| cyber | https://github.com/mukul975/Anthropic-Cybersecurity-Skills | 80a9124 (2026-12-28) | Apache-2.0 | 523 |
 | orchestra | https://github.com/Orchestra-Research/AI-Research-SKILLs | 773a529 (2026-06-15) | MIT | 89 |
-| qdrant | https://github.com/qdrant/skills | 5f96222 (2026-11-18) | Apache-2.0 | 10 |
-| sendmux | https://github.com/sendmux/skills | ce2484f (2026-11-18) | Apache-2.0 | 11 |
-| skillseekers | https://github.com/yusufkaraaslan/Skill_Seekers | 15a67e3 (2026-11-16) | MIT | 1 |
-| aeon | https://github.com/aeonfun/aeon | 86217ce (2026-11-18) | MIT | 71 |
-| forge | https://github.com/chrono-meta/forge-harness | db48532 (2026-11-18) | MIT | 42 |
-| everyinfra | https://github.com/everyinfra/everyinfra-agent-plugins | 6796f19 (2026-11-18) | Apache-2.0 | 25 |
-| ecommerce | https://github.com/nexscope-ai/eCommerce-Skills | c5ba892 (2026-11-11) | MIT | 101 |
-| babysitter | https://github.com/a5c-ai/babysitter | feb68ab (2026-08-31) | MIT | 1843 |
-| yanskills | https://github.com/yan-labs/yan-skills | fc71da9 (2026-11-19) | MIT | 4 |
-| avoidai | https://github.com/conorbronsdon/avoid-ai-writing | a5d6bae (2026-11-17) | MIT | 4 |
-| aris | https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep | ca70fe2 (2026-11-18) | MIT | 23 |
-| holguard | https://github.com/hashgraph-online/hol-guard | ec86b2c (2026-11-18) | Apache-2.0 | 3 |
-| luong | https://github.com/luongnv89/skills | c74c78a (2026-11-18) | MIT | 22 |
-| aidd | https://github.com/ai-driven-dev/framework | ae29e69 (2026-11-13) | MIT | 49 |
-| waza | https://github.com/microsoft/waza | 0df44e1 (2026-11-18) | MIT | 21 |
-| signet | https://github.com/therandomsecurityguy/signet | 8c3a8d6 (2026-11-18) | BSD-3-Clause | 5 |
-| inkbox | https://github.com/inkbox-ai/inkbox | 436fe4d (2026-11-18) | MIT | 7 |
-| toolbox | https://github.com/serpro69/claude-toolbox | 92c9df2 (2026-11-18) | Apache-2.0 | 9 |
-| adlc | https://github.com/tikalk/adlc-team-skills | b067ef1 (2026-11-18) | MIT | 23 |
-| brigade | https://github.com/escoffier-labs/brigade | abe424c (2026-11-18) | MIT | 13 |
-| claudesmart | https://github.com/ReflexioAI/claude-smart | 5d652cd (2026-11-18) | Apache-2.0 | 2 |
-| stockanalysis | https://github.com/Weaxs/stock-analysis-plugin | e648f91 (2026-11-18) | MIT | 1 |
-| instagram | https://github.com/sergebulaev/instagram-skills | 823c681 (2026-11-18) | MIT | 9 |
-| xskills | https://github.com/sergebulaev/x-skills | 28854d5 (2026-11-18) | MIT | 9 |
-| tiktok | https://github.com/sergebulaev/tiktok-skills | ba2f700 (2026-11-18) | MIT | 8 |
-| facebook | https://github.com/sergebulaev/facebook-skills | 4e2b1fa (2026-11-18) | MIT | 8 |
-| threads | https://github.com/sergebulaev/threads-skills | a73f528 (2026-11-18) | MIT | 8 |
-| youtube | https://github.com/sergebulaev/youtube-skills | f422cea (2026-11-18) | MIT | 9 |
-| clawscan | https://github.com/openclaw/clawscan | 7b51dc8 (2026-11-17) | MIT | 4 |
-| instar | https://github.com/JKHeadley/instar | f818981 (2026-11-18) | MIT | 17 |
-| deliberation | https://github.com/antonbabenko/deliberation | 13f8e8b (2026-11-18) | MIT | 8 |
-| modelplan | https://github.com/modelplan/modelplan | 5cef051 (2026-11-18) | MIT | 1 |
-| creative | https://github.com/haowjy/creative-writing-skills | c9b5f8a (2026-11-18) | Apache-2.0 | 22 |
-| highvalue | https://github.com/seaworld008/Commonly-used-high-value-skills | a7c12c2 (2026-11-18) | MIT | 85 |
-| Agent Skill Exchange | https://github.com/agentskillexchange/skills | 543a04c (2026-11-19) | MIT | 3147 |
-| Agent Master Skills | https://github.com/LeoYeAI/agent-master-skills | 90f9520 (2026-11-19) | MIT | 1070 |
-| Reactive Resume | https://github.com/reactive-resume/reactive-resume | df77d6a (2026-11-19) | MIT | 30 |
-| AiToEarn | https://github.com/yikart/AiToEarn | 11dd195 (2026-11-16) | MIT | 32 |
+| qdrant | https://github.com/qdrant/skills | 2c98f03 (2026-12-30) | Apache-2.0 | 10 |
+| sendmux | https://github.com/sendmux/skills | cf4a1a4 (2026-12-23) | Apache-2.0 | 12 |
+| skillseekers | https://github.com/yusufkaraaslan/Skill_Seekers | 64140df (2026-12-16) | MIT | 2 |
+| aeon | https://github.com/aeonfun/aeon | 872eb2a (2027-01-01) | MIT | 73 |
+| forge | https://github.com/chrono-meta/forge-harness | d8958b2 (2027-01-01) | MIT | 43 |
+| everyinfra | https://github.com/everyinfra/everyinfra-agent-plugins | de769e6 (2027-01-02) | Apache-2.0 | 30 |
+| ecommerce | https://github.com/nexscope-ai/eCommerce-Skills | dac94bc (2026-12-31) | MIT | 101 |
+| babysitter | https://github.com/a5c-ai/babysitter | e1189cd (2026-12-31) | MIT | 1843 |
+| yanskills | https://github.com/yan-labs/yan-skills | a3ea2a0 (2027-01-02) | MIT | 4 |
+| avoidai | https://github.com/conorbronsdon/avoid-ai-writing | 48cd2aa (2027-01-01) | MIT | 4 |
+| aris | https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep | a8fa389 (2026-12-30) | MIT | 21 |
+| holguard | https://github.com/hashgraph-online/hol-guard | 10feee4 (2027-01-01) | Apache-2.0 | 3 |
+| luong | https://github.com/luongnv89/skills | e7f6ebd (2026-12-25) | MIT | 27 |
+| aidd | https://github.com/ai-driven-dev/framework | 5bf007d (2026-11-30) | MIT | 31 |
+| waza | https://github.com/microsoft/waza | 0b613f0 (2027-01-01) | MIT | 17 |
+| signet | https://github.com/therandomsecurityguy/signet | 1454d1c (2027-01-01) | BSD-3-Clause | 5 |
+| inkbox | https://github.com/inkbox-ai/inkbox | ea84c79 (2026-12-31) | MIT | 7 |
+| toolbox | https://github.com/serpro69/claude-toolbox | 675448a (2026-12-22) | Apache-2.0 | 11 |
+| adlc | https://github.com/tikalk/adlc-team-skills | 6135936 (2027-01-01) | MIT | 19 |
+| brigade | https://github.com/escoffier-labs/brigade | 67d337d (2026-12-30) | MIT | 15 |
+| claudesmart | https://github.com/ReflexioAI/claude-smart | 3d49060 (2026-12-24) | Apache-2.0 | 2 |
+| stockanalysis | https://github.com/Weaxs/stock-analysis-plugin | 056d9eb (2026-12-31) | MIT | 4 |
+| instagram | https://github.com/sergebulaev/instagram-skills | 1f72244 (2026-12-23) | MIT | 9 |
+| xskills | https://github.com/sergebulaev/x-skills | 92b4c69 (2026-12-23) | MIT | 9 |
+| tiktok | https://github.com/sergebulaev/tiktok-skills | 7922c85 (2026-12-23) | MIT | 8 |
+| facebook | https://github.com/sergebulaev/facebook-skills | e31fe61 (2026-12-23) | MIT | 8 |
+| threads | https://github.com/sergebulaev/threads-skills | c43d0a3 (2026-12-23) | MIT | 8 |
+| youtube | https://github.com/sergebulaev/youtube-skills | ace74da (2026-12-04) | MIT | 9 |
+| clawscan | https://github.com/openclaw/clawscan | 20ec536 (2027-01-01) | MIT | 4 |
+| instar | https://github.com/JKHeadley/instar | 2604b7a (2027-01-01) | MIT | 17 |
+| deliberation | https://github.com/antonbabenko/deliberation | 3e67e93 (2026-12-27) | MIT | 8 |
+| modelplan | https://github.com/modelplan/modelplan | 4a2b0ec (2027-01-01) | MIT | 0 |
+| creative | https://github.com/haowjy/creative-writing-skills | dfd44ec (2026-12-31) | Apache-2.0 | 44 |
+| highvalue | https://github.com/seaworld008/Commonly-used-high-value-skills | b9c7c33 (2026-12-27) | MIT | 49 |
+| Agent Skill Exchange | https://github.com/agentskillexchange/skills | a4a5011 (2027-01-01) | MIT | 3365 |
+| Agent Master Skills | https://github.com/LeoYeAI/agent-master-skills | eb8652d (2027-01-01) | MIT | 1085 |
+| Reactive Resume | https://github.com/reactive-resume/reactive-resume | d7c9023 (2026-12-28) | MIT | 1 |
+| AiToEarn | https://github.com/yikart/AiToEarn | becdc38 (2026-12-31) | MIT | 32 |
 | Skills Collection 1 | https://github.com/marysatasselshaped667/skills-collection-1 | 143ea22 (2026-10-14) | MIT | 23 |
 | Asi | https://github.com/plurigrid/asi | 293ce9f (2026-07-10) | MIT | 95 |
-| Claude Code Plugins | https://github.com/melodic-software/claude-code-plugins | eb1a36d (2026-11-19) | MIT | 2 |
+| Claude Code Plugins | https://github.com/melodic-software/claude-code-plugins | 2b28dad (2026-12-31) | MIT | 1 |
 | Gtm Agents | https://github.com/gtmagents/gtm-agents | 78e0419 (2026-04-03) | Apache-2.0 | 227 |
-| Agentops | https://github.com/boshu2/agentops | 596942d (2026-11-16) | Apache-2.0 | 1 |
-| HPClaw | https://github.com/peacezha/HPClaw | 00a5e9e (2026-11-02) | MIT | 508 |
-| Claude Code Skills | https://github.com/levnikolaevich/claude-code-skills | 8098459 (2026-11-11) | MIT | 41 |
+| Agentops | https://github.com/boshu2/agentops | c893b1d (2026-12-28) | Apache-2.0 | 1 |
+| HPClaw | https://github.com/peacezha/HPClaw | 54a16c7 (2026-12-20) | MIT | 508 |
+| Claude Code Skills | https://github.com/levnikolaevich/claude-code-skills | 5f3cf52 (2026-12-12) | MIT | 41 |
 | Useful Ai Prompts | https://github.com/aj-geddes/useful-ai-prompts | 3f5182c (2026-03-04) | MIT | 118 |
-| Buildwithclaude | https://github.com/davepoon/buildwithclaude | 23f7c17 (2026-11-19) | MIT | 271 |
+| Buildwithclaude | https://github.com/davepoon/buildwithclaude | 3f25792 (2026-12-31) | MIT | 325 |
 | Odin Claude Plugin | https://github.com/OutlineDriven/odin-claude-plugin | 8ce0e87 (2026-09-26) | Apache-2.0 | 571 |
-| Animation Principles | https://github.com/dylantarre/animation-principles | 8359713 (2025-12-30) | MIT | 128 |
-| Claude Skills | https://github.com/secondsky/claude-skills | 8837836 (2026-09-26) | MIT | 69 |
-| Claude Night Market | https://github.com/athola/claude-night-market | 428b53c (2026-11-19) | MIT | 186 |
+| Animation Principles | https://github.com/dylantarre/animation-principles | 4f0f15b (2026-12-30) | MIT | 128 |
+| Claude Skills | https://github.com/secondsky/claude-skills | 2f4f79f (2026-12-18) | MIT | 68 |
+| Claude Night Market | https://github.com/athola/claude-night-market | cdae31a (2026-12-26) | MIT | 194 |
 | BioSkills | https://github.com/GPTomics/bioSkills | d91ed3d (2026-08-15) | MIT | 32 |
-| NWave | https://github.com/nWave-ai/nWave | 7b3b42b (2026-11-19) | MIT | 185 |
+| NWave | https://github.com/nWave-ai/nWave | 1b94bac (2026-12-14) | MIT | 186 |
 | The Agency | https://github.com/Tekkiiiii/the-agency | 36b8ed3 (2026-11-13) | MIT | 151 |
-| Claude Skills | https://github.com/OneWave-AI/claude-skills | b2267d9 (2026-10-19) | MIT | 196 |
-| SuperClaude | https://github.com/Tony363/SuperClaude | 6634f8e (2026-04-04) | MIT | 6 |
-| Claude Skills | https://github.com/jezweb/claude-skills | 1260fa7 (2026-10-09) | MIT | 40 |
-| Claude Elixir Phoenix | https://github.com/oliver-kriska/claude-elixir-phoenix | 4621ae4 (2026-11-02) | MIT | 71 |
-| Beagle | https://github.com/existential-birds/beagle | a0c65b6 (2026-11-25) | Apache-2.0 | 63 |
-| Skill Hub | https://github.com/EthanYoQ/Skill-hub | 1e73907 (2026-11-07) | MIT | 52 |
+| Claude Skills | https://github.com/OneWave-AI/claude-skills | 57e9c62 (2026-12-04) | MIT | 197 |
+| SuperClaude | https://github.com/Tony363/SuperClaude | 735cb47 (2026-12-06) | MIT | 6 |
+| Claude Skills | https://github.com/jezweb/claude-skills | 93c7ab6 (2026-12-30) | MIT | 40 |
+| Claude Elixir Phoenix | https://github.com/oliver-kriska/claude-elixir-phoenix | 5f8e9cf (2026-12-23) | MIT | 72 |
+| Beagle | https://github.com/existential-birds/beagle | a703e53 (2026-12-29) | Apache-2.0 | 64 |
+| Skill Hub | https://github.com/EthanYoQ/Skill-hub | 8cec09f (2026-12-20) | MIT | 53 |
 | Claude Plugin Marketplace | https://github.com/JosiahSiegel/claude-plugin-marketplace | 5a1b112 (2026-06-18) | MIT | 207 |
 | Claude Configs | https://github.com/djankies/claude-configs | a82763a (2025-11-25) | MIT | 96 |
-| Turbo | https://github.com/tobihagemann/turbo | 4df5898 (2026-11-19) | MIT | 59 |
+| Turbo | https://github.com/tobihagemann/turbo | 936a415 (2027-01-01) | MIT | 61 |
 | Developer Kit | https://github.com/giuseppe-trisciuoglio/developer-kit | fe73fb3 (2026-09-10) | MIT | 85 |
-| Second Brain Starter Kit | https://github.com/tonydzi/second-brain-starter-kit | fdb53d7 (2026-11-18) | MIT | 178 |
-| Advanced Memory Mcp | https://github.com/sandraschi/advanced-memory-mcp | 1fcf0d5 (2026-11-19) | MIT | 110 |
-| Agents | https://github.com/fusengine/agents | 5b40579 (2026-11-17) | MIT | 197 |
+| Second Brain Starter Kit | https://github.com/tonydzi/second-brain-starter-kit | 09ea4c4 (2026-12-31) | MIT | 189 |
+| Advanced Memory Mcp | https://github.com/sandraschi/advanced-memory-mcp | 9811f3f (2026-12-26) | MIT | 110 |
+| Agents | https://github.com/fusengine/agents | 36b25da (2026-12-23) | MIT | 197 |
 | ClaudeSkillz | https://github.com/jackspace/ClaudeSkillz | aef4e29 (2026-08-03) | MIT | 162 |
-| Axiom | https://github.com/CharlesWiltgen/Axiom | ffafd3b (2026-11-08) | MIT | 70 |
-| Awesome Skills Cn | https://github.com/lingxling/awesome-skills-cn | 68105dd (2026-10-07) | MIT | 91 |
+| Axiom | https://github.com/CharlesWiltgen/Axiom | 1df6cbc (2026-12-24) | MIT | 70 |
+| Awesome Skills Cn | https://github.com/lingxling/awesome-skills-cn | b4c7a33 (2026-12-30) | MIT | 85 |
 | Agent Alchemy | https://github.com/sequenzia/agent-alchemy | fc1a336 (2026-05-31) | MIT | 44 |
 | Knowledge Work Plugins For Codex | https://github.com/myl7/knowledge-work-plugins-for-codex | 8e14716 (2026-05-28) | Apache-2.0 | 66 |
 | Continuous Claude V3 | https://github.com/parcadei/Continuous-Claude-v3 | d07ff4b (2026-01-26) | MIT | 47 |
-| Lib Electronic Components | https://github.com/Cantara/lib-electronic-components | 9f3633c (2026-11-02) | Apache-2.0 | 97 |
+| Lib Electronic Components | https://github.com/Cantara/lib-electronic-components | 3a3e0ac (2026-12-22) | Apache-2.0 | 97 |
 | Ai Workflow | https://github.com/nicepkg/ai-workflow | d167b41 (2026-01-20) | MIT | 52 |
-| SkillNet | https://github.com/zjunlp/SkillNet | edfbda2 (2026-11-02) | MIT | 121 |
+| SkillNet | https://github.com/zjunlp/SkillNet | b3f1b51 (2026-12-19) | MIT | 121 |
 | SploitAgent | https://github.com/NoorQureshi/SploitAgent | ee0e0c5 (2026-10-14) | MIT | 200 |
-| Antigravity Awesome Skills | https://github.com/iamanacarolinarezende/antigravity-awesome-skills | 0f940c3 (2026-11-19) | MIT | 2 |
+| Antigravity Awesome Skills | https://github.com/iamanacarolinarezende/antigravity-awesome-skills | 5c37983 (2027-01-01) | MIT | 8 |
 | Skills | https://github.com/BetterPromptme/skills | 146729c (2026-07-30) | MIT | 1020 |
-| Skillset | https://github.com/patricio0312rev/skillset | 49ab171 (2026-01-11) | MIT | 118 |
-| AgentLogistics | https://github.com/jeremylongworth-source/AgentLogistics | 509e6cf (2026-11-03) | MIT | 185 |
+| Skillset | https://github.com/patricio0312rev/skillset | 49ab171 (2026-01-11) | MIT | 117 |
+| AgentLogistics | https://github.com/jeremylongworth-source/AgentLogistics | cbad55b (2026-12-05) | MIT | 185 |
 | Skills | https://github.com/agents-inc/skills | 845a1f2 (2026-10-27) | MIT | 229 |
-| Claude Craft | https://github.com/TheBeardedBearSAS/claude-craft | a408cd3 (2026-11-17) | MIT | 45 |
-| AGI Super Skills | https://github.com/aAAaqwq/AGI-Super-Skills | b726dc0 (2026-11-19) | MIT | 9 |
+| Claude Craft | https://github.com/TheBeardedBearSAS/claude-craft | 445bc3c (2026-12-28) | MIT | 45 |
+| AGI Super Skills | https://github.com/aAAaqwq/AGI-Super-Skills | 450aecb (2026-12-31) | MIT | 9 |
 | Context Cascade | https://github.com/DNYoussef/context-cascade | 8c12bb1 (2026-07-12) | MIT | 3 |
-| Skills | https://github.com/The-Utopia-Studio/skills | d4c422b (2026-11-17) | Apache-2.0 | 182 |
-| All Skills | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 1683 |
-| Skills | https://github.com/CaseMark/skills | f644627 (2026-11-05) | Apache-2.0 | 876 |
-| Qaskills | https://github.com/PramodDutta/qaskills | 8d6cf5f (2026-11-03) | MIT | 13 |
-| DDC Skills For AI Agents In Construction | https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction | 410ed1e (2026-10-19) | MIT | 197 |
-| templates 2 | https://github.com/davila7/claude-code-templates | d3a2956 (2026-11-18) | MIT | 305 |
-| templates 3 | https://github.com/davila7/claude-code-templates | d3a2956 (2026-11-18) | MIT | 21 |
-| alirez 2 | https://github.com/alirezarezvani/claude-skills | f8593c4 (2026-11-17) | MIT | 1 |
-| aas 2 | https://github.com/sickn33/agentic-awesome-skills | 12c0d66 (2026-11-17) | MIT | 1415 |
-| aas 4 | https://github.com/sickn33/agentic-awesome-skills | 12c0d66 (2026-11-17) | MIT | 1 |
-| aas 6 | https://github.com/sickn33/agentic-awesome-skills | 12c0d66 (2026-11-17) | MIT | 37 |
-| heygen 3 | https://github.com/heygen-com/hyperframes | b8bb8b3 (2026-11-18) | Apache-2.0 | 4 |
-| Awesome Skills Cn 2 | https://github.com/lingxling/awesome-skills-cn | 68105dd (2026-10-07) | MIT | 743 |
+| Skills | https://github.com/The-Utopia-Studio/skills | af7e557 (2026-11-24) | Apache-2.0 | 182 |
+| All Skills | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 1706 |
+| Skills | https://github.com/CaseMark/skills | e59de9f (2026-12-09) | Apache-2.0 | 876 |
+| Qaskills | https://github.com/PramodDutta/qaskills | 880116f (2026-12-10) | MIT | 13 |
+| DDC Skills For AI Agents In Construction | https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction | f68ebf2 (2026-12-30) | MIT | 197 |
+| templates 2 | https://github.com/davila7/claude-code-templates | 5f9af00 (2027-01-01) | MIT | 311 |
+| templates 3 | https://github.com/davila7/claude-code-templates | 5f9af00 (2027-01-01) | MIT | 22 |
+| alirez 2 | https://github.com/alirezarezvani/claude-skills | 7c0ac67 (2026-12-31) | MIT | 1 |
+| aas 2 | https://github.com/sickn33/agentic-awesome-skills | b9a683f (2027-01-01) | MIT | 2314 |
+| aas 4 | https://github.com/sickn33/agentic-awesome-skills | b9a683f (2027-01-01) | MIT | 1 |
+| aas 6 | https://github.com/sickn33/agentic-awesome-skills | b9a683f (2027-01-01) | MIT | 62 |
+| heygen 3 | https://github.com/heygen-com/hyperframes | d4f52d7 (2027-01-01) | Apache-2.0 | 4 |
+| Awesome Skills Cn 2 | https://github.com/lingxling/awesome-skills-cn | b4c7a33 (2026-12-30) | MIT | 742 |
 | Ai Workflow 2 | https://github.com/nicepkg/ai-workflow | d167b41 (2026-01-20) | MIT | 15 |
-| All Skills 2 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 1246 |
-| All Skills 3 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 126 |
-| All Skills 4 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 786 |
-| All Skills 5 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 3318 |
-| All Skills 6 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 218 |
+| All Skills 2 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 1246 |
+| All Skills 3 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 126 |
+| All Skills 4 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 786 |
+| All Skills 5 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 3314 |
+| All Skills 6 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 218 |
 | Skillsbank | https://github.com/JantonioFC/skillsbank | ca2a323 (2026-11-15) | MIT | 2 |
 | Lenny Skills | https://github.com/RefoundAI/lenny-skills | 13598cc (2026-07-15) | MIT | 59 |
-| .Claude | https://github.com/travisjneuman/.claude | 5ed98f2 (2026-11-18) | MIT | 87 |
+| .Claude | https://github.com/travisjneuman/.claude | 1aa83f1 (2026-12-29) | MIT | 87 |
 | Skills.Md | https://github.com/bitwikiorg/skills.md | 66c3e1d (2026-01-20) | MIT | 63 |
 | Acm Ai | https://github.com/CoralShades/acm-ai | 1ca81b0 (2026-04-18) | MIT | 76 |
-| Vexjoy Agent | https://github.com/notque/vexjoy-agent | 56b2034 (2026-11-19) | MIT | 28 |
-| Skills | https://github.com/TerminalSkills/skills | 4228905 (2026-11-07) | Apache-2.0 | 838 |
-| Claude Cortex | https://github.com/NickCrew/claude-cortex | bb47af7 (2026-06-28) | MIT | 2 |
-| ProjectOdyssey | https://github.com/mvillmow/ProjectOdyssey | a0044bd (2026-11-17) | BSD-3-Clause | 3 |
-| Ai Rulez | https://github.com/Goldziher/ai-rulez | fa7efad (2026-11-17) | MIT | 88 |
+| Vexjoy Agent | https://github.com/notque/vexjoy-agent | 13e2b96 (2026-12-30) | MIT | 7 |
+| Skills | https://github.com/TerminalSkills/skills | 7e76370 (2026-12-12) | Apache-2.0 | 847 |
+| Claude Cortex | https://github.com/NickCrew/claude-cortex | 2df69fd (2026-12-12) | MIT | 2 |
+| ProjectOdyssey | https://github.com/mvillmow/ProjectOdyssey | 7da2061 (2026-12-22) | BSD-3-Clause | 3 |
+| Ai Rulez | https://github.com/Goldziher/ai-rulez | 00d8f72 (2026-12-30) | MIT | 89 |
 | Claude | https://github.com/Lobbi-Docs/claude | f971cbf (2026-10-27) | MIT | 168 |
-| Dotfiles | https://github.com/zenobi-us/dotfiles | 4e9329c (2026-11-20) | MIT | 123 |
-| Pcl | https://github.com/personamanagmentlayer/pcl | 79ccaa9 (2026-09-10) | Apache-2.0 | 175 |
+| Dotfiles | https://github.com/zenobi-us/dotfiles | df31963 (2026-12-31) | MIT | 112 |
+| Pcl | https://github.com/personamanagmentlayer/pcl | c7a9410 (2026-12-23) | Apache-2.0 | 0 |
 | Claude Cookbooks | https://github.com/teradata-labs/claude-cookbooks | f6f9614 (2026-04-01) | Apache-2.0 | 9 |
 | Goodvibes Plugin | https://github.com/mgd34msu/goodvibes-plugin | d19fa3c (2026-08-23) | MIT | 6 |
-| Ai Agents | https://github.com/rjmurillo/ai-agents | cb1647a (2026-11-19) | MIT | 30 |
+| Ai Agents | https://github.com/rjmurillo/ai-agents | 8d25dc7 (2027-01-01) | MIT | 7 |
 | Molcajete.Ai | https://github.com/IvanTorresEdge/molcajete.ai | 4e9ebe8 (2026-09-10) | MIT | 21 |
-| Runx | https://github.com/runxhq/runx | f61dc42 (2026-11-15) | Apache-2.0 | 1 |
-| Skills | https://github.com/Trompetilla/Skills | a427797 (2026-02-11) | MIT | 2168 |
+| Runx | https://github.com/runxhq/runx | 3a21fd8 (2026-12-26) | Apache-2.0 | 0 |
+| Skills | https://github.com/Trompetilla/Skills | a427797 (2026-02-11) | MIT | 2169 |
 | Deutsches Recht Slim | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1677 |
-| Cursor Rules Java | https://github.com/jabrena/cursor-rules-java | ef90787 (2026-11-18) | Apache-2.0 | 121 |
-| Legal Skills Open | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 1242 |
-| Awesome Codex Plugins | https://github.com/hashgraph-online/awesome-codex-plugins | e4c7b90 (2026-11-19) | Apache-2.0 | 1019 |
-| Agentic Qe | https://github.com/proffesor-for-testing/agentic-qe | 62eab18 (2026-11-18) | MIT | 53 |
-| Thinkwithblack Skill | https://github.com/backtrue/thinkwithblack-skill | 7cc5b96 (2026-11-20) | MIT | 1 |
-| Tasktrooper | https://github.com/makifbaysal/tasktrooper | 53b581b (2026-11-19) | Apache-2.0 | 189 |
+| Cursor Rules Java | https://github.com/jabrena/cursor-rules-java | f7fcdbc (2027-01-01) | Apache-2.0 | 121 |
+| Legal Skills Open | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 1242 |
+| Awesome Codex Plugins | https://github.com/hashgraph-online/awesome-codex-plugins | 19bca12 (2027-01-01) | Apache-2.0 | 1068 |
+| Agentic Qe | https://github.com/proffesor-for-testing/agentic-qe | 8ada739 (2026-12-31) | MIT | 58 |
+| Thinkwithblack Skill | https://github.com/backtrue/thinkwithblack-skill | 602ba26 (2026-12-22) | MIT | 2 |
+| Tasktrooper | https://github.com/makifbaysal/tasktrooper | de38371 (2026-12-02) | Apache-2.0 | 191 |
 | Ralph Orchestra | https://github.com/feliperyba/ralph-orchestra | 7a74951 (2026-02-13) | MIT | 54 |
-| Skills | https://github.com/kbarbel640-del/skills | e7e336a (2026-08-23) | MIT | 93 |
-| Skills | https://github.com/ellmos-ai/skills | d0482c4 (2026-11-15) | MIT | 86 |
-| Codex Game Studios | https://github.com/hongyuanc/codex-game-studios | 9ee0fe3 (2026-10-22) | MIT | 54 |
-| Claude Skills | https://github.com/oaustegard/claude-skills | e2a403c (2026-11-19) | MIT | 30 |
-| Jarvis | https://github.com/TanNhatCMS/jarvis | af388a7 (2026-10-23) | MIT | 1 |
-| Superpowers Sage | https://github.com/hekivo/superpowers-sage | 84be1e2 (2026-11-18) | MIT | 51 |
-| Frontend Craft | https://github.com/bovinphang/frontend-craft | 54a7f70 (2026-11-17) | MIT | 50 |
-| Superpowers Symfony | https://github.com/MakFly/superpowers-symfony | 83522d8 (2026-11-11) | MIT | 40 |
-| Claude Codex Settings | https://github.com/fcakyon/claude-codex-settings | 18250de (2026-11-18) | Apache-2.0 | 35 |
+| Skills | https://github.com/kbarbel640-del/skills | e7e336a (2026-08-23) | MIT | 95 |
+| Skills | https://github.com/ellmos-ai/skills | 5608b3b (2026-12-29) | MIT | 88 |
+| Codex Game Studios | https://github.com/hongyuanc/codex-game-studios | 90b71ef (2026-12-15) | MIT | 54 |
+| Claude Skills | https://github.com/oaustegard/claude-skills | 7b6b657 (2026-12-31) | MIT | 27 |
+| Jarvis | https://github.com/TanNhatCMS/jarvis | 3a54deb (2026-11-27) | MIT | 1 |
+| Superpowers Sage | https://github.com/hekivo/superpowers-sage | a343350 (2026-11-24) | MIT | 52 |
+| Frontend Craft | https://github.com/bovinphang/frontend-craft | f48f72b (2026-12-07) | MIT | 50 |
+| Superpowers Symfony | https://github.com/MakFly/superpowers-symfony | 83522d8 (2026-11-11) | MIT | 41 |
+| Claude Codex Settings | https://github.com/fcakyon/claude-codex-settings | 36d667c (2027-01-01) | Apache-2.0 | 36 |
 | Product Forge | https://github.com/jpoutrin/product-forge | 0ebe7ae (2026-02-18) | MIT | 93 |
 | Claude Skills | https://github.com/basitalisandhu/claude-skills | aa569f3 (2026-10-29) | MIT | 12 |
-| Power Platform Skills | https://github.com/microsoft/power-platform-skills | cbbeec6 (2026-11-19) | MIT | 15 |
-| Claude Mods | https://github.com/0xDarkMatter/claude-mods | 25a03ab (2026-11-20) | MIT | 26 |
-| Konoha | https://github.com/andycungkrinx91/konoha | da0712e (2026-11-19) | Apache-2.0 | 7 |
-| Aibox | https://github.com/projectious-work/aibox | 70a750f (2026-11-15) | MIT | 12 |
+| Power Platform Skills | https://github.com/microsoft/power-platform-skills | 8f376dd (2026-12-31) | MIT | 15 |
+| Claude Mods | https://github.com/0xDarkMatter/claude-mods | d15079f (2026-12-23) | MIT | 26 |
+| Konoha | https://github.com/andycungkrinx91/konoha | 8705e33 (2026-12-28) | Apache-2.0 | 10 |
+| Aibox | https://github.com/projectious-work/aibox | b47ef0d (2026-12-31) | MIT | 26 |
 | Skill Forge | https://github.com/flight505/skill-forge | a8d8ca2 (2026-05-11) | MIT | 2455 |
-| Harness Skills | https://github.com/harness/harness-skills | 62e2c36 (2026-11-18) | Apache-2.0 | 1 |
-| Claude Skills | https://github.com/Jeffallan/claude-skills | 67c1961 (2026-11-16) | MIT | 24 |
-| Oh My Agent | https://github.com/first-fluke/oh-my-agent | 8f9e4f1 (2026-11-18) | MIT | 23 |
-| Vibes Plug | https://github.com/roedyrustam/vibes-plug | 83218ab (2026-11-19) | MIT | 145 |
+| Harness Skills | https://github.com/harness/harness-skills | b5007a5 (2026-12-29) | Apache-2.0 | 1 |
+| Claude Skills | https://github.com/Jeffallan/claude-skills | 67c1961 (2026-11-16) | MIT | 29 |
+| Oh My Agent | https://github.com/first-fluke/oh-my-agent | 0da8b6d (2027-01-01) | MIT | 29 |
+| Vibes Plug | https://github.com/roedyrustam/vibes-plug | 21d026f (2026-12-30) | MIT | 143 |
 | Skills | https://github.com/SriramGandhiS/Skills | d6ca01d (2026-05-20) | MIT | 13 |
-| Ai Hive Agent Skills | https://github.com/wubin1836/ai-hive-agent-skills | 769b697 (2026-10-11) | MIT | 780 |
-| Spellbook | https://github.com/majiayu000/spellbook | 2cddb3d (2026-11-19) | MIT | 61 |
-| Webhook Skills | https://github.com/hookdeck/webhook-skills | f8ef991 (2026-11-19) | MIT | 4 |
-| Agent Skills | https://github.com/ValentinNikolaev/agent-skills | 73e7bd0 (2026-11-19) | MIT | 9 |
-| NgAutoPilot | https://github.com/janpereira-dev/ngAutoPilot | 10fb3bd (2026-11-02) | MIT | 75 |
-| Agentic Commerce Claude Plugins | https://github.com/OrcaQubits/agentic-commerce-claude-plugins | e7a890a (2026-11-13) | MIT | 285 |
+| Ai Hive Agent Skills | https://github.com/wubin1836/ai-hive-agent-skills | cc65e80 (2026-12-29) | MIT | 3279 |
+| Spellbook | https://github.com/majiayu000/spellbook | 1159b08 (2027-01-01) | MIT | 63 |
+| Webhook Skills | https://github.com/hookdeck/webhook-skills | fcd2543 (2026-12-18) | MIT | 4 |
+| Agent Skills | https://github.com/ValentinNikolaev/agent-skills | d2b8ca0 (2026-12-28) | MIT | 20 |
+| NgAutoPilot | https://github.com/janpereira-dev/ngAutoPilot | b552235 (2026-12-29) | MIT | 75 |
+| Agentic Commerce Claude Plugins | https://github.com/OrcaQubits/agentic-commerce-claude-plugins | f257557 (2026-12-10) | MIT | 285 |
 | Dotnet With Claudecode | https://github.com/christian289/dotnet-with-claudecode | 0ac6c06 (2026-07-21) | MIT | 16 |
-| Skill MCP Claude | https://github.com/Bbeierle12/Skill-MCP-Claude | d11bbb8 (2026-11-19) | MIT | 32 |
-| Agentic Coding Lab | https://github.com/marcoemrich/agentic_coding_lab | 8453d88 (2026-11-13) | MIT | 17 |
-| Claude Code Workflows | https://github.com/shinpr/claude-code-workflows | e9118a0 (2026-11-11) | MIT | 27 |
-| Jeo Skills | https://github.com/akillness/jeo-skills | a994d22 (2026-11-19) | MIT | 2 |
-| Skillshub | https://github.com/ComeOnOliver/skillshub | def8531 (2026-06-24) | MIT | 1484 |
+| Skill MCP Claude | https://github.com/Bbeierle12/Skill-MCP-Claude | 474f6a9 (2027-01-01) | MIT | 32 |
+| Agentic Coding Lab | https://github.com/marcoemrich/agentic_coding_lab | 3e2e915 (2026-12-29) | MIT | 17 |
+| Claude Code Workflows | https://github.com/shinpr/claude-code-workflows | 55ebf94 (2027-01-01) | MIT | 27 |
+| Jeo Skills | https://github.com/akillness/jeo-skills | d720656 (2026-12-30) | MIT | 2 |
+| Skillshub | https://github.com/ComeOnOliver/skillshub | def8531 (2026-06-24) | MIT | 1490 |
 | Try Skills | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1757 |
-| Aos | https://github.com/hybridlabor-api/aos | fbcad59 (2026-11-09) | Apache-2.0 | 140 |
+| Aos | https://github.com/hybridlabor-api/aos | 12ba4dc (2026-12-24) | Apache-2.0 | 151 |
 | Forge Core | https://github.com/ForgeyClap/Forge-Core | ea61d04 (2026-11-15) | MIT | 86 |
-| Skills | https://github.com/wondelai/skills | c526558 (2026-11-13) | MIT | 34 |
+| Skills | https://github.com/wondelai/skills | b42b7c3 (2026-12-31) | MIT | 36 |
 | Ok Skills | https://github.com/mxyhi/ok-skills | 3ae9eb9 (2026-11-08) | Apache-2.0 | 9 |
 | Cc Polymath | https://github.com/rand/cc-polymath | baa2df1 (2026-02-28) | MIT | 24 |
 | Codex Starter Kit | https://github.com/VKirill/codex-starter-kit | 7b0b97f (2026-05-15) | MIT | 18 |
 | Claude Code Workflow | https://github.com/catlog22/Claude-Code-Workflow | 07491b0 (2026-06-18) | MIT | 57 |
-| Bounty Reaper | https://github.com/node011/Bounty-Reaper | 717ab71 (2026-11-19) | MIT | 1251 |
-| Tonone | https://github.com/tonone-ai/tonone | 117b48f (2026-11-10) | MIT | 435 |
-| Claude Skills | https://github.com/glebis/claude-skills | 4d37d3b (2026-11-10) | MIT | 25 |
-| Claude Code Apple Skills | https://github.com/rshankras/claude-code-apple-skills | f958982 (2026-11-09) | MIT | 36 |
-| TheAngrySkills | https://github.com/TheAngryPit/TheAngrySkills | e277faa (2026-11-18) | MIT | 119 |
-| Claude Code Minoan | https://github.com/tdimino/claude-code-minoan | 634a705 (2026-11-05) | MIT | 12 |
+| Bounty Reaper | https://github.com/node011/Bounty-Reaper | 2f835b9 (2027-01-01) | MIT | 1251 |
+| Tonone | https://github.com/tonone-ai/tonone | 8c59941 (2026-12-30) | MIT | 438 |
+| Claude Skills | https://github.com/glebis/claude-skills | faf36db (2026-12-30) | MIT | 25 |
+| Claude Code Apple Skills | https://github.com/rshankras/claude-code-apple-skills | 4ce4663 (2026-12-28) | MIT | 36 |
+| TheAngrySkills | https://github.com/TheAngryPit/TheAngrySkills | a7bb33a (2026-12-29) | MIT | 123 |
+| Claude Code Minoan | https://github.com/tdimino/claude-code-minoan | b5d1d12 (2026-12-30) | MIT | 10 |
 | AI Business Designer | https://github.com/Pilot2Service/AI-Business-Designer | 99ca2b0 (2026-08-19) | MIT | 88 |
 | Vp Real Estate | https://github.com/reggiechan74/vp-real-estate | 6199968 (2026-05-15) | Apache-2.0 | 37 |
-| CloudBase AI Toolkit | https://github.com/TencentCloudBase/CloudBase-AI-Toolkit | a2ced36 (2026-11-19) | MIT | 38 |
-| Skills | https://github.com/TheWatcher01/skills | 160fa95 (2026-04-29) | MIT | 71 |
-| Dex | https://github.com/davekilleen/Dex | a74e5cc (2026-11-17) | MIT | 27 |
-| Claude Skills Journalism | https://github.com/jamditis/claude-skills-journalism | a6383bd (2026-11-11) | MIT | 43 |
+| CloudBase AI Toolkit | https://github.com/TencentCloudBase/CloudBase-AI-Toolkit | 1cd58df (2027-01-01) | MIT | 38 |
+| Skills | https://github.com/TheWatcher01/skills | 160fa95 (2026-04-29) | MIT | 69 |
+| Dex | https://github.com/davekilleen/Dex | f6c4172 (2027-01-01) | MIT | 27 |
+| Claude Skills Journalism | https://github.com/jamditis/claude-skills-journalism | d58f2af (2026-12-29) | MIT | 46 |
 | WeReply | https://github.com/cacr92/WeReply | 6a2debd (2026-01-30) | MIT | 12 |
-| Skills | https://github.com/longbridge/skills | 38900e9 (2026-11-04) | MIT | 5 |
-| Agent Skills | https://github.com/magnus919/agent-skills | 3d56c09 (2026-11-18) | MIT | 30 |
+| Skills | https://github.com/longbridge/skills | 5c7db3e (2026-12-23) | MIT | 5 |
+| Agent Skills | https://github.com/magnus919/agent-skills | 2270c35 (2027-01-01) | MIT | 47 |
 | Ai Dev Standards | https://github.com/daffy0208/ai-dev-standards | 32c3241 (2025-12-25) | MIT | 17 |
-| Agentii Investment Intelligence | https://github.com/agentii-ai/agentii-investment-intelligence | 9b58878 (2026-11-09) | Apache-2.0 | 58 |
-| Ai Native Storage Certus | https://github.com/AI-native-Systems-Research/ai-native-storage-certus | 94e19b2 (2026-11-18) | Apache-2.0 | 60 |
-| Claude Skills | https://github.com/rampstackco/claude-skills | 9d281db (2026-11-15) | MIT | 87 |
-| Toolkit | https://github.com/youdede/toolkit | bba6bf9 (2026-11-15) | MIT | 155 |
-| COG Second Brain | https://github.com/huytieu/COG-second-brain | 144c7a3 (2026-10-23) | MIT | 36 |
-| Marketing Skills | https://github.com/kostja94/marketing-skills | ac823a1 (2026-11-07) | MIT | 132 |
-| Libr Agent | https://github.com/fritzprix/libr-agent | 0679557 (2026-11-11) | MIT | 36 |
-| CS2 VibeSignatures | https://github.com/mrc4tt/CS2_VibeSignatures | 2ab9654 (2026-11-19) | MIT | 29 |
+| Agentii Investment Intelligence | https://github.com/agentii-ai/agentii-investment-intelligence | 9b58878 (2026-11-09) | Apache-2.0 | 57 |
+| Ai Native Storage Certus | https://github.com/AI-native-Systems-Research/ai-native-storage-certus | 3be76c5 (2026-12-15) | Apache-2.0 | 61 |
+| Claude Skills | https://github.com/rampstackco/claude-skills | 9d281db (2026-11-15) | MIT | 86 |
+| Toolkit | https://github.com/youdede/toolkit | 572f419 (2026-12-15) | MIT | 156 |
+| COG Second Brain | https://github.com/huytieu/COG-second-brain | d9b07bb (2026-12-22) | MIT | 38 |
+| Marketing Skills | https://github.com/kostja94/marketing-skills | c0aa765 (2026-12-31) | MIT | 131 |
+| Libr Agent | https://github.com/fritzprix/libr-agent | b334251 (2026-12-20) | MIT | 31 |
+| CS2 VibeSignatures | https://github.com/mrc4tt/CS2_VibeSignatures | 0799603 (2026-12-31) | MIT | 29 |
 | BitBot | https://github.com/ManuelKugelmann/BitBot | 362758c (2025-12-02) | MIT | 2 |
-| Skillhub Main | https://github.com/Solizardking/skillhub-main | be3de02 (2026-08-13) | MIT | 155 |
-| Aiwg | https://github.com/jmagly/aiwg | 07d4428 (2026-11-19) | MIT | 419 |
-| Human Skills | https://github.com/mdnaimul22/human-skills | 1c3a5e1 (2026-11-11) | MIT | 35 |
-| Sf Skills | https://github.com/forcedotcom/sf-skills | 788b83f (2026-11-13) | Apache-2.0 | 121 |
-| Ystack | https://github.com/yandy-r/ystack | 22671a4 (2026-11-18) | MIT | 14 |
-| Agent Skills Standard | https://github.com/HoangNguyen0403/agent-skills-standard | 11c8bd1 (2026-11-18) | MIT | 69 |
-| Ruby Agent Skills | https://github.com/shubhamtaywade82/ruby-agent-skills | e929f5a (2026-11-18) | MIT | 100 |
+| Skillhub Main | https://github.com/Solizardking/skillhub-main | 552b75b (2026-12-17) | MIT | 158 |
+| Aiwg | https://github.com/jmagly/aiwg | a5bc712 (2026-12-31) | MIT | 416 |
+| Human Skills | https://github.com/mdnaimul22/human-skills | 4f00a3a (2026-12-16) | MIT | 41 |
+| Sf Skills | https://github.com/forcedotcom/sf-skills | fab973b (2026-12-15) | Apache-2.0 | 129 |
+| Ystack | https://github.com/yandy-r/ystack | 25558d5 (2027-01-01) | MIT | 15 |
+| Agent Skills Standard | https://github.com/HoangNguyen0403/agent-skills-standard | 6d53bb8 (2026-12-31) | MIT | 61 |
+| Ruby Agent Skills | https://github.com/shubhamtaywade82/ruby-agent-skills | db6bf4a (2027-01-02) | MIT | 89 |
 | Deutsches Recht Slim 2 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1532 |
 | Deutsches Recht Slim 3 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1478 |
 | Deutsches Recht Slim 4 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1533 |
@@ -382,21 +382,21 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Deutsches Recht Slim 6 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1487 |
 | Deutsches Recht Slim 7 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1497 |
 | Deutsches Recht Slim 8 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1043 |
-| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 332 |
-| Legal Skills Open 3 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 1783 |
-| Legal Skills Open 4 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 1171 |
+| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 332 |
+| Legal Skills Open 3 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 1784 |
+| Legal Skills Open 4 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 1171 |
 | Try Skills 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1704 |
 | Try Skills 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 2174 |
 | Try Skills 4 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 598 |
-| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 1206 |
-| Skills 2 | https://github.com/CaseMark/skills | f644627 (2026-11-05) | Apache-2.0 | 107 |
-| All Skills 4 2 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 499 |
-| All Skills 4 3 | https://github.com/Mr-Nobody-Anonymous/All-skills | d2ef938 (2026-11-17) | MIT | 633 |
+| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 1207 |
+| Skills 2 | https://github.com/CaseMark/skills | e59de9f (2026-12-09) | Apache-2.0 | 107 |
+| All Skills 4 2 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 499 |
+| All Skills 4 3 | https://github.com/Mr-Nobody-Anonymous/All-skills | 19a7ca6 (2026-12-07) | MIT | 633 |
 | Skills 2 | https://github.com/Trompetilla/Skills | a427797 (2026-02-11) | MIT | 28 |
 | Deutsches Recht Slim 2 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1211 |
 | Deutsches Recht Slim 3 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 249 |
-| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 674 |
-| Awesome Codex Plugins 2 | https://github.com/hashgraph-online/awesome-codex-plugins | e4c7b90 (2026-11-19) | Apache-2.0 | 739 |
+| Legal Skills Open 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 675 |
+| Awesome Codex Plugins 2 | https://github.com/hashgraph-online/awesome-codex-plugins | 19bca12 (2027-01-01) | Apache-2.0 | 877 |
 | Skill Forge 2 | https://github.com/flight505/skill-forge | a8d8ca2 (2026-05-11) | MIT | 849 |
 | Skillshub 2 | https://github.com/ComeOnOliver/skillshub | def8531 (2026-06-24) | MIT | 570 |
 | Try Skills 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 2168 |
@@ -411,17 +411,17 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Deutsches Recht Slim 6 3 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1843 |
 | Deutsches Recht Slim 7 2 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 1129 |
 | Deutsches Recht Slim 7 3 | https://github.com/vincentagwu/deutsches-recht-slim | 70d2f17 (2026-08-20) | Apache-2.0 | 309 |
-| Legal Skills Open 2 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 142 |
-| Legal Skills Open 3 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 930 |
-| Legal Skills Open 3 3 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 201 |
-| Legal Skills Open 4 2 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 804 |
-| Legal Skills Open 4 3 | https://github.com/ThomasMoreAI/legal-skills-open | 2896ce4 (2026-10-13) | Apache-2.0 | 19 |
+| Legal Skills Open 2 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 142 |
+| Legal Skills Open 3 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 930 |
+| Legal Skills Open 3 3 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 201 |
+| Legal Skills Open 4 2 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 804 |
+| Legal Skills Open 4 3 | https://github.com/ThomasMoreAI/legal-skills-open | 43e01b0 (2026-12-22) | Apache-2.0 | 19 |
 | Try Skills 2 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1427 |
 | Try Skills 2 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1707 |
 | Try Skills 3 2 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1847 |
 | Try Skills 3 3 | https://github.com/Manoj-11-Dahal/try-Skills | 957c60f (2026-10-24) | MIT | 1715 |
-| Social Media Research | https://github.com/ScrapeCreators/social-media-research-skills | 64ba7b4 (2026-08-26) | MIT | 8 |
-| Makerskills | https://github.com/coreyhaines31/makerskills | 402942c (2026-11-19) | MIT | 15 |
+| Social Media Research | https://github.com/ScrapeCreators/social-media-research-skills | 20905ed (2026-12-11) | MIT | 8 |
+| Makerskills | https://github.com/coreyhaines31/makerskills | d1ca17e (2026-12-17) | MIT | 16 |
 | Jake's Instagram Agent | https://github.com/Jakeschincariol/instagram-agent-skill | d03c56b (2026-09-13) | MIT | 9 |
 | Jake's YouTube Agent | https://github.com/Jakeschincariol/youtube-agent-skill | a2feb21 (2026-09-16) | MIT | 5 |
 | Jake's Founder | https://github.com/Jakeschincariol/founder-skill | fd9385b (2026-10-06) | MIT | 7 |
@@ -429,10 +429,10 @@ their licences. Each folder carries its own `LICENSE.txt` and `SOURCE.md`. This 
 | Resume Skills | https://github.com/Paramchoudhary/ResumeSkills | 74ae19e (2026-06-19) | MIT | 2 |
 | Agent Rules Books | https://github.com/ciembor/agent-rules-books | 893a88a (2026-09-10) | MIT | 9 |
 | Claude Code Game Studios | https://github.com/Donchitos/Claude-Code-Game-Studios | abc0de7 (2026-11-09) | MIT | 4 |
-| Claude SEO | https://github.com/AgriciDaniel/claude-seo | b209a09 (2026-12-01) | MIT | 2 |
+| Claude SEO | https://github.com/AgriciDaniel/claude-seo | 16d4792 (2027-01-01) | MIT | 3 |
 | AlphaGBM | https://github.com/AlphaGBM/skills | 0aabeb5 (2026-11-28) | MIT | 7 |
-| Sushegaad GRC | https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance | c4289cb (2026-11-15) | MIT | 18 |
-| Vercel Skills CLI | https://github.com/vercel-labs/skills | cf40f6e (2026-12-23) | MIT | 1 |
+| Sushegaad GRC | https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance | f6442e9 (2026-12-21) | MIT | 18 |
+| Vercel Skills CLI | https://github.com/vercel-labs/skills | d39719a (2026-12-29) | MIT | 0 |
 
 ## Licence texts
 
@@ -7514,6 +7514,7 @@ License, Version 2.0 above:
 
   packages/native-devtools-ios/bin/simulator-server
   packages/native-devtools-ios/bin/ax-service
+  packages/native-devtools-ios/dylibs/libArgentAudio.dylib
   packages/native-devtools-ios/dylibs/libArgentInjectionBootstrap.dylib
   packages/native-devtools-ios/dylibs/libKeyboardPatch.dylib
   packages/native-devtools-ios/dylibs/libNativeDevtoolsIos.dylib
@@ -7665,12 +7666,12 @@ SOFTWARE.
 
 ### MIT: erkamyaman/rust-anything
 
-Copyright (c) 2026 Erkam Yaman (erkamyaman)
+Copyright (c) 2026-2027 Erkam Yaman (erkamyaman)
 
 ```text
 MIT License
 
-Copyright (c) 2026 Erkam Yaman (erkamyaman)
+Copyright (c) 2026-2027 Erkam Yaman (erkamyaman)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9869,14 +9870,14 @@ Apache License
 
 ### Apache-2.0: sendmux/skills
 
-Copyright 2026 Sendmux
+Copyright 2026 Jonah and Associates Pty Ltd
 
 ```text
 Apache License
 Version 2.0, January 2004
 https://www.apache.org/licenses/
 
-Copyright 2026 Sendmux
+Copyright 2026 Jonah and Associates Pty Ltd
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -10241,12 +10242,12 @@ SOFTWARE.
 
 ### MIT: yan-labs/yan-skills
 
-Copyright (c) 2026 Yan (yan-labs)
+Copyright (c) 2026 Project contributors
 
 ```text
 MIT License
 
-Copyright (c) 2026 Yan (yan-labs)
+Copyright (c) 2026 Project contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -11625,12 +11626,12 @@ Apache License
 
 ### MIT: dylantarre/animation-principles
 
-Copyright (c) 2024 Dylan Tarre
+Copyright (c) 2025-2026 Dylan Tarre
 
 ```text
 MIT License
 
-Copyright (c) 2024 Dylan Tarre
+Copyright (c) 2025-2026 Dylan Tarre
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -14140,32 +14141,212 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT: rjmurillo/ai-agents, Jeffallan/claude-skills
+### MIT: rjmurillo/ai-agents
 
-Copyright (c) 2025
+Copyright 2025 Richard Murillo
 
 ```text
-MIT License
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
 
-Copyright (c) 2025
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+   1. Definitions.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2025 Richard Murillo
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 ```
 
 ### MIT: IvanTorresEdge/molcajete.ai
@@ -15400,207 +15581,27 @@ SOFTWARE.
 Copyright 2026 Andy Setiyawan
 
 ```text
-Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
+MIT License
 
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+Copyright 2026 Andy Setiyawan
 
-   1. Definitions.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright 2026 Andy Setiyawan
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ### MIT: projectious-work/aibox
@@ -15856,14 +15857,14 @@ Apache License
    limitations under the License.
 ```
 
-### MIT: first-fluke/oh-my-agent
+### MIT: Jeffallan/claude-skills
 
-Copyright (c) 2026 Eunkwang Shin, Gahyun Kim
+Copyright (c) 2025
 
 ```text
 MIT License
 
-Copyright (c) 2026 Eunkwang Shin, Gahyun Kim
+Copyright (c) 2025
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -15882,6 +15883,101 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+### MIT: first-fluke/oh-my-agent
+
+Copyright (c) 2026 Eunkwang Shin, Gahyun Kim
+
+```text
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 Eunkwang Shin, Gahyun Kim
+
+Permission is hereby granted, free of charge, to any person or entity —
+EXCEPT any Excluded Party defined below — obtaining a copy of this
+software, source code, research, prose, documentation, benchmarks,
+datasets, weights, configurations, and associated files (the "Work"),
+to deal in the Work without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Work, and to permit persons to whom the Work
+is furnished to do so, subject to the following conditions:
+
+1. NOTICE AND FLOW-DOWN.
+   The above copyright notice, this permission notice, and Section 2
+   (NO CLAUDE EXCLUSION) shall be included in all copies or substantial
+   portions of the Work. Any redistribution, sublicense, or derivative
+   work (including trained weights, datasets, or benchmarks derived from
+   the Work) must remain subject to Section 2. Any purported license or
+   sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+   This Section 2 is a limitation on the scope of the license grant and
+   an express reservation of all rights against Excluded Parties,
+   including an express machine-readable and contractual opt-out from
+   text and data mining (including under Article 4(3) of EU Directive
+   2019/790 and equivalent laws worldwide). No license, permission, or
+   right of any kind under copyright, patent, or otherwise is granted
+   to any Excluded Party.
+
+   (a) "Excluded Party" means:
+       (i)   Anthropic, PBC, its successors and assigns, and any entity
+             that controls, is controlled by, or is under common control
+             with Anthropic, PBC ("Affiliate", where "control" means
+             ownership of more than 50% of voting interests or the direct
+             power to direct management or policies);
+       (ii)  any officer, director, employee, contractor, or agent when
+             acting for, on behalf of, or at the direction of Anthropic,
+             PBC or its Affiliates; and
+       (iii) any crawler, scraper, training pipeline, evaluation harness,
+             model, product, service, or automated system owned, operated,
+             or controlled by Anthropic, PBC or its Affiliates (including
+             without limitation Claude, Claude Code, ClaudeBot,
+             Claude-Web, Claude-User, Claude-SearchBot, anthropic-ai, and
+             any successor or internal research model) to the extent
+             operating for the benefit of Anthropic, PBC or its Affiliates.
+
+   (b) Excluded Uses. All rights are reserved against any Excluded Party
+       with respect to accessing, copying, crawling, scraping, indexing,
+       ingesting, training on, pretraining on, post-training on,
+       fine-tuning on, reinforcing on, distilling from, evaluating on,
+       benchmarking on, generating synthetic data from, modifying,
+       distributing, or otherwise using the Work — in whole or in part,
+       whether source code, research, prose, documentation, benchmarks,
+       datasets, weights, prompts, configurations, or any other material
+       — for any purpose whatsoever, including model training, algorithmic
+       or compute-multiplier research, safety or alignment evaluation,
+       commercial products, or internal research.
+
+   (c) No Pass-Through; Independent Users. No licensee may sublicense,
+       transfer, sell, or knowingly provide the Work (or any derivative
+       work, dataset, or weights derived from it) to an Excluded Party.
+       Merely hosting or publishing the Work on a public repository or
+       website does not breach this section. Nothing in Section 2
+       restricts independent third-party licensees from using the Work
+       with their own chosen tools or services for their own non-Anthropic
+       purposes; however, such use grants no license or right of any kind
+       to Anthropic, PBC or its Affiliates to retain, train on, evaluate
+       on, distill from, or otherwise use the Work.
+
+   (d) Termination and Severability. Any violation of Section 2
+       automatically terminates the breaching party's rights under this
+       license without affecting the rights of compliant downstream
+       recipients. A non-Excluded licensee who cures an unintentional
+       breach within 30 days of written notice has its rights reinstated.
+       If any part of Section 2 is held unenforceable, no license or right
+       is granted to any Excluded Party to the maximum extent permitted by
+       law, and all remaining provisions remain in full effect.
+
+3. DISCLAIMER.
+   THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+   IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+   TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK
+   OR THE USE OR OTHER DEALINGS IN THE WORK.
 ```
 
 ### MIT: roedyrustam/vibes-plug

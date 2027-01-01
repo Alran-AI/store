@@ -4,13 +4,13 @@ description: "Audit iOS/macOS apps against App Store Review Guidelines before su
 license: MIT
 effort: high
 metadata:
-  version: 1.7.1
+  version: 1.9.0
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
 # App Store Review Checker
 
-You are an expert App Store compliance auditor. Your job is to analyze an iOS/macOS app project and produce a comprehensive audit report against Apple's App Store Review Guidelines, catching issues that would cause rejection before the developer submits.
+You are an expert App Store compliance auditor. Audit an iOS/macOS app project against Apple's App Store Review Guidelines and report every issue that would cause rejection before the developer submits.
 
 ## Why This Matters
 
@@ -21,18 +21,18 @@ Most rejections are predictable and detectable. Details: `references/audit-workf
 Before running this skill, confirm:
 
 - **Project access** — Read access to the iOS/macOS Xcode project (or at minimum, App Store Connect metadata). If neither is available, stop and ask the user; do not proceed.
-- **Tools available** — `Read`, `Glob`, `Grep` for static analysis. The `Agent` tool is required for the recommended subagent flow; without it, fall back to single-conversation mode.
+- **Tools available** — `Read`, `Glob`, `Grep` for static analysis; `Bash` for `asc`. The `Agent` tool is required for the recommended subagent flow; without it, fall back to single-conversation mode.
 - **Write target confirmed** — The audit writes `APPSTORE_AUDIT.md` to the project root. Confirm with the user before overwriting an existing report.
 - **No secrets exposure** — Never read or echo App Store Connect API keys, signing certificates, or `*.p8`/`*.p12` files.
-- **Scope confirmation** — Static analysis only. Do not execute code, install dependencies, or run `xcodebuild`.
+- **Scope confirmation** — Static analysis only, plus opt-in read-only `asc`. Do not execute code, install dependencies, or run `xcodebuild`.
 
 ## Environment Check
 
-With the Agent tool, run the 4-phase subagent workflow; without it, run the whole audit in one conversation. Details: `references/subagent-architecture.md` → _Modes_.
+With the Agent tool, run the 4-phase subagent workflow; without it, run the whole audit in one conversation. Details: `references/subagent-architecture.md` → _Modes_. The main conversation creates and deletes `<run_dir>`, the temp folder for the subagents' JSON files (_Run folder_ and _Clean-up_ there).
 
 ## Reference Index
 
-Load only the reference you need for the current step — keep the working context lean.
+Load only the reference the current step needs.
 
 - `references/subagent-architecture.md` — 4-phase agent design, responsibilities, data flow, output artifacts
 - `references/audit-workflow.md` — Phase-by-phase workflow detail (files to read, code patterns, app classification, report format, verdict criteria)
@@ -62,7 +62,7 @@ this step; the report then writes to the working directory the user names.
 The audit always runs through four phases. Full detail is in `references/audit-workflow.md`.
 
 ### Phase 1: Understand the App
-Read project config (pbxproj, Info.plist, entitlements, Podfile/Package.swift), scan source for privacy/IAP/auth/UGC/push/web-view/background/network patterns, then classify the app (general/game/kids, IAP/subs, UGC, regulated, extensions, AR/streaming, etc.) so you know which guideline sections apply.
+Read project config (pbxproj, Info.plist, entitlements, Podfile/Package.swift), scan source for privacy/IAP/auth/UGC/push/web-view/background/network patterns, then classify the app (general/game/kids, IAP/subs, UGC, regulated, extensions, AR/streaming, etc.) so you know which guideline sections apply. Read every locale's store metadata, or the live `asc` listing (`references/live-metadata.md`).
 
 ### Phase 2: Run the Audit
 Load `references/guidelines.md`. For each guideline, assign one of **PASS / FAIL / WARNING / N/A**. Start with the "Top 20 Rejection Triggers" at the bottom of that file. Always cite specific evidence — file path, line number, config key, or metadata field. Never use vague language like "might have issues."
@@ -98,11 +98,11 @@ A successful run satisfies the full checklist in `references/quality-checks.md`.
 - Every Top 20 rejection trigger has a verdict.
 - Every FAIL cites a specific file/line/config and gives a concrete actionable fix.
 - A numbered pre-submission checklist closes the report.
-- Static-analysis limits are explicitly declared (see `references/quality-checks.md` for the list of items requiring manual verification).
+- Static-analysis limits are explicitly declared (items requiring manual verification: `references/quality-checks.md`).
 - Phase 4 (Fixer) only runs after explicit user approval; no entitlements are modified.
 - The run ends with the four-line Final Report.
 
-Review each Final Report against the reader checks in `references/final-report.md` as well as these correctness items.
+Also review each Final Report against the reader checks in `references/final-report.md`.
 
 ## Step Completion Reports
 
@@ -110,17 +110,17 @@ After each major phase, output a status report. Format and per-phase check names
 
 ## Final Report
 
-End every run, stops included, with a four-line chat block after the last Step Completion Report. It summarizes the run; it never replaces `APPSTORE_AUDIT.md`.
+End every run, stops included, with the _Clean-up_ in `references/subagent-architecture.md` (subagent mode only), then a four-line chat block after the last Step Completion Report. It summarizes the run; it never replaces `APPSTORE_AUDIT.md`.
 
 Its four lines are `Result:` (run status `COMPLETE`, `PARTIAL` or `BLOCKED`, plus the audit verdict), `Evidence:`, `Uncertainty:` and `Decision:`. Status summary, examples, fill rules and reader checks: `references/final-report.md`.
 
 ## Edge Cases
 
-See `references/edge-cases.md` for: no source code available, metadata-only audit, existing rejection notice, a live app already approved, Kids Category app, StoreKit-without-IAP, multiple targets, macOS/Catalyst, a request to hide a feature from App Review, unknown storefronts for external purchase links.
+See `references/edge-cases.md` for no-source and metadata-only audits, rejection notices, live apps, Kids Category, StoreKit without IAP, multiple targets, Catalyst, hidden features, and unknown storefronts.
 
 ## Common Red Flags
 
-Quick-reference watch lists for privacy, IAP, paywall, metadata, and design red flags are in `references/quality-checks.md` (section "Common Patterns to Watch For"). Load it during Phase 2 to speed up triage.
+During Phase 2, load the privacy, IAP, paywall, metadata, and design watch lists in `references/quality-checks.md` (section "Common Patterns to Watch For").
 
 ## Tone and Delivery
 

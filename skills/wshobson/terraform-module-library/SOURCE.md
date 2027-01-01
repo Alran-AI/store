@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/cloud-infrastructure/skills/terraform-module-library` from https://github.com/wshobson/agents
-at commit 42203085cfc5736204bf0f6d436dff7e1da0bf3f (2026-11-18), under the MIT licence.
+at commit 6bd882757248cbe78282d8625b61fec169bf3045 (2026-12-25), under the MIT licence.
 
 Copyright (c) 2024 Seth Hobson
 

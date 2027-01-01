@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agents/skills/oma-brainstorm` from https://github.com/first-fluke/oh-my-agent
-at commit 8f9e4f1228d756d047195634bea35ba40c99152a (2026-11-18), under the MIT licence.
+at commit 0da8b6ddd64a07b9dd04011106889b841e74230f (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Eunkwang Shin, Gahyun Kim
 

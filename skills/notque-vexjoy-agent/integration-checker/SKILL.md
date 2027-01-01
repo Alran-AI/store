@@ -17,22 +17,29 @@ routing:
     - check connections
     - integration-checker
     - wiring check
+    - post-rebase contract check
+    - rebase contract drift
   pairs_with:
     - workflow
     - review
   complexity: Medium
   category: process
+  not_for: "code review with findings (use review), test authoring (use testing)"
 ---
 
 # Integration checker
 
 Check that components are connected and receive real data. A function can pass unit tests yet never be called; an endpoint can exist without being registered.
 
-This skill reads and reports. Return fixes to the active implementation task or `feature-lifecycle`; do not create another approval round when fixes are already authorized.
+This skill reads and reports. Return fixes to the active implementation task or `workflow`; do not create another approval round when fixes are already authorized.
+
+A wiring check that traced zero calls or zero records passed vacuously: confirm real data flowed.
 
 ## Reference loading
 
-Load `references/wiring-checks.md` for language detection, export exclusions, wiring states, data-flow failures, contract patterns, and the requirements map.
+Load `references/wiring-checks.md` for wiring states, export exclusions, the finding format, confidence levels, and the requirements map.
+
+Load `references/rebase-contract-drift.md` after a rebase or before landing a rebased branch: the drift script, reason codes, the contract-verification pass, and the promotion signal for strict mode.
 
 ## Phase 0: PRIME
 
@@ -58,11 +65,13 @@ For each symbol, record file, name, kind, and line. Find imports and actual usag
 
 ## Phase 2: DATA FLOW AND CONTRACT CHECK
 
-Trace WIRED connections for real inputs and compatible contracts. Check hardcoded empty data, placeholders, dead parameters, mock remnants, shape/type mismatches, and event/message names using the reference.
+Trace WIRED connections for real inputs and compatible contracts. Check hardcoded empty data, placeholders, dead parameters, mock remnants, shape/type mismatches, and event/message names.
 
-Static inspection establishes structure and likely compatibility, not runtime correctness. Use existing runtime evidence where available; distinguish observed failures from uncertain dynamic-language matches. Low-confidence contract findings warn rather than fail.
+Static inspection establishes structure and likely compatibility, not runtime correctness. Use existing runtime evidence where available; distinguish observed failures from uncertain matches in Python and JavaScript. Low-confidence contract findings warn rather than fail.
 
-**Gate:** Data-flow and contract findings include locations, evidence, and confidence.
+After a rebase, run `python3 ~/.claude/scripts/check-rebase-contract-drift.py --json`. Give each `overlap` entry the contract-verification pass in `references/rebase-contract-drift.md`; a `MISMATCH` is a high-confidence contract finding.
+
+**Gate:** Data-flow and contract findings include locations, evidence, and confidence. Every drift overlap is `VERIFIED`, `FIXED`, or `MISMATCH`.
 
 ## Phase 3: REPORT
 
@@ -79,6 +88,3 @@ Compute integration score as `100 * WIRED / (WIRED + IMPORTED_NOT_USED + ORPHANE
 State incomplete coverage separately; missing source or unresolved scope cannot establish a PASS. Include circular imports as integration findings. For a large monorepo, narrow to affected connections unless the user requested a full audit; split a full audit into bounded scopes without silently omitting files.
 
 **Gate:** Findings, limitations, and next actions are clear. After fixes, recheck affected connections rather than repeating unchanged analysis.
-
-## References
-

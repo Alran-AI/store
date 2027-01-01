@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.agent-skills/shopping-shorts/templates/harness/.claude/skills/open-generative-ai-video` from https://github.com/akillness/jeo-skills
-at commit a994d2256a6744f481bc67f2784c5ed4ffb55663 (2026-11-19), under the MIT licence.
+at commit d720656bae1af161dbdc0df7eaa876a6a5a2f2f8 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 akillness and jeo-skills contributors
 

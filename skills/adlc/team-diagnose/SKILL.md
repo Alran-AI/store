@@ -14,7 +14,7 @@ Evidence-first diagnosis of broken adlc-team-skills wiring. The chain has
 exactly five links, each checkable with one command — a diagnosis without
 command output is a guess, and guesses get pasted into bug reports.
 
-**Boundary:** this repo owns `.events.json` and the boot scripts' output.
+**Boundary:** this repo owns `.hooks.json` and the boot scripts' output.
 The injection side (dispatchers, generated per-agent plugins) is owned by
 [adlc-cli](https://github.com/tikalk/adlc-cli) — the
 `docs/event-hook-contract.md` file in the adlc-team-skills repo draws the
@@ -35,7 +35,7 @@ Run the checks **in order** — stop at the first failure, fix, re-run:
 
 | # | Symptom area | Check (run it) | Green means |
 |---|---|---|---|
-| 1 | Not configured | `cat .adlc/init-options.json` | A `team_ai_directives` path that exists |
+| 1 | Not configured | `cat .adlc/init-options.json` (relative = from the project root) | A `team_ai_directives` path that exists |
 | 2 | Missing tool | `command -v jq` | jq on PATH (skills registry needs it) |
 | 3 | Broken handler | Invoke the `team-boot` skill | The directives index on stdout, wrapped in `EXTREMELY_IMPORTANT` |
 | 4 | Stale install | `pytest tests/unit/test_generated_artifacts_sync.py -q` (in the skills repo) or compare `skills/**/SKILL.md` vs installed skill names | Mirror matches source |

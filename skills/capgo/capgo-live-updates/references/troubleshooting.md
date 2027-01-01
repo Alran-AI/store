@@ -27,7 +27,6 @@ Docs: https://capgo.app/docs/plugins/updater/commonproblems/ · https://capgo.ap
 | `key_id_mismatch` | Bundle encrypted with a different key than the app's `publicKey` | Re-run `key save` with the matching key, rebuild, or re-upload |
 | `no_channel` / `null_channel_data` | No channel resolved | Set a cloud default, a `defaultChannel`, or a device override |
 | `on_premise_app` (HTTP 429) | App ID unknown, flagged on-prem, or plan cancelled | Check that `appId` matches the dashboard exactly (case-sensitive). Run `app add` if missing |
-| `provider_infrastructure_request_blocked` | Request came from a Google or Apple datacenter IP while blocking is on | Test from a real device network, or toggle the app setting (`app set --no-block-provider-infra-requests`) |
 
 ## Symptoms
 
@@ -49,7 +48,7 @@ Docs: https://capgo.app/docs/plugins/updater/commonproblems/ · https://capgo.ap
 | `index.html is missing in the root folder of <dir>` | Point `--path` at the built `webDir` |
 | `❌ Version X already exists` | Bump the version, or `--auto-bump` / `--version-exists-ok` |
 | `Cannot upload the same bundle content` | The same checksum is already on the channel. Change the content or pass `--ignore-checksum-check` |
-| `Bundle NOT compatible with <channel> channel` | Native deps changed. Ship a native build, or `--accept-incompatible` if guarded |
+| `Bundle NOT compatible with <channel> channel` | Native deps changed. Ship a native build, or guard the plugins (see `capgo-ota-native-compatibility`) and use `--accept-incompatible` |
 | `No Capgo API key found. Run ... first, then retry this command.` | The user runs `npx @capgo/cli@latest login`, or sets `CAPGO_TOKEN` |
 | `Insufficient permissions for <key>` | The API key role is too low for the app or org |
 | `Plan upgrade required for upload` | Billing: upgrade at console.capgo.app |

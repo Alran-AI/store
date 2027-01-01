@@ -1,12 +1,12 @@
 ---
 name: everyinfra
-description: Route a task to the correct EveryInfra product and use its MCP or REST contract safely. Use when the user mentions EveryInfra generally, wants to combine multiple EveryInfra products, or is unsure whether a task belongs to EveryData, EverySearch, EveryAI, EverySolve, EveryNumber, EveryMail, or EveryProxy.
+description: Route a task to the correct EveryInfra product and use its MCP or REST contract safely. Use when the user mentions EveryInfra generally, wants to combine multiple EveryInfra products, or is unsure whether a task belongs to EveryData, EverySearch, EveryAI, EveryMail, or EveryProxy.
 ---
 
 # EveryInfra router
 
 Use the remote `everyinfra` MCP server for capability discovery and the four MCP-enabled product
-lines. Use `https://api.everyinfra.com` only for a REST-only product. Never copy the API key into a
+lines. For direct REST (`curl`), always include the `/api` prefix: `POST https://api.everyinfra.com/api/v1/social` (1688 platform slug is `alibaba1688`) and `POST https://api.everyinfra.com/api/v1/search` (17 tools). Compact catalog endpoint: `https://api.everyinfra.com/api/v1/social/catalog?compact=1`. If an API key is missing, read `https://everyinfra.com/auth.md`. Never copy the API key into a
 prompt, file, command output, log, URL query string, or response; read it from `EVERYINFRA_API_KEY`.
 
 ## Route by outcome
@@ -15,8 +15,6 @@ prompt, file, command output, log, URL query string, or response; read it from `
 - Current web, semantic, academic, forum, page or site retrieval: EverySearch.
 - Text completion, extraction, classification, translation or summarization, including cleaning and
   labeling data collected with EveryData: EveryAI, the AI API.
-- Captcha or anti-bot challenge solving on a target the user is authorized to access: EverySolve.
-- Activation or rental phone number: EveryNumber.
 - Transactional email: EveryMail.
 - Traffic-billed proxy credentials: EveryProxy.
 

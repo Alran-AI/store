@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `agentic/code/frameworks/forensics-complete/skills/forensics-investigate` from https://github.com/jmagly/aiwg
-at commit 07d442805794e2350414c044a71680d706625cc6 (2026-11-19), under the MIT licence.
+at commit a5bc7125d5f2ff87177144ddd4638a5e11f121e8 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2024 Joe Magly
 

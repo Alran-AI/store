@@ -13,12 +13,9 @@ Use when:
 
 #### Related Skills
 - Use `axiom-design (skills/hig-ref.md)` for comprehensive details and code examples
-- Use `axiom-design (skills/liquid-glass.md)` for iOS 26 material design implementation, version-conditional design (supporting both pre-Liquid Glass and Liquid Glass in the same app), and the `UIDesignRequiresCompatibility` opt-out
-- Use `axiom-design (skills/liquid-glass-ref.md)` for iOS 26 app-wide adoption guide
+- Use `axiom-design (skills/liquid-glass.md)` for Liquid Glass material design implementation and the `UIDesignRequiresCompatibility` opt-out
+- Use `axiom-design (skills/liquid-glass-ref.md)` for the Liquid Glass app-wide adoption guide
 - Use `axiom-accessibility` for accessibility troubleshooting
-
-#### Version-Conditional Design
-When supporting both iOS 18 (pre-Liquid Glass) and iOS 26+, see `axiom-design (skills/liquid-glass.md)` for the adoption strategy — it covers when to use `#available(iOS 26, *)`, how to degrade gracefully, and which system components adopt Liquid Glass automatically vs which need explicit opt-in.
 
 ---
 
@@ -30,7 +27,6 @@ When supporting both iOS 18 (pre-Liquid Glass) and iOS 26+, see `axiom-design (s
 Is your app media-focused (photos, videos, music)?
 ├─ Yes → Consider permanent dark appearance
 │        WHY: "Lets UI recede, helps people focus on media" (Apple HIG)
-│        EXAMPLES: Apple Music, Photos, Clock apps use dark
 │        CODE: .preferredColorScheme(.dark) on root view
 │
 └─ No → Use system backgrounds (respect user preference)
@@ -38,7 +34,7 @@ Is your app media-focused (photos, videos, music)?
          GROUPED: systemGroupedBackground for iOS Settings-style lists
 ```
 
-**Apple's guidance:** "In rare cases, consider using only a dark appearance in the interface. For example, it can make sense for an app that enables immersive media viewing to use a permanently dark appearance."
+**Apple's guidance:** "In rare cases, consider using only a dark appearance in the interface. For example, it can make sense for an app that supports immersive media viewing to use a permanently dark appearance that lets the UI recede and helps people focus on the media."
 
 ### Color Selection Decision
 
@@ -58,7 +54,7 @@ Do you need a specific color value?
             └─ High contrast (optional but recommended)
 ```
 
-**Key principle:** "Use semantic color names like labelColor that automatically adjust to the current interface style."
+**Key principle:** "Semantic colors (like labelColor and controlColor in macOS or separator in iOS and iPadOS) automatically adapt to the current appearance." (HIG Dark Mode)
 
 ### Font Weight Decision
 
@@ -74,7 +70,7 @@ Which font weight should I use?
             Body: Regular or Medium
 ```
 
-**Apple's guidance:** "Avoid light font weights. Prefer Regular, Medium, Semibold, or Bold weights instead of Ultralight, Thin, or Light."
+**Apple's guidance:** "In general, avoid light font weights. For example, if you're using system-provided fonts, prefer Regular, Medium, Semibold, or Bold font weights, and avoid Ultralight, Thin, and Light font weights, which can be difficult to see, especially when text is small."
 
 ---
 
@@ -121,14 +117,7 @@ Which font weight should I use?
 
 **A:** Only for media-focused apps (photos, videos, music) where content should be the hero. Use system backgrounds for everything else.
 
-**Apple's own apps:**
-| App | Background | Reason |
-|-----|------------|--------|
-| Music | Dark | Album art is focus |
-| Photos | Dark | Images are hero |
-| Clock | Dark | Nighttime use |
-| Notes | System | Document editing |
-| Settings | System | Utilitarian |
+**Example from Apple's apps:** the HIG shows Stocks on iPhone, which has a dark-only appearance.
 
 **Code:**
 ```swift
@@ -149,14 +138,15 @@ Which font weight should I use?
 - Tertiary: `tertiarySystemBackground` - Grouping within secondary
 
 ```swift
-// ✅ Standard list
-List { }
+// ✅ Standard list. A plain List shows a custom background as is; an inset
+// grouped List or a Form also needs .scrollContentBackground(.hidden)
+List { Text("Item") }
+    .listStyle(.plain)
     .background(Color(uiColor: .systemBackground))
 
-// ✅ Grouped list (Settings style)
-List { }
+// ✅ Grouped list (Settings style): the list supplies the grouped background
+List { Section("Section") { Text("Item") } }
     .listStyle(.grouped)
-    .background(Color(uiColor: .systemGroupedBackground))
 ```
 
 ### Q: How do I ensure legibility?
@@ -174,8 +164,8 @@ Text("Subtitle").foregroundStyle(.secondary)
 // Tertiary information
 Text("Detail").foregroundStyle(.tertiary)
 
-// Disabled text
-Text("Disabled").foregroundStyle(.quaternary)
+// Quaternary information (lowest contrast; avoid on thin materials)
+Text("Quaternary").foregroundStyle(.quaternary)
 ```
 
 ### Q: Should I use SF Symbols or custom icons?
@@ -183,7 +173,7 @@ Text("Disabled").foregroundStyle(.quaternary)
 **A:** SF Symbols unless you need brand-specific imagery. They scale with Dynamic Type and adapt to appearance automatically.
 
 **Benefits of SF Symbols:**
-- 5,000+ symbols included (SF Symbols 5)
+- 7,000+ symbols included
 - Automatic light/dark adaptation
 - Scale with Dynamic Type
 - Become bolder with Bold Text accessibility
@@ -198,7 +188,7 @@ Text("Disabled").foregroundStyle(.quaternary)
 
 **A:** Always support both. Never create app-specific appearance settings.
 
-**Apple's guidance:** "Avoid creating app-specific appearance settings. Users expect apps to honor their systemwide Dark Mode choice. An app-specific appearance mode option creates more work for people because they have to adjust more than one setting to get the appearance they want."
+**Apple's guidance:** "Avoid offering an app-specific appearance setting. An app-specific appearance mode option creates more work for people because they have to adjust more than one setting to get the appearance they want. Worse, they may think your app is broken because it doesn't respond to their systemwide appearance choice."
 
 ### Q: What contrast ratio do I need?
 
@@ -207,7 +197,7 @@ Text("Disabled").foregroundStyle(.quaternary)
 **WCAG Contrast Standards:**
 - **AA (required):** 4.5:1 for normal text, 3:1 for large text (18pt+/14pt+ bold)
 - **AAA (enhanced):** 7:1 for normal text, 4.5:1 for large text
-- **Apple guidance:** Use semantic colors which automatically meet AA requirements
+- **Apple guidance:** "Using system-defined colors can help you achieve a good contrast ratio" (HIG Dark Mode). They don't guarantee it: the HIG warns that quaternary label contrast is too low on thin and ultra-thin materials, so still measure
 
 **Testing:** Use online contrast calculators or Xcode's Accessibility Inspector.
 
@@ -226,7 +216,7 @@ Text("Disabled").foregroundStyle(.quaternary)
 
 **A:** None — omit the length and let the system supply it.
 
-Apple's HIG Layout guidance publishes no iOS spacing scale. It says to respect "system-defined safe areas, margins, and guides" and let the interface adapt. The SDK encodes that rule in the type signatures: every SwiftUI spacing modifier takes an **optional** length, and `nil` means system-determined.
+Apple's HIG Layout guidance publishes no iOS spacing scale. It says to respect "system-defined safe areas, margins, and guides" and let the interface adapt. The SDK encodes that rule in the type signatures: the SwiftUI spacing modifiers take an **optional** length, and for padding, safe-area padding and stack or grid spacing `nil` means system-determined.
 
 ```swift
 // From SwiftUICore.swiftinterface — the length is Optional, defaulting to nil
@@ -243,21 +233,22 @@ VStack { … }
     .padding(.horizontal)
 ```
 
-**System-spacing APIs.** All of them type the length as `CGFloat?`, where `nil` means system-determined — but only two *default* it, so the rest still require the argument. Pass `nil` explicitly there; it is not the same as committing to a number.
+**System-spacing APIs.** The length-taking ones type it as `CGFloat?`. Padding, safe-area padding and stack or grid spacing default it to `nil`, which means system-determined. `.listRowInsets` and `.listSectionMargins` require the argument; pass `nil` explicitly there. For `.contentMargins`, `nil` keeps the container's default instead (below).
 
 | API | How to get the system value | Use for |
 |-----|------------------------------|---------|
 | `.padding(_:_:)` | omit the length | general spacing around a view |
 | `.safeAreaPadding(_:_:)` | omit the length | spacing measured beyond the safe area, not from the view edge |
-| `.contentMargins(_:_:for:)` | pass `nil` | scroll content insets, independent of scroll indicators |
+| `.contentMargins(_:_:for:)` | none — `nil` keeps the container's default, 0 on a `ScrollView` | scroll content insets; `.scrollContent` leaves the indicators at the edge |
+| `.contentMargins(for: .container)` `OS27` | the guide is the system value (27.1) | system layout margins, asymmetric on iPhone Duo next to a vertical bar (Apple); read with `GeometryProxy.contentMargins(for:)` |
 | `.listRowInsets(_:_:)` | pass `nil` | per-row insets in a `List` |
-| `.listSectionMargins(_:_:)` | pass `nil` | `List` section margins (iOS 26+; iOS/visionOS only — unavailable on macOS, tvOS, watchOS) |
+| `.listSectionMargins(_:_:)` | pass `nil` | `List` section margins (iOS/visionOS only — unavailable on macOS, tvOS, watchOS) |
 | `VStack`/`HStack` | omit `spacing:` | system default inter-view spacing |
 | `Grid` | omit `horizontalSpacing:`/`verticalSpacing:` | system default grid gutters |
 
-`.contentMargins(.horizontal)` does not compile — with the length omitted the call resolves to the single-`CGFloat` overload and `.horizontal` is not a `CGFloat`. Write `.contentMargins(.horizontal, nil)`.
+`.contentMargins(.horizontal)` does not compile — with the length omitted the call resolves to the single-`CGFloat` overload and `.horizontal` is not a `CGFloat`. `.contentMargins(.horizontal, nil, for: .scrollContent)` compiles but adds nothing: it keeps the container's default, measured 0 on a `ScrollView` and a `List`'s margins unchanged. For a system-sized scroll margin use `.safeAreaPadding(.horizontal)` or `.contentMargins(for: .container)` (both move the scroll indicator in), or from 27.1 read the guide and pass it to `.contentMargins(_:_:for: .scrollContent)` to keep the indicator at the edge — axiom-swiftui (skills/layout-ref.md), "Scroll Views Turn Safe Area into Content Margins".
 
-UIKit equivalents: `layoutMarginsGuide`, `directionalLayoutMargins`, `readableContentGuide` (caps line length for readability).
+UIKit equivalents: `layoutMarginsGuide` (from 27.1, SwiftUI reads the system layout margins through `ContentMarginGuide.container`), `directionalLayoutMargins`, `readableContentGuide` (caps line length for readability).
 
 **When a literal is legitimate.** Three cases, and all of them are exceptions you justify, not defaults:
 - Implementing a design system that defines its own scale — then the scale lives in one place, not scattered at call sites
@@ -266,7 +257,7 @@ UIKit equivalents: `layoutMarginsGuide`, `directionalLayoutMargins`, `readableCo
 
 If you type a number, leave a comment saying which system value was wrong and why. A bare literal is indistinguishable from a guess.
 
-**Where the published numbers actually live.** Apple's concrete values are platform-specific, never a general scale. 44x44pt touch targets come from accessibility and controls guidance (see the touch-target question above). Layout guidance itself publishes exactly two figures, both non-iOS: tvOS safe-area content insets (*"Inset primary content 60 points from the top and bottom of the screen, and 80 points from the sides"*) and visionOS button separation (*"place buttons so their centers are at least 60 points apart"*). There is no published iOS spacing scale — which is the whole reason the rule above is "omit the length".
+**Where the published numbers actually live.** Apple's concrete values are platform-specific, never a general scale. 44x44pt touch targets come from accessibility and controls guidance (see the touch-target question above). Layout guidance itself publishes figures only for tvOS and visionOS: tvOS safe-area content insets (*"Inset primary content 60 points from the top and bottom of the screen, and 80 points from the sides"*), the tvOS grid tables (unfocused content widths with 40 pt horizontal spacing), and visionOS button separation (*"place buttons so their centers are at least 60 points apart"*). There is no published iOS spacing scale — which is the whole reason the rule above is "omit the length".
 
 ### Q: Should this list have a section index (the A–Z strip on the trailing edge)?
 
@@ -352,7 +343,7 @@ If you hear ANY of these, **reference this skill**:
 - ❌ **"Add logo to navigation bar"** — Wastes space, distracts from content
 - ❌ **"Use Ultralight font"** — Legibility issues, fails accessibility
 - ❌ **"Custom dark mode toggle"** — Creates more work for users, ignores system preference
-- ❌ **"Splash screen for branding"** — Launch screens can't include branding
+- ❌ **"Splash screen for branding"** — The HIG says a launch screen isn't a branding opportunity; put a splash screen at the start of onboarding, or right after launch if there is none
 - ❌ **"Custom brand color for all text"** — May fail contrast requirements
 
 ### How to Push Back Professionally
@@ -372,10 +363,10 @@ Apple explicitly recommends against this because..."
 **For contrast issues:**
 - Show the design at 4.5:1 contrast (passing)
 - Show their proposal (failing)
-- Explain that it fails WCAG AA, so Sufficient Contrast can't be declared in Accessibility Nutrition Labels
+- Explain that it fails WCAG AA, so the app can declare Sufficient Contrast in Accessibility Nutrition Labels only if Increase Contrast (or an alternate color scheme) fixes it
 
 **For appearance toggles:**
-- Show iOS Settings → Display & Brightness
+- Show iOS Settings → Appearance (Display & Brightness on iOS 26)
 - Explain users already have this control
 - Demonstrate confusion of two separate settings
 
@@ -384,9 +375,9 @@ Apple explicitly recommends against this because..."
 ```
 "I understand the brand concern. Here are HIG-compliant alternatives:
 
-1. Use your brand color as the app's tint color
+1. Use your brand color as the accent color, applied judiciously (primary actions, status indicators)
 2. Feature branding in onboarding (not launch screen)
-3. Use your accent color for primary actions
+3. Move your brand color into the content layer, where it scrolls beneath Liquid Glass controls
 4. Include subtle branding in content, not chrome"
 ```
 
@@ -400,7 +391,7 @@ Slack message to PM + designer:
 "Design review decided to [violate HIG guidance].
 
 Important risks to monitor:
-- App Store rejection (HIG violations)
+- App Review questions under Guideline 4 (Design)
 - Accessibility issues (users with visual impairments)
 - User complaints (departure from platform norms)
 
@@ -419,41 +410,18 @@ Sometimes designers have valid reasons to override HIG. Accept if:
 
 ---
 
-## Three Core HIG Principles
+## HIG Design Principles
 
-Every design decision should support these principles:
+The HIG's Design principles page groups its guidance under eight principles, tools "to help you weigh competing priorities" rather than rules. Clarity and deference are not among them.
 
-### 1. Clarity
-
-**Definition:** Content should be paramount, interface elements should defer to content.
-
-**In practice:**
-- White space is your friend
-- Every element has a purpose
-- Remove anything that doesn't serve the user
-- Users should know what they can do without instructions
-
-### 2. Consistency
-
-**Definition:** Use standard UI elements and familiar patterns.
-
-**In practice:**
-- Standard gestures work as expected
-- Navigation follows platform conventions
-- Colors and fonts use system values
-- Familiar components in familiar locations
-
-### 3. Deference
-
-**Definition:** UI shouldn't compete with content for attention.
-
-**In practice:**
-- Subtle backgrounds, not bold
-- Navigation recedes when not needed
-- Content is the hero
-- Branding is restrained
-
-**From HIG:** "Deference makes an app beautiful by ensuring the content stands out while the surrounding visual elements do not compete with it."
+- **Purpose** — Create value; keep focused on the features that matter most
+- **Agency** — Stay out of the way; let people explore and recover from mistakes
+- **Responsibility** — Be transparent about what the app does and why; keep people's information safe
+- **Familiarity** — Use concepts people know; keep visuals and interactions consistent; provide clear feedback
+- **Flexibility** — Design for everyone; preserve a person's context across platforms; support many input methods
+- **Simplicity** — Include just what's necessary; be concise; establish hierarchy
+- **Craft** — Quality sets the tone; experiment and iterate; keep the interface current
+- **Delight** — Identify the emotion you want to inspire; don't mistake delight for decoration
 
 ---
 
@@ -469,7 +437,7 @@ Every design decision should support these principles:
 - Sidebar-adaptable layouts
 - Split view support
 - Pointer interactions
-- Arbitrary window sizing (iOS 26+)
+- Arbitrary window sizing
 
 ### macOS
 - Menu bar for commands
@@ -486,7 +454,7 @@ Every design decision should support these principles:
 ### tvOS
 - Focus-based navigation
 - 10-foot viewing distance
-- Large touch targets
+- Large focusable targets
 - Gestural remote
 
 ### visionOS

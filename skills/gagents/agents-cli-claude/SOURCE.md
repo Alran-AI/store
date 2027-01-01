@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `extensions/claude/template/.agents/skills/agents-cli-claude` from https://github.com/google/agents-cli
-at commit 2fa159a803aceec3b4df808901e53a08a6f1fb2a (2026-11-17), under the Apache-2.0 licence.
+at commit e03bee121cbfe5761964b3ddbdc1ac252f45b756 (2026-12-23), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

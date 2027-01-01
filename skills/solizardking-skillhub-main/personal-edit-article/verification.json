@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "skill-verification/v1",
+  "slug": "personal/edit-article",
+  "name": "personal-edit-article",
+  "description": "Personal collection edition of the article-editing playbook: restructure sections, clarify arguments, and revise prose for readability.",
+  "source": "https://skills.x402.wtf/api/skills/personal/edit-article/SKILL.md",
+  "metadata": "https://skills.x402.wtf/api/skills/personal/edit-article/metadata.json",
+  "bundleHash": "sha256-98c8b3d7dc401eeb3a464e5d32258d8420bb0295b5aec40ff68638ec46db20f9",
+  "merkleLeaf": "sha256-4cb251a97d34e2b7c2a0de73e89a168615b05e0fcc1f9fe0a3a6f64623412234",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "bytes": 739,
+      "sha256": "sha256-ed66ff8d0be154f6c1af76ada58d3aadbcc5e0764b82968d617782fce339f156"
+    }
+  ],
+  "registry": "https://skills.x402.wtf/.well-known/onchain-skill-registry.json",
+  "solana": {
+    "cluster": "mainnet-beta",
+    "status": "anchor-ready",
+    "registryProgramId": null,
+    "registryPda": null
+  }
+}

@@ -46,7 +46,7 @@ digraph architecture_choice {
 
 ---
 
-# Part 1: Apple's Native Patterns (iOS 26+)
+# Part 1: Apple's Native Patterns
 
 ## Core Principle
 
@@ -73,7 +73,7 @@ struct ColorExtractorView: View {
     var body: some View {
         Button("Extract Colors") {
             Task {
-                isLoading = true  // Synchronous ✅
+                isLoading = true  // ⚠️ Runs when the Task starts, after the tap handler returns
                 await extractColors()  // ⚠️ Suspension point!
                 isLoading = false  // ❌ Might happen too late
             }
@@ -85,7 +85,7 @@ struct ColorExtractorView: View {
 
 ### Solution: Use State as a Bridge
 
-"Find the boundaries between UI code that requires time-sensitive changes, and long-running async logic."
+"Finding the boundaries between UI code that requires a lot of time-sensitive changes, and long-running async logic is a great way to improve the structure of an app."
 
 ```swift
 // ✅ Correct: State bridges UI and async code
@@ -201,7 +201,7 @@ struct MenuView: View {
 
 // ✅ @Bindable — Need bindings to a parent-owned @Observable class
 struct DonutRow: View {
-    @Bindable var donut: DonutModel  // Parent owns it
+    @Bindable var donut: Donut  // Parent owns it
 
     var body: some View {
         TextField("Name", text: $donut.name)  // Need binding
@@ -220,13 +220,13 @@ struct DonutLabel: View {
 
 ### `@State` is a macro now (Xcode 27) — lazy initial value, three source-compat breaks
 
-Xcode 27 reimplements `@State` as a Swift **macro**. A declaration-site initial value is now evaluated at most once for the lifetime of the view's identity instead of on every re-instantiation — provided the declaration takes the deferred path, which needs `private` (or `fileprivate`) **and** a deployment target of iOS 17 or later (see "The access-level gate"). Apple's stated motivation is reference types: a `@State` object used to heap-allocate on every view init. The `private` is load-bearing.
+Xcode 27 reimplements `@State` as a Swift **macro**. A declaration-site initial value is now evaluated at most once for the lifetime of the view's identity instead of on every re-instantiation — provided the declaration takes the deferred path, which needs `private` or `fileprivate` (see "The access-level gate"). Apple's stated motivation is reference types: a `@State` object used to heap-allocate on every view init. The `private` is load-bearing.
 
-The cost is that `@State` "now participates in initialization the same way any stored property does" (TN3211), so the compiler diagnoses patterns it used to accept. Those breaks are build-time behavior of the Xcode 27 toolchain — they bite the moment you build with the 27 SDK, at any deployment target. The deferral is the one piece of the change with an availability floor.
+The cost is that `@State` "now participates in initialization the same way any stored property does" (TN3211), so the compiler diagnoses patterns it used to accept. Those breaks are build-time behavior of the Xcode 27 toolchain — they bite the moment you build with the 27 SDK, at any deployment target.
 
 #### The access-level gate
 
-Two conditions, not one: `private` or `fileprivate`, **and** a deployment target of iOS 17 or later. Anything wider keeps the old eager behavior, with no diagnostic either way — and below iOS 17, so does `private`.
+The property must be `private` or `fileprivate`. Anything wider keeps the old eager behavior, with no diagnostic either way.
 
 | Declaration | Initial value | Memberwise init parameter |
 |---|---|---|
@@ -236,8 +236,6 @@ Two conditions, not one: `private` or `fileprivate`, **and** a deployment target
 | `@State private(set) var m = M()` | eager, every init — its getter is internal | `m: M` |
 
 Both columns are one mechanism: the deferred form expands to `State._makeStorage({ M() })`, a closure; the eager form to `State(initialValue: M())`, an ordinary stored-property default.
-
-The deployment target gates the lazy half of that mechanism. The overload that keeps the closure — the one returning `LazyState<Value>` — is `@available(iOS 17.0, …)`; the `@_disfavoredOverload` directly beneath it in the SDK has the same signature, an iOS 13 floor, and a body that calls the closure on the spot. Below iOS 17 the lazy overload is not a candidate, the disfavored one wins, and `@State private var m = M()` silently falls back to the eager row — the initial value runs on every init, with no diagnostic. Only the initial-value column is gated: `_m: State<M>` in the memberwise init appears at every deployment target.
 
 Dropping `private` so a parent can pass a value in through the memberwise init therefore forfeits the deferral, on top of the ownership bug it already is — use `@Binding` or `@Bindable` (Anti-Pattern 3).
 
@@ -269,7 +267,7 @@ struct ReportView: View {
 }
 ```
 
-TN3211 documents the ❌ form as an error, but Xcode 27.0 (27A266a) and 27.2 compile it with no diagnostic. The compiler is not a reliable gate here; order it correctly regardless.
+TN3211 documents the ❌ form as an error, but Xcode 27.3 compiles it with no diagnostic. The compiler is not a reliable gate here; order it correctly regardless.
 
 #### The silent one — never pair an inline initial value with an `init` assignment
 
@@ -516,7 +514,7 @@ The proxy buys you:
 
 The cost is the proxy code itself, which scales linearly with the number of actor-owned subsystems you need to surface. There's no way to eliminate this without giving up either actor isolation or SwiftUI's observability model.
 
-### The reverse direction: model → `AsyncSequence` `OS26`
+### The reverse direction: model → `AsyncSequence`
 
 `Observations` turns an `@Observable` into an `AsyncSequence`, which is how non-UI consumers watch UI state without SwiftUI:
 
@@ -535,11 +533,11 @@ It does **not** replace the proxy above. `Observations.init` takes a synchronous
 
 ## `.task` Modifier Lifecycle
 
-The `.task` modifier is the canonical way to attach async work to a SwiftUI view. Its cancellation timing is the most common source of confusion because it does NOT match what developers usually assume.
+The `.task` modifier is the canonical way to attach async work to a SwiftUI view. Its cancellation timing is easy to get wrong.
 
 ### When `.task` cancels
 
-`.task` cancels when the **view is destroyed, or changes identity**. Specifically:
+`.task` cancels when the **view disappears, is destroyed, or changes identity**. Specifically:
 
 | Event | Does `.task` cancel? |
 |-------|----------------------|
@@ -548,6 +546,7 @@ The `.task` modifier is the canonical way to attach async work to a SwiftUI view
 | View is popped from `NavigationStack` | **Yes** — destruction |
 | Parent removes the view from its hierarchy | **Yes** — destruction |
 | Sheet/popover is dismissed | **Yes** — destruction (when the sheet view goes away) |
+| View disappears without being destroyed | **Yes** — SwiftUI cancels it "at some point after the view disappears" |
 | App backgrounds | **No** — destruction is a view-tree event, not app lifecycle |
 | `.id()` value changes, or `ForEach` identity churn | **Yes** — identity change, not destruction |
 
@@ -711,7 +710,7 @@ struct DetailView: View {
 A SwiftUI `View` is a value-typed description of state — it already fills much of the view-model role, and Apple's guidance prescribes observable *models* read directly by views without a ViewModel layer. Two concrete costs before you add one:
 
 - **`DynamicProperty` wrappers don't work in an `@Observable` class.** `@Environment`, `@FocusState`, `@AppStorage`, `@SceneStorage`, `@ScaledMetric`, and `@Namespace` all fail to compile there — `@Observable` rewrites stored properties to computed ones, and property wrappers can't apply to those. State you move into a ViewModel is state you can no longer wire to SwiftUI.
-- **The "view structs are recreated constantly, so objects can't live there" argument is obsolete.** In Xcode 27 `@State` is a macro whose declaration-site initial value is evaluated at most once — provided the property is `private` or `fileprivate` and the deployment target is iOS 17 or later (see "`@State` is a macro now").
+- **The "view structs are recreated constantly, so objects can't live there" argument is obsolete.** In Xcode 27 `@State` is a macro whose declaration-site initial value is evaluated at most once — provided the property is `private` or `fileprivate` (see "`@State` is a macro now").
 
 ## When to Use MVVM
 
@@ -856,6 +855,8 @@ class SettingsViewModel {
 @Observable
 class UserProfileViewModel {
     var user: User
+
+    init(user: User) { self.user = user }
 }
 
 @Observable
@@ -1375,7 +1376,7 @@ See MVVM Mistake 2 in Part 2 above — split by concern into separate ViewModels
 
 ## ❌ Anti-Pattern 5: @AppStorage Inside @Observable
 
-`@AppStorage` inside an `@Observable` class **does not compile** — both macros claim `_theme`. Same collision for every `DynamicProperty`: `@Environment`, `@FocusState`, `@SceneStorage`, `@ScaledMetric`, `@Namespace`.
+`@AppStorage` inside an `@Observable` class **does not compile** — the property wrapper and the `@Observable` macro both synthesize `_theme`. Same collision for every `DynamicProperty`: `@Environment`, `@FocusState`, `@SceneStorage`, `@ScaledMetric`, `@Namespace`.
 
 ```swift
 // ❌ error: invalid redeclaration of synthesized property '_theme'
@@ -1453,7 +1454,7 @@ Any `@ViewBuilder` closure (`.sheet`, `.fullScreenCover`, `NavigationStack` dest
 #### Why it's wrong
 - Callback mutates parent state that the closure depends on
 - Parent re-evaluates, which re-evaluates the closure with the mutated value
-- Child silently skips loading/animation states — no crash, just wrong behavior
+- A child whose body reads that parameter jumps to its completed state when the callback fires, skipping whatever should follow, and opens already completed next time — no crash, just wrong behavior
 
 **Fixes**: (1) Don't pass the mutated state back as an init param. (2) Use a separate `@State` for the child's display logic. (3) Have the child query its own data source. See Root Cause 5 in `skills/debugging.md` for full diagnostic workflow.
 
@@ -1510,24 +1511,24 @@ If you hear:
 - ❌ "It's just one view" (views multiply)
 - ❌ "We don't have time for architecture" (costs more later)
 
-### Time Cost Comparison
+### Compare the Options
 
 #### Option A — Put logic in view
 Write the feature, then discover it can only be exercised through the UI. Time goes into attempting to test it, then into manual verification on every later change. Ships with no automated coverage.
 
 #### Option B — Extract logic properly
-A model or ViewModel up front, then the feature, then tests that run without SwiftUI. The extraction is close to free; the tests are the added cost, and they replace the manual verification Option A pays repeatedly.
+A model or ViewModel up front, then the feature, then tests that run without SwiftUI. The extraction and the tests are the added work, and the tests replace the manual verification Option A pays repeatedly.
 
 ### How to Push Back Professionally
 
 **Step 1**: Acknowledge the deadline
-> "I understand Friday is the deadline. Let me show you why proper separation is actually faster."
+> "I understand Friday is the deadline. Let me show you what each option costs us."
 
-**Step 2**: Show the time comparison
-> "Logic in the view can only be checked by hand, every time we touch it. Extracting it costs about half an hour up front and makes the tests possible at all — we come out ahead by the second change."
+**Step 2**: Compare the options
+> "Logic in the view can only be checked by hand, every time we touch it. Extracting it from one view is usually an hour or less of extra work up front, and it makes the tests possible at all."
 
 **Step 3**: Offer the compromise
-> "If we're truly out of time, I can extract 80% now and mark the remaining 20% as tech debt with a ticket. But let's not skip extraction entirely."
+> "If we're truly out of time, I can extract the riskiest logic now and mark the rest as tech debt with a ticket. But let's not skip extraction entirely."
 
 **Step 4**: Document if pressured to proceed
 ```swift
@@ -1535,7 +1536,7 @@ A model or ViewModel up front, then the feature, then tests that run without Swi
 // Ticket: PROJ-123
 // Added: 2025-12-14
 // Reason: Deadline pressure from manager
-// Estimated refactor time: 2 hours
+// Estimated refactor time: [your estimate]
 ```
 
 ### When to Accept
@@ -1572,7 +1573,7 @@ Ask these questions:
 ### How to Push Back
 
 #### If arguing FOR TCA
-> "I understand TCA feels heavy. But we're building a banking app. The TestStore gives us exhaustive testing that catches bugs before production. The 2-week learning curve is worth it for 2 years of maintenance."
+> "I understand TCA feels heavy. But we're building a banking app. The TestStore gives us exhaustive testing that catches bugs before production. The learning curve, usually a couple of weeks, is worth it for an app we'll maintain for years."
 
 #### If arguing AGAINST TCA
 > "I agree TCA is powerful, but we're prototyping features weekly. The boilerplate will slow us down. Let's use @Observable now and migrate to TCA if we prove the features are worth building."
@@ -1591,22 +1592,18 @@ You don't have to refactor everything at once:
 - Pick the most painful view (lots of logic)
 - Extract to ViewModel
 - Write tests
-- **Time**: 4 hours
 
 **Week 2**: Extract 2 views
 - Now you have a pattern to follow
-- Faster than week 1
-- **Time**: 6 hours
 
 **Week 3**: New features use proper architecture
 - Don't refactor old code yet
 - All NEW code follows the pattern
-- **Time**: 0 hours (same as before)
 
 **Month 2**: Gradually refactor as you touch files
 - Refactor when fixing bugs in old views
 - Refactor when adding features to old views
-- **Time**: Amortized over feature work
+- The cost is spread over feature work
 
 ### How to Push Back
 
@@ -1616,7 +1613,7 @@ You don't have to refactor everything at once:
 > 3. Going forward: All NEW features use proper architecture
 > 4. We refactor old views when we touch them anyway
 >
-> This costs 10 hours upfront and saves us 2+ hours per feature going forward."
+> Feature work keeps moving, and the logic in every new feature can be tested."
 
 ---
 
@@ -1882,7 +1879,7 @@ struct OrderRow: View {
 
 **WWDC**: 2025-266, 2024-10150, 2023-10149, 2023-10160
 
-**Docs**: /swiftui/managing-model-data-in-your-app, /swiftui/state-and-data-flow, /observation/observations
+**Docs**: /swiftui/managing-model-data-in-your-app, /swiftui/model-data, /observation/observations
 
 **Skills**: nav, debugging, swiftui-performance, swift-concurrency
 
@@ -1890,5 +1887,4 @@ struct OrderRow: View {
 
 ---
 
-**Platforms**: OS26, not tvOS
 **Xcode**: 26+ (see "`@State` is a macro now" for Xcode 27 build-time changes)

@@ -112,6 +112,21 @@ tell the person that a lasting change has to be made in the identity provider.
 On Corporation the rewrite shows in the audit log as `user_updated` with
 `context: sso_login`.
 
+## Edit your own card
+
+An employee or a multi-guest changes their own name, nickname, phone,
+department, title, time zone and custom fields with `pachca_update_my_card`
+(CLI `pachca profile update`), without `users:update`. It needs
+`profile:write`, which only a personal token or the CLI sign-in has: a bot
+renames itself with `pachca_update_bot`.
+
+- Email, role, tags and suspension are the admin's: they answer `422`
+  `not_applicable` here, like any unknown field. Use `pachca_update_user`.
+- A field SSO fills in answers `422` `blocked_by_sso`. So does `time_zone`
+  when SSO locks auto-detection.
+- `time_zone` takes an IANA id such as `Europe/Moscow` and turns
+  auto-detection off. Nothing changes if any field fails.
+
 ## Set someone else's status (vacation, away)
 
 Tool `pachca_update_user_status`, CLI `pachca users update-status`. Owner and
@@ -135,17 +150,18 @@ offered suspension. A request worded «удали» or «уволь» is not tha
 the turn that receives it, find the employee and ask, without calling
 `pachca_delete_user`.
 
-|                    | Suspend (`suspended: true`)     | Delete                                                                         |
-| ------------------ | ------------------------------- | ------------------------------------------------------------------------------ |
-| Reversible         | Yes, `suspended: false`         | No. A new invitation creates a different employee                              |
-| Group chats        | Stays a member                  | Leaves all discussions and channels (direct chats stay)                        |
-| Tags               | Kept                            | All removed                                                                    |
-| Reminders          | Kept                            | Deleted where they were the only performer, otherwise they are removed from it |
-| Messages and files | Stay                            | Stay                                                                           |
-| Chat `owner_id`    | Unchanged                       | Unchanged, still points to them                                                |
-| Chats archived     | No                              | No                                                                             |
-| Tokens             | Stop working, revive on restore | Dead for good                                                                  |
-| Bots they created  | Keep running, tokens work       | Keep running, tokens work                                                      |
+|                    | Suspend (`suspended: true`) | Delete                                                                         |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------ |
+| Reversible         | Yes, `suspended: false`     | No. A new invitation creates a different employee                              |
+| Group chats        | Stays a member              | Leaves all discussions and channels (direct chats stay)                        |
+| Tags               | Kept                        | All removed                                                                    |
+| Reminders          | Kept                        | Deleted where they were the only performer, otherwise they are removed from it |
+| Messages and files | Stay                        | Stay                                                                           |
+| Chat `owner_id`    | Unchanged                   | Unchanged, still points to them                                                |
+| Chats archived     | No                          | No                                                                             |
+| Tokens             | Revoked for good            | Revoked for good                                                               |
+| Bots they created  | Keep running, tokens work   | Keep running, tokens work                                                      |
+| Apps they created  | Run, managed by admins      | Run, managed by admins                                                         |
 
 Order of work:
 
@@ -172,8 +188,11 @@ Order of work:
 5. Bots they created. A bot does not stop with its creator: it stays in its
    chats, its tokens keep working, and those tokens are not on the
    **All tokens** tab. Find the bots by `creator_id` in `pachca_list_bots`.
-   That list shows only bots you may edit, and a new bot is editable only by
-   its creator, so also ask the employee. While the employee is still active,
+   Skip the bots of Pachca apps (`bot_id` in `pachca_list_apps`, step 6): editing
+   and deleting them answers `400` `invalid`, and suspending or deleting them with
+   the employee methods below breaks the app.
+   The list of bots shows only those you may edit, and a new bot is editable only
+   by its creator, so also ask the employee. While the employee is still active,
    have them add `admin` to `can_edit` (`pachca_update_bot`; the list is
    replaced as a whole, so send the current values plus `admin`; the default
    list view leaves `can_edit` out, so read it with `pachca_get_bot`) on every
@@ -184,14 +203,20 @@ Order of work:
    `pachca_update_user` with `suspended: true` (reversible: its tokens answer `403` `access_denied`, its incoming webhook answers `403`, and its outgoing webhook creates no events, not even in the event history; missed events never arrive after the bot is restored) or
    `pachca_delete_user` (final: like `pachca_delete_bot`, it revokes all of the
    bot's tokens). Before deleting, ask and offer the suspension.
-6. Suspend or delete (`pachca_update_user` with `suspended`, or
+6. Pachca apps they created: authorship gives no rights, the owner and
+   administrators manage every app. Before suspending, deleting, demoting or
+   making a guest find their apps by `created_by_id` in `pachca_list_apps`.
+   While the employee is still here, ask them to add the apps' bots to the chats
+   they will need, and check that the default audience of the needed apps is not
+   only them (→ `pachca-apps`).
+7. Suspend or delete (`pachca_update_user` with `suspended`, or
    `pachca_delete_user`). The Owner can be neither suspended nor deleted
    (`403`): to offboard the Owner, they first hand over ownership in the web
    interface (see SKILL.md). A repeated delete returns `404`.
-7. Tokens: ask an Administrator to revoke the employee's access on the
+8. Tokens: ask an Administrator to revoke the employee's access on the
    **All tokens** tab (Integrations > API). Suspended employees' tokens revive
    if access returns, so revoke them too. There is no tool for this tab.
-8. Optional on Corporation: the Owner reviews their recent logins and token
+9. Optional on Corporation: the Owner reviews their recent logins and token
    events in the audit log.
 
 After suspension the employee still appears in the employee list with

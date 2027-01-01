@@ -2,8 +2,6 @@
 # SceneKit Development Guide
 
 **Purpose**: Maintain existing SceneKit code safely and plan migration to RealityKit
-**iOS Version**: iOS 8+ (SceneKit), deprecated iOS 26+
-**Xcode**: Xcode 15+
 
 ## When to Use This Skill
 
@@ -28,8 +26,8 @@ Do NOT use this skill for:
 
 SceneKit is **soft-deprecated as of iOS 26** (WWDC 2025). This means:
 - Existing apps continue to work
-- No new features or general bug fixes
-- Only critical security patches
+- No new features or optimizations
+- Only critical bug fixes
 - `SceneView` (SwiftUI) is **not** annotated deprecated in the SDK (no compiler warning fires), but it wraps legacy SceneKit — prefer `RealityView` for new code
 
 **Apple's forward path is RealityKit.** All new 3D projects should use RealityKit. SceneKit knowledge remains valuable for maintaining legacy code and understanding concepts during migration.
@@ -205,8 +203,8 @@ Entry points: `.geometry`, `.surface`, `.lightingModel`, `.fragment`
 | `.omni` | Point light, radiates in all directions | No |
 | `.directional` | Parallel rays (sun) | Yes |
 | `.spot` | Cone-shaped beam | Yes |
-| `.area` | Rectangle emitter (soft shadows) | Yes |
-| `.IES` | Real-world light profile | Yes |
+| `.area` | Rectangle or polygon emitter (`areaType`, `areaPolygonVertices`) | No |
+| `.IES` | Real-world light profile | No |
 | `.ambient` | Uniform, no direction | No |
 | `.probe` | Environment lighting from cubemap | No |
 
@@ -264,9 +262,8 @@ node.addAnimation(animation, forKey: "spin")
 
 ```swift
 let scene = SCNScene(named: "character.dae")!
-let animationPlayer = scene.rootNode
-    .childNode(withName: "mixamorig:Hips", recursively: true)!
-    .animationPlayer(forKey: nil)!
+let hips = scene.rootNode.childNode(withName: "mixamorig:Hips", recursively: true)!
+let animationPlayer = hips.animationPlayer(forKey: hips.animationKeys.first!)!
 
 characterNode.addAnimationPlayer(animationPlayer, forKey: "walk")
 animationPlayer.play()
@@ -343,7 +340,7 @@ if let hit = results.first {
 }
 ```
 
-**In RealityKit**: Use `ManipulationComponent` for drag/rotate/scale gestures, or collision-based hit testing.
+**In RealityKit**: Use entity-targeted gestures (`.targetedToAnyEntity()`) or `RealityViewCameraContent.entities(at:in:)` on iOS/macOS/tvOS; `ManipulationComponent` gives built-in drag/rotate/scale on visionOS only.
 
 ---
 
@@ -373,7 +370,7 @@ let asset = MDLAsset(url: modelURL)
 let scene = SCNScene(mdlAsset: asset)
 ```
 
-**Migration tip**: Convert `.scn` files to `.usdz` using `xcrun scntool --convert file.scn --format usdz` before migrating to RealityKit.
+**Migration tip**: Convert `.scn` files to `.usdz` using `xcrun scntool --convert file.scn --format usdz --output file.usdz` before migrating to RealityKit. Pass `--output`: scntool's help says that without it, it overwrites the source file.
 
 ---
 
@@ -401,13 +398,13 @@ func renderer(_ renderer: SCNSceneRenderer,
 
 ### Anti-Pattern 1: Starting New Projects in SceneKit
 
-**Time cost**: Weeks of rework when you eventually must migrate
+**Cost**: Rework when you eventually must migrate, often weeks of it for a large app, so don't leave it until a deadline
 
 SceneKit is deprecated. New projects should use RealityKit from the start, even if the learning curve is steeper initially.
 
 ### Anti-Pattern 2: Using .scn Files Without USDZ Conversion
 
-**Time cost**: Hours when migration begins
+**Cost**: Assets that RealityKit can't load when migration begins
 
 `.scn` files are SceneKit-specific and cannot be loaded in RealityKit. Convert early:
 ```bash
@@ -416,25 +413,25 @@ xcrun scntool --convert model.scn --format usdz --output model.usdz
 
 ### Anti-Pattern 3: Deep Shader Modifier Customization
 
-**Time cost**: Complete rewrite during migration
+**Cost**: Rewriting those shaders during migration
 
 SceneKit shader modifiers use a proprietary entry-point system. Heavy investment here has zero portability to RealityKit's `ShaderGraphMaterial`.
 
 ### Anti-Pattern 4: Relying on SCNRenderer for Custom Pipelines
 
-**Time cost**: Architecture redesign during migration
+**Cost**: Architecture redesign during migration
 
 If you need custom render pipelines, build on Metal directly or use `RealityRenderer` (RealityKit's Metal-level API).
 
 ### Anti-Pattern 5: Ignoring Deprecation Warnings
 
-**Time cost**: Surprise breakage when Apple removes APIs
+**Cost**: Surprise breakage if Apple removes APIs
 
 `SceneView` emits no deprecation warning (it carries no `@available` deprecation), but SceneKit is legacy — plan RealityKit migration for new work.
 
 ### Anti-Pattern 6: Creating Hundreds of Nodes in a Loop
 
-**Time cost**: 2-4 hours debugging frame drops, often misdiagnosed as GPU issue
+**Cost**: Frame drops that can look like a GPU problem
 
 ```swift
 // ❌ WRONG: Each SCNNode has overhead (transform, bounding box, hit test)
@@ -451,12 +448,20 @@ particles.particleSize = 0.05
 particles.emitterShape = SCNBox(width: 5, height: 5, length: 5, chamferRadius: 0)
 particleNode.addParticleSystem(particles)
 
-// ✅ RIGHT: Use geometry instancing for identical objects
-let source = SCNGeometrySource(/* instance transforms */)
+// ✅ RIGHT: Flatten static copies into one node to cut draw calls
+let batch = SCNNode()
+for _ in 0..<500 {
+    let node = SCNNode(geometry: sharedGeometry)
+    node.position = randomPosition()
+    batch.addChildNode(node)
+}
+scene.rootNode.addChildNode(batch.flattenedClone())
+
+// ✅ ALSO: Swap in low-poly geometry at a distance
 geometry.levelsOfDetail = [SCNLevelOfDetail(geometry: lowPoly, screenSpaceRadius: 20)]
 ```
 
-**Rule**: If >50 identical objects, use SCNParticleSystem or flatten geometry. If different objects, use `SCNNode.flattenedClone()` to reduce draw calls.
+**Rule of thumb**: past about 50 static objects, identical or not, or whenever the draw-call count in `showsStatistics` is high, flatten them with `SCNNode.flattenedClone()` to reduce draw calls; use SCNParticleSystem for particle-like effects.
 
 ---
 
@@ -479,10 +484,10 @@ Should you migrate to RealityKit?
 │   └─ YES, but needs new features → Migrate incrementally (new features in RealityKit).
 │
 ├─ Is performance a concern?
-│   └─ YES → RealityKit is optimized for Apple Silicon with Metal-first rendering.
+│   └─ YES → Profile first. Fix draw calls, geometry and texture size in SceneKit if those are the cause. Migrate if they aren't: SceneKit is in maintenance mode and gets no more optimizations.
 │
 └─ Is the app in maintenance mode?
-    └─ YES → Keep SceneKit until critical. Security patches will continue.
+    └─ YES → Keep SceneKit until critical. Critical bug fixes will continue.
 ```
 
 ---
@@ -515,15 +520,15 @@ Should you migrate to RealityKit?
 
 **Wrong approach**: Attempt to rewrite the entire SceneKit codebase in RealityKit at once.
 
-**Correct approach**: Migrate incrementally. New features in RealityKit. Existing SceneKit code stays until it needs changes. Modularize with Swift packages (per Apple's migration guide).
+**Correct approach**: Migrate incrementally. New features in RealityKit. Existing SceneKit code stays until it needs changes. Modularize with Swift packages so each system can move on its own.
 
-**Push-back template**: "Apple's own migration guide recommends modularizing into Swift packages and migrating system by system. A big-bang rewrite risks introducing new bugs across the entire app."
+**Push-back template**: "Let's modularize into Swift packages and migrate system by system. A big-bang rewrite risks introducing new bugs across the entire app."
 
 ---
 
 ## Code Review Checklist
 
-- [ ] No new SceneKit code in projects targeting iOS 26+ without migration plan
+- [ ] No new SceneKit code without a migration plan
 - [ ] Assets in USDZ format (not .scn) for portability
 - [ ] No deep shader modifier customization without RealityKit equivalent identified
 - [ ] SCNTransaction used for implicit animations (not direct property changes without animation context)
@@ -536,7 +541,7 @@ Should you migrate to RealityKit?
 
 ## Resources
 
-**WWDC**: 2014-609, 2014-610, 2017-604, 2019-612
+**WWDC**: 2014-609, 2014-610, 2017-604, 2025-288
 
 **Docs**: /scenekit, /scenekit/scnscene, /scenekit/scnnode, /scenekit/scnmaterial, /scenekit/scnphysicsbody
 

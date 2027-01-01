@@ -2,7 +2,7 @@
 
 An independently installable **GPT Image** Skill with native MCP tools, supplied by Ace Data Cloud. Search terms: GPT Image, gpt-image, image. This does not add a default LLM provider, and it is not endorsed by GPT Image's maker or Amp.
 
-[简体中文](README.zh-CN.md) · [Current API pricing](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_pricing) · [Source](https://github.com/AceDataCloud/Skills/tree/main/platforms/amp/skills/gpt-image-by-acedatacloud)
+[简体中文](README.zh-CN.md) · [Current API pricing](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen) · [Source](https://github.com/AceDataCloud/Skills/tree/main/platforms/amp/skills/gpt-image-by-acedatacloud)
 
 ## 1. Install just this service
 
@@ -18,16 +18,14 @@ For a reviewed local checkout: `amp skill add ./platforms/amp/skills/gpt-image-b
 
 ## 2. Register/sign in to Ace and get your own key
 
-1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_api_key), register if needed, then sign in. Open **General application**; choose **Initialize General Application** if none exists.
-2. Check GPT Image service access, your balance and [current pricing](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_pricing). Copy the API key, or choose **Manage Keys → Create** for a dedicated `Amp GPT Image` key.
+1. Open [Ace Data Cloud → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen), register if needed, then sign in. Open **General application**; choose **Initialize General Application** if none exists.
+2. Check GPT Image service access, your balance and [current pricing](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen). Copy the API key, or choose **Manage Keys → Create** for a dedicated `Amp GPT Image` key.
 3. Review expiration, usage limits and **Allowed APIs**. If restricted, allow the generation/edit and task-query routes you actually need: `/openai/images/generations, /openai/images/edits, /openai/tasks`. Service availability and any trial allowance are whatever your account currently shows.
 4. Copy only the token value, without quotes, spaces or `Bearer `. A `platform-...` management token cannot replace a service API key.
 
 ![Ace Applications: copy a redacted key or open Manage Keys](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
 
-![Ace Applications: create a dedicated API key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
-
-These are real, redacted Ace console screenshots reused from the Dify guide at source revision `8d3d035`; checked 2026-10-18. The screenshot's example key name is not an Amp setting.
+This is a real, redacted Ace console screenshot reused from the Dify guide at source revision `8d3d035`; checked 2026-10-18. The screenshot's example key name is not an Amp setting.
 
 ## 3. Put the key in Amp's process environment
 
@@ -51,17 +49,17 @@ Official reference from [Amp keybindings](https://ampcode.com/docs/cli/keybindin
 
 For a no-generation check, ask:
 
-> Use GPT Image by Ace Data Cloud only to call openai_list_image_models once. Do not generate media or create a task.
+> Use GPT Image by Ace Data Cloud only to call gpt_image_list_models once. Do not generate media or create a task.
 
-Use `openai_list_image_models` once to inspect the supported choices; this is informational and does not prove API permissions or balance. Amp inference may itself cost usage: do not run an agent turn unless it is covered by your authorized budget/subscription. Command help, file validation and tool discovery do not prove a paid result.
+Use `gpt_image_list_models` once to inspect the supported choices; this is informational and does not prove API permissions or balance. Amp inference may itself cost usage: do not run an agent turn unless it is covered by your authorized budget/subscription. Command help, file validation and tool discovery do not prove a paid result.
 
 ## 5. First requested result, then the same task
 
 When you decide to pay for generation, ask:
 
-> Use GPT Image by Ace Data Cloud to create one image result. First show the current model/parameters and price for my approval. After I approve, submit once with openai_generate_image, save its task ID, and query only that ID with openai_get_task. Do not retry generation while waiting.
+> Use GPT Image by Ace Data Cloud to create one image result. First show the current model/parameters and price for my approval. After I approve, submit once with gpt_image_generate, save its task ID, and query only that ID with gpt_image_get_task. Do not retry generation while waiting.
 
-Treat `finished_at` as terminal, then require `response.success=true` and inspect the image result; failure is terminal too. An empty task object is not success. Return the actual task ID and final media links. Continue `openai_get_task` with its original ID after a timeout; do not rerun the entire generation workflow. Compare the corresponding usage record in Ace with that single request. Credits are not USD; conversion uses your current package price/amount.
+Treat `finished_at` as terminal, then require `response.success=true` and inspect the image result; failure is terminal too. An empty task object is not success. Return the actual task ID and final media links. Continue `gpt_image_get_task` with its original ID after a timeout; do not rerun the entire generation workflow. Compare the corresponding usage record in Ace with that single request. Credits are not USD; conversion uses your current package price/amount.
 
 ## Troubleshooting
 
@@ -77,4 +75,4 @@ Treat `finished_at` as terminal, then require `response.success=true` and inspec
 
 ## Privacy and support
 
-The free Skill connects to `https://openai.mcp.acedata.cloud/mcp`; your chosen inputs and Bearer credential are handled by Ace Data Cloud. API generation uses your Ace account and follows current prices. Review the installed files before sharing them with a workspace; never put a real key in a repository. [MCP implementation](https://github.com/AceDataCloud/OpenAIMCP) · [Support](https://github.com/AceDataCloud/Skills/issues).
+The free Skill connects to `https://gpt-image.mcp.acedata.cloud/mcp`; your chosen inputs and Bearer credential are handled by Ace Data Cloud. API generation uses your Ace account and follows current prices. Review the installed files before sharing them with a workspace; never put a real key in a repository. [MCP implementation](https://github.com/AceDataCloud/OpenAIMCP) · [Support](https://github.com/AceDataCloud/Skills/issues).

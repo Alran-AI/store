@@ -11,12 +11,13 @@ At the start, use `TaskCreate` to create a task for each phase:
 
 1. Run `/stage` skill
 2. Run `/simplify-all` skill
-3. Run `/run-checks` skill
-4. Run `/smoke-test` skill
-5. Run `/update-changelog` skill
-6. Run `/self-improve` skill
-7. Ship It
-8. Run `/land-pr` skill
+3. Review new production code
+4. Run `/run-checks` skill
+5. Run `/smoke-test` skill
+6. Run `/update-changelog` skill
+7. Run `/self-improve` skill
+8. Run `/ship` skill
+9. Run `/land-pr` skill
 
 ## Phase 1: Run `/stage` Skill
 
@@ -24,64 +25,41 @@ Run the `/stage` skill.
 
 ## Phase 2: Run `/simplify-all` Skill
 
-Run the `/simplify-all` skill on the staged changes (`git diff --cached`). Stage any edits it makes before continuing.
+Record the staged tree with `git write-tree`, and use `TaskUpdate` to write the tree ID it prints into the Phase 3 task's description; it is `<tree>` in Phase 3. Then run the `/simplify-all` skill on the staged changes (`git diff --cached`). Stage any edits it makes, and any this phase's findings led to, before continuing.
 
-## Phase 3: Run `/run-checks` Skill
+## Phase 3: Review New Production Code
+
+**Skip** unless what Phase 2 raised led to production code beyond a rewrite of what the change already held, such as a new function or a new failure path.
+
+Use `TaskCreate` to create a task for each of the three skill runs below. Run the `/review-code` skill with the `correctness` type on `git diff <tree> --cached`. When it returns findings, run the `/evaluate-findings` skill on them and the `/apply-findings` skill on the evaluated findings; otherwise mark those two tasks completed. Stage any edits before continuing.
+
+## Phase 4: Run `/run-checks` Skill
 
 Run the `/run-checks` skill. Stage any edits it makes before continuing.
 
-## Phase 4: Run `/smoke-test` Skill
+## Phase 5: Run `/smoke-test` Skill
 
-Run the `/smoke-test` skill. It verifies without modifying code, so act on what it reports here: fix each failure and re-run it. When the same failure survives a fix attempt, run the `/investigate` skill; if investigation finds no root cause, stop and report with its findings. When a blocker cannot be cleared in this session (a path needing real credentials, an external service, or state unavailable here), carry it to Phase 8, which names it as a case left unverified, rather than treating it as a failure. When a fix made here edited code, run the `/run-checks` skill again once no failure remains. Stage any edits before continuing.
+Run the `/smoke-test` skill. It verifies without modifying code, so act on what it reports here: fix each failure, and each visible defect it names that the change introduced, and re-run the test that showed it. When the same failure survives a fix attempt, run the `/investigate` skill; if investigation finds no root cause, stop and report with its findings. When a blocker cannot be cleared in this session (a path needing real credentials, an external service, or state unavailable here), carry it to Phase 9, which names it as a case left unverified, rather than treating it as a failure. A path blocked only on a write to a shared external system that the user was never asked to approve is not such a blocker: run it under the test run rules for writes to shared external systems, asking for the approval they call for, and carry it forward only when the user declines. When a fix made here edited code, run the `/run-checks` skill again once no failure remains. Stage any edits before continuing.
 
-## Phase 5: Run `/update-changelog` Skill
+## Phase 6: Run `/update-changelog` Skill
 
 Run the `/update-changelog` skill. Stage any edits it makes before continuing.
 
-## Phase 6: Run `/self-improve` Skill
+## Phase 7: Run `/self-improve` Skill
 
 Run the `/self-improve` skill for the current session. Always run this phase even if the session seemed routine.
 
-## Phase 7: Ship It
+## Phase 8: Run `/ship` Skill
 
-### Step 1: Analyze Split
+Run the `/ship` skill.
 
-Examine the staged changes and evaluate whether they form a single reviewable unit or several independently reviewable units. This step decides only whether to split; the chosen ship skill owns all repository-state detection and the commit, push, branch, and PR intent.
+## Phase 9: Run `/land-pr` Skill
 
-Run `git diff --cached --stat` and `git diff --cached` to understand the scope. Categorize changes along three dimensions:
+Before anything else in this phase, present each case Phase 5 carried as left unverified.
 
-- **Concern type**: refactoring, bug fix, new feature, cleanup, dependency update
-- **Layer/domain**: backend, frontend, database migrations, i18n, tests, configuration
-- **Logical unit**: files that form a coherent, independently reviewable change
+Count each PR Phase 8 opened, pushed to, or left with the user to post. For each unposted body, present `/turbo:land-pr` to run once posted. For a multi-PR result, present `/turbo:land-pr <number>` for each open PR from its checkout and skip the skill. Also skip it when there is no open PR to land.
 
-A split is warranted when the staged changes contain multiple reviewable units. Each unit should be independently understandable, testable, and revertable. When deciding group boundaries, consider whether a reviewer could evaluate each group without needing context from the others.
-
-### Step 2: Present Analysis and Choose Path
-
-Output the split analysis as text.
-
-If changes form a single cohesive unit, note this and run the `/ship` skill.
-
-If changes span multiple reviewable units, propose an ordered list of groups. For each group, specify:
-
-- Name and one-line description
-- File list (flag files with mixed-concern hunks)
-- Dependencies: which earlier groups, if any, this group builds on
-
-Use `AskUserQuestion` to let the user choose whether to ship the changes together or split them up.
-
-- **Ship together** — ship all staged changes as one unit; run the `/ship` skill
-- **Split up** — ship each group as its own unit; run the `/split-and-ship` skill
-
-## Phase 8: Run `/land-pr` Skill
-
-Before anything else in this phase, present each case Phase 4 carried as left unverified.
-
-Skip this phase when Phase 7 neither opened a pull request nor pushed to the branch of an open one. When Phase 7 left a pull request's body with the user instead of opening it, present `/turbo:land-pr` to run once it is posted, and skip the skill.
-
-When Phase 7 opened or pushed to several pull requests, present `/turbo:land-pr <number>` for each, to run from that pull request's checkout, and skip the skill.
-
-Otherwise, run the `/land-pr` skill for that pull request, passing along the cases Phase 4 carried as left unverified.
+Otherwise, run the `/land-pr` skill for that pull request, passing along the cases Phase 5 carried as left unverified.
 
 Then use the TaskList tool and proceed to any remaining task.
 

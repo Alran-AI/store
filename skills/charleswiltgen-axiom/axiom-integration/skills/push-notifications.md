@@ -11,10 +11,10 @@ Use when you need to:
 - ☑ Managing device tokens and server sync
 - ☑ Adding actionable notifications with categories/actions
 - ☑ Building rich notifications with service extensions
-- ☑ Communication notifications with avatars (iOS 15+)
+- ☑ Communication notifications with avatars
 - ☑ Time Sensitive or Critical alerts
 - ☑ Updating Live Activities via push (transport layer)
-- ☑ Broadcast push for large audiences (iOS 18+)
+- ☑ Broadcast push for large audiences
 - ☑ Local notification scheduling
 
 NOT for networks where APNs can't reach the device (ships, hospitals, firewalled Wi-Fi/Ethernet, MCX cellular slices) — that's Local Push Connectivity: see `local-push-connectivity.md`.
@@ -127,7 +127,7 @@ func subscribeToUpdates() async {
 }
 ```
 
-### Pattern 2: Provisional Authorization (iOS 12+)
+### Pattern 2: Provisional Authorization
 
 Notifications appear quietly in Notification Center with Keep/Turn Off buttons. No permission dialog shown to user.
 
@@ -143,7 +143,8 @@ Always check before scheduling or assuming permission:
 
 ```swift
 let settings = await UNUserNotificationCenter.current().notificationSettings()
-guard settings.authorizationStatus == .authorized else {
+// .authorized, .provisional and .ephemeral (App Clips) can all post notifications
+guard ![.notDetermined, .denied].contains(settings.authorizationStatus) else {
     // Handle missing permission
     return
 }
@@ -155,7 +156,6 @@ Redirect to Settings when user has denied:
 
 ```swift
 func promptToOpenSettings() {
-    // iOS 16+
     if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
         UIApplication.shared.open(url)
     } else {
@@ -184,7 +184,7 @@ func application(_ application: UIApplication,
 - **Never cache locally** — request fresh at every app launch via `registerForRemoteNotifications()`
 - **Sandbox ≠ production** — tokens are different per APNs environment, endpoints are different (`api.sandbox.push.apple.com` vs `api.push.apple.com`)
 - **Server sync** — send token + bundle ID + user ID + environment (sandbox/production) to your server
-- **Tokens change** after backup restore, device migration, reinstall, or OS updates
+- **Tokens change** when the user restores a device from a backup, installs your app on a new device, or reinstalls the operating system
 
 ## Notification Types Decision Tree
 
@@ -205,9 +205,9 @@ What type of notification?
 │  │
 │  └─ Critical — breaks through Do Not Disturb and mute switch
 │     interruption-level: "critical"
-│     Requires: Apple entitlement approval (medical, safety, security)
+│     Requires: Apple entitlement approval (urgent health and safety information)
 │
-├─ Communication (iOS 15+)
+├─ Communication
 │  Shows sender avatar, name, breaks Focus for allowed contacts
 │  Requires: INSendMessageIntent + Communication Notifications capability
 │  Configured in service extension via content.updating(from: intent)
@@ -319,7 +319,7 @@ Place custom data outside the `aps` dictionary:
 }
 ```
 
-- `relevance-score` (0.0–1.0): ranking for notification summary (iOS 15+)
+- `relevance-score` (0.0–1.0): ranking for notification summary
 - `thread-id`: groups notifications into conversations in Notification Center
 
 ### Payload Size Limits
@@ -346,7 +346,7 @@ func registerNotificationCategories() {
         textInputButtonTitle: "Send",
         textInputPlaceholder: "Type a message")
 
-    // iOS 15+: actions with icons
+    // Actions with icons
     let likeIcon = UNNotificationActionIcon(systemImageName: "hand.thumbsup")
     let likeAction = UNNotificationAction(
         identifier: "LIKE_ACTION",
@@ -513,7 +513,7 @@ override func serviceExtensionTimeWillExpire() {
 
 **30-second processing window**: If `didReceive` doesn't call `contentHandler` within ~30 seconds, `serviceExtensionTimeWillExpire` is called. Always deliver `bestAttemptContent` as fallback — if neither method calls the handler, the system delivers the original, unmodified notification.
 
-## Communication Notifications (iOS 15+)
+## Communication Notifications
 
 Show sender avatar and name. Can break through Focus for allowed contacts.
 
@@ -569,6 +569,7 @@ override func didReceive(_ request: UNNotificationRequest,
 
 **Requirements**:
 - Communication Notifications capability in Xcode
+- `INSendMessageIntent` listed in the app's Info.plist `NSUserActivityTypes` array
 - Notification Service Extension target
 - `mutable-content: 1` in payload
 
@@ -635,7 +636,6 @@ Task {
       "estimatedArrival": "2:30 PM"
     },
     "stale-date": 1234571490,
-    "dismissal-date": 1234575090,
     "relevance-score": 75.0
   }
 }
@@ -646,22 +646,23 @@ Task {
 | Event | Purpose |
 |-------|---------|
 | `update` | Update content-state |
-| `start` | Start a new Live Activity remotely (iOS 17.2+) |
+| `start` | Start a new Live Activity remotely |
 | `end` | End the activity |
 
 ### Key Rules
 
-- `content-state` **must match** `ActivityAttributes.ContentState` exactly — no custom JSON encoding strategies, property names must be identical
-- `timestamp` is required — APNs uses it to discard stale updates
-- `stale-date` shows a visual indicator that data is outdated
-- `dismissal-date` controls when an ended activity disappears from Lock Screen
+- `content-state` **must match** `ActivityAttributes.ContentState` exactly — no custom JSON encoding strategies, keys must match its coding keys (property names unless `CodingKeys` renames them)
+- A `Date` inside `content-state` or `attributes` is seconds since 2001-01-01 (Unix time minus 978307200), while `timestamp`, `stale-date` and `dismissal-date` are Unix time. Mixing them up shows a date 31 years off, with no error (`skills/live-activities-ref.md` Part 6)
+- `timestamp` is required — the system uses it to always show the most recent update
+- `stale-date` sets when the activity becomes stale (`context.isStale`, `ActivityState.stale`). The system adds no indicator: your view must show that the data is outdated
+- `dismissal-date` (on `end`) controls when an ended activity disappears from Lock Screen
 - `relevance-score` orders multiple active Live Activities
 - Priority budget enforced — excessive `apns-priority: 10` gets throttled
 - Add `NSSupportsLiveActivitiesFrequentUpdates` to Info.plist for high-frequency apps (sports, navigation)
 
 For ActivityKit UI, attributes, lifecycle, and Dynamic Island layout, see skills/live-activities.md.
 
-## Broadcast Push (iOS 18+)
+## Broadcast Push
 
 Channel-based delivery for large audiences (sports scores, flight status, breaking news).
 
@@ -718,18 +719,18 @@ func application(_ application: UIApplication,
 
 ### 2. Dual Token Confusion
 
-FCM token ≠ APNs device token. They are completely different. Send the correct one to the correct backend.
+FCM token ≠ APNs device token. They are completely different. Send the correct one to the correct backend. Firebase has deprecated FCM registration tokens in favor of Firebase Installation IDs (FIDs), which play the same role.
 
-- FCM token → your server (for sending via FCM)
+- FCM token or FID → your server (for sending via FCM)
 - APNs token → only needed if sending directly via APNs
 
 ### 3. APNs Auth Key Upload
 
-Upload your .p8 APNs authentication key to Firebase Console → Project Settings → Cloud Messaging. Without this, development builds work (FCM uses sandbox automatically) but production builds silently fail.
+Upload your .p8 APNs authentication key to Firebase Console → Project Settings → Cloud Messaging. You can upload a development key, a production key, or both, and FCM needs at least one. If the key is missing or invalid, the FCM send returns `THIRD_PARTY_AUTH_ERROR` (HTTP 401), so check the send response on your server. A sandbox-only key covers development builds but not TestFlight or App Store builds.
 
 ### 4. Silent Push Payload Size
 
-FCM's `content_available` maps to APNs `content-available`, but FCM may add extra fields to the payload. Monitor total size to avoid exceeding the 4KB limit.
+With FCM's HTTP v1 API, set `content-available` yourself in `apns.payload.aps`. FCM adds its own top-level keys beside `aps`, such as `gcm.message_id` and `google.c.…`: they count toward the 4KB limit, and your parser must ignore keys it doesn't know.
 
 ## Anti-Patterns
 
@@ -776,7 +777,7 @@ func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDevi
 }
 ```
 
-**Why it matters**: Tokens change after backup restore, device migration, reinstall, and sometimes after OS updates. A stale cached token means your server sends to a token APNs no longer recognizes — notifications silently vanish.
+**Why it matters**: Tokens change when the user restores from a backup, moves to a new device, or reinstalls the operating system. A stale cached token means your server sends to a token APNs no longer accepts. The user sees nothing; only the APNs response (`410 Unregistered` or `400 BadDeviceToken`) tells you.
 
 ### Anti-Pattern 3: Ignoring Service Extension Timeout
 
@@ -827,7 +828,7 @@ override func serviceExtensionTimeWillExpire() {
 }
 ```
 
-**Why it matters**: iOS shows users which apps overuse Time Sensitive. Users who feel interrupted will disable ALL notifications from your app — not just Time Sensitive ones. Reserve it for genuinely time-bound events (delivery arriving, meeting starting, security alerts). Apple can also revoke the capability.
+**Why it matters**: The first time a Time Sensitive notification arrives from your app, the system explains it and offers a way to turn it off, then periodically asks again. Users who feel interrupted can also disable ALL notifications from your app. Reserve it for events happening now or within an hour (delivery arriving, meeting starting, security alerts). Apple's guidelines say never to use it for marketing.
 
 ## Pressure Scenarios
 
@@ -852,14 +853,14 @@ override func serviceExtensionTimeWillExpire() {
 
 **Pressure**: "Something is wrong with APNs, let's file a radar."
 
-**Reality**: Check the sandbox/production split first. Dev builds use `api.sandbox.push.apple.com`, production uses `api.push.apple.com`. Tokens are different per environment. The same token sent to the wrong endpoint silently fails.
+**Reality**: Check the sandbox/production split first. Dev builds use `api.sandbox.push.apple.com`, production uses `api.push.apple.com`. Tokens are different per environment. A token sent to the wrong endpoint fails with `400 BadDeviceToken` in the APNs response, which nobody sees unless the server logs it.
 
 **Correct action**:
 1. Verify server is using the correct APNs endpoint for the build type
-2. Check that the token was obtained from a production build (not a dev/TestFlight token sent to production endpoint)
+2. Check that the token came from a TestFlight or App Store build, which use the production environment (a token from a development-signed Xcode build works only on the sandbox endpoint)
 3. If using FCM, verify the APNs authentication key (.p8) is uploaded to Firebase Console
 
-**Push-back template**: "Before filing a radar, let me verify our token/environment configuration. This is the number one cause of 'works in dev, not production' and takes 5 minutes to check."
+**Push-back template**: "Before filing a radar, let me verify our token/environment configuration. A sandbox/production mismatch produces exactly 'works in dev, not production', and it's quick to check."
 
 ### Scenario 3: "Just Send Everything as Time Sensitive"
 
@@ -867,14 +868,14 @@ override func serviceExtensionTimeWillExpire() {
 
 **Pressure**: "Users need to see our notifications immediately."
 
-**Reality**: iOS shows users which apps overuse Time Sensitive. Users who feel interrupted will disable ALL notifications from your app — not just Time Sensitive. Apple can also revoke the entitlement for abuse.
+**Reality**: The system itself asks users, on the first Time Sensitive notification and periodically after, whether to keep them. Users who feel interrupted can turn off ALL notifications from your app, not just Time Sensitive ones.
 
 **Correct action**:
 1. Classify notifications by genuine urgency
 2. Use `passive` for informational, `active` (default) for normal engagement, `time-sensitive` only for truly time-bound events
 3. Document the classification for the team so backend engineers apply the right level
 
-**Push-back template**: "Overusing Time Sensitive will cause users to disable our notifications entirely. Let's classify by urgency — most notifications should be active, with time-sensitive reserved for genuinely time-bound events like delivery arrivals or expiring offers."
+**Push-back template**: "Overusing Time Sensitive will cause users to disable our notifications entirely. Let's classify by urgency — most notifications should be active, with time-sensitive reserved for genuinely time-bound events like delivery arrivals or security alerts, never for promotions."
 
 ## Checklist
 
@@ -910,7 +911,7 @@ Before shipping push notifications:
 **Testing**:
 - ☑ Tested with Push Notifications Console or curl
 - ☑ Tested both foreground and background delivery
-- ☑ Tested on a physical device (the Simulator registers against the APNs sandbox on Apple Silicon, but only `simctl push` delivers app notifications)
+- ☑ Tested on a physical device (on Apple Silicon and T2 Macs the Simulator also receives real pushes from the APNs sandbox; `simctl push` covers only app notifications, not VoIP, complication or File Provider pushes)
 
 ## Resources
 

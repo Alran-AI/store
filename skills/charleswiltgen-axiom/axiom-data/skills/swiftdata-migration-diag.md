@@ -3,7 +3,7 @@
 
 ## Overview
 
-SwiftData migration failures manifest as production crashes, data loss, corrupted relationships, or simulator-only success. **Core principle** 90% of migration failures stem from missing models in VersionedSchema, relationship inverse issues, or untested migration paths—not SwiftData bugs.
+SwiftData migration failures manifest as production crashes, data loss, corrupted relationships, or simulator-only success. **Core principle** Suspect missing models in VersionedSchema, new properties without a declared default, or untested migration paths before suspecting SwiftData.
 
 ## Red Flags — Suspect SwiftData Migration Issue
 
@@ -12,16 +12,15 @@ If you see ANY of these, suspect a migration configuration problem:
 - App crashes on launch after schema change
 - "Expected only Arrays for Relationships" error
 - "The model used to open the store is incompatible with the one used to create the store"
-- "Failed to fulfill faulting for [relationship]"
+- "CoreData could not fulfill a fault for ..."
 - Migration works in simulator but crashes on real device
 - Data exists before migration, gone after
 - Relationships broken after migration (nil where they shouldn't be)
 - ❌ **FORBIDDEN** "SwiftData migrations are broken, we should use Core Data"
-  - SwiftData handles millions of migrations in production apps
-  - Schema mismatches and relationship errors are always configuration, not framework
+  - Check configuration first: schema mismatches and relationship errors usually start there
   - Do not rationalize away the issue—diagnose it
 
-**Critical distinction** Simulator deletes the database on each rebuild, hiding schema mismatch issues. Real devices keep persistent databases and crash immediately on schema mismatch. **MANDATORY: Test migrations on real device with real data before shipping.**
+**Critical distinction** A migration runs only when the app opens a store written by an older schema. Rebuilding keeps that store, on Simulator and device alike; deleting the app, erasing the simulator or using an in-memory store removes it, so the new build creates a fresh store and the migration never runs. **MANDATORY: Before shipping, install the shipped version, create data, then install the new build over it, on a real device with realistic data.**
 
 ## Mandatory First Steps
 
@@ -30,9 +29,12 @@ If you see ANY of these, suspect a migration configuration problem:
 ```swift
 // 1. Identify the crash/issue type
 // Screenshot the crash message and note:
-//   - "Expected only Arrays" = relationship inverse missing
+//   - 134110 "missing attribute values" = new property without a declared default
+//   - "Failed to cast model" = a stage used the wrong version's models
+//   - "Expected only Arrays" = check both of the above
+//   - unknownSchema or 134504 = a version or stage is missing from the plan
 //   - "incompatible model" = schema version mismatch
-//   - "Failed to fulfill faulting" = relationship integrity broken
+//   - "could not fulfill a fault" = a held object's row was deleted
 //   - Simulator works, device crashes = untested migration path
 // Record: "Error type: [exact message]"
 
@@ -60,7 +62,9 @@ let container = try ModelContainer(
 // Record: "Schema version: latest is [version]"
 
 // 3. Check all models included in VersionedSchema
-enum SchemaV2: VersionedSchema {
+enum SchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+
     static var models: [any PersistentModel.Type] {
         // ✅ VERIFY: Are ALL models listed? (even unchanged ones)
         [Note.self, Folder.self, Tag.self]
@@ -68,37 +72,45 @@ enum SchemaV2: VersionedSchema {
 }
 // Record: "Missing models? Yes/no"
 
-// 4. Check relationship inverse declarations
+// 4. Check new properties and relationship inverses
 @Model
 final class Note {
-    @Relationship(deleteRule: .nullify, inverse: \Folder.notes)  // ✅ VERIFY: inverse specified?
+    var id: String
+    var summary: String = ""  // ✅ VERIFY: new non-optional property has a default HERE, not only in init?
+
+    @Relationship(deleteRule: .nullify, inverse: \Folder.notes)  // ✅ VERIFY: inverse on ONE side only?
     var folder: Folder?
 
-    @Relationship(deleteRule: .nullify, inverse: \Tag.notes)  // ✅ VERIFY: inverse specified?
+    @Relationship(deleteRule: .nullify, inverse: \Tag.notes)
     var tags: [Tag] = []
-}
-// Record: "Relationship inverses: all specified? Yes/no"
 
-// 5. Enable SwiftData debug logging
+    init(id: String) { self.id = id }
+}
+// Record: "Defaults declared? Inverse keypaths point at the right property? Yes/no"
+
+// 5. Enable SQL logging (SwiftData stores through Core Data)
 // In Xcode scheme, add argument:
-// -com.apple.coredata.swiftdata.debug 1
+// -com.apple.CoreData.SQLDebug 1
 // Run and check Console for SQL queries
 // Record: "Debug log shows: [what you see]"
 ```
 
 #### What this tells you
 
-- **"Expected only Arrays for Relationships"** → Proceed to Pattern 1 (relationship inverse fix)
+- **134110 "missing attribute values on mandatory destination attribute"** → Pattern 1a
+- **"Failed to cast model"** → Pattern 3a
+- **`SwiftDataError.unknownSchema` or 134504** → Pattern 2a
+- **"Expected only Arrays for Relationships"** → Proceed to Pattern 3 if `willMigrate` creates new-version models, otherwise Pattern 1 (declared defaults, one-sided inverse)
 - **"incompatible model"** → Proceed to Pattern 2 (schema version mismatch)
-- **Missing models in VersionedSchema** → Proceed to Pattern 3 (complete schema snapshot)
+- **Missing models in VersionedSchema** → List every model in each version's `models` (step 3 above)
 - **Simulator works, device crashes** → Proceed to Pattern 4 (migration testing)
-- **Data lost after migration** → Proceed to Pattern 5 (willMigrate/didMigrate misuse)
+- **Data lost after migration** → Proceed to Pattern 3 (willMigrate/didMigrate misuse)
 
 #### MANDATORY INTERPRETATION
 
 Before changing ANY code, identify ONE of these:
 
-1. If error is "Expected only Arrays" AND relationship inverse missing → Relationship configuration issue
+1. If the console shows 134110 → Missing declared default on the attribute it names. If "Failed to cast model" → A stage used the wrong version's models. If "Expected only Arrays" → Check both
 2. If error mentions "incompatible" AND schema versions don't match → Version mismatch
 3. If models are missing from VersionedSchema → Incomplete schema snapshot
 4. If simulator succeeds but device fails → Untested migration path
@@ -107,7 +119,7 @@ Before changing ANY code, identify ONE of these:
 #### If diagnostics are contradictory or unclear
 
 - STOP. Do NOT proceed to patterns yet
-- Add `-com.apple.coredata.swiftdata.debug 1` and examine SQL output
+- Add `-com.apple.CoreData.SQLDebug 1` and examine SQL output
 - Check file system: does .sqlite file exist? What size?
 - Establish baseline: what's actually happening vs. what you assumed
 
@@ -146,11 +158,11 @@ if let note = sampleNote {
     }
 }
 
-// 4. Check for orphaned data
-let orphanedNotes = try context.fetch(
+// 4. Check for notes that lost their folder
+let folderlessNotes = try context.fetch(
     FetchDescriptor<Note>(predicate: #Predicate { $0.folder == nil })
 )
-print("Orphaned notes (should be 0 if cascade delete worked): \(orphanedNotes.count)")
+print("Notes without a folder (compare to pre-migration): \(folderlessNotes.count)")
 ```
 
 ### What Successful Migration Looks Like
@@ -162,14 +174,14 @@ Sample note title: Test Note  // Not "MISSING"
 Folder relationship: ✓
 Tags count: 3
 Inverse relationship: ✓
-Orphaned notes: 0
+Notes without a folder (compare to pre-migration): 12  // Matches pre-migration
 ```
 
 **If you see:**
 - Record count differs → Data loss (check willMigrate logic)
 - "MISSING" records → Schema mismatch or fetch error
-- Relationships nil → Inverse configuration or prefetching issue
-- Orphaned records >0 → Cascade delete rule not working
+- Relationships nil → Renamed relationship without `originalName:`, or wrong inverse key path
+- More folderless notes than before → Folders deleted (`.nullify` clears the link) or the relationship was not carried over
 
 See patterns below for specific fixes.
 
@@ -179,117 +191,98 @@ See patterns below for specific fixes.
 
 ```
 SwiftData migration problem suspected?
-├─ Error: "Expected only Arrays for Relationships"?
-│  └─ YES → Relationship inverse missing
-│     ├─ Many-to-many relationship? → Pattern 1a (explicit inverse)
-│     ├─ One-to-many relationship? → Pattern 1b (verify both sides)
-│     └─ iOS 17.0 alphabetical bug? → Pattern 1c (default value workaround)
+├─ Error: 134110, "Failed to cast model" or "Expected only Arrays for Relationships"?
+│  └─ YES → SwiftData cannot fill a property, or a stage used the wrong version's models
+│     ├─ New-version model created in willMigrate? → Pattern 3a (use new models only in didMigrate)
+│     └─ New non-optional property, default only in init? → Pattern 1a (declare its default on the property)
 │
 ├─ Error: "incompatible model" or crash on launch?
 │  └─ YES → Schema version mismatch
 │     ├─ Latest schema not in plan? → Pattern 2a (add to schemas array)
-│     ├─ Migration stage missing? → Pattern 2b (add stage)
-│     └─ Container using wrong schema? → Pattern 2c (verify version)
+│     ├─ Migration stage missing? → Pattern 2a (add stage to `stages`)
+│     └─ Container using wrong schema? → Debugging Checklist (verify container's latest schema)
 │
 ├─ Migration runs but data missing?
 │  └─ YES → Data loss during migration
+│     ├─ All rows of one model gone? → Model missing from the new version's `models` (its table was dropped)
+│     ├─ `didMigrate` failed once? → It never runs again; repair the rows after the container opens
 │     ├─ Used didMigrate to access old models? → Pattern 3a (use willMigrate)
-│     ├─ Forgot to save in willMigrate? → Pattern 3b (add context.save())
-│     └─ Custom migration logic wrong? → Pattern 3c (debug transformation)
+│     ├─ Forgot to save in willMigrate? → Pattern 3a (add context.save() in willMigrate)
+│     └─ Custom migration logic wrong? → Pattern 3a (transform in willMigrate)
 │
 ├─ Works in simulator but crashes on device?
 │  └─ YES → Untested migration path
 │     ├─ Never tested on real device? → Pattern 4a (real device testing)
-│     ├─ Never tested upgrade path? → Pattern 4b (test v1 → v2 upgrade)
-│     └─ Production data differs from test? → Pattern 4c (test with prod data)
+│     ├─ Never tested upgrade path? → Pattern 4a (test v1 → v2 upgrade over existing install)
+│     └─ Production data differs from test? → Pattern 4a (test with realistic data)
 │
 └─ Relationships nil after migration?
    └─ YES → Relationship integrity broken
-      ├─ Forgot to prefetch relationships? → Pattern 5a (add prefetching)
-      ├─ Inverse relationship wrong? → Pattern 5b (fix inverse)
-      └─ Delete rule caused cascade? → Pattern 5c (check delete rules)
+      ├─ Relationship renamed? → Add `@Relationship(originalName:)` with the old name
+      ├─ Inverse relationship wrong? → Pattern 1b (inverse on one side)
+      └─ Related objects deleted? → Verifying Migration Completed Successfully (check 4)
 ```
 
 ---
 
 ## Common Patterns
 
-### Pattern 1a: Fix "Expected only Arrays for Relationships"
+### Pattern 1a: New Property Without a Declared Default
 
-**PRINCIPLE** Many-to-many relationships require explicit inverse declarations.
+**PRINCIPLE** Migration never calls `init`, so a default that exists only there can't fill existing rows. `ModelContainer` throws `SwiftDataError`, and the old rows stay intact. On iOS 26 the thrown error doesn't say why; read the `CoreData: error:` lines in the console, which name the entity and attribute with 134110, "Validation error missing attribute values on mandatory destination attribute".
 
-#### ❌ WRONG (Causes "Expected only Arrays" error)
+Apple Developer Forums posts report "Expected only Arrays for Relationships - String" for this mistake, and for new-version models created in `willMigrate` (Pattern 3a). Neither gave that text on iOS 26.5 or 27.3; if you see it, check both.
+
+#### ❌ WRONG (Existing rows have no value for `summary`)
 ```swift
 @Model
 final class Note {
-    var tags: [Tag] = []  // ❌ Missing inverse
-}
+    var id: String
+    var summary: String  // ❌ New in this version, default only in init
 
-@Model
-final class Tag {
-    var notes: [Note] = []  // ❌ Missing inverse
+    init(id: String, summary: String = "") {
+        self.id = id
+        self.summary = summary
+    }
 }
 ```
 
-#### ✅ CORRECT (Explicit inverse)
+#### ✅ CORRECT (Default on the declaration)
+```swift
+@Model
+final class Note {
+    var id: String
+    var summary: String = ""  // ✅ Part of the schema; or make it optional
+
+    init(id: String, summary: String = "") {
+        self.id = id
+        self.summary = summary
+    }
+}
+```
+
+---
+
+### Pattern 1b: Declare a Relationship Inverse on One Side
+
+**PRINCIPLE** SwiftData discovers most inverses itself. When you state one, put `inverse:` on a single side: with it on both, the build fails with "circular reference resolving attached macro 'Relationship'".
+
 ```swift
 @Model
 final class Note {
     @Relationship(deleteRule: .nullify, inverse: \Tag.notes)
-    var tags: [Tag] = []  // ✅ Inverse specified
+    var tags: [Tag] = []  // ✅ Inverse stated here
+
+    init() {}
 }
 
 @Model
 final class Tag {
-    @Relationship(deleteRule: .nullify, inverse: \Note.tags)
-    var notes: [Note] = []  // ✅ Inverse specified
+    var notes: [Note] = []  // ✅ Plain property, no inverse:
+
+    init() {}
 }
 ```
-
-**Why this works** SwiftData requires explicit inverse for many-to-many to create junction table correctly.
-
-**Time cost** 2 minutes to add inverse declarations
-
----
-
-### Pattern 1b: iOS 17.0 Alphabetical Bug Workaround
-
-**PRINCIPLE** In iOS 17.0, many-to-many relationships could fail if model names were in alphabetical order.
-
-#### ❌ WRONG (Crashes in iOS 17.0)
-```swift
-@Model
-final class Actor {
-    @Relationship(deleteRule: .nullify, inverse: \Movie.actors)
-    var movies: [Movie]  // ❌ No default value
-}
-
-@Model
-final class Movie {
-    @Relationship(deleteRule: .nullify, inverse: \Actor.movies)
-    var actors: [Actor]  // ❌ No default value
-}
-// Crashes if "Actor" < "Movie" alphabetically
-```
-
-#### ✅ CORRECT (Works in iOS 17.0+)
-```swift
-@Model
-final class Actor {
-    @Relationship(deleteRule: .nullify, inverse: \Movie.actors)
-    var movies: [Movie] = []  // ✅ Default value
-}
-
-@Model
-final class Movie {
-    @Relationship(deleteRule: .nullify, inverse: \Actor.movies)
-    var actors: [Actor] = []  // ✅ Default value
-}
-```
-
-**Fixed in** iOS 17.1+
-
-**Time cost** 1 minute to add default values
 
 ---
 
@@ -297,7 +290,7 @@ final class Movie {
 
 **PRINCIPLE** Migration plan's schemas array must include ALL versions in order.
 
-#### ❌ WRONG (Missing version causes crash)
+#### ❌ WRONG (`ModelContainer` throws `SwiftDataError.unknownSchema`)
 ```swift
 enum MigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
@@ -323,13 +316,13 @@ enum MigrationPlan: SchemaMigrationPlan {
 }
 ```
 
-**Time cost** 2 minutes to add missing version
-
 ---
 
 ### Pattern 3a: Data Loss from willMigrate/didMigrate Misuse
 
 **PRINCIPLE** Old models only accessible in willMigrate, new models only in didMigrate.
+
+Inserting and saving a new-version model in `willMigrate`, such as `SchemaV2.Note(...)`, fails, usually by crashing with "Failed to cast model", even when every new property is optional. If building the new value needs old data, use a two-stage migration (`skills/swiftdata-migration.md`).
 
 #### ❌ WRONG (Tries to access old models in didMigrate)
 ```swift
@@ -338,7 +331,8 @@ static let migrate = MigrationStage.custom(
     toVersion: SchemaV2.self,
     willMigrate: nil,
     didMigrate: { context in
-        // ❌ CRASH: SchemaV1.Note doesn't exist here
+        // ❌ Crashes on iOS 26 ("Failed to cast model"). iOS 27 returns rows, but a
+        // property V2 dropped reads nil, or crashes if it isn't optional
         let oldNotes = try context.fetch(FetchDescriptor<SchemaV1.Note>())
 
         // Data lost because transformation never ran
@@ -355,7 +349,9 @@ static let migrate = MigrationStage.custom(
         // ✅ SchemaV1.Note exists here
         let oldNotes = try context.fetch(FetchDescriptor<SchemaV1.Note>())
 
-        // Transform data while old models still accessible
+        // Transform data while old models still accessible.
+        // `transformed` must already exist in SchemaV1. If it is new in V2, use a
+        // two-stage migration (skills/swiftdata-migration.md)
         for note in oldNotes {
             note.transformed = transformLogic(note.oldValue)
         }
@@ -366,13 +362,11 @@ static let migrate = MigrationStage.custom(
 )
 ```
 
-**Time cost** 5 minutes to move logic to correct closure
-
 ---
 
 ### Pattern 4a: Real Device Testing
 
-**PRINCIPLE** Simulator deletes database on rebuild. Real devices keep persistent databases.
+**PRINCIPLE** Migrate a store the old version wrote. A clean install creates a new store and never runs the migration.
 
 #### Testing Workflow
 
@@ -396,53 +390,55 @@ static let migrate = MigrationStage.custom(
 
 #### Migration Test Code
 
+This writes a V1 store to disk, then opens the same file with V2 and the plan. An in-memory or brand-new store would pass without migrating anything.
+
 ```swift
-import Testing
+import Foundation
 import SwiftData
+import Testing
 
-// Swift Testing skips via a trait, not a thrown XCTSkip (XCTSkip is XCTest-only
-// and isn't in scope in a Testing-based test). Gate with `.enabled(if:)`.
-private let runningInSimulator: Bool = {
-    #if targetEnvironment(simulator)
-    true
-    #else
-    false
-    #endif
-}()
+@MainActor
+@Test func migratesV1StoreToV2() throws {
+    let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let storeURL = directory.appending(path: "Migration.store")
 
-@Test(.enabled(if: !runningInSimulator))
-func testMigrationOnRealDevice() throws {
-    // Runs only on a real device — migration behavior can differ from simulator
-
-    let container = try ModelContainer(
-        for: Schema(versionedSchema: SchemaV2.self),
-        migrationPlan: MigrationPlan.self
-    )
-
-    let context = container.mainContext
-    let notes = try context.fetch(FetchDescriptor<SchemaV2.Note>())
-
-    // Verify data preserved
-    #expect(notes.count > 0)
-
-    // Verify relationships
-    for note in notes {
-        if note.folder != nil {
-            #expect(note.folder?.notes.contains { $0.id == note.id } == true)
-        }
+    // 1. Write a store with the old schema
+    do {
+        let v1 = Schema(versionedSchema: SchemaV1.self)
+        let container = try ModelContainer(
+            for: v1,
+            configurations: ModelConfiguration(schema: v1, url: storeURL)
+        )
+        let note = SchemaV1.Note(id: "known-test-id")
+        container.mainContext.insert(note)
+        note.folder = SchemaV1.Folder()
+        try container.mainContext.save()
     }
+
+    // 2. Reopen the same file with the new schema and the plan
+    let v2 = Schema(versionedSchema: SchemaV2.self)
+    let container = try ModelContainer(
+        for: v2,
+        migrationPlan: MigrationPlan.self,
+        configurations: ModelConfiguration(schema: v2, url: storeURL)
+    )
+    let notes = try container.mainContext.fetch(FetchDescriptor<SchemaV2.Note>())
+
+    #expect(notes.map(\.id) == ["known-test-id"])
+    let folder = try #require(notes.first?.folder)
+    #expect(folder.notes.map(\.id) == ["known-test-id"])
 }
 ```
 
-**Time cost** 15 minutes to test on real device
-
 ---
 
-### Pattern 5a: Relationship Prefetching to Preserve Integrity
+### Pattern 5a: Relationship Prefetching for Slow Migrations
 
-**PRINCIPLE** Fetch relationships eagerly during migration to avoid faulting errors.
+**PRINCIPLE** Prefetch relationships the stage reads for every object. This is a speed fix, not a repair for `nil` relationships: without it, each access can cost its own query. It works on iOS 27. On iOS 26.5, prefetching a to-one relationship only adds queries, and a many-to-many helps only when many rows share the same objects (`skills/swiftdata-migration.md`, Pattern 4).
 
-#### ❌ WRONG (Relationships may fault and break)
+#### ❌ SLOW (One fault per note)
 ```swift
 static let migrate = MigrationStage.custom(
     fromVersion: SchemaV1.self,
@@ -451,7 +447,7 @@ static let migrate = MigrationStage.custom(
         let notes = try context.fetch(FetchDescriptor<SchemaV1.Note>())
 
         for note in notes {
-            // ❌ May trigger fault, relationship not loaded
+            // ❌ Loads the folder on access, one note at a time
             let folderName = note.folder?.name
         }
     },
@@ -484,21 +480,24 @@ static let migrate = MigrationStage.custom(
 )
 ```
 
-**Time cost** 3 minutes to add prefetching
-
 ---
 
 ## Quick Reference: Error → Fix Mapping
 
-| Error Message | Root Cause | Fix | Time |
-|--------------|------------|-----|------|
-| "Expected only Arrays for Relationships" | Many-to-many inverse missing | Add `@Relationship(inverse:)` to both sides | 2 min |
-| "The model used to open the store is incompatible" | Schema version mismatch | Add missing version to `schemas` array | 2 min |
-| "Failed to fulfill faulting for [relationship]" | Relationship not prefetched | Add `relationshipKeyPathsForPrefetching` | 3 min |
-| App crashes after schema change | Missing model in VersionedSchema | Include ALL models in `models` array | 2 min |
-| Data lost after migration | Transformation in wrong closure | Move logic from didMigrate to willMigrate | 5 min |
-| Simulator works, device crashes | Untested migration path | Test on real device with real data | 15 min |
-| Relationships nil after migration | Inverse relationship wrong | Fix `@Relationship(inverse:)` keypath | 3 min |
+| Error Message | Root Cause | Fix |
+|--------------|------------|-----|
+| 134110 "missing attribute values on mandatory destination attribute" | New non-optional property has no declared default, or an optional became required while rows hold `nil` | Declare the default on the property, or make it optional |
+| "Failed to cast model" | New-version model saved in `willMigrate`, or on iOS 26 a fetch of the wrong version's type | Old models in `willMigrate`, new models in `didMigrate` (Pattern 3a) |
+| "Expected only Arrays for Relationships - String" (or another type) | Reported for both causes above | Check both |
+| `SwiftDataError.unknownSchema`, or 134504 | Version or stage missing from the plan | List every version, with a stage for each step (Pattern 2a) |
+| "circular reference resolving attached macro 'Relationship'" | `inverse:` on both sides | Keep `inverse:` on one side |
+| "The model used to open the store is incompatible" | Schema version mismatch | Add missing version to `schemas` array |
+| "CoreData could not fulfill a fault for ..." | A held object's row was deleted | Stop using the object after its delete is saved; refetch |
+| Migration slow with relationships | One fault per object | Add `relationshipKeyPathsForPrefetching` (on iOS 26, see Pattern 5a first) |
+| One model's rows all gone, no error | Model missing from the new version's `models` | Include ALL models in `models` array |
+| Data lost after migration | Transformation in wrong closure | Move logic from didMigrate to willMigrate |
+| Simulator works, device crashes | Untested migration path | Test on real device with real data |
+| Relationships nil after migration | Relationship renamed, or inverse key path wrong | Add `originalName:`, or fix the `inverse:` key path |
 
 ---
 
@@ -509,22 +508,24 @@ When migration fails, verify ALL of these:
 - [ ] All models included in `VersionedSchema.models` array
 - [ ] All schema versions included in `SchemaMigrationPlan.schemas` array
 - [ ] Migration stages match schema transitions (V1→V2, V2→V3)
-- [ ] Many-to-many relationships have explicit `inverse:` on both sides
+- [ ] New non-optional properties have a default on the declaration, not only in `init`
+- [ ] Each relationship states `inverse:` on at most one side
 - [ ] Container initialized with correct latest schema version
 - [ ] Migration plan registered in `ModelContainer` initialization
 - [ ] Tested on real device (not just simulator)
 - [ ] Tested upgrade path (v1 → v2), not just fresh install
-- [ ] SwiftData debug logging enabled (`-com.apple.coredata.swiftdata.debug 1`)
-- [ ] Data transformation logic in `willMigrate` (not `didMigrate`)
+- [ ] SQL logging enabled (`-com.apple.CoreData.SQLDebug 1`)
+- [ ] Logic that reads old models in `willMigrate` (not `didMigrate`)
+- [ ] New-version models created only in `didMigrate`
 
 ---
 
-## When You're Stuck After 30 Minutes
+## When You're Stuck
 
-If you've spent >30 minutes and the migration issue persists:
+If the first matching pattern didn't fix the migration issue:
 
 #### STOP. You either
-1. Skipped mandatory diagnostics (most common)
+1. Skipped mandatory diagnostics (check this first)
 2. Misidentified the actual problem
 3. Applied wrong pattern for your symptom
 4. Haven't tested on real device/real data
@@ -534,45 +535,34 @@ If you've spent >30 minutes and the migration issue persists:
 
 - [ ] I ran all Mandatory First Steps diagnostics
 - [ ] I identified the problem type (relationship, schema mismatch, data loss, testing gap)
-- [ ] I enabled SwiftData debug logging and examined SQL output
-- [ ] I tested on real device with real data (not simulator)
+- [ ] I enabled SQL logging and examined the output
+- [ ] I tested on real device with real data, installed over the old version
 - [ ] I applied the FIRST matching pattern from Decision Tree
 - [ ] I verified all models included in VersionedSchema
 - [ ] I checked relationship inverse declarations
 
 #### If ALL boxes are checked and still broken
 - You need two-stage migration (covered in `skills/swiftdata-migration.md` skill)
-- Time cost: 30-60 minutes for complex type change migration
 - Ask: "What data transformation is actually needed?" and implement two-stage pattern
-
----
-
-## Time Cost Transparency
-
-- Pattern 1 (relationship inverse): 2-3 minutes
-- Pattern 2 (schema version): 2-5 minutes
-- Pattern 3 (willMigrate fix): 5-10 minutes
-- Pattern 4 (real device testing): 15-30 minutes
-- Pattern 5 (relationship prefetching): 3-5 minutes
 
 ---
 
 ## Real-World Impact
 
-**Before** SwiftData migration debugging 2-8 hours per issue
+**Before** Guessing at the cause of a SwiftData migration failure
 - App crashes on launch in production
 - Data loss for existing users
 - Relationships broken after migration
-- Simulator success, device failure
+- Clean-install success, upgrade failure
 - Customer trust damaged
 
-**After** 15-45 minutes with systematic diagnosis
-- Identify problem type with diagnostics (5 min)
-- Apply correct pattern (5-10 min)
-- Test on real device (15-30 min)
+**After** Systematic diagnosis
+- Identify problem type with diagnostics
+- Apply correct pattern
+- Test on real device
 - Deploy with confidence
 
-**Key insight** SwiftData has well-established patterns for every common migration issue. The problem is developers don't know which diagnostic applies to their error.
+**Key insight** Match the exact error text to its cause before changing the schema.
 
 ---
 

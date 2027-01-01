@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/courier` from https://github.com/trycourier/courier-skills
-at commit 7b0e6560f315d71ccd6c8da417d80e3777d5d5f2 (2026-11-17), under the MIT licence.
+at commit c05c514b10767d76df0677f5eb2161efc4d4f482 (2026-12-21), under the MIT licence.
 
 Copyright (c) 2026 Courier, Inc.
 

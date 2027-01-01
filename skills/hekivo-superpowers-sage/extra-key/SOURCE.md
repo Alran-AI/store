@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `scripts/__fixtures__/skills/invalid/skills/extra-key` from https://github.com/hekivo/superpowers-sage
-at commit 84be1e2d725b6a1f53b708d99661102d67e834f0 (2026-11-18), under the MIT licence.
+at commit a343350d81e00d0574c05c3b7678d6d7d971bc12 (2026-11-24), under the MIT licence.
 
 Copyright (c) 2026 Leonardo Gobatto
 

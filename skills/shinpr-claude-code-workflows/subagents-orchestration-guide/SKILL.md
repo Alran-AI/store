@@ -31,11 +31,11 @@ Classify Small when `scopeEvidence.executionRoute.status` is `evident`, that rou
 
 ### Requirement Change Detection During Flow
 
-After an analysis result returns, compare each user-facing or operational responsibility it exposes against the scope in the convergence record. When either leaving that responsibility as it is or changing it would alter the outcome or an exclusion, return it through the requirements gate before dependent design work; a technical choice about how to satisfy that scope continues through the design owners instead.
+After analysis, compare affected responsibilities with the confirmed outcome, desired-future requirements and non-goals. If no available approach preserves all three, ask the user which boundary changes before dependent work. When a technical correction preserves them, have the owners update affected artifacts and resume from the earliest affected technical gate. Keep valid outputs and remove unnecessary technical choices.
 
-Treat a proposed change to the outcome, desired-future requirements, or non-goals as a requirement change. When evidence shows those value boundaries cannot all remain true, stop at the requirements gate and ask the user which boundary changes. A technical design or implementation correction that preserves them is not a requirement change, including removal of a technical choice that works but is no longer necessary; passage through an earlier phase does not establish that its means remain necessary. Update each affected technical artifact and resume from the earliest affected technical gate while preserving outputs that remain valid.
+**Requirement reopening after codebase analysis**: Trace disputed scope to the user's request, answers and applicable approved commitments. Correct unsupported working assumptions within those boundaries through the owning author, even when expressed as acceptance criteria. A phase approval alone does not promote an assumption to a user decision. Preserve the requested experience when judging reuse.
 
-**Requirement reopening after codebase analysis**: When the first codebase-analyzer result after requirement confirmation shows existing behavior that serves a requirement's need and falls short only of extra behavior that requirement specifies, whichever field reports it, present it with its evidence and cost effect at one requirements stop before UI Spec, ADR, or Design Doc work, and let the user keep or change the requirement. The user selects requirements before any code is read, and every later phase builds and reviews against them without questioning them, so this is the one point where repository evidence can reduce them; judging such evidence as ruled out by the requirement removes the user's only chance to weigh it. Apply the answer through Handling Requirement Changes and continue; later analyses do not reopen requirements this way.
+If the first codebase-analyzer result after requirement confirmation shows that existing behavior delivers part of a requested capability and reveals a distinct ongoing cost for the rest that the user has not weighed, ask once before dependent work. Show what works, what users would lose and what upkeep they would avoid. Apply the answer through Handling Requirement Changes. Otherwise retain the confirmed scope.
 
 ## Orchestration Principles
 
@@ -57,7 +57,6 @@ Pass the governing requirement source and the specialist's expected action. Inve
 
 **Scope source classification**:
 - An explicit restriction in the user instruction or the outcome, desired-future requirements, or non-goals is a hard boundary. A technical artifact is the primary implementation baseline, but its How is corrected through the affected technical artifacts when repository evidence invalidates it without changing those value boundaries.
-- Target paths and task-file file lists are investigation starting points and expected evidence unless their governing source explicitly makes them exclusive.
 - Changes to adjacent files proceed when repository evidence shows they are required by the same outcome, responsibility, contract, or consistency rule.
 - Unrelated improvements remain outside the active change. A proposed change to the outcome, desired-future requirements, or non-goals returns to the requirements gate. Authorization for an irreversible external action returns to the authority gate. Technical design, contract, and implementation changes that preserve those value boundaries proceed through their affected technical artifacts.
 
@@ -71,7 +70,7 @@ Continue incomplete implementation while repository evidence supplies an action 
 
 ### Review Resolution
 
-Apply `references/review-resolution.md` to actionable deliverable-review findings. The orchestrator decides dispositions, validates results, and routes work; the named specialist produces or changes deliverables.
+Apply `references/review-resolution.md` to actionable deliverable-review findings. Treat a design choice as binding only to the extent that narrowing or removing it would violate a requirement, preserved contract, or repository rule. The orchestrator decides dispositions, validates results, and routes work; the named specialist produces or changes deliverables.
 
 ### Lite Mode
 
@@ -81,7 +80,7 @@ When the user requests Lite Mode (light mode), read `references/lite-mode.md` be
 
 | Specialist | Responsibility |
 |---|---|
-| task-executor | Implement scoped work and tests, and confirm added tests pass; leave whole-repository quality assurance to the quality-fixer. |
+| task-executor | Implement scoped work and verify the outcome, including through existing tests; leave whole-repository quality assurance to the quality-fixer. |
 | quality-fixer | Run overall checks, fix quality failures, and return `pass` only after completing those fixes. |
 
 For frontend work, substitute task-executor-frontend and quality-fixer-frontend; in fullstack work, select them by task layer.
@@ -100,7 +99,7 @@ Before presenting an artifact at an approval stop, read its current version and 
 |-------|------------|---------------------|
 | Requirements | After requirement-analyzer completes | Answer the requirement-convergence hearing, confirm the recorded requirements match their intent, then approve proceeding |
 | PRD | After document-reviewer completes PRD review | Approve completing the PRD phase and proceeding |
-| Requirement reopening | After the first codebase-analyzer result when it shows existing behavior that falls short of a requirement only by extra behavior that requirement specifies | Keep or change each affected requirement |
+| Requirement reopening | When the first codebase-analyzer result after confirmation reveals the ongoing cost trade-off defined above | Keep or change each affected requirement |
 | UI Spec | After document-reviewer completes an applicable UI Spec review | Approve completing the UI Spec phase and proceeding |
 | ADR batch | After document-reviewer reviews the complete qualifying batch | Approve completing the ADR batch phase and proceeding |
 | Design | After design-sync completes consistency verification | Approve completing the design phase and proceeding |
@@ -135,7 +134,7 @@ The active workflow's input contract is already optimized to provide the special
 
 ## Handling Requirement Changes
 
-Use create mode for initial documents. For requirement-driven revisions, invoke the owning document specialist in `update` mode and add history:
+Use create mode for initial documents. For requirement-driven revisions, invoke the owning document specialist in `update` mode. Maintain version or history entries only when required by the applicable document template or project conventions.
 
 - **work-planner**: update only before execution
 - **technical-designer / prd-creator**: update affected documents, then invoke document-reviewer
@@ -163,7 +162,7 @@ Rules:
 - Resolve code-verifier discrepancies through Review Resolution before invoking document-reviewer; pass the exact HC-04 inputs rather than a narrative evidence bundle
 - An applied `unverified` discrepancy returns through a fresh owning technical-designer update invocation. Capability probing is reserved for the designer's review-triggered gate, with that fresh designer as the sole correction specialist
 - Fullstack layer sequencing is defined only in `references/monorepo-flow.md`
-- `design-sync` is required whenever multiple Design Docs exist
+- When multiple Design Docs exist, run `design-sync` once. Send `apply` conflicts to the affected document owners. The check ends when each conflict is declined or corrected in every affected document
 - When creating or materially updating a Medium/Large Work Plan, run document-reviewer (doc_type WorkPlan) and Review Resolution through correction re-review, its parent requirement or authority exits, and convergence before presenting the plan for batch approval. Existing-plan build entry follows the phase acceptance rule in Explicit Stop Points.
 
 Start the applicable Structural Scale flow at the user-requested phase. Before reporting completion, verify the artifacts and results required by every applicable phase from that entry point through completion, and complete any missing work within those phases. Return to an earlier phase when a material change invalidates its outcome, using Handling Requirement Changes.
@@ -200,20 +199,25 @@ For Small, execute one direct-scope 4-step cycle. Complete after `pass`, or retr
 
 Review a Medium change with one code-reviewer. A Large change is more than one code-reviewer can read in full; partition it into units of Work Plan tasks. A unit holds a consuming task (one delivering a screen, route, command, or job) together with the tasks it depends on through `Depends on`, so a contract's producer, its consumer, and every test proving their behavior are reviewed together; tasks that several units depend on form one shared unit. Each completed task belongs to one unit, whose `implementationFiles` are the files changed by its tasks' commits. Run at most 3 reviewer calls concurrently. security-reviewer reviews the complete change once. The unit reviewer that reported a finding owns it under the fix-cycle and re-run rules.
 
+**Whole-change inputs**: Run scope-reviewer alongside the initial reviews once per change. Pass the original request and subsequent user decisions verbatim as `requirements_verbatim` when available, the Work Plan and resolved governing paths (including any governing PRD) as `governingDocuments`, and the union of all units' changed paths across layers as `implementationFiles`. For a resumed build, use the approved sources when the original wording is unavailable. Retain the completed assessment across corrections and replanning.
+
 ### Post-Implementation Review Status Routing (Medium/Large)
 
 | Reviewer | Complete: empty finding set | Enter Review Resolution | Blocked |
 |----------|---------------------------|-------------------------|---------|
 | code-reviewer | `verdict` is `pass` | `verdict` is `needs-improvement` or `needs-redesign` | `verdict` is `blocked` → Apply Specialist Result Acceptance |
+| scope-reviewer | `verdict` is `pass` | `verdict` is `needs-improvement` or `needs-redesign` | `verdict` is `blocked` → Apply Specialist Result Acceptance |
 | security-reviewer | `status` is `pass` | `status` is `needs_revision` | `status` is `blocked` → Apply Specialist Result Acceptance |
 
 Reviewer findings are candidates. Create correction work only from the Review Resolution `apply` set. A reviewer `pass` records phase passage: it grants no user-held execution authority and does not establish that the reviewed means remain necessary.
 
-**Fix-cycle handoff**: Apply Review Resolution and invoke each correction owner it selects. For an author-owned technical-artifact correction, invoke the layer-appropriate technical designer in update mode, run the artifact's existing document-reviewer and applicable design-sync gates, then re-run the originating reviewer. For an executor-owned correction, invoke the layer-appropriate executor with its original `task_file` or direct-scope fields plus `correction_findings` as the complete `apply` finding objects verbatim with only their dispositions added, then branch on the executor result through the per-task cycle's step 2, including its conditional integration-test-reviewer path, and run the applicable quality gate. When both owners are required, Review Resolution's author-first re-evaluation controls the order. Carry `prior_feedback` only to a reviewer or verifier being rechecked. Post-implementation corrections stay uncommitted through this cycle: the reviewers read the current working tree, so run the applicable quality gate and re-run the originating reviewer on the uncommitted changes, and commit the applied corrections once through Commit Boundary Check after the complete review set reaches Review Resolution convergence.
+Keep the scope-reviewer verdict with its findings through Review Resolution: `needs-redesign` for requirements or design decisions, `needs-improvement` for a local implementation correction.
 
-**Re-run rule**: After an applied post-implementation correction, re-run only the reviewer that owns a corrected finding from its latest result. Retain every other passed reviewer result, including after another reviewer's correction, unless the check below finds that the correction invalidated the evidence that review relied on. Pass the previous complete result, dispositions, and correction diff or paths to the rerun. After Specialist Result Acceptance recovers a blocked review prerequisite, re-run that reviewer. Review Resolution convergence governs acceptance and preserves resolved declines.
+**Fix-cycle handoff**: Apply Review Resolution and invoke each correction owner it selects. For an author-owned technical-artifact correction, invoke the layer-appropriate technical designer in update mode, run the artifact's existing document-reviewer and applicable design-sync gates, then apply the Re-run rule. For an executor-owned correction, invoke the layer-appropriate executor with its original `task_file` or direct-scope fields plus `correction_findings` as the complete `apply` finding objects verbatim with only their dispositions added, then branch on the executor result through the per-task cycle's step 2, including its conditional integration-test-reviewer path, and run the applicable quality gate. When both owners are required, Review Resolution's author-first re-evaluation controls the order. Carry `prior_feedback` only to a reviewer or verifier being rechecked. Post-implementation corrections stay uncommitted through this cycle: the reviewers read the current working tree, so run the applicable quality gate and apply the Re-run rule to the uncommitted changes, and commit the applied corrections once through Commit Boundary Check after the complete review set reaches Review Resolution convergence.
 
-After a correction or quality-fixer retry, compare its actual diff against the contracts, behavior, and verification evidence that the passed reviews relied on, whether or not the change stays inside the received findings: a shared contract corrected for one unit's finding can invalidate another unit's pass. Reconcile changes covered by an existing finding through its owner. For other changes that invalidate review evidence, invoke only the applicable code-reviewer or security-reviewer with the original governing documents and the affected `implementationFiles`, scoped to that diff and its directly affected boundary; omit `prior_feedback` because this is new changed code, not finding reconciliation. Apply Review Resolution to its findings. Retain unaffected passed results; unchanged output and behavior-neutral formatting require no review. This check does not reopen a passed reviewer merely because another reviewer’s correction touched the same file.
+**Re-run rule**: After an applied post-implementation correction, re-run only the code-reviewer or security-reviewer that owns a corrected finding from its latest result. Retain every other passed reviewer result, including after another reviewer's correction, unless the check below finds that the correction invalidated the evidence that review relied on. Pass the previous complete result, dispositions, and correction diff or paths to the rerun. After Specialist Result Acceptance recovers a blocked review prerequisite, re-run that reviewer. Review Resolution convergence governs acceptance and preserves resolved declines.
+
+After a correction or quality-fixer retry, compare its actual diff against the contracts, behavior, and verification evidence that the passed reviews relied on, whether or not the change stays inside the received findings: a shared contract corrected for one unit's finding can invalidate another unit's pass. Reconcile changes covered by an existing code or security finding through its owner. For other changes that invalidate review evidence, invoke only the applicable code-reviewer or security-reviewer with the original governing documents and the affected `implementationFiles`, scoped to that diff and its directly affected boundary; omit `prior_feedback` because this is new changed code, not finding reconciliation. Apply Review Resolution to its findings. Retain unaffected passed results; unchanged output and behavior-neutral formatting require no review. This check does not reopen a passed reviewer merely because another reviewer’s correction touched the same file.
 
 ### Conditions for Stopping Autonomous Execution
 
@@ -232,7 +236,7 @@ After a correction or quality-fixer retry, compare its actual diff against the c
 #### Commit Boundary Check
 
 Immediately before a workflow commit:
-1. Use repository state at the commit boundary as the primary evidence and account for every actual change by mapping it to the outcome, a governing source, or a necessary dependency, test, generated artifact, or adjacent maintenance change. `target_paths` and task Target Files are investigation starting points; a change with this evidence proceeds independently of its initial path membership.
+1. Use repository state at the commit boundary as the primary evidence and account for every actual change by mapping it to the outcome, a governing source, or a necessary dependency, test, generated artifact, or adjacent maintenance change.
 2. Every required change is ready for the task commit, accidental changes introduced during the task are removed, and existing worktree changes unrelated to the outcome remain intact.
 3. Commit the resulting change set. When repository evidence shows a change would alter the outcome, desired-future requirements, or non-goals, apply Requirement Change Detection before committing it.
 
@@ -246,23 +250,21 @@ Verification-Affected: <affected check or command>
 Derive the values from the quality-fixer result. Keep the complete result in orchestration state for the current run; the trailers preserve the minimum retry input after continuation.
 
 **Per-task cycle**:
-1. **Execute**: record the current HEAD as `diffBase`, then invoke task-executor with `task_file: [path]` when one exists; for Small, invoke it with `direct_scope` as the convergence record's outcome and exclusions, `governing_sources`, `target_paths`, and `observable_verification`
+1. **Execute**: record the current HEAD as `diffBase`, then invoke task-executor with `task_file: [path]` when one exists; for Small, invoke it with `direct_scope` as the convergence record's outcome and exclusions, `governing_sources`, and `observable_verification`
 2. **Branch on executor result**:
    - `status: escalation_needed` or `blocked` → Apply Specialist Result Acceptance
-   - `requiresTestReview` is `true` → Identify the changed integration/E2E test files in the current changes and invoke integration-test-reviewer with them as `changedTestFiles`, plus `diffBase`, optional `taskFile`, prompt-only claims, and `mutationEvidence`
+   - `requiresTestReview` is `true` → Invoke integration-test-reviewer with all changed integration/E2E paths including deletions as `changedTestFiles`, `diffBase`, `mutationEvidence` and either `taskFile` or the executor’s `direct_scope`, `governing_sources` and `observable_verification` as `promptClaims`
      - `pass` → Proceed to step 3
      - `blocked` → Apply Specialist Result Acceptance
-     - `needs_revision` → Pass `qualityIssues` objects unchanged into Review Resolution. On correction re-review, derive the next transition only from `prior_feedback_reconciliation`; return to step 1 for rerouted corrections and proceed to step 3 only at convergence
+     - Initial `needs_revision` → Pass `qualityIssues` unchanged into Review Resolution. On correction re-review use only `prior_feedback_reconciliation`. Return to step 1 for rerouted corrections and proceed to step 3 only at convergence
    - Implementation is complete with supporting repository evidence → Proceed to step 3
    - Otherwise → Apply Specialist Result Acceptance
-3. **Quality-fix**: invoke quality-fixer with `task_file` when available; otherwise copy the executor's `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged, including `correction_findings` when supplied. Add upstream `mutationEvidence` and `qualityCommand` from the caller first or task otherwise
+3. **Quality-fix**: invoke quality-fixer with `task_file` when available; otherwise copy the executor's `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged. Add upstream `mutationEvidence` and `qualityCommand` from the caller first or task otherwise
    - `stub_detected` → Return to step 1 with quality-fixer's `incompleteImplementations` array unchanged as the canonical `incompleteImplementations` field
    - `blocked` → Apply Specialist Result Acceptance
    - `verification_incomplete` → Retain the complete result for final retry and proceed to step 4
    - `pass` → Proceed to step 4
 4. **Commit**: apply Commit Boundary Check, then compose the message from `changeSummary` and execute git commit with Bash after `pass` or `verification_incomplete`; append the verification trailers for the latter
-
-**Findings outside the change**: Retain each executor `findingsOutsideChange` item; one the outcome needs is incomplete implementation under Specialist Result Acceptance. When the workflow runs post-implementation review, an item in work this workflow produced enters Review Resolution with the review findings, and the code-reviewer whose `implementationFiles` contain its location owns an applied one. List the items left unhandled with their location and evidence in the completion report.
 
 Before post-implementation verifiers, collect retained verification limitations from orchestration state and the verification trailers on task-boundary commits created by the workflow, then re-invoke the applicable quality-fixer once for each limitation using the same task inputs and its affected check or command. When the retry returns `pass`, remove that limitation from retained state. Route newly discovered incomplete implementation through the normal cycle, and retain a repeated `verification_incomplete` result for the final report. Commit any fixes produced by this retry through the same task cycle, then continue post-implementation verification.
 
@@ -274,9 +276,9 @@ Before post-implementation verifiers, collect retained verification limitations 
 
 ### HC-01b: convergence record → document owner
 - Pass the orchestrator-judged `convergence` record to whichever agent owns the persisting document.
-- **prd-creator** (when a PRD is created or updated): persists `outcome` to `Success Criteria` and user-authored `nonGoals` to `Future / Out of Scope`; the PRD contains the user-selected requirements and boundaries while evaluation requests, speculative ideas, and unselected mechanisms remain only in active convergence context
+- **prd-creator** (when a PRD is created or updated from convergence): persists `outcome` to `Success Criteria` and user-authored `nonGoals` to `Future / Out of Scope`; the PRD contains the user-selected requirements and boundaries while evaluation requests, speculative ideas, and unselected mechanisms remain only in active convergence context
 - **technical-designer / technical-designer-frontend**: persists the same to the Design Doc's `Requirement Convergence` when no PRD exists, and always records the fields left `weak-but-explicit` there
-- Pass the record unchanged; a field's readiness label travels with it
+- Pass the record unchanged, including readiness labels. For PRD review before approval, supply that record as `requirement_context` so the reviewer can check new commitments.
 
 ### HC-02: codebase-analyzer → technical-designer
 - For an ADR batch, pass the `decision_points` that pass both filters unchanged and copy their corresponding `decisionMaterials.candidateDecisionPoints` objects unchanged as `decision_materials`.
@@ -294,7 +296,7 @@ Before post-implementation verifiers, collect retained verification limitations 
 ### HC-03b: applied design-evidence finding → technical-designer
 - Invoke the owning designer as a fresh `update` call with the existing Design Doc path and complete `correction_findings` objects copied verbatim with only their `apply` dispositions added.
 - The existing artifact carries approved requirements, accepted decisions, prior evidence, and unaffected design context. Keep the handoff limited to the artifact path and unchanged applied findings.
-- The designer applies its review-triggered bounded self-verification gate, updates the artifact or returns the exact unresolved premise, and the orchestrator reruns the originating verifier or reviewer.
+- The designer applies its review-triggered bounded self-verification gate and updates the artifact or returns the exact unresolved premise. After correction, rerun the originating code-verifier or document-reviewer. For design-sync, finish when all applied conflicts are corrected.
 
 ### HC-04: code-verifier + codebase-analyzer → document-reviewer
 - Keep verifier discrepancies unchanged so correction and review remain traceable to observed evidence rather than orchestrator-authored design instructions.
@@ -311,13 +313,12 @@ Before post-implementation verifiers, collect retained verification limitations 
 
 Pass the Design Doc path. Work-planner maps governing sections and ACs to implementation tasks. The Work Plan does not turn missing coverage or missing design content into a user-confirmation item.
 
-### HC-06: acceptance-test-generator → work-planner
+### HC-06: acceptance-test-generator → work-planner and Work Plan reviewer
 
 - Invoke acceptance-test-generator with `design_docs` as the applicable Design Doc path list, optional `ui_spec`, and the same `requirement_context` used for design.
 - Resolve a blocked generator result through Specialist Result Acceptance before consuming `generatedFiles`.
-- Verify each non-null `generatedFiles.<lane>` path exists. When a lane is `null`, check the generator’s explanation against the accepted criteria, applicable UI Spec, actual existing test assertions and generated skeletons. Confirm that the explanation accounts for the required observable boundary. A proposed test is not existing coverage; return any missing integration/E2E obligation to the generator.
-- Pass only existing generated paths as work-planner `testSkeletons`; each skeleton carries the lane and boundary information needed for placement.
-- Route an unexpected integration generation failure as incomplete generator work. A validated null E2E lane is complete.
+- Check the cases at the listed paths and existing test assertions against accepted behavior and the applicable UI Spec. Return omitted integration/E2E regression obligations to the generator. A planned check or unavailable boundary is not existing proof.
+- Pass the same `testSkeletons` to work-planner and the Work Plan reviewer, including on revisions: all `generatedFiles` paths plus any one-time observations and unresolved limits from the selection explanation, even when the list is empty.
 
 ## References
 
