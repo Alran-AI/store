@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude/skills/analog-found-footage-horror` from https://github.com/arjun988/blender-skills
-at commit 904f095d8f36a6e72adaebb08d07f884a074743d (2026-11-06), under the MIT licence.
+at commit 7867ac6d76b274f6b7fce65d53d996e4aed3ef2c (2026-12-29), under the MIT licence.
 
 Copyright (c) 2026 blender-skills contributors
 

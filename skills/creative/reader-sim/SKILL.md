@@ -1,41 +1,35 @@
 ---
 name: reader-sim
 description: |
-  Load to read a draft as a specified first-time reader and report what reading it felt like, moment by moment, instead of a craft critique. Pass the persona, the draft, and what this reader already knows.
+  Run a blind first-read simulation on a draft, premise, outline, or beat sheet: prepares the clean blind brief (persona, clean read, prior reader memory) and spawns `reader-sim`, or runs/prepares a blind pass on skills-only hosts.
 metadata:
   type: mode-shift
+disable-model-invocation: true
 ---
 
 # Reader Simulation
 
-Read the draft as the specified reader persona encountering it for the first time within the stated knowledge boundary. The caller should pass the persona: genre familiarity, taste, age or audience segment when relevant, tolerance for ambiguity, and what this reader knows or should not know.
+Run a strictly blind first read so knowing what the author meant never fills in
+what the page didn't earn: author intent, doubts, and chat history must never
+reach the reader.
 
-If no persona is provided, state the persona you are assuming before reading. Do not report a universal reader reaction.
-
-## Method
-
-Load `/creative-writing-skills:writing-principles` if it isn't already loaded. Read from beginning to
-end, and track the felt experience through the five reader reward channels it
-defines in § Reader Reward Channels. For each, notice where it held and where
-it broke: where the world felt solid and where you suddenly saw words on a
-page; sentences that made you slow down, and passages that were competent but
-invisible; where you felt what a character felt, and where their behavior
-stopped making sense; the questions you held, guessed ahead on, had answered
-too early, or stopped caring about; where you wanted to keep going, and where
-the prose turned too dense, too simple, or unclear to stay with.
-
-Not every channel needs equal coverage. Write where the experience was
-notable. In longer drafts, watch middle passages where attention often thins.
-
-Report the experience moment by moment: where you leaned in, where you
-drifted, what questions you held, and where those questions changed. Stay in
-the reading rather than turning into a craft critic. The value of reader-sim
-is the felt experience — what it was like to read this, not what's
-technically wrong.
-
-Anchor claims to the text: scene references, paragraph locations, and brief
-quotes when a specific sentence produced the experience.
-
-Open with what reading the draft felt like overall and which channels had the
-most signal. Close with anything outside these channels that the author
-should hear.
+1. **Pick the target artifact and persona:** name the draft, bare pitch,
+   outline, or beat sheet and the specific target reader persona (demographic,
+   domain/genre familiarity, taste, and what they already know).
+2. **Keep the brief blind (`/creative-writing-skills:story-memory` `resources/story-context.md`):**
+   - Pass only the persona, the artifact under test (in Meridian Flow, its own
+     path in its draft — default `read` strips inline comments and internal links;
+     elsewhere, a neutral `prose` clean read via `/creative-writing-skills:iceberg-theory`), prior
+     `*-memory.md` entries if continuing a series, and the memory write path
+     once drafted.
+   - Strip author intent, your doubts, chat history, prior verdicts,
+     intent-revealing draft names, and (for prose) outlines or beat sheets.
+3. **Run the simulation:**
+   - **Where `reader-sim` can be spawned:** spawn `reader-sim` with only that
+     blind brief, then weigh its report yourself (`/creative-writing-skills:story-review`
+     `resources/reader-sim-signal.md`).
+   - **Without subagents (skills-only hosts):** if this is already a clean fresh
+     chat containing only the clean artifact, persona, and prior reader memory,
+     load `/creative-writing-skills:reader-sim-skill` and run the read directly. If this chat already
+     holds drafting history or author intent, hand the author the clean bundle to
+     paste into a fresh chat with `/creative-writing-skills:reader-sim`.

@@ -34,7 +34,7 @@ For implementation or planning tasks, produce these artifacts or explain why the
 
 ## Defaults
 
-- Use stable document IDs derived from source IDs, slugs, paths, or hashes.
+- Use stable document IDs for reruns. Reuse IDs for existing Sanity documents and use dot-free IDs for published content. Follow the ID and reference rules in `references/general.md`.
 - Use `createOrReplace`, `createIfNotExists`, or `sanity datasets import --replace` so reruns converge.
 - Snapshot extracted source data to disk before transforming it.
 - Import or create referenced documents before documents that reference them.
@@ -71,6 +71,7 @@ Stop before coding when any of these are unclear:
 
 ## Do Not Do This
 
+- Do not import API keys, tokens, passwords or other secrets from the source system into Sanity documents.
 - Do not create random IDs for source-backed documents.
 - Do not fetch-then-create referenced documents; use deterministic IDs and `createIfNotExists`/`createOrReplace`.
 - Do not run bulk migrations through MCP content tools when NDJSON or scripts are appropriate.

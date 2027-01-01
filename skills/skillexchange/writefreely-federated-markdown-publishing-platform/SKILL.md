@@ -6,6 +6,7 @@ description: "WriteFreely is a clean, minimalist self-hosted publishing platform
 github_stars: 5117
 verification: "security_reviewed"
 source: "https://github.com/writefreely/writefreely"
+author: "WriteFreely"
 category: "Content Writing & SEO"
 framework: "Custom Agents"
 tool_ecosystem:
@@ -19,18 +20,23 @@ WriteFreely is a clean, minimalist self-hosted publishing platform built in Go f
 
 ## Installation
 
-Requirements and caveats from upstream:
-- <img src="https://img.shields.io/badge/docker-%230db7ed.svg?logo=docker&logoColor=white" />
-- <a href="https://github.com/writefreely/writefreely/actions/workflows/docker-publish.yml">
-- <img src="https://github.com/writefreely/writefreely/actions/workflows/docker-publish.yml/badge.svg" alt="Build container image, publish as GitHub-package" />
+Download the matching official release linked in the [setup guide](https://writefreely.org/start), review its provenance, and extract the complete archive into a new evaluation directory. Use an unprivileged account on a private test host, not an existing blog or database.
 
-Basic usage or getting-started notes:
-- WriteFreely deploys as a static binary on any platform and architecture that Go supports. Just use our built-in SQLite support, or add a MySQL database, and you'll be up and running!
-- For common platforms, start with our [pre-built binaries](https://github.com/writefreely/writefreely/releases/) and head over to our [installation guide](https://writefreely.org/start) to get started.
-- ### Packages
+Configure the instance from that directory:
+
+```bash
+./writefreely config start
+./writefreely keys generate
+./writefreely
+```
+
+In the configuration wizard, select a local development setup with a separate SQLite database and create private administrator credentials. Before starting the server, review `config.ini` and bind it to loopback on an unused port. Keep configuration, encryption keys and database files out of shared artifacts.
+
+Verify administrator login at the configured local URL, save a fictional draft, and confirm it persists after a restart. This is not approval to publish or federate real content. Stop the test process after verification and retain its data unless deletion is authorized.
+
+Public hosting requires a separate TLS, registration, federation and backup review. Record the release used and protect the generated keys before any production rollout.
 
 - Source: https://github.com/writefreely/writefreely
-- Extracted from upstream docs: https://raw.githubusercontent.com/writefreely/writefreely/HEAD/README.md
 
 ## Source
 

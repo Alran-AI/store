@@ -14,7 +14,10 @@ allowed-tools:
 - Bash(test:*)
 - Bash(find:*)
 - mcp__github__*
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/ci-monitor.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/collect-linear-keys.sh":*)
+- Bash(bash ~/.agents/ycc-shared/scripts/pr-guard.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
 # Create Pull Request
@@ -71,8 +74,9 @@ message: `--ci will not run because no PR will be created.`
 **PR already exists — `--ci` continuation:** If `gh pr list --head <branch>` finds
 an existing open PR and `--ci` was passed, instead of stopping, prompt:
 `PR #<num> already exists. Run --ci against it? (yes/no)`. On `yes`, record the
-existing PR number and skip Phases 2–4 (no new PR is created), then proceed
-directly to Phase 5 (VERIFY) and Phase 7 (CI Monitoring). On `no`, exit cleanly
+existing PR number and skip Phases 2–4 (no new PR is created), then run Phase 5
+(VERIFY), Phase 6 (OUTPUT, with the Goal Signals block deferred to Phase 7 as usual
+under `--ci`), and Phase 7 (CI Monitoring). On `no`, exit cleanly
 with: `CI monitoring declined; PR already exists and was not monitored.`
 
 If all checks pass, proceed.
@@ -197,6 +201,10 @@ Use this default format:
 ### Backport prompt
 
 Before creating the PR, run `pr-guard.sh backport-label --base <base> --title "<PR title>"` (add `--labels` when labels are known). On `backport=1`, ask `Backport to <branch>? (yes/no)`; on yes, add the printed label to the new PR and tell the user to run `/backport <PR#>` after it merges. Details: `~/.agents/ycc-shared/references/pr-base-and-backport.md#backport-prompt`.
+
+### Review evidence
+
+Before creating the PR, apply `~/.agents/skills/pr-evidence/SKILL.md`: it adds test, command or log output that proves the change, plus before/after UI screenshots or base-vs-branch benchmark graphs when they apply (or a one-line skip reason for docs and CI) and the `--attach` flags for the create call below.
 
 ### Create the PR
 

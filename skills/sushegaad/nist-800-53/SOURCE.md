@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/nist-800-53/skills/nist-800-53` from https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance
-at commit c4289cbb9c33b3536ae86a9701c6723f5090863d (2026-11-15), under the MIT licence.
+at commit f6442e929cb86f56649104d8e6e09949193e32b8 (2026-12-21), under the MIT licence.
 
 Copyright (c) 2026 Hemant Naik
 

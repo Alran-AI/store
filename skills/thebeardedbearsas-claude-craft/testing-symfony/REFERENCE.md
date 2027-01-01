@@ -1,6 +1,6 @@
-# Stratégie de Tests Symfony 8.1 / PHP 8.5 — Référence Complète
+# Stratégie de Tests Symfony 8.2 / PHP 8.5 — Référence Complète
 
-**Versions :** Symfony 8.1+ | PHP 8.5 | Pest 5 | PHPUnit 13 | Playwright
+**Versions :** Symfony 8.2+ | PHP 8.5 | Pest 5 | PHPUnit 13 | Playwright
 
 ## Configuration Pest 5
 
@@ -15,11 +15,11 @@ pest()->extend(Tests\TestCase::class)->in('Unit');
 pest()->extend(Tests\TestCase::class)->in('Browser');
 
 // Arch tests
-pest()->arch('strict types')
+arch('strict types')
     ->expect('App')
     ->toUseStrictTypes();
 
-pest()->arch('no helpers')
+arch('no helpers')
     ->expect('App')
     ->not->toUse(['dd', 'dump']);
 ```
@@ -49,9 +49,15 @@ test('create order returns order with id', function () {
 });
 ```
 
-## Pest 5 Browser Testing (Playwright intégré)
+## Pest 5 Browser Testing (plugin Playwright)
 
-Plus besoin de Panther pour l'E2E ni de configuration externe — Playwright natif dans Pest 5 (plugin navigateur de Pest, `visit()`).
+```bash
+composer require pestphp/pest-plugin-browser --dev
+npm install playwright@latest
+npx playwright install
+```
+
+**Limite Symfony :** le serveur d'application intégré du plugin n'existe que pour Laravel ; ailleurs aucun serveur n'est démarré et l'usage Symfony n'est pas documenté. L'exemple ci-dessous montre l'API (`visit()`) : avec Symfony, valider d'abord comment l'application est servie.
 
 ```php
 // tests/Browser/LoginTest.php
@@ -86,24 +92,24 @@ Presets réutilisables pour valider l'architecture.
 <?php
 
 // Clean Architecture — Domain ne dépend pas d'Infrastructure
-pest()->arch('domain is independent')
+arch('domain is independent')
     ->expect('App\Domain')
     ->not->toUse(['App\Infrastructure', 'Doctrine\ORM']);
 
 // Use Cases utilisent des interfaces
-pest()->arch('use cases depend on abstractions')
+arch('use cases depend on abstractions')
     ->expect('App\Application\UseCase')
     ->toOnlyUse(['App\Domain', 'App\Application\Port']);
 
 // Controllers respectent le namespace
-pest()->arch('controllers in correct namespace')
+arch('controllers in correct namespace')
     ->expect('App\Presentation\Controller')
     ->toBeClasses()
     ->toHaveSuffix('Controller')
     ->toOnlyBeUsedIn(['App\Presentation']);
 
 // Pas de dd() ou dump() en prod
-pest()->arch('no debug helpers')
+arch('no debug helpers')
     ->expect(['dd', 'dump', 'var_dump'])
     ->not->toBeUsedIn('App');
 ```
@@ -123,7 +129,7 @@ pest()->arch('no debug helpers')
 # infection.json5
 {
   "source": { "directories": ["src"] },
-  "logs": { "badge": { "branch": "main" } },
+  "logs": { "stryker": { "badge": "main" } },
   "mutators": { "@default": true },
   "minMsi": 80,
   "minCoveredMsi": 85
@@ -132,6 +138,8 @@ pest()->arch('no debug helpers')
 # Exécution
 vendor/bin/infection --threads=4
 ```
+
+Alternative intégrée à Pest : `vendor/bin/pest --mutate --parallel --min=80` (déclarer `covers()`/`mutates()` dans les tests ; Xdebug 3+ ou PCOV requis). Source : [Pest, Mutation Testing](https://pestphp.com/docs/mutation-testing).
 
 **Philosophie :** "Code coverage = quantité. MSI (Mutation Score Indicator) = qualité."
 
@@ -203,8 +211,6 @@ parameters:
         - tests
     excludePaths:
         - src/Kernel.php
-    checkMissingIterableValueType: true
-    checkGenericClassInNonGenericObjectType: true
     reportUnmatchedIgnoredErrors: true
 ```
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/apollo-federation` from https://github.com/apollographql/skills
-at commit 9dda1397730370aeb8df4ff8f2015c34c86b5003 (2026-10-30), under the MIT licence.
+at commit 7bb6475737811c4e20d6cee177d582b091ad44e0 (2026-12-14), under the MIT licence.
 
 Copyright (c) 2024 Apollo Graph, Inc.
 

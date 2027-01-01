@@ -1,7 +1,7 @@
 
 # SpriteKit Diagnostics
 
-Systematic diagnosis for common SpriteKit issues with time-cost annotations.
+Systematic diagnosis for common SpriteKit issues.
 
 ## When to Use This Diagnostic Skill
 
@@ -16,8 +16,6 @@ Use this skill when:
 
 ## Mandatory First Step: Enable Debug Overlays
 
-**Time cost**: 10 seconds setup vs hours of blind debugging
-
 ```swift
 if let view = self.view as? SKView {
     view.showsFPS = true
@@ -31,7 +29,7 @@ If `showsPhysics` doesn't show expected physics body outlines, your physics bodi
 
 ### Read the Overlay as Diagnostic Gates
 
-The overlay numbers are gates, not vibes. Read them before guessing:
+The overlay numbers are gates, not vibes. Read them before guessing. The node and draw counts here and in Symptom 3 are rules of thumb, not SpriteKit limits: confirm with `showsFPS` on the slowest device you support.
 
 | Overlay | Healthy | Gate (act now) | Points to |
 |---------|---------|----------------|-----------|
@@ -47,15 +45,12 @@ For SpriteKit architecture patterns and best practices, see `skills/spritekit.md
 
 ## Symptom 1: Physics Contacts Not Firing
 
-**Time saved**: 30-120 min → 2-5 min
-
 ```
 didBegin(_:) never called
 │
 ├─ Is physicsWorld.contactDelegate set?
 │   └─ NO → Set in didMove(to:):
 │        physicsWorld.contactDelegate = self
-│        ✓ This alone fixes ~30% of contact issues
 │
 ├─ Does the class conform to SKPhysicsContactDelegate?
 │   └─ NO → Add conformance:
@@ -76,10 +71,10 @@ didBegin(_:) never called
 │   └─ Bodies never reach each other → Check collisionBitMask isn't blocking
 │
 └─ Are you modifying the world inside didBegin?
-    ├─ NEVER mutate the node tree mid-contact-resolution. Removing a
-    │   body's node inside didBegin can drop sibling callbacks for the
-    │   same frame or crash (EXC_BAD_ACCESS) — the physics engine is
-    │   still iterating the contact set you just edited.
+    ├─ Don't remove nodes or change bodies there. Apple calls the result
+    │   undefined. A removed node can be nil in the same frame's later
+    │   callbacks, so force-unwrapping contact.bodyA.node crashes, and
+    │   changing a body can report the same contact twice.
     └─ FIX: Flag nodes in didBegin, reap them in update(_:):
         func didBegin(_ contact: SKPhysicsContact) {
             contact.bodyA.node?.userData = ["dead": true]  // flag only
@@ -104,19 +99,23 @@ If this never prints, the issue is delegate/bitmask setup. If it prints but with
 
 ## Symptom 2: Objects Tunneling Through Walls
 
-**Time saved**: 20-60 min → 5 min
-
 ```
-Fast objects pass through thin walls
+Fast objects pass through walls or other bodies
 │
-├─ Is the object moving faster than wall thickness per frame?
-│   ├─ At 60fps: max safe speed = wall_thickness × 60 pt/s
-│   ├─ A 10pt wall is safe up to ~600 pt/s
-│   └─ FIX: usesPreciseCollisionDetection = true on the fast object
+├─ Can the target move (isDynamic = true)?
+│   ├─ Without the flag, a fast body can skip past it between frames
+│   └─ FIX: usesPreciseCollisionDetection = true on either body, or
+│        isDynamic = false if the wall never moves
 │
-├─ Is usesPreciseCollisionDetection enabled?
-│   ├─ Only needed on the MOVING object (not the wall)
-│   └─ FIX: fastObject.physicsBody?.usesPreciseCollisionDetection = true
+├─ Static wall or edge, and three or more fast bodies hit in one frame?
+│   ├─ SpriteKit checks static bodies precisely without the flag, but
+│   │   stops only the first few hits in a frame; the flag doesn't help
+│   └─ FIX: Wall thicker than a body moves per frame (speed / 60), or
+│        spread the hits over several frames
+│
+├─ Is an SKAction moving the object?
+│   ├─ moveTo carries a body through any wall; a fast moveBy does too
+│   └─ FIX: Set velocity or apply an impulse
 │
 ├─ Is the wall an edge body?
 │   ├─ Edge bodies have zero area — tunneling is easier
@@ -134,8 +133,6 @@ Fast objects pass through thin walls
 
 ## Symptom 3: Poor Frame Rate
 
-**Time saved**: 2-4 hours → 15-30 min
-
 ```
 FPS below 60 (or 120 on ProMotion)
 │
@@ -151,9 +148,9 @@ FPS below 60 (or 120 on ProMotion)
 ├─ Check showsDrawCount
 │   ├─ >50 draw calls → Batching problem
 │   │   ├─ ignoresSiblingOrder = false? → Set view.ignoresSiblingOrder = true FIRST
-│   │   │   └─ This is the batching lever: it lets SpriteKit reorder
-│   │   │      same-texture/same-zPosition sprites into ONE draw call.
-│   │   │      An atlas with this still false batches nothing.
+│   │   │   └─ This is the batching lever: OVERLAPPING sprites at the
+│   │   │      same zPosition can share ONE draw call only when it is
+│   │   │      true; with it false they render in tree order, split.
 │   │   ├─ Using SKShapeNode for gameplay? → Replace with pre-rendered textures
 │   │   ├─ Sprites from different images? → Pack into a texture atlas
 │   │   │   (same atlas + same zPosition + ignoresSiblingOrder = 1 draw call)
@@ -205,8 +202,6 @@ override func update(_ currentTime: TimeInterval) {
 
 ## Symptom 4: Touches Not Registering
 
-**Time saved**: 15-45 min → 2 min
-
 ```
 touchesBegan not called on a node
 │
@@ -220,7 +215,8 @@ touchesBegan not called on a node
 │   └─ FIX: Check node.isHidden and node.alpha
 │
 ├─ Is another node on top intercepting touches?
-│   ├─ Higher zPosition nodes with isUserInteractionEnabled get first chance
+│   ├─ Only the topmost node counts. If its isUserInteractionEnabled is
+│   │   false, the touch goes to the scene, not to the node underneath
 │   └─ DEBUG: Print nodes(at: touchLocation) to see what's there
 │
 ├─ Is the touch in the correct coordinate space?
@@ -240,8 +236,6 @@ touchesBegan not called on a node
 ---
 
 ## Symptom 5: Memory Spikes and Crashes
-
-**Time saved**: 1-3 hours → 15 min
 
 ```
 Memory grows during gameplay
@@ -270,7 +264,7 @@ Memory grows during gameplay
 │   ├─ FIX: SKAction.run { [weak self] in self?.doSomething() }
 │   └─ ALSO run repeatForever with a key so it stays removable:
 │       node.run(action, withKey: "spawn")
-│       node.removeAction(forKey: "spawn")   // keyless = unstoppable
+│       node.removeAction(forKey: "spawn")   // keyless = can't be targeted; only removeAllActions() or removing the node stops it
 │
 ├─ Scene not deallocating?
 │   ├─ Add deinit { print("Scene deallocated") }
@@ -290,8 +284,6 @@ Memory grows during gameplay
 ---
 
 ## Symptom 6: Coordinate Confusion
-
-**Time saved**: 20-60 min → 5 min
 
 ```
 Positions seem wrong or flipped
@@ -332,8 +324,6 @@ Positions seem wrong or flipped
 
 ## Symptom 7: Scene Transition Crashes
 
-**Time saved**: 30-90 min → 5 min
-
 ```
 Crash during or after scene transition
 │
@@ -346,16 +336,14 @@ Crash during or after scene transition
 │        physicsWorld.contactDelegate = nil
 │        // Remove any NotificationCenter observers
 │
-├─ Crash in didMove(to:) of new scene?
-│   ├─ Accessing view before it's available
-│   ├─ Force-unwrapping optional that's nil during init
-│   └─ FIX: Use guard let view = self.view in didMove(to:)
+├─ Crash while setting up the new scene?
+│   ├─ self.view is nil in init and sceneDidLoad(), so unwrapping it crashes
+│   └─ FIX: Move code that needs the view into didMove(to:), where it is set
 │
 ├─ Memory spike during transition?
 │   ├─ Both scenes exist simultaneously during transition animation
 │   ├─ For large scenes, this doubles memory usage
-│   └─ FIX: Preload textures, reduce scene size, or use .fade transition
-│        (fade briefly shows neither scene, reducing peak memory)
+│   └─ FIX: Preload textures, reduce scene size
 │
 ├─ Nodes from old scene appearing in new scene?
 │   ├─ node.move(toParent:) during transition
@@ -371,14 +359,14 @@ Crash during or after scene transition
 
 ## Common Mistakes
 
-These mistakes cause the majority of SpriteKit issues. Check these first before diving into symptom trees.
+Check these first before diving into symptom trees.
 
 1. **Leaving default bitmasks** — `collisionBitMask` defaults to `0xFFFFFFFF` (collides with everything). Always set all three masks explicitly.
 2. **Forgetting `contactTestBitMask`** — Defaults to `0x00000000`. Contacts never fire without setting this.
-3. **Forgetting `physicsWorld.contactDelegate = self`** — Fixes ~30% of contact issues on its own.
-4. **Using SKShapeNode for gameplay** — Each instance = 1 draw call. Pre-render to texture with `view.texture(from:)`.
-5. **Leaving `ignoresSiblingOrder = false`** — This is the batching lever. Without `view.ignoresSiblingOrder = true`, SpriteKit can't reorder same-texture sprites, so an atlas batches nothing and `showsDrawCount` stays high.
-6. **Mutating the node tree inside `didBegin(contact:)`** — Removing a body mid-resolution drops sibling callbacks or crashes. Flag in `didBegin`, reap in `update(_:)`.
+3. **Forgetting `physicsWorld.contactDelegate = self`** — Without it, `didBegin(_:)` is never called, whatever the bitmasks say.
+4. **Using SKShapeNode for gameplay** — Each instance = 1–4 draw calls. Pre-render to texture with `view.texture(from:)`.
+5. **Leaving `ignoresSiblingOrder = false`** — This is the batching lever. Without `view.ignoresSiblingOrder = true`, overlapping sprites at the same `zPosition` render in tree order and can't share a draw call, even from one atlas, so `showsDrawCount` stays high.
+6. **Mutating the node tree inside `didBegin(_:)`** — A removed node can be nil in the same frame's later callbacks, and Apple calls changing bodies there undefined. Flag in `didBegin`, reap in `update(_:)`.
 7. **SKAction.move on physics bodies** — Actions override physics, causing jitter and missed collisions. Use forces/impulses.
 8. **Strong self in action closures** — `SKAction.run { self.foo() }` in `repeatForever` creates retain cycles. Use `[weak self]`, and run with `withKey:` so the loop stays removable.
 9. **Not removing offscreen nodes** — Node count climbs silently, degrading performance.
@@ -391,8 +379,8 @@ These mistakes cause the majority of SpriteKit issues. Check these first before 
 | Symptom | First Check | Most Likely Cause |
 |---------|------------|-------------------|
 | Contacts don't fire | `contactDelegate` set? | Missing `contactTestBitMask` |
-| Crash on collision | Mutating nodes in `didBegin`? | Reap in `update(_:)`, not mid-contact |
-| Tunneling | Object speed vs wall thickness | Missing `usesPreciseCollisionDetection` |
+| Crash on collision | Force-unwrapping `contact.bodyA.node`? | An earlier callback removed the node; remove nodes in `update(_:)` instead |
+| Tunneling | Can the target move? | Movable: missing `usesPreciseCollisionDetection`. Static: several fast hits in one frame, or an `SKAction` move |
 | `showsDrawCount` > ~50 | `ignoresSiblingOrder = true`? | Batching lever off, or SKShapeNode/no atlas |
 | `showsNodeCount` climbing | Removing offscreen nodes? | Nodes created but never culled/pooled |
 | Touches broken | `isUserInteractionEnabled`? | Default is `false` on non-scene nodes |

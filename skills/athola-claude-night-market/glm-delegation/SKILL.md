@@ -1,6 +1,6 @@
 ---
 name: glm-delegation
-description: Delegates tasks to Z.ai GLM-5.x via the stock claude binary and an endpoint swap. Use when delegation-core selects GLM or a 1M-token context is needed.
+description: Delegates to Z.ai GLM-5.x via the claude binary and an endpoint swap. Use when delegation-core selects GLM or 1M-token context is needed.
 alwaysApply: false
 category: delegation-implementation
 tags:
@@ -33,6 +33,10 @@ endpoint, so the stock `claude` binary reaches GLM by changing two
 environment variables and nothing else. This is the endpoint-swap
 archetype: the redirection is environment, never argv.
 
+The `claude` binary is only the transport here. GLM does the work, and
+any host agent can delegate to it this way, whether or not the host is
+Claude Code.
+
 GLM-5.3 was released on 2026-08-14 and claims a large coding gain over
 GLM-5.2 from post-training alone.
 
@@ -41,7 +45,7 @@ GLM-5.2 from post-training alone.
 - `delegation-core` selected `glm` for the task
 - A 1M-token context is wanted through `glm-5.3[1m]`
 - A GLM Coding Plan subscription should absorb the work instead of the
-  Anthropic quota
+  host agent's own quota
 
 ## When NOT To Use
 
@@ -53,7 +57,7 @@ GLM-5.2 from post-training alone.
 
 ### Installation
 
-Only the stock Claude Code binary is needed:
+Only the stock Claude Code binary is needed, as the transport:
 
 ```bash
 npm install -g @anthropic-ai/claude-code

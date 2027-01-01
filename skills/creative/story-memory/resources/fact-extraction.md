@@ -16,7 +16,8 @@ Common categories to look for, but don't treat as exhaustive:
 - Terminology evidence: new or changed usage for magic, factions, places, customs, relationships, titles, invented words, or recurring in-world phrases
 - Anything else the chapter establishes that future agents would need to know to stay consistent
 
-If something the chapter establishes doesn't fit the common categories but still feels load-bearing, capture it anyway. Closed taxonomies lose information.
+If something the chapter establishes doesn't fit the common categories but still
+feels load-bearing, capture it anyway.
 
 ## Writing to the KB
 
@@ -31,7 +32,7 @@ Check for conflicts between what the chapter establishes and what's already in t
 Entries are compressed, annotated, factual. "The protagonist learned that the
 mentor's secret project started three years before her arrival [Ch. 7]" is
 specific, sourced, factual. Treat vocab cautiously: update existing vocab
-entries only when the canonical term is already settled. Otherwise report
+entries only when the author has chosen the canonical term. Otherwise report
 candidate terms, aliases actually used, and chapter sources for the author to
-ratify. Future agents read these to maintain continuity; vague
+choose. Future agents read these to maintain continuity; vague
 entries create vague continuity.

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `helius-cursor/skills/dflow` from https://github.com/helius-labs/core-ai
-at commit fdd6311cd487812a26aebe14865388d936f520c0 (2026-11-15), under the MIT licence.
+at commit a9d690edaa1b42bd77036e463b1225cc2ded8139 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Helius Labs
 

@@ -3,8 +3,6 @@
 
 **Scope**: This skill covers the Now Playing template API mechanics only — configuring buttons, customizing playback controls, and sports mode metadata. For CarPlay app design principles, category selection, the 7 Universal Guidelines, entitlement review, and per-category design rules, **see `carplay-hig.md` first**.
 
-**Time cost**: 15-20 minutes if `MPNowPlayingInfoCenter` is already wired up.
-
 ## Key Insight
 
 **CarPlay reuses the same `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` as the Lock Screen and Control Center.** If your Now Playing integration works on iOS, it automatically renders in CarPlay — no CarPlay-specific metadata needed for the basic case. On 27, an app using the NowPlaying framework feeds CarPlay from its `MediaSession` the same way; never add `MPNowPlayingInfoCenter` or `MPRemoteCommandCenter` calls for CarPlay alongside it — undefined behavior.
@@ -17,7 +15,7 @@
 
 The CarPlay-specific code below customizes template buttons and adds sports mode metadata.
 
-## CPNowPlayingTemplate Customization (iOS 14+)
+## CPNowPlayingTemplate Customization
 
 For custom playback controls beyond standard play/pause/skip:
 
@@ -58,11 +56,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, CPTemplateApplicationSc
 }
 ```
 
-Source: *CarPlay Developer Guide*, Jun 2026, p.33.
+Source: *CarPlay Developer Guide*, Oct 2026, p.34.
 
-## Sports Mode (iOS 18.4+)
+## Sports Mode
 
-The Now Playing template supports a **sports mode** for apps that stream live or pre-recorded sporting events. Sports mode augments standard Now Playing metadata (playback controls, state, elapsed time) with team images, scores, a countdown/count-up clock, standings, and possession indicators. Source: *CarPlay Developer Guide*, Jun 2026, p.22.
+The Now Playing template supports a **sports mode** for apps that stream live or pre-recorded sporting events. Sports mode augments standard Now Playing metadata (playback controls, state, elapsed time) with team images, scores, a countdown/count-up clock, standings, and possession indicators. Source: *CarPlay Developer Guide*, Oct 2026, p.23.
 
 "If your app is capable of showing sports scores, you can populate your app's existing now playing template with additional text and images to represent scores for any sport that involves 2 teams."
 
@@ -113,50 +111,41 @@ CarPlay audio apps require both a background mode and the CarPlay audio entitlem
 <true/>
 ```
 
-**The entitlement is not automatic.** You request it at [developer.apple.com/carplay](https://developer.apple.com/carplay) and Apple reviews your app before granting it. The older `com.apple.developer.playable-content` entitlement (which paired with the `MPPlayableContent` APIs) is deprecated; apps supporting only that path on iOS 14+ still run but cannot customize the CarPlay UI. Source: *CarPlay Developer Guide*, Jun 2026, p.12, p.67.
+**The entitlement is not automatic.** You request it at [developer.apple.com/carplay](https://developer.apple.com/carplay) and Apple reviews your app before granting it. The older `com.apple.developer.playable-content` entitlement (which paired with the `MPPlayableContent` APIs) is deprecated; apps supporting only that path still run but cannot customize the CarPlay UI. Source: *CarPlay Developer Guide*, Oct 2026, p.13, p.68.
 
 See `carplay-hig.md` for the full entitlement request flow and what Apple reviews.
 
 ## CarPlay-Specific Gotchas
 
-| Issue | Cause | Fix | Time |
-|---|---|---|---|
-| CarPlay doesn't show app | Missing entitlement or entitlement not yet granted by Apple | Verify `com.apple.developer.carplay-audio` is in your profile; request via developer.apple.com/carplay if missing | 5 min (once approved) |
-| Now Playing blank in CarPlay | No metadata published | Same fix as Lock Screen — MediaPlayer apps populate `nowPlayingInfo` with `MPMediaItemPropertyTitle`, `…PropertyArtist`, artwork, playback rate; NowPlaying-framework apps return `content` from the `MediaSession` model | 10 min |
-| Custom buttons don't appear | Configured after `pushTemplate` | Configure at `templateApplicationScene(_:didConnect:)` | 5 min |
-| Buttons work on device, not CarPlay simulator | Debugger attachment interferes with audio session activation | Test without debugger attached (run from Xcode, detach, re-connect in CarPlay Simulator) | 1 min |
-| Album art missing | `MPMediaItemArtwork` not configured for the right size | Set artwork via `MPMediaItemArtwork(boundsSize:requestHandler:)` and return a scaled `UIImage` | 15 min |
-| Sports mode not rendering | Template still in standard mode | Set sports mode metadata via `CPNowPlayingTemplate.shared` update path (iOS 18.4+) | 5 min |
+| Issue | Cause | Fix |
+|---|---|---|
+| CarPlay doesn't show app | Missing entitlement or entitlement not yet granted by Apple | Verify `com.apple.developer.carplay-audio` is in your profile; request via developer.apple.com/carplay if missing |
+| Now Playing blank in CarPlay | No metadata published | Same fix as Lock Screen — MediaPlayer apps populate `nowPlayingInfo` with `MPMediaItemPropertyTitle`, `…PropertyArtist`, artwork, playback rate; NowPlaying-framework apps return `content` from the `MediaSession` model |
+| Custom buttons don't appear | Configured after `pushTemplate` | Configure at `templateApplicationScene(_:didConnect:)` |
+| Album art missing | `MPMediaItemArtwork` not configured for the right size | Set artwork via `MPMediaItemArtwork(boundsSize:requestHandler:)` and return a scaled `UIImage` |
+| Sports mode not rendering | Template still in standard mode | Assign a `CPNowPlayingModeSports` to `CPNowPlayingTemplate.shared.nowPlayingMode`; assign a new one to update scores or the clock |
 
 ## Testing CarPlay
 
-**Xcode Simulator (Xcode 12–26):**
-
-1. Simulator menu → I/O → External Displays → CarPlay.
-   Xcode 27 ships no `Simulator.app` and exposes no device-free CarPlay display: neither Device Hub nor `simctl` offers one
-   (verified against 27.1); use CarPlay Simulator (below) with an iPhone
-2. Tap CarPlay display
-3. Find your app in the Audio section
-4. Run without debugger attached for reliable testing (debugger interference is the most common cause of "works on device, not simulator")
-
 **CarPlay Simulator:**
 
-More faithful than Xcode Simulator — includes screen sizes, dark mode signaling, and instrument cluster scenarios. The standalone Mac app is in *Additional Tools for Xcode* (Xcode → Open Developer Tool → More Developer Tools…, Hardware folder). Source: *CarPlay Developer Guide*, Jun 2026, p.8.
+Includes screen sizes, dark mode signaling, and instrument cluster scenarios. In Device Hub, connect and select the iPhone, then choose **CarPlay Simulator** from the **Device** menu; or use the standalone Mac app in the Hardware folder of *Additional Tools for Xcode* (developer.apple.com/download/all). Source: *CarPlay Developer Guide*, Oct 2026, p.9.
 
-On Xcode 27 it is also built in: open it from Device Hub's **CarPlay Simulator** menu item. Both need a physical iPhone connected to the Mac, and neither can drive a simulator (verified against Xcode 27.1).
+Both need a physical iPhone connected to the Mac, and neither can drive a simulator (verified against Xcode 27.3). There is no device-free CarPlay display: neither Device Hub nor `simctl` offers one.
+
+Then launch your app from the CarPlay Home Screen and work through the checklist below.
 
 **Real vehicle:**
 
-Required for features Simulator can't reproduce — iPhone-locked behavior, actual FM radio interruption, Siri interactions, instrument cluster displays. Test with iPhone locked (most CarPlay use is locked-screen).
+Required for what only a car shows — the vehicle's own audio interruptions (such as FM radio), Siri in the car, and the car's own instrument cluster hardware. Test with iPhone locked (most CarPlay use is locked-screen).
 
 ## Verification Checklist
 
-- [ ] App appears in CarPlay Audio section (entitlement in provisioning profile)
+- [ ] App appears on the CarPlay Home Screen (entitlement in provisioning profile)
 - [ ] Now Playing shows correct title, artist, and artwork
 - [ ] Play/pause/skip buttons respond
 - [ ] Custom buttons (if any) appear and respond
 - [ ] Works when iPhone is locked (test with passcode set)
-- [ ] Tested both with and without Xcode debugger attached
 - [ ] Sports mode renders correctly (if your app uses it) — clock counts correctly, L/R slots populate
 - [ ] HIG compliance review complete — see `carplay-hig.md` expert review checklist
 
@@ -164,7 +153,7 @@ Required for features Simulator can't reproduce — iPhone-locked behavior, actu
 
 **Primary sources:**
 
-- *CarPlay Developer Guide*, Jun 2026 — p.12 (entitlements), p.22 (sports mode), p.33 (Now Playing template code)
+- *CarPlay Developer Guide*, Oct 2026 — p.13 (entitlements), p.23 (sports mode), p.34 (Now Playing template code)
 - *CarPlay Audio App Programming Guide*, March 2017 — legacy MediaPlayer path, still useful for iPhone-locked data access limits
 
 **Related Axiom skills:**
@@ -176,5 +165,5 @@ Required for features Simulator can't reproduce — iPhone-locked behavior, actu
 
 **WWDC:**
 
-- WWDC18-213 "CarPlay Audio and Navigation Apps" — MPPlayableContent origins, now-deprecated flow
+- WWDC18-213 "CarPlay Audio and Navigation Apps" — MPPlayableContent improvements in iOS 12, now a deprecated path
 - WWDC20-10635 "Accelerate your app with CarPlay" — CarPlay framework audio app patterns

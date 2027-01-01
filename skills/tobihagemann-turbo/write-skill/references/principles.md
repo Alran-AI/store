@@ -8,6 +8,8 @@ Foundational decisions that apply to every skill: what to include, what to leave
 - Delete Sentences That Change Nothing
 - Skill Files Are Instructions, Not Documentation
 - Retire the Guardrail a New Rule Makes Unreachable
+- Fix the Reading Side of a Misread Artifact First
+- Add a Tool Fallback Only Where the Skill Must Work Without the Tool
 - Set Appropriate Degrees of Freedom
 - Test with All Models You Plan to Use
 
@@ -65,6 +67,14 @@ Run the check at the moment a rule is added or changed rather than as a later cl
 The tell is a change that removes the condition rather than discouraging it: the harness no longer exposes the mode, the interface no longer accepts the input, or the new rule strips the precondition the guardrail needs, leaving it nothing to fire on in any run that follows the rule.
 
 Keep the guardrail when the condition survives the rule. A prohibition constrains what the agent should do without removing what it can do, so anything guarding against the agent's own drift stays, as does every fallback for a cause the rule does not reach: harness errors, unavailable tools, and the divergences a project records deliberately.
+
+## Fix the Reading Side of a Misread Artifact First
+
+When a skill misreads an artifact another skill wrote, check whether a rule in the reading skill alone handles the artifacts that exist today. When it does, stop there. Add a rule to the writing skill only when the reading rule depends on structure the artifact does not carry yet. A matching rule on the other side for symmetry adds drafting work and prevents nothing.
+
+## Add a Tool Fallback Only Where the Skill Must Work Without the Tool
+
+Name a tool directly and write the instruction as if the tool is there. Leave out availability checks and "When <tool> is available, do A. Otherwise, do B." branches where the agent would notice the missing tool and adapt on its own. Write one only where the skill must still work without the tool, such as when it chooses between optional tools or runs where a question cannot reach the user.
 
 ## Set Appropriate Degrees of Freedom
 

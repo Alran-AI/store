@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `.agents/skills/hf-gradio` from https://github.com/gradio-app/gradio
-at commit ec06278ed72e5eb73494a9d171ca851d553dc82a (2026-11-13), under the Apache-2.0 licence.
+at commit 9482133f6e64dfa87af9af30e16c01a877c60395 (2026-12-17), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

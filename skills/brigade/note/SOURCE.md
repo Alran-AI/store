@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `src/brigade/templates/skills/note` from https://github.com/escoffier-labs/brigade
-at commit abe424ceaa46a500cdc5725a8387f7304a518204 (2026-11-18), under the MIT licence.
+at commit 67d337d534a01b96646fa48429e3c1b4ad122e76 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 Solomon Neas
 

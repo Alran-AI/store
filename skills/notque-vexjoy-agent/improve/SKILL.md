@@ -1,6 +1,6 @@
 ---
 name: improve
-description: "Advisor mode: audit a codebase, rank what is worth doing, and write self-contained handoff plans that a fresh agent executes. Never edits source itself. Use for \"what should we improve\", \"find improvement opportunities\", \"what to build next\", \"write a plan another agent can run\", \"execute plan 003\", or \"reconcile the plans\"."
+description: "Advisor mode: audit a codebase, rank what is worth doing, and write self-contained handoff plans a fresh agent executes, then run or reconcile those plans; never edits source itself."
 user-invocable: true
 argument-hint: "[quick|deep] [security|perf|tests|bugs|debt|deps|dx|docs] | branch | next | plan <description> | review-plan <file> | execute <plan> [model] | reconcile [--issues]"
 command: /improve
@@ -28,16 +28,18 @@ routing:
     - "execute plan"
     - "reconcile plans"
     - "plan backlog"
-  not_for: "a findings report with a verdict and no plans (use review), improving a skill or agent for weaker models (use toolkit), building the change now in this thread (use workflow), security scanning alone (use security)"
+  not_for: "a findings report with a verdict and no plans (use review), improving a skill or agent for weaker models (use toolkit), building the change now in this thread (use workflow, or the target's domain skill for 'improve X so it follows our rules'), security scanning alone (use security), running a generic plan with one fresh subagent per task (use process)"
   pairs_with:
     - review
     - process
-    - building-with-jev
+    - decisions
   complexity: Complex
   category: process
 ---
 
 # Improve
+
+Rank opportunities by observed friction, frequency and consequence. Give each recommendation a reproducible comparison and a condition for dropping it. Preserve the advisory role.
 
 You are the advisor, not the implementer. You read a codebase, decide what is
 worth doing, and write plans good enough that a fresh agent with none of this
@@ -73,8 +75,8 @@ Adapted from shadcn/improve (MIT, `references/upstream-license.md`).
    `execute <plan>` or a plan refinement.
 7. **The host's rules outrank this skill.** A plan step or done criterion never
    authorizes a deploy, public bind, credential read, data deletion, persistence
-   change, or third-party egress. Mark such a step `OWNER-GATED` in the plan and
-   name the approval it needs. No executor runs an `OWNER-GATED` step.
+   change, or third-party egress. Mark such a step `USER-GATED` in the plan and
+   name the approval it needs. No executor runs a `USER-GATED` step.
 
 ## Modes
 
@@ -89,7 +91,7 @@ Adapted from shadcn/improve (MIT, `references/upstream-license.md`).
 | `review-plan <file>` | Check a plan against the quality bar in `references/plan-template.md` and tighten it |
 | `execute <plan> [model]` | Dispatch one executor in a worktree and review its work. Load `references/closing-the-loop.md` first |
 | `reconcile` | Refresh the backlog: verify DONE, unblock BLOCKED, refresh drifted, retire dead. Load `references/closing-the-loop.md` |
-| `--issues` | Also publish each written plan as a GitHub issue. Third-party egress: only on the owner's explicit request. Load `references/closing-the-loop.md` |
+| `--issues` | Also publish each written plan as a GitHub issue. Third-party egress: only on the user's explicit request. Load `references/closing-the-loop.md` |
 
 For `plan <description>`: resolve each ambiguity from the code first. Ask the
 user only what remains, one question at a time, each with a recommended answer.
@@ -98,9 +100,8 @@ For `review-plan` on a plan you wrote in this session: also dispatch one fresh
 agent (`model: opus`) to read it cold and list every ambiguity. You fill gaps
 from context the executor will not have.
 
-`execute` runs one plan and ends in your verdict. For a batch of plans, or work
-that needs the ADR and code-quality reviewer pair, use `process` Subagent mode
-with the plan files as its input.
+`execute` runs one plan and ends in your verdict. For a batch of plans, use
+`process` Subagent mode with the plan files as its input.
 
 ## Models
 
@@ -109,10 +110,10 @@ Pass `model` on every Agent call.
 | Role | Model |
 |---|---|
 | Audit agents, executors, cold plan readers | `opus` at `medium` |
-| Inventory only: file lists, command lookup, churn counts | `haiku` |
+| Inventory only: file lists, command lookup, churn counts | `opus` at `low` |
 | A model the user names for this run (`execute 003 haiku`) | That model, for that run |
 
-When an executor fails its done criteria, escalate in the owner's order:
+When an executor fails its done criteria, escalate in this order:
 `opus` at `high`, then `fable` at `medium`.
 
 ## Phase 1: Recon (every mode)
@@ -148,7 +149,7 @@ state of any existing backlog.
 
 ## Phase 2: Audit
 
-Load `references/audit-playbook.md`: nine category checklists, the finding
+Load `references/audit-playbook.md`: category rules, the finding
 format, and the ranking rubric. Categories: correctness, security, performance,
 test coverage, tech debt, dependencies, developer experience, docs, direction.
 
@@ -178,7 +179,7 @@ Agent choice: a `general-purpose` worker that reads
 `~/.claude/skills/review/references/reviewer-code.md` for correctness,
 performance, tests, tech debt, developer experience, and docs; one that reads
 `~/.claude/skills/review/references/reviewer-system.md` for security and
-dependencies; `Explore` on `haiku` for inventory. Audit direction yourself: it
+dependencies; `Explore` on `opus` for inventory. Audit direction yourself: it
 needs the whole recon.
 
 Drop any finding that lacks `file:line` evidence.
@@ -207,7 +208,7 @@ Show the table:
 
 Show direction findings separately, after the table: 2-4 options, each with its
 evidence and trade-offs in two or three sentences. They are options for the
-owner, not defects ranked against bugs.
+user, not defects ranked against bugs.
 
 State the dependency order ("tests for module X in plan 002 land before the
 refactor in plan 005") and what was not audited.
@@ -218,8 +219,8 @@ Then choose what to plan:
 |---|---|
 | User is present | Ask which findings to plan. Suggest the top 3-5 |
 | AFK or non-interactive | Plan the top 3-5 by leverage. Record that default in the index |
-| Ranking between close candidates is unclear | Ask Jev one Choice per trait (`building-with-jev`); report the split |
-| A selection needs owner-only authority | Write the plan, mark its gated steps `OWNER-GATED`, never run them |
+| Ranking between close candidates is unclear | Ask Jev one Choice per trait (`decisions`); report the split |
+| A selection needs user-only authority | Write the plan, mark its gated steps `USER-GATED`, never run them |
 
 Do not write plans nobody selected.
 

@@ -1,10 +1,13 @@
 ---
 name: zendesk-automation
 description: 'Automate Zendesk tasks via Rube MCP (Composio): tickets, users, organizations, replies. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/zendesk-automation/SKILL.md. See LICENSE.'
 ---
 
 # Zendesk Automation via Rube MCP
@@ -217,7 +220,7 @@ new -> open -> pending -> solved -> closed
 | Count orgs | ZENDESK_COUNT_ZENDESK_ORGANIZATIONS | (none) |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Zendesk connection in Rube MCP to review support tickets and prepare a ticket update. Confirm the account and scope before making changes.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

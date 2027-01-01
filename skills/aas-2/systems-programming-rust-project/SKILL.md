@@ -4,6 +4,9 @@ description: "You are a Rust project architecture expert specializing in scaffol
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/systems-programming-rust-project/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 # Rust Project Scaffolding
@@ -443,7 +446,7 @@ cognitive-complexity-threshold = 30
 5. **Documentation**: README and code documentation
 6. **Development Tools**: Makefile, clippy/rustfmt configs
 
-Focus on creating idiomatic Rust projects with strong type safety, proper error handling, and comprehensive testing setup.
+Focus on creating idiomatic Rust projects with strong type safety, proper error handling, and comprehensive testing setup. For Axum HTTP routing, extractor ordering, and Tower middleware testing, see [Axum Development](https://github.com/sickn33/agentic-awesome-skills/blob/main/skills/axum-development/SKILL.md).
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

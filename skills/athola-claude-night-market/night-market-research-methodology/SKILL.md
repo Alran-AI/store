@@ -3,7 +3,7 @@ name: night-market-research-methodology
 description: "Turn hunches into accepted results: worthiness score, evidence bar, research-to-rules. Use when vetting ideas. Not for QA; use night-market-validation-and-qa."
 ---
 
-# Night Market Research Methodology
+# Night Market Flow Research Methodology
 
 The discipline that turns a hunch into an accepted result in this
 repo. An "accepted result" is a change that survived the evidence bar
@@ -32,7 +32,7 @@ tests.
 
 3. **Survive assigned adversarial refutation.** Assign a reviewer or
    agent whose explicit job is to break the claim. Use
-   `Skill(attune:war-room)` for hard-to-reverse decisions and
+   `Skill(attune:war-room-playbook)` for hard-to-reverse decisions and
    `Skill(imbue:rigorous-reasoning)` to counter agreement bias. A
    claim nobody tried to break is unproven.
 
@@ -47,6 +47,12 @@ Corollary from verifier-integrity: a green check proves the code
 satisfies the spec as written. It cannot prove the spec says what you
 meant, and it proves nothing if the check cannot fail. Validate the
 spec separately from the code, and mutation-test the check itself.
+
+A claim that skills help or hurt task success has its own bar, in
+`plugins/abstract/skills/scaffolding-audit/modules/benchmark-evidence.md`:
+paired tasks, repository-clustered intervals, a multiple-comparison
+correction, and non-inferiority for "no harm". The Superpowers
+replication in `benchmarks/superpowers_replication/` is the worked case.
 
 ## Idea lifecycle
 
@@ -105,7 +111,7 @@ mechanism. Permit voluntary use." A documented no is a valid result.
 
 ## The research-to-rules pipeline
 
-1. Run multi-channel research (`Skill(tome:research)` or manual) into
+1. Run multi-channel research (`Skill(tome:research-playbook)` or manual) into
    a dated synthesis at `docs/research/YYYY-MM-DD-<topic>.md`. Match
    the shape of the existing docs: Thesis, What the evidence says,
    solution pattern, Mapping to the night-market ecosystem, Evidence
@@ -231,7 +237,7 @@ does not exist:
 
 ```bash
 gh api graphql -f query='query {
-  repository(owner: "athola", name: "claude-night-market") {
+  repository(owner: "athola", name: "night-market-flow") {
     discussion(number: 449) { title body }
   }
 }'

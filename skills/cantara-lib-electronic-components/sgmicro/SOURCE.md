@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `.claude/skills/manufacturers/sgmicro` from https://github.com/Cantara/lib-electronic-components
-at commit 9f3633c5216a084a5c9e7850ca50778ff2912ecd (2026-11-02), under the Apache-2.0 licence.
+at commit 3a3e0acda1eb2cd64968dc9371514a13de8e23ed (2026-12-22), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

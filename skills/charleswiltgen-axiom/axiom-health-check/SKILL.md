@@ -15,7 +15,7 @@ Skip: `*Tests.swift`, `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*
 
 ## Phase 0: Determine Audit Scope and User Intent
 
-Before anything else, parse the launch prompt for three optional blocks emitted by the `axiom-health-check` command:
+Before anything else, parse the launch prompt for four optional blocks emitted by the `axiom-health-check` command:
 
 ### `DIFF SCOPE` block
 
@@ -31,6 +31,18 @@ Determines the audit's file universe:
 
 - **Full audit (default).** No `DIFF SCOPE` block. Phase 1 globs the whole project; Phase 2 lets each auditor scan freely; Phase 4 reports "Scope: full project audit."
 - **Diff-scoped audit.** A `DIFF SCOPE` block is present. The provided file list is the universe — Phase 1 uses it directly (no Glob), Phase 2 forwards it to every auditor as a hard constraint, and Phase 4 declares the scope in the report header.
+
+### `COMPILER DIAGNOSTICS` block
+
+```
+COMPILER DIAGNOSTICS
+Scheme: <scheme> | Destination: <destination> | Build status: <succeeded|failed>
+Flags: -strict-concurrency=complete
+Diagnostics (N):
+<file>:<line> [<issueType>] <message>
+```
+
+or the single line `COMPILER DIAGNOSTICS: unavailable (<reason>)`. Keep the block as received, apart from the diff-scope filter below; Phase 2 forwards it to concurrency-auditor, which uses it in place of its grep patterns for the questions the compiler answers. Don't interpret the diagnostics yourself. In diff-scoped mode, keep only the diagnostic lines whose file is in the `DIFF SCOPE` list, and update `N`. If the lane was unavailable, say so in the user-facing summary.
 
 ### `EXCLUSIONS` line
 
@@ -48,7 +60,7 @@ Emphasis affects **ordering and highlighting, never inclusion or exclusion**:
 
 If no `USER EMPHASIS` block is present, fall back to severity-only ordering.
 
-Record the mode (full vs diff-scoped), scope metadata (base ref, merge-base SHA, file list, count), exclusions, and emphasis text. Subsequent phases reference this.
+Record the mode (full vs diff-scoped), scope metadata (base ref, merge-base SHA, file list, count), the compiler-diagnostics block if any, exclusions, and emphasis text. Subsequent phases reference this.
 
 ## Phase 1: Detect Which Auditors to Run
 
@@ -67,39 +79,39 @@ These auditors apply to every iOS project:
 |---------|--------|
 | memory-auditor | Memory leaks affect all apps |
 | security-privacy-scanner | Privacy compliance is mandatory |
-| accessibility-auditor | Accessibility is required for App Store |
+| accessibility-auditor | No App Store guideline requires it, but every app has users who depend on it |
 | swift-performance-analyzer | Performance affects all apps |
 | modernization-helper | Deprecated API detection |
 | codable-auditor | Serialization issues are universal |
 
 ### Conditional (grep for signals)
 
-Run these only when their framework signals are present in the codebase:
+Run these only when their framework signals are present in the codebase. Each code signal is a Grep regex, so parentheses are escaped; file names and Glob patterns say where to search instead:
 
 | Signal (grep pattern) | Auditor |
 |----------------------|---------|
 | `import SwiftUI` | swiftui-performance-analyzer, swiftui-architecture-auditor, swiftui-layout-auditor, swiftui-nav-auditor |
 | `import SwiftData` or `@Model` | swiftdata-auditor |
-| `import CoreData` or `.xcdatamodeld` exists | core-data-auditor |
+| `import CoreData`, or a file under a `.xcdatamodeld` bundle (Glob `**/*.xcdatamodeld/**`) | core-data-auditor |
 | `async` or `await` or `actor ` (with trailing space) | concurrency-auditor |
-| `Timer.scheduledTimer` or `CLLocationManager` | energy-auditor |
-| `AVCaptureSession` | camera-auditor |
+| `Timer.scheduledTimer`, `Timer.publish`, `\bTimer\(timeInterval:`, `\bTimer\(fire`, `Task\.sleep`, `DispatchSourceTimer`, `makeTimerSource`, `CADisplayLink`, `CABasicAnimation`, `repeatForever\(`, `options:.*\.repeat`, `TimelineView\(\.animation`, `[sS]ymbolEffect\(`, `[pP]haseAnimator\(`, `[kK]eyframeAnimator\(`, `CLLocationManager`, `CLLocationUpdate`, `CLBackgroundActivitySession`, `AVAudioSession`, `background\(withIdentifier:`, `BGTaskScheduler` or `beginBackgroundTask`, or `UIBackgroundModes` present in a `*.plist`, `project.yml` or `Project.swift` file | energy-auditor |
+| `AVCaptureSession`, `AVCaptureDevice`, `UIImagePickerController`, `AVAudioRecorder`, `\.inputNode`, `requestRecordPermission`, `PHPhotoLibrary`, `PHAsset` or `SavedPhotosAlbum` | camera-auditor |
 | `LanguageModelSession` or `@Generable` | foundation-models-auditor |
-| `import StoreKit` or `Product.products(for:` or `Transaction.updates` | iap-auditor |
-| `@AppIntent(.tool` or `@AppIntent([.tool` or `ToolIntent`, `@Dependency` in a file that also contains `AppIntent`, or a `.skillsbundle` exists | siri-ai-auditor |
+| `import StoreKit` or `Product\.products\(for:` or `Transaction\.updates` | iap-auditor |
+| `import AppIntents`, or a file under a `.skillsbundle` (Glob `**/*.skillsbundle/**`) | siri-ai-auditor |
 | `import SpriteKit` | spritekit-auditor |
-| `NWConnection` or `NetworkConnection` | networking-auditor |
-| `NSUbiquitousKeyValueStore` or `CKContainer` or `CloudKit` | icloud-auditor |
-| `registerMigration` or `DatabaseMigrator` or `ALTER TABLE` | database-schema-auditor |
-| `import GRDB` or `DatabaseQueue` or `DatabasePool` | grdb-performance-auditor |
-| `NSTextLayoutManager` or `TextKit` | textkit-auditor |
-| `UIScreen.main` or `UIApplicationDelegate`, or `UIRequiresFullScreen` present in an Info.plist | resize-auditor |
-| `override func mouseDown`, `nextEvent(matching:` or `- (void)mouseDown:` in a macOS target | touch-auditor |
-| `NavigationStack` or `sheet(` or `TabView` | ux-flow-auditor |
-| `FileManager` or `UserDefaults` or `.documentsDirectory` | storage-auditor |
-| `XCTestCase` or `@Test` or `@Suite` | testing-auditor |
-| `.glassEffect(` or `GlassEffectContainer` or `UIBlurEffect` or `UIVisualEffectView` or `NSVisualEffectView`, or `UIDesignRequiresCompatibility` present in an Info.plist | liquid-glass-auditor |
-| Screenshots folder exists (`Screenshots/` or `marketing/`) | screenshot-validator |
+| `NWConnection`, `NWListener`, `NWBrowser`, `NWPathMonitor`, `NetworkConnection`, `NetworkListener`, `NetworkBrowser`, `SCNetworkReachability`, `CFSocket`, `socket\([AP]F_`, `sendto\(`, `recvfrom\(`, `getStreamsToHost`, `NSStream`, `NSInputStream`, `NSOutputStream`, `CFStreamCreatePair`, `CFReadStream`, `CFWriteStream`, `\bNetService`, `NSNetService`, `getaddrinfo`, `gethostby`, `isReachable` or `"[^"]*\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b` (a hardcoded IP), searched in `*.m`, `*.mm` and `*.h` too | networking-auditor |
+| `NSUbiquitousKeyValueStore`, `CKContainer`, `CloudKit`, `cloudKitDatabase:`, `forUbiquityContainerIdentifier` or `NSMetadataQuery`, or `com\.apple\.developer\.icloud-` or `com\.apple\.developer\.ubiquity-` present in a `*.entitlements`, `project.yml` or `Project.swift` file | icloud-auditor |
+| `registerMigration`, `DatabaseMigrator`, `import SQLite\b` (SQLite.swift), `(?i)CREATE\s+TABLE\b`, `(?i)DROP\s+TABLE\b`, `(?i)ALTER\s+TABLE\b`, or GRDB's `create\(table:`, `drop\(table:` or `alter\(table:` | database-schema-auditor |
+| `import GRDB`, `import SQLiteData`, `DatabaseQueue`, `DatabasePool` or `defaultDatabase\(` | grdb-performance-auditor |
+| `NSTextLayoutManager`, `NSLayoutManager`, `UITextView` or `NSTextView` | textkit-auditor |
+| `UIScreen[. ]main`, `UIApplicationDelegate`, `userInterfaceIdiom`, `UI_USER_INTERFACE_IDIOM`, `interfaceOrientation`, `UIDevice\.current\.orientation`, `UIDevice[. ]currentDevice\]?[. ]orientation`, `OrientationIs[LP]` or `drawableSize`, searched in `*.m`, `*.mm` and `*.h` too, or `UIRequiresFullScreen` present in a `*.plist`, `*.pbxproj`, `project.xcproj`, `*.xcconfig`, `project.yml` or `Project.swift` file (`INFOPLIST_KEY_UIRequiresFullScreen` when it is a build setting) | resize-auditor |
+| `override func mouseDown` or `nextEvent\(matching:` in Swift, or `-[[:space:]]*\(void\)[[:space:]]*mouseDown:` in `*.m`/`*.mm`, in a macOS target | touch-auditor |
+| `NavigationStack`, `NavigationSplitView`, `NavigationView`, `NavigationLink`, `\.navigationDestination\(`, `sheet\(`, `fullScreenCover`, `TabView`, `UITabBarController`, `UINavigationController`, `pushViewController` or `\bpresent\(` | ux-flow-auditor |
+| `FileManager`, `UserDefaults`, `@AppStorage`, `\.write\(to:`, `\.documents?Directory`, `cachesDirectory`, `applicationSupportDirectory`, `temporaryDirectory` or `NSTemporaryDirectory` | storage-auditor |
+| `XCTestCase` or `@Test` or `@Suite`, searched in test files too (`*Tests.swift`, which Files to Exclude skips for every other signal) | testing-auditor |
+| `\.glassEffect\(`, `GlassEffectContainer`, `\.glassBackgroundEffect\(`, `\.buttonStyle\(\.glass`, `\.(prominent)?([cC]lear)?[gG]lass\(\)`, `\.bezelStyle\s*=.*\.glass\b`, `UIGlass`, `NSGlassEffect`, `UIBlurEffect`, `UIVisualEffectView`, `NSVisualEffectView`, `\.ultraThinMaterial`, `\.thinMaterial`, `\.regularMaterial`, `\.thickMaterial`, `\.ultraThickMaterial` or `\(\.bar\b`, or `UIDesignRequiresCompatibility` present in a `*.plist`, `project.yml` or `Project.swift` file | liquid-glass-auditor |
+| A file under `Screenshots/` or `marketing/` | screenshot-validator |
 
 ### User Exclusions
 
@@ -111,8 +123,8 @@ Read each selected auditor's matching local Codex skill below using an available
 
 Choose execution mode from actual host capabilities and delegation policy:
 
-- If delegation is permitted and `spawn_agent` plus completion tools such as `wait_agent` are available, delegate each procedure with its skill path, Phase 0 scope, exclusions, emphasis, and report destination. Use bounded batches within the host's concurrency limit, counting this orchestrator and already running agents. Wait for results and release occupied slots before starting more; never spawn every auditor at once without checking capacity.
-- If delegation is unavailable or prohibited, run the matching skills sequentially in this session, writing each distinct report before the next procedure. Do not invent tools or silently skip audits.
+- If delegation is permitted and `spawn_agent` plus completion tools such as `wait_agent` are available, delegate each procedure with its skill path, Phase 0 scope, exclusions, and emphasis, and have it return its full report; you save the reports in Phase 3. Use bounded batches within the host's concurrency limit, counting this orchestrator and already running agents. Wait for results and release occupied slots before starting more; never spawn every auditor at once without checking capacity.
+- If delegation is unavailable or prohibited, run the matching skills sequentially in this session, saving each distinct report as Phase 3 describes before the next procedure. Do not invent tools or silently skip audits.
 - Preserve the user's requested model and reasoning effort. Otherwise inherit the current model; do not substitute a Claude model label. If the requested model cannot run, report that limitation instead of substituting another model.
 
 Auditor-to-skill mapping:
@@ -149,10 +161,7 @@ Auditor-to-skill mapping:
 - `touch-auditor` → `axiom-audit-touch` (`../axiom-audit-touch/SKILL.md`)
 - `ux-flow-auditor` → `axiom-audit-ux-flow` (`../axiom-audit-ux-flow/SKILL.md`)
 
-Today's date tag for filenames: use ISO format `YYYY-MM-DD`.
-
-Tell each auditor agent to write its output to: `scratch/health-check-{area}-{date}.md`
-where `{area}` is the auditor name (e.g., `memory`, `accessibility`, `concurrency`).
+If screenshot-validator is selected, put the matched `Screenshots/` or `marketing/` folder path in its prompt. It doesn't proceed without a path, and a subagent can't ask the user for one.
 
 **If diff-scoped (Phase 0)**, prepend a scope block to every auditor's launch prompt verbatim:
 
@@ -165,6 +174,8 @@ Files (N):
 
 The file list is the same one from Phase 0. Auditors will narrow their Glob accordingly, which is the entire reason this mode is fast — no wasted scan of unchanged files.
 
+**If Phase 0 recorded a `COMPILER DIAGNOSTICS` block** (or its `unavailable` line), append it to concurrency-auditor's launch prompt. No other auditor reads it. If concurrency-auditor isn't in the run list, say in the report that the compiler lane's diagnostics went unused.
+
 While auditors run, inform the user:
 - Audit scope (full vs `diff vs <base>`, plus file count if diff-scoped)
 - How many auditors were launched
@@ -175,9 +186,9 @@ While auditors run, inform the user:
 
 After all auditors complete:
 
-1. Collect each delegated result using the available completion tools, or collect each sequential procedure's summary. Wait for all selected audits to finish or have a recorded failure before proceeding. A failure or unavailable capability is not a passed audit.
-2. Read each `scratch/health-check-*-{date}.md` file
-3. Parse findings — look for file:line references and severity levels
+1. Collect each delegated result using the available completion tools, or collect each sequential procedure's full report. Wait for all selected audits to finish or have a recorded failure before proceeding. A failure or unavailable capability is not a passed audit.
+2. Write each returned report in full to `scratch/health-check-{area}-{date}.md`: copy its text as returned, without any hand-back wrapper, and don't shorten or summarize it, because the unified report is the summary and nobody else sees the auditor's text. Here, `{area}` is the auditor name (e.g., `memory`, `accessibility`, `concurrency`) and `{date}` is today in ISO format (`YYYY-MM-DD`). List an auditor that returned no result as not completed, never as clean
+3. Parse findings in the returned reports — look for file:line references and severity levels
 4. Identify duplicate file:line references across multiple auditor reports
 5. Merge duplicates: keep all domain tags (e.g., "memory + concurrency") and the highest severity
 

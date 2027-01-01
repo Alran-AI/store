@@ -13,7 +13,7 @@ license: MIT
 >
 > Available here: `skills/liquid-glass-auditor.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -51,7 +51,7 @@ digraph design {
     what -> "skills/liquid-glass.md" [label="Liquid Glass effects,\nmigrate from blur,\nRegular vs Clear,\nopt-out key"];
     what -> "skills/liquid-glass-ref.md" [label="app-wide Liquid Glass plan,\nplatform differences"];
     what -> "skills/sf-symbols.md" [label="rendering mode choice,\nsymbol effects/animations,\ncustom symbols"];
-    what -> "skills/sf-symbols-ref.md" [label="SF Symbols API syntax,\nUIKit equivalents,\navailability matrix"];
+    what -> "skills/sf-symbols-ref.md" [label="SF Symbols API syntax,\nUIKit equivalents"];
     what -> "skills/typography-ref.md" [label="font selection,\nDynamic Type,\ntext styles, tracking"];
     what -> "skills/app-composition.md" [label="@main entry point,\nauth flow, root view,\nscene lifecycle"];
 }
@@ -70,11 +70,11 @@ digraph design {
 6. SwiftUI view implementation? → `/skill axiom-swiftui`
 7. TextKit / rich text editing / Writing Tools? → `/skill axiom-uikit`
 8. Accessibility compliance (VoiceOver, contrast, touch targets)? → `/skill axiom-accessibility`
-9. Audit UI for Liquid Glass adoption? → liquid-glass-auditor (Agent — surfaces migration opportunities AND adoption-completeness gaps: variant discipline, nesting hygiene, unstyled pre-26 fallbacks, semantic toolbar placement, the `UIDesignRequiresCompatibility` opt-out, accessibility re-check; scores ADOPTED / PARTIAL / NOT ADOPTED)
+9. Audit UI for Liquid Glass adoption? → liquid-glass-auditor (Agent — surfaces migration opportunities AND adoption-completeness gaps: variant discipline, nesting hygiene, semantic toolbar placement, the `UIDesignRequiresCompatibility` opt-out, accessibility re-check; scores ADOPTED / PARTIAL / NOT ADOPTED)
 10. CarPlay app design, categories, driver-distraction rules? → `/skill axiom-media` (carplay-hig.md)
 
 #### Platform-specific HIG
-- watchOS design (glanceable UI, watchOS 10 navigation) → See axiom-watchos (skills/design-for-watchos.md)
+- watchOS design (glanceable UI, vertical-page navigation) → See axiom-watchos (skills/design-for-watchos.md)
 
 ## Conflict Resolution
 
@@ -97,7 +97,7 @@ digraph design {
 **design vs media (CarPlay)**: When designing for CarPlay:
 - General iOS HIG principles (colors, typography, Liquid Glass) → **use design**
 - CarPlay-specific rules (app categories, entitlement review, template-only UI, driver distraction, per-category design rules) → **invoke axiom-media** (`skills/carplay-hig.md`)
-- CarPlay rules are stricter than iOS HIG and enforced at entitlement review, not just App Store review.
+- CarPlay is stricter than iOS HIG: a CarPlay app needs an entitlement, which Apple grants only after reviewing the request against the criteria for the app category.
 
 ## Critical Patterns
 
@@ -116,7 +116,7 @@ digraph design {
 **Liquid Glass** (`skills/liquid-glass.md`):
 - What Liquid Glass is and how it differs from blur effects
 - Regular vs Clear variant selection
-- Migration strategy from pre-iOS 26 materials
+- Migration strategy from blur materials
 - Tinting, legibility, and adaptive behavior troubleshooting
 - Expert review criteria for Liquid Glass implementations
 - The `UIDesignRequiresCompatibility` opt-out and its measured SDK × OS behavior
@@ -135,7 +135,6 @@ digraph design {
 **SF Symbols API** (`skills/sf-symbols-ref.md`):
 - Exact API signatures for rendering modes and effects
 - UIKit/AppKit equivalents for every SwiftUI symbol API
-- Platform availability matrix
 - Configuration options (weight, scale, variable values)
 
 **Typography** (`skills/typography-ref.md`):
@@ -158,11 +157,11 @@ digraph design {
 | "I'll just pick colors that look good" | Semantic colors adapt to dark mode, accessibility settings, and platform automatically. Custom colors need all of that manually. `skills/hig.md` has the decision tree. |
 | "Liquid Glass is just a blur effect" | Liquid Glass is a distinct material system with lensing, tinting, and adaptive behavior. Using `.blur()` instead creates a visually wrong result. `skills/liquid-glass.md` explains the difference. |
 | "I know which SF Symbol rendering mode to use" | The right mode depends on context (monochrome for toolbars, hierarchical for depth, palette for brand colors). `skills/sf-symbols.md` has the decision tree. |
-| "I'll hardcode font sizes" | Hardcoded sizes break Dynamic Type, violate HIG, and fail accessibility review. `skills/typography-ref.md` shows the text style system. |
+| "I'll hardcode font sizes" | Hardcoded sizes ignore the text size the user chose (Dynamic Type) and go against the HIG. `skills/typography-ref.md` shows the text style system. |
 | "I'll handle auth state with a boolean" | A boolean can't represent login, onboarding, and main states without race conditions. `skills/app-composition.md` has the state machine pattern. |
 | "Liquid Glass adoption means rewriting my whole UI" | Most standard SwiftUI/UIKit components adopt automatically. Start by building with latest Xcode, then review. `skills/liquid-glass-ref.md` has the incremental strategy. |
 | "I'll add the SF Symbol animation later" | Symbol effects are the primary way users perceive interactive feedback. Shipping without them feels broken. `skills/sf-symbols.md` covers selection. |
-| "I'll skip the design review, the code works" | HIG compliance affects App Store review. Reviewers reject apps that feel wrong even if they function correctly. `skills/hig.md` has the review checklist. |
+| "I'll skip the design review, the code works" | Working code can still be hard to use, and App Review Guideline 4 sets minimum design standards. `skills/hig.md` has the review checklist. |
 
 ## Example Invocations
 

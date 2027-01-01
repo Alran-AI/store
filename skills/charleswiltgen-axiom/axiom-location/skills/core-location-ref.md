@@ -1,7 +1,7 @@
 
 # Core Location Reference
 
-Comprehensive API reference for modern Core Location (iOS 17+).
+Comprehensive API reference for modern Core Location.
 
 ## When to Use
 
@@ -19,16 +19,16 @@ Comprehensive API reference for modern Core Location (iOS 17+).
 
 ---
 
-## Part 1: Modern API Overview (iOS 17+)
+## Part 1: Modern API Overview
 
 Four key classes replace legacy CLLocationManager patterns:
 
-| Class | Purpose | iOS |
-|-------|---------|-----|
-| `CLLocationUpdate` | AsyncSequence for location updates | 17+ |
-| `CLMonitor` | Condition-based geofencing/beacons | 17+ |
-| `CLServiceSession` | Declarative authorization goals | 18+ |
-| `CLBackgroundActivitySession` | Background location support | 17+ |
+| Class | Purpose |
+|-------|---------|
+| `CLLocationUpdate` | AsyncSequence for location updates |
+| `CLMonitor` | Condition-based geofencing/beacons |
+| `CLServiceSession` | Declarative authorization goals |
+| `CLBackgroundActivitySession` | Background location support |
 
 **Migration path**: Legacy CLLocationManager still works, but new APIs provide:
 - Swift concurrency (async/await)
@@ -51,7 +51,7 @@ Task {
             if let location = update.location {
                 // Process location
             }
-            if update.isStationary {
+            if update.stationary {
                 break // Stop when user stops moving
             }
         }
@@ -74,14 +74,14 @@ CLLocationUpdate.liveUpdates(.maritime)   // OS27 — on-water navigation, needs
 
 Choose based on use case. If unsure, use `.default` or omit parameter.
 
-`.maritime` `OS27` is the only 27-cycle addition; the other five are available from iOS 17. Gate it — the enum case does not exist on earlier SDKs.
+`.maritime` `OS27` is the only 27-cycle addition. Gate it — the case is unavailable before OS 27.
 
 ### Key Properties
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `location` | `CLLocation?` | Current location (nil if unavailable) |
-| `isStationary` | `Bool` | True when device stopped moving |
+| `stationary` | `Bool` | True when device stopped moving (`isStationary` is deprecated, renamed to this) |
 | `authorizationDenied` | `Bool` | User denied location access |
 | `authorizationDeniedGlobally` | `Bool` | Location services disabled system-wide |
 | `authorizationRequestInProgress` | `Bool` | Awaiting user authorization decision |
@@ -92,9 +92,9 @@ Choose based on use case. If unsure, use `.default` or omit parameter.
 ### Automatic Pause/Resume
 
 When device becomes stationary:
-1. Final update delivered with `isStationary = true` and valid `location`
+1. Final update delivered with `stationary = true`
 2. Updates pause (saves battery)
-3. When device moves, updates resume with `isStationary = false`
+3. When device moves, updates resume with `stationary = false`
 
 No action required—happens automatically.
 
@@ -127,13 +127,13 @@ let condition = CLMonitor.CircularGeographicCondition(
 await monitor.add(condition, identifier: "ApplePark")
 
 // Await events
-for try await event in monitor.events {
+for try await event in await monitor.events {
     switch event.state {
     case .satisfied:  // User entered region
         handleEntry(event.identifier)
     case .unsatisfied:  // User exited region
         handleExit(event.identifier)
-    case .unknown:
+    case .unknown, .unmonitored:
         break
     @unknown default:
         break
@@ -198,7 +198,7 @@ let allIds = await monitor.identifiers
 | Property | Description |
 |----------|-------------|
 | `identifier` | String identifier of condition |
-| `state` | `.satisfied`, `.unsatisfied`, `.unknown` |
+| `state` | `.satisfied`, `.unsatisfied`, `.unknown`, `.unmonitored` |
 | `date` | When state changed |
 | `refinement` | For wildcard beacons, actual UUID/major/minor detected |
 | `conditionLimitExceeded` | Too many conditions (max 20) |
@@ -213,7 +213,7 @@ let allIds = await monitor.identifiers
 
 ---
 
-## Part 4: CLServiceSession API (iOS 18+)
+## Part 4: CLServiceSession API
 
 Declarative authorization—tell Core Location what you need, not what to do.
 
@@ -326,7 +326,7 @@ On relaunch, recreate sessions immediately in `didFinishLaunchingWithOptions`.
 | Value | Description |
 |-------|-------------|
 | `.fullAccuracy` | Precise location |
-| `.reducedAccuracy` | Approximate (~5km), updates every 15-20 min |
+| `.reducedAccuracy` | Approximate: usually within 1–20 km of the real position, typically about 5 km (less in a city, more in the country), updated every 15–20 min. Enough for the city, not for distance or arrival |
 
 ### Required Info.plist Keys
 
@@ -348,8 +348,13 @@ On relaunch, recreate sessions immediately in `didFinishLaunchingWithOptions`.
 
 ```swift
 @MainActor
-class LocationManager: NSObject, CLLocationManagerDelegate {
+class LocationManager: NSObject, @MainActor CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+
+    override init() {
+        super.init()
+        manager.delegate = self  // without this, the callback below never fires
+    }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         switch manager.authorizationStatus {
@@ -427,7 +432,7 @@ func application(_ application: UIApplication,
 
 ---
 
-## Part 7: Legacy APIs (iOS 12-16)
+## Part 7: CLLocationManager APIs
 
 ### CLLocationManager Delegate Pattern
 
@@ -462,18 +467,18 @@ class LocationManager: NSObject, CLLocationManagerDelegate {
 
 | Constant | Accuracy | Battery Impact |
 |----------|----------|----------------|
-| `kCLLocationAccuracyBestForNavigation` | ~5m | Highest |
-| `kCLLocationAccuracyBest` | ~10m | Very High |
+| `kCLLocationAccuracyBestForNavigation` | As Best, plus extra sensor data; Apple says to use it only while plugged in | Highest |
+| `kCLLocationAccuracyBest` | Best available: with GPS outdoors about 5–10 m (rule of thumb), worse indoors and between tall buildings. Not guaranteed, so check `horizontalAccuracy` | Very High |
 | `kCLLocationAccuracyNearestTenMeters` | ~10m | High |
 | `kCLLocationAccuracyHundredMeters` | ~100m | Medium |
 | `kCLLocationAccuracyKilometer` | ~1km | Low |
 | `kCLLocationAccuracyThreeKilometers` | ~3km | Very Low |
-| `kCLLocationAccuracyReduced` | ~5km | Lowest |
+| `kCLLocationAccuracyReduced` | Typically ~5 km (1–20 km) | Lowest |
 
 ### Legacy Region Monitoring
 
 ```swift
-// Deprecated in iOS 17, use CLMonitor instead
+// Marked to-be-deprecated (no warning yet); use CLMonitor instead
 let region = CLCircularRegion(
     center: coordinate,
     radius: 100,
@@ -544,9 +549,9 @@ func updateMonitoredRegions(userLocation: CLLocation) async {
 
 ### Entry/Exit Timing
 
-- **Entry**: Usually within seconds to minutes
-- **Exit**: May take 3-5 minutes after leaving
-- **Accuracy depends on**: Cell towers, WiFi, GPS availability
+- **Not immediate**: Apple's guide to region monitoring says the device must cross the boundary, move a minimum distance past it, and stay there at least 20 seconds before the event is reported
+- **Typical delay**: Apple's `startMonitoring(for:)` page says to expect an entry or exit event within 3 to 5 minutes on average, if not sooner (written for older iPhones and a radius of 1 to 400 m). That is an average, not a limit, so don't promise users an alert within a set time
+- **Precision depends on**: The hardware and the location technologies available, and it drops when Wi-Fi is off
 
 ### Persistence
 
@@ -588,8 +593,8 @@ Settings → Privacy & Security → Location Services:
 ### Console Filtering
 
 ```bash
-# Filter location logs
-log stream --predicate 'subsystem == "com.apple.locationd"'
+# Filter location logs (subsystems are com.apple.locationd.Core, .Position, …)
+log stream --predicate 'subsystem BEGINSWITH "com.apple.locationd"'
 ```
 
 ---
@@ -649,14 +654,13 @@ Task {
 
 ## Part 11: Geocoding
 
-From iOS 26, geocode with MapKit's `MKGeocodingRequest` and `MKReverseGeocodingRequest`. `CLGeocoder` is deprecated from iOS 26 ("Use MapKit"), so use it only on deployment targets below that.
+Geocode with MapKit's `MKGeocodingRequest` and `MKReverseGeocodingRequest`. `CLGeocoder` is deprecated from iOS 26 ("Use MapKit").
 
 ### Forward Geocoding (Address → Coordinate)
 
 ```swift
 import MapKit
 
-@available(iOS 26, macOS 26, watchOS 26, tvOS 26, visionOS 26, *)
 func coordinate(for address: String) async throws -> CLLocationCoordinate2D? {
     guard let request = MKGeocodingRequest(addressString: address) else { return nil }
     return try await request.mapItems.first?.location.coordinate
@@ -666,7 +670,6 @@ func coordinate(for address: String) async throws -> CLLocationCoordinate2D? {
 ### Reverse Geocoding (Coordinate → Address)
 
 ```swift
-@available(iOS 26, macOS 26, watchOS 26, tvOS 26, visionOS 26, *)
 func address(for location: CLLocation) async throws -> (full: String, city: String?)? {
     guard let request = MKReverseGeocodingRequest(location: location),
           let item = try await request.mapItems.first,
@@ -677,54 +680,14 @@ func address(for location: CLLocation) async throws -> (full: String, city: Stri
 
 `MKMapItem` replaces the placemark: `location`, `address` (`fullAddress`, `shortAddress`), and `addressRepresentations` (`cityName`, `regionName`, `fullAddress(includingRegion:singleLine:)`). `MKMapItem.placemark` is deprecated from iOS 26.
 
-### Below iOS 26: CLGeocoder
-
-```swift
-func coordinateBeforeIOS26(for address: String) async throws -> CLLocationCoordinate2D? {
-    try await CLGeocoder().geocodeAddressString(address).first?.location?.coordinate
-}
-
-func placemarkBeforeIOS26(for location: CLLocation) async throws -> CLPlacemark? {
-    try await CLGeocoder().reverseGeocodeLocation(location).first
-}
-```
-
-### CLPlacemark Key Properties (CLGeocoder)
-
-| Property | Example | Notes |
-|----------|---------|-------|
-| `name` | "Apple Park" | Location name |
-| `thoroughfare` | "Apple Park Way" | Street name |
-| `subThoroughfare` | "1" | Street number |
-| `locality` | "Cupertino" | City |
-| `subLocality` | "Silicon Valley" | Neighborhood |
-| `administrativeArea` | "CA" | State/province |
-| `postalCode` | "95014" | ZIP/postal code |
-| `country` | "United States" | Country name |
-| `isoCountryCode` | "US" | ISO country code |
-| `timeZone` | America/Los_Angeles | Time zone |
-| `location` | CLLocation | Coordinate |
-
 ### Geocoding Rate Limits
 
-- **One request at a time** — a `CLGeocoder` is single-shot; check `isGeocoding` and `cancelGeocode()` before starting another
-- **Apple rate-limits per app** — too many requests in a short period fail with `CLError.Code.network`; send at most one request per user action
+- **One request at a time** — check `isLoading` and `cancel()` an in-flight request before starting another
+- **Apple rate-limits per app** — send at most one request per user action. Too many in a short time and requests start failing (`MKError.loadingThrottled`): stop and retry later, not in a loop
 - **Cache results** — Don't re-geocode the same address/coordinate
-- **Batch carefully** — Add delays between sequential geocode requests
-
-To keep one `CLGeocoder` request in flight, hold a single geocoder on the main actor and cancel before starting a new request:
-
-```swift
-@MainActor
-final class LegacyGeocoder {
-    private let geocoder = CLGeocoder()
-
-    func coordinate(for address: String) async throws -> CLLocationCoordinate2D? {
-        if geocoder.isGeocoding { geocoder.cancelGeocode() }
-        return try await geocoder.geocodeAddressString(address).first?.location?.coordinate
-    }
-}
-```
+- **Following a moving user** — geocode only after they've moved a significant distance and a reasonable time has passed, typically at most once a minute
+- **In the background** — don't start a request when nobody will see the result right away
+- **Long lists** — geocode a row when it's shown, or store coordinates with the data, rather than looping over the list
 
 ---
 
@@ -783,6 +746,6 @@ struct CompassView: View {
 
 **WWDC**: 2023-10180, 2023-10147, 2024-10212
 
-**Docs**: /corelocation, /corelocation/clmonitor, /corelocation/cllocationupdate, /corelocation/clservicesession
+**Docs**: /corelocation, /corelocation/clmonitor-2r51v, /corelocation/cllocationupdate, /corelocation/clservicesession-pt7n
 
 **Skills**: axiom-location (skills/core-location.md), axiom-location (skills/core-location-diag.md), axiom-performance (skills/energy-ref.md)

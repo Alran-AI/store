@@ -35,7 +35,10 @@ allowed-tools:
 - Bash(python:*)
 - Bash(python3:*)
 - Bash(make:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/check-review-fix.sh":*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/check-review-head.sh":*)
+- Bash(~/.agents/ycc-shared/scripts/resolve-artifact-store.sh:*)
+- Bash(~/.agents/ycc-shared/scripts/setup-worktree.sh:*)
 ---
 
 # Review Fix
@@ -58,11 +61,11 @@ Extract flags from `$ARGUMENTS` before treating the remainder as the input:
 | `--team`             | Claude Code only; same fan-out via implicit agent team (flat task graph, per-batch spawn + shutdown)                               |
 | `--severity <level>` | Minimum severity: CRITICAL/HIGH/MEDIUM/LOW; default HIGH                                                                           |
 | `--dry-run`          | Print the fix plan and stop. No dispatch, no file changes. With `--team` also print team name and per-batch roster (no tool calls) |
-| `--worktree`         | Legacy no-op; worktree mode is default (auto-detect from artifact)                                                                 |
+| `--worktree`         | Force worktree setup for a `pr-<N>` review artifact without `## Worktree Setup`; otherwise worktree mode follows the artifact      |
 | `--no-worktree`      | Apply fixes directly in current working tree                                                                                       |
 | `--store=<mode>`     | Artifact store override, `local` or `linear`                                                                                       |
 
-Strip these flags from `$ARGUMENTS` and set `PARALLEL_MODE`, `AGENT_TEAM_MODE`, `MIN_SEVERITY`, `DRY_RUN`, and `WORKTREE_MODE=true` unless `--no-worktree` is present. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. The remaining text is the input selector.
+Strip these flags from `$ARGUMENTS` and set `PARALLEL_MODE`, `AGENT_TEAM_MODE`, `MIN_SEVERITY`, `DRY_RUN`, and `WORKTREE_MODE=true` unless `--no-worktree` is present; set `WORKTREE_FORCED=true` only when `--worktree` is passed explicitly. Keep `--store=local|linear` verbatim as `STORE_FLAG` (empty when absent) and forward it to every resolver call. The remaining text is the input selector.
 
 **Questions:** class `failure-recovery` (Path B/C between-batch failure): headless (no question tool or chat turn), stop, preserve completed fixes, and print the failing batch plus the resume command; class `clarify` (blank input): headless, print the resolved artifact path and stop. See `~/.agents/ycc-shared/references/question-policy.md`.
 
@@ -142,7 +145,7 @@ Error paths:
 - Unparseable: stop with
   `Error: Review file has no parseable findings or is not in the expected format.`
   - `See ~/.agents/ycc-shared/references/review-artifact-format.md`.
-- No Open findings: stop with Fixed/Failed counts, `Nothing to do.`
+- No Open findings: stop with Fixed/Failed counts, `Nothing to do.` For Linear PR reviews only, defer this exit until Phase 1 verifies publication.
 
 Package manager detection (`TYPECHECK_CMD`, `TEST_CMD`):
 
@@ -173,6 +176,9 @@ Build an in-memory list of `Finding` objects with fields:
 - `category`
 - `suggested_fix`
 
+For Linear PR reviews only, defer this terminal check and checkpoint until
+after the publication check below.
+
 If every finding already has `Status: Fixed` or `Status: Failed`, stop with:
 
 ```
@@ -188,23 +194,80 @@ Finding missing Status → treat as Open, warn:
 `Warning: Finding F### has no Status field. Treating as Open.` +
 `Fix the source review file format — see review-artifact-format.md (shared reference above).`
 
+Before worktree selection or any project command, for every PR review in
+either store (including resumes, dry runs, explicit `--worktree` and
+`--no-worktree`), take N from `pr-<N>` or the PR heading for renamed files.
+Fetch current PR metadata once and relay the helper's stderr immediately:
+
+```bash
+PR_META=$(gh pr view "$N" --json headRefName,isCrossRepository,headRefOid \
+  --jq '[.headRefOid, .headRefName, .isCrossRepository] | @tsv') || PR_META=''
+IFS=$'\t' read -r CURRENT_HEAD PR_BRANCH IS_FORK <<<"$PR_META"
+bash "${HOME}/.agents/ycc-shared/scripts/check-review-head.sh" "$REVIEW_FILE" "$CURRENT_HEAD"
+```
+
+Repeat warnings in the report. Movement alone is advisory because artifact
+commits and review-fix's own pushes also advance the PR. Preserve the original
+Reviewed head on every save. Existing checkout checks still apply.
+
+For Linear PR reviews only, reconcile Open local-only entries per Phase 6
+(in memory only for dry runs). Before counting or filtering, verify each Fixed
+finding's **Fix commit** against CURRENT_HEAD using the check below. Missing
+evidence (including legacy Fixed entries), missing history or a failed check
+means unverified. Warn with the finding ID, count it as Open in memory and
+inspect the code before reapplying. Dry runs never write.
+
+```bash
+bash "${HOME}/.agents/ycc-shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CURRENT_HEAD"
+```
+
+Use the current repository root for CHECKOUT here and the active checkout
+root in Phase 6. Only exit 0 against the live PR head proves publication.
+Now apply the deferred terminal check and checkpoint.
+
 Scan for `^## Worktree Setup`:
 
 - Present → `WORKTREE_ACTIVE=true` (artifact declaration wins). Capture
   `PARENT_PATH` (parent worktree, `- **Parent**: <path> (branch: <branch>)`)
-  and `PARENT_BRANCH`. Missing directory:
+  and `PARENT_BRANCH`. Linear mode: the path may come from another machine, so
+  always resolve it first, per plan.md > Resolving the declared parent (linear
+  mode), and use the printed path as `PARENT_PATH`. Local mode, missing directory:
   `Error: parent worktree <path> is declared in the review artifact but does not exist.` +
   `Re-run /code-review --worktree <N> to recreate it, then retry.`
-- Absent + `WORKTREE_MODE=false` → `WORKTREE_ACTIVE=false`; continue.
-- Absent + forced `--worktree`: for `pr-<N>-review.md` resolve PR head and run
+- Absent, and `--worktree` not passed explicitly → `WORKTREE_ACTIVE=false`; continue.
+- Absent + explicit `--worktree`: for `pr-<N>-review.md` use `headRefName` from `PR_META` (stop if unavailable) and run
   `setup-worktree.sh parent <repo> pr-<N> --base-ref <head>`. For
-  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact that was produced without worktree isolation. Re-run /code-review --worktree to regenerate.`
+  `local-*-review.md`: `Error: --worktree cannot be force-applied to a local review artifact; local reviews are never worktree-isolated. Re-run /review-fix without --worktree.`
+
+### Linear PR checkout guard
+
+After resolving the checkout, before filtering or dispatching any batch,
+set CHECKOUT to the active parent path in worktree mode or the current
+repository root otherwise. For each verified published fix, check the
+selected checkout separately from the live PR head:
+
+```bash
+CHECKOUT_HEAD=$(git -C "$CHECKOUT" rev-parse --verify HEAD) || exit 1
+bash "${HOME}/.agents/ycc-shared/scripts/check-review-fix.sh" "$CHECKOUT" "$FIX_COMMIT" "$CHECKOUT_HEAD" || exit 1
+```
+
+On either failure stop before edits and report that the checkout needs
+synchronization. A dry run without a checkout reports the guard as pending.
+
+For each Open local-only or unverified finding, inspect the selected
+checkout's code, staged and unstaged changes, and local commits against
+the suggested fix. If the fix is present, keep it Open, exclude it from
+dispatch and stop for publication or verification. If uncertain, stop for
+inspection. Only a confirmed missing edit can be dispatched again. Report
+these decisions without writing during dry runs.
 
 ## Phase 2 — FILTER
 
 In order, tracking drops: (a) keep `Status: Open` only; (b) severity ≥
 `MIN_SEVERITY` (CRITICAL > HIGH > MEDIUM > LOW); (c) drop empty
-`Suggested fix`; (d) drop findings whose file is missing (`test -f`).
+`Suggested fix`; (d) drop findings whose file is missing (`test -f`; linear
+worktree mode: under `$PARENT_PATH`, and skip (d) with a note when a dry run's
+`$PARENT_PATH` does not exist yet).
 
 Print filter summary (Total/Already Fixed/Already Failed/Below threshold/No
 suggested fix/Missing files/Eligible). `M == 0` → `No eligible findings to fix.`
@@ -218,7 +281,7 @@ Read the batching contract before building batches:
 Post the plan as a `Fix Plan:` block (counts M/G/B/W, per-batch listing with
 IDs, `file:line`, severity and file counts). Worktree mode prints the
 plan summary with severity batches from that reference. `--dry-run` with
-`--worktree` prints that summary and exits; all batches would run inside the
+worktree mode active prints that summary and exits; all batches would run inside the
 parent worktree at `$PARENT_PATH`.
 
 ### Dry-run gate
@@ -262,8 +325,13 @@ All batches run inside
 
 One-time parent setup only when forced and not yet ensured.
 
-Status updates in place via `Edit` after each agent returns: Fixed on
-`STATUS: Fixed`, Failed on `STATUS: Failed`. Track per-batch todos. In Path B/C,
+On failure, set Failed immediately by finding ID regardless of stored
+status (including legacy Fixed) and clear stale publication and commit fields. On success in local
+mode, edit Fixed immediately as before. For Linear PR reviews, set the
+finding to Open in both cache and Document, add `- **Fix publication**: local only`
+under the finding and track its ID and changed paths. Remove stale Fix commit
+metadata when retrying. Never queue an unverified Fixed even for offline Save.
+Linear reviews without a PR retain immediate status updates. Track per-batch todos. In Path B/C,
 between-batch validation failure stops and asks for the path-specific choices
 in fixer-dispatch.md. Path A continues; no stop-and-ask gate. Linear mode: when
 the review carries `linear.document` or `pending: true`, re-run Save for
@@ -303,6 +371,21 @@ commits still push, staged by explicit path only. GitHub-only: detect forge firs
 `~/.agents/ycc-shared/references/forge-detection.md`); on
 non-GitHub providers skip commit/push with notice
 `PR posting is GitHub-only on provider <provider>; fixes applied locally — commit and push them yourself.` and `REPORT_COMMITTED: n/a`.
+
+### Publish Linear PR fixes
+
+After a successful push, query `gh pr view "$N" --json headRefOid --jq .headRefOid`
+again for CURRENT_HEAD. Never reuse the pre-push value. For each successful
+finding identify the full SHA of the commit completing its edits, verify the
+commit includes those edits, and run the Phase 1 check with that FIX_COMMIT.
+Only on success replace the local-only note with `- **Fix commit**: <full SHA>`
+and set Fixed. Repeat Phase 4 Save with its conflict and offline rules.
+On resume after an interrupted or manual push, reconcile Open local-only
+entries the same way before dispatch, using the live PR head and commit diff.
+If commit or push was skipped, failed or cannot be verified, leave the entry
+Open and report why. Finalize the fixes report and counts after reconciliation.
+Count local-only work as Open, never Fixed, and stop for publication before
+another automatic pass.
 
 ## Phase 7 — OUTPUT
 
@@ -344,7 +427,7 @@ Also print an `Open remaining: <M - X - Y>` line.
 - Stale line numbers (file changed since review) → fixer returns Failed;
   note `stale line — file modified since review`.
 - Interrupted runs resume cleanly: statuses update incrementally; re-runs skip
-  Fixed/Failed.
+  Failed and Fixed subject to Phase 1 verification.
 - No recursive new-finding scan; re-run `/code-review` after fixes.
 
 ## /goal pairing

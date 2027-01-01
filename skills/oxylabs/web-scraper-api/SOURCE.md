@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/web-scraper-api` from https://github.com/oxylabs/agent-skills
-at commit eae85fb5703096f3ea38b6b3f4bbaa684e8fe75f (2026-11-18), under the MIT licence.
+at commit 67082b3841c6142b4162be672c9cb22bd0b5d4d0 (2026-12-14), under the MIT licence.
 
 Copyright (c) 2026 Oxylabs
 

@@ -95,7 +95,7 @@ asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metad
 asc metadata push --app "APP_ID" --version "1.2.3" --platform IOS --dir "./metadata"
 ```
 
-Review the dry-run diff before applying metadata. Do not overwrite local changes with a pull unless the user has chosen the remote copy as the source of truth.
+Review the dry-run diff before applying metadata. A re-pull keeps files with unpushed local edits and exits 2 before writing; add `--force` only when the user has chosen the remote copy as the source of truth.
 
 ## App info and privacy policy URL
 
@@ -106,12 +106,17 @@ asc apps info list --app "APP_ID" --output table
 asc localizations list --app "APP_ID" --type app-info --app-info "APP_INFO_ID" --output table
 ```
 
-For every iOS or macOS app, populate the privacy policy URL when missing:
+Every iOS and macOS app needs a privacy policy URL. When it is missing, ask the owner for the published policy for this app and locale. If only a draft exists, confirm the text and where to host it before publishing. The owner's website or any other host works when it serves the approved page at a stable public HTTPS URL.
+
+Open the URL signed out and check that it shows the approved policy for this app. For a missing support URL, check that the page gives users a working way to contact support, then set `supportUrl` in the [version metadata](#version-metadata-and-localizations).
+
+Set the verified policy URL on the resolved app-info localization. Pass `--locale`, because `--primary-locale` also changes the app's primary language:
 
 ```bash
 asc app-setup info set \
   --app "APP_ID" \
-  --primary-locale "en-US" \
+  --app-info "APP_INFO_ID" \
+  --locale "en-US" \
   --privacy-policy-url "https://example.com/privacy"
 ```
 

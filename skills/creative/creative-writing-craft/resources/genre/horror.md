@@ -13,7 +13,8 @@ reader should feel the shape of danger before every mechanism is explained.
 ## Common LLM Failure Modes
 
 - Explaining the threat too early.
-- Naming fear instead of making the reader infer it from perception and action.
+- Naming fear in place of concrete wrongness or perception, when the story's
+  dread relies on inference.
 - Escalating every beat until the scene becomes noise.
 - Using gothic adjectives as a substitute for concrete wrongness.
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/product-self-knowledge` from https://github.com/Bbeierle12/Skill-MCP-Claude
-at commit d11bbb8a25efbf5a8f8fc7017cde89f7c4e0cf80 (2026-11-19), under the MIT licence.
+at commit 474f6a9c7bbbef7c3ffb18c0ad4578c9e23bc13c (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 Bbeierle12
 

@@ -17,14 +17,17 @@ allowed-tools:
 - Bash(ls:*)
 - Bash(cat:*)
 - Bash(test:*)
-- Bash(~/.agents/skills/plan-workflow/scripts/*.sh:*)
-- Bash(~/.agents/ycc-shared/scripts/*.sh:*)
-- Bash(~/.agents/skills/**/*.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/check-prerequisites.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/check-state.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/persist-or-fail.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-analysis-artifacts.sh:*)
+- Bash(~/.agents/skills/plan-workflow/scripts/validate-workflow-plan.sh:*)
+- Bash(bash "${HOME}/.agents/ycc-shared/scripts/resolve-artifact-store.sh":*)
 ---
 
-## MANDATORY FORCED MODE - READ FIRST
+## Plan-only mode
 
-This skill is a thin alias. It ALWAYS runs canonical `plan-workflow` with
+This skill always runs canonical `plan-workflow` with
 `--plan-only --no-checkpoint` (use existing `shared.md`, no interactive
 checkpoint), regardless of `$ARGUMENTS`.
 
@@ -35,14 +38,10 @@ checkpoint), regardless of `$ARGUMENTS`.
 - Redundant — silently ignored because already forced: `--plan-only`, `--no-checkpoint`.
 - Every other flag (including `--research-only`, `--optimized`, and any unknown `-`/`--` token) → abort with the usage error below. Do not read the canonical skill or write anything.
 
-## SCOPE LIMITATION - READ FIRST
+## Scope
 
-**THIS SKILL ONLY CREATES PLANNING ARTIFACTS. IT NEVER IMPLEMENTS.**
-
-- DO NOT execute any implementation tasks
-- DO NOT modify application code
-- DO NOT run the implement-plan skill
-- DO NOT proceed beyond creating planning artifacts
+Create planning artifacts only. Leave implementation tasks, application code,
+and the `implement-plan` skill for the user's separate implementation step.
 
 **Outputs**:
 
@@ -53,7 +52,7 @@ checkpoint), regardless of `$ARGUMENTS`.
 
 Canonical `plan-workflow` resolves these paths with the artifact-store `analysis-<name>` and `parallel-plan` kinds. Local mode keeps today's `docs/plans/<feature>/` paths; linear mode resolves under `.ycc/artifacts/<feature>/` and saves only the plan to Linear. Analysis remains local-only.
 
-After creating planning artifacts and displaying the summary, **STOP COMPLETELY**.
+Stop after creating the planning artifacts and displaying the summary.
 
 ---
 
@@ -80,7 +79,7 @@ fails fast in plan-only mode. Stop and tell the user to run
 - **--team**: Optional. (Claude Code only) Deploy analysis and validation stages as teammates. Default is standalone parallel sub-agents via the `Agent` tool. Cursor and Codex bundles lack team tools — do not pass `--team` there.
 - **--worktree**: Optional. (legacy — now default; safe to omit) Worktree annotations are emitted by default. Accepted as a silent no-op.
 - **--no-worktree**: Optional. Opt out of worktree annotations. The plan will not contain a `## Worktree Setup` section.
-- **--visual**: Optional. Render the finished plan as an Agent-Native visual artifact (MDX) via `visual-plan`; local-files by default, hosted link requires `--share`.
+- **--visual**: Optional. Render the finished plan as an Agent-Native visual artifact (MDX) via `visual-plan`; local files by default; for a hosted shareable link, run `/visual-plan --share <plan-path>` afterwards.
 - **--dry-run**: Show what would be created without making changes. Writes nothing.
 - **feature-name**: Required. Feature slug passed to canonical `plan-workflow` for artifact-store resolution.
 - **--store=local|linear**: Optional artifact-store override, forwarded to canonical `plan-workflow`. Linear is the default.

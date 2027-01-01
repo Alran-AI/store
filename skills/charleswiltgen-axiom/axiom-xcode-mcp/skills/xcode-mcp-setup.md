@@ -3,15 +3,15 @@
 
 ## Prerequisites
 
-- **Xcode 26.3+** with MCP support
+- **Xcode 27.3**
 - **macOS** with Xcode installed
 
 Two modes, and they differ in what else you need:
 
 | Mode | Needs | Xcode.app running? |
 |------|-------|--------------------|
-| Attached (26.3+) | a project open in Xcode, Intelligence toggle on | Yes |
-| Headless `OS27` | a one-time `sudo` opt-in | No |
+| Attached | a project open in Xcode, Intelligence toggle on | Yes |
+| Headless | a one-time `sudo` opt-in | No |
 
 Pick attached when a human is already working in Xcode. Pick headless for CI, for agents that
 shouldn't depend on a GUI session, or when you simply don't want Xcode up.
@@ -40,9 +40,8 @@ xcrun mcp-server open /abs/MyApp.xcodeproj   # launch if needed, then open the p
 xcrun mcp-server status               # verify; add --format json for machine-readable output
 ```
 
-`open` requires a project or workspace path. Through the released 27.2 (27B52) there is no
-`mcp-server start` command; `open` launches the service if needed. Check the selected Xcode's
-`xcrun mcp-server --help` before using a command from another build.
+`open` requires a project or workspace path. There is no `mcp-server start` command; `open`
+launches the service if needed.
 
 Winding down:
 
@@ -100,24 +99,9 @@ Create or edit `.cursor/mcp.json` in your project root:
 }
 ```
 
-**Cursor-specific note (Xcode 26.x only)**: Cursor is a strict MCP client. On 26.x, mcpbridge
-omitted `structuredContent` when tools declared `outputSchema`, violating the MCP spec, and the
-fix was to proxy through [XcodeMCPWrapper](https://github.com/SoundBlaster/XcodeMCPWrapper):
-
-```json
-{
-  "mcpServers": {
-    "xcode": {
-      "command": "/path/to/XcodeMCPWrapper",
-      "args": []
-    }
-  }
-}
-```
-
-**Fixed on Xcode 27** — all tools declare `outputSchema` and responses carry `structuredContent`.
-Configure Cursor with plain `xcrun mcpbridge` like every other client; adding the proxy on 27 buys
-nothing. If a strict client still rejects responses on 27, look elsewhere.
+**Cursor is a strict MCP client**, and it works with plain `xcrun mcpbridge`: every tool declares
+`outputSchema` and every response carries `structuredContent`. Don't add a proxy such as
+XcodeMCPWrapper; if a strict client still rejects responses, look elsewhere.
 
 ### VS Code + GitHub Copilot
 
@@ -138,24 +122,29 @@ Create or edit `.vscode/mcp.json`:
 ### Gemini CLI
 
 ```bash
-gemini mcp add xcode -- xcrun mcpbridge
+gemini mcp add xcode xcrun mcpbridge          # this project
+gemini mcp add -s user xcode xcrun mcpbridge  # all projects
 ```
+
+No `--` before `xcrun`, unlike the `claude` and `codex` commands: Gemini CLI rejects it (`Not enough non-option arguments`).
 
 ## Step 3: Verify Connection
 
-After configuration, call `XcodeListWorkspaces` (no parameters). You should see:
+After configuration, read `tools/list`, then call `XcodeListWorkspaces` (headless) or, if that is
+absent and `XcodeListWindows` is listed, `XcodeListWindows` (attached). Headless, you
+should see:
 
 ```
 * workspaceIdentifier: workspace-Gxw7GRzGoI, workspacePath: /path/to/YourProject.xcodeproj
 ```
 
-`No workspaces are currently open.` means the connection works and nothing is loaded. In attached
-mode, open a project in Xcode. In headless mode that's the expected starting state — open one with
-`xcrun mcp-server open <path>` or have the agent call `XcodeOpenWorkspace`.
+`No workspaces are currently open.` means the connection works and nothing is loaded on the surface
+you reached. `XcodeListWorkspaces` is headless-only, so you reached headless even if a project is
+open in Xcode: set `MCP_XCODE_PID` to reach the window, or open the project headless with
+`xcrun mcp-server open <path>` or `XcodeOpenWorkspace`.
 
-If the call comes back rejected with *"This agent isn't approved to use Xcode's tools yet"* — or, on
-beta 5 and earlier, **never returns at all** — see Permissions below. Both mean the same thing: the
-agent has not been approved.
+If the call comes back rejected with *"This agent isn't approved to use Xcode's tools yet"*, see
+Permissions below: the agent has not been approved.
 
 ## Permissions
 
@@ -180,13 +169,8 @@ xcrun mcp-server show-logs                          # dump the agent activity lo
 
 Get the `<id>` from `xcrun mcp-server status`. `sudo xcrun mcp-server reset-all` also exists: it deletes all stored permission state (every agent and folder grant, yours included) and kills the running server immediately, closing its open workspaces; the next use shows onboarding again. Ask the user before running it.
 
-**An unapproved agent is rejected, not served — and beta 6 changed how loudly.** Through beta 5 this
-was the biggest headless trap: `initialize` succeeded and returned full `serverInfo`, then the first
-`tools/call` hung indefinitely with no error and no timeout, while `mcp-server status --format json`
-reported `running: true` with **no** pending-request field. On a headless or CI machine nobody saw the
-dialog, so the agent waited forever.
-
-Beta 6 returns a descriptive error instead, and it names the fix:
+**An unapproved agent is rejected, not served.** `initialize` succeeds, then `tools/call` returns a
+descriptive error that names the fix:
 
 ```
 This agent isn't approved to use Xcode's tools yet. Call XcodeOpenWorkspace or XcodeNewProject
@@ -199,11 +183,9 @@ successful tool listing is not evidence you can call anything. And **approval is
 `XcodeOpenWorkspace` / `XcodeNewProject`**, not by connecting: opening or creating a project is the
 act that prompts the user, and it grants the agent *and* that project's folder together.
 
-**A missing tool is not proof of missing approval or a workspace.** On 27.2 beta 2
-(27B5028f), the unapproved/no-workspace and approved/with-workspace listings were identical:
-53 tools, without `DocumentationSearch`. The released 27.2 (27B52) and its RC (27B48) list
-54, `DocumentationSearch` included, to an unapproved agent with no workspace open; the 27.1 RC
-(27A9275) also lists 54. Compare the selected build's live schema before changing permissions or opening a workspace to recover an
+**A missing tool is not proof of missing approval or a workspace.** The list depends on the build
+and on the surface: 51 tools headless (no file tools except `XcodeRM`) or 58
+attached. Per-surface lists are in `axiom-xcode-mcp (skills/xcode-mcp-ref.md)`. Compare the live schema before changing permissions or opening a workspace to recover an
 absent tool.
 
 **Before issuing tool calls, confirm your agent appears under `Permitted agents` in
@@ -240,7 +222,7 @@ xcrun mcpbridge run-agent claude --model opus -p "fix the failing test"
 xcrun mcpbridge run-agent --dry-run claude
 
 # Launch without injecting Xcode's MCP tools
-xcrun mcpbridge run-agent claude --no-xcode-tools
+xcrun mcpbridge run-agent --no-xcode-tools claude
 ```
 
 **`xcrun agent` is a top-level alias for `xcrun mcpbridge run-agent`** `OS27`. Both spellings
@@ -251,7 +233,7 @@ Use `run-agent` when you want one command that both authorizes and starts the ag
 
 ### Exporting Xcode's Skill Bundles `OS27`
 
-Xcode ships built-in skill bundles — the expertise it injects for tasks like localization and accessibility. Export every globally available `SKILL.md` bundle to disk to inspect what guidance Xcode's agent works from, or to reuse those bundles elsewhere:
+Xcode ships built-in skill bundles — the expertise it injects for tasks like App Intents, SwiftUI and xctrace. Export every globally available `SKILL.md` bundle to disk to inspect what guidance Xcode's agent works from, or to reuse those bundles elsewhere:
 
 ```bash
 xcrun agent skills export                                   # writes ./xcode-skills
@@ -263,14 +245,20 @@ directory, so `--output-dir my-skills` fails with `NSFilePath=/my-skills` and *"
 'Macintosh HD' is read only"*. A missing directory is created for you, so absolute-and-nonexistent
 is fine. The long form `xcrun mcpbridge run-agent skills export` remains valid.
 
-Xcode 27 ships 10 bundles, each a `SKILL.md` plus a `references/` directory:
+The export writes 15 bundles, each a `SKILL.md`, most with a `references/` directory:
 
 ```
 adopt-c-bounds-safety           app-intents-specialist    app-intents-whats-new-27
-audit-xcode-security-settings   device-interaction        modernize-tests
-building-document-based-swiftui-applications
-swiftui-specialist              swiftui-whats-new-27      uikit-app-modernization
+app-resizability                audit-xcode-security-settings
+building-document-based-swiftui-applications              device-interaction
+foundation-models-specialist    macos-touch-gestures      modernize-tests
+siri-app-integration            siri-evaluations          swiftui-specialist
+swiftui-whats-new-27            xctrace
 ```
+
+`xctrace` carries an overview and a hangs-triage reference.
+
+**The String Catalog skills are not exported.** The String Catalog tools require `translation` and `translation-coordinator` (both `xcode-integration:`); `localization` covers writing localizable code. All three ship as `SKILL.md.packaged` (plain Markdown) under `<Xcode.app>/Contents/PlugIns/IDEXCStringsSupport.framework/Resources/Skills/`. An external agent reads them there; see `axiom-xcode-mcp (skills/xcode-mcp-tools.md)`.
 
 ## Multi-Xcode Targeting
 
@@ -279,15 +267,18 @@ there is no Xcode process to disambiguate — `mcp-server` is the single service
 *workspace* instead with `workspaceIdentifier` (see
 `axiom-xcode-mcp (skills/xcode-mcp-tools.md)`).
 
+**The bridge can reach headless even with Xcode open.** With the headless server enabled and
+running, plain `xcrun mcpbridge` reached the headless service (51 tools) while a project
+was open in the Xcode window; `MCP_XCODE_PID=<Xcode pid>` reached the window (58 tools,
+`tabIdentifier`). The full routing rule is not established — check which surface you got from
+`tools/list`, and set `MCP_XCODE_PID` when you need the window.
+
 Set `DEVELOPER_DIR` in your client config when you need to pin which Xcode's `xcrun` is used —
-that is the lever that matters when a release Xcode and a beta are both installed.
+that is the lever that matters when more than one Xcode is installed.
 
 ### Auto-Detection (default)
 
-mcpbridge auto-selects using this fallback:
-1. If exactly one Xcode process is running → uses that
-2. If multiple → uses the one matching `xcode-select`
-3. If none → headless `mcp-server` serves the connection if enabled and running; otherwise errors
+`mcpbridge --help` says the default connects to the Xcode selected by `xcode-select`. With the headless server enabled and running, it reached headless even with a project open in Xcode; set `MCP_XCODE_PID` to reach the window. Behavior with no server running was not measured.
 
 ### Manual PID Selection
 
@@ -297,8 +288,9 @@ Set `MCP_XCODE_PID` to target a specific instance:
 # Find Xcode PIDs
 pgrep -x Xcode
 
-# Claude Code with specific PID
-claude mcp add --transport stdio xcode -- env MCP_XCODE_PID=12345 xcrun mcpbridge
+# Claude Code, resolving the PID at start: it changes every time Xcode launches (-n picks the newest).
+# Start Xcode before the client; with several Xcodes running, name the PID.
+claude mcp add --transport stdio xcode -- sh -c 'MCP_XCODE_PID=$(pgrep -nx Xcode) exec xcrun mcpbridge'
 ```
 
 ### Session ID (optional)
@@ -311,7 +303,7 @@ claude mcp add --transport stdio xcode -- env MCP_XCODE_PID=12345 xcrun mcpbridg
 digraph troubleshoot {
     rankdir=TB;
     "Connection failed?" [shape=diamond];
-    "tools/call fails or hangs?" [shape=diamond];
+    "tools/call rejected?" [shape=diamond];
     "tools/list empty?" [shape=diamond];
     "Wrong project?" [shape=diamond];
     "Repeated permission prompts?" [shape=diamond];
@@ -321,20 +313,22 @@ digraph troubleshoot {
     "STOP: agent not approved" [shape=octagon];
     "XcodeOpenWorkspace to trigger the prompt" [shape=box];
     "Check mcp-server status Permitted agents" [shape=box];
-    "Check service status and selected build" [shape=box];
-    "Pass workspaceIdentifier from XcodeListWorkspaces" [shape=box];
+    "Check service status and selected Xcode" [shape=box];
+    "Pass workspaceIdentifier from XcodeListWorkspaces (attached: tabIdentifier from XcodeListWindows)" [shape=box];
+    "Approve the dialog in Xcode (missed it: reconnect)" [shape=box];
     "Expected: unsigned agents get time-boxed grants" [shape=box];
 
     "Connection failed?" -> "Headless: mcp-server open <path>" [label="refused, headless"];
     "Connection failed?" -> "Attached: launch Xcode + toggle on" [label="refused, attached"];
-    "Connection failed?" -> "tools/call fails or hangs?" [label="connects OK"];
-    "tools/call fails or hangs?" -> "STOP: agent not approved" [label="'isn't approved' (27b6) or hangs (<=27b5)"];
-    "STOP: agent not approved" -> "XcodeOpenWorkspace to trigger the prompt";
+    "Connection failed?" -> "tools/call rejected?" [label="connects OK"];
+    "tools/call rejected?" -> "STOP: agent not approved" [label="'isn't approved'"];
+    "STOP: agent not approved" -> "Approve the dialog in Xcode (missed it: reconnect)" [label="attached"];
+    "STOP: agent not approved" -> "XcodeOpenWorkspace to trigger the prompt" [label="headless"];
     "XcodeOpenWorkspace to trigger the prompt" -> "Check mcp-server status Permitted agents";
-    "tools/call fails or hangs?" -> "tools/list empty?" [label="succeeds"];
-    "tools/list empty?" -> "Check service status and selected build" [label="no tools"];
+    "tools/call rejected?" -> "tools/list empty?" [label="succeeds"];
+    "tools/list empty?" -> "Check service status and selected Xcode" [label="no tools"];
     "tools/list empty?" -> "Wrong project?" [label="tools listed"];
-    "Wrong project?" -> "Pass workspaceIdentifier from XcodeListWorkspaces" [label="yes"];
+    "Wrong project?" -> "Pass workspaceIdentifier from XcodeListWorkspaces (attached: tabIdentifier from XcodeListWindows)" [label="yes"];
     "Wrong project?" -> "Repeated permission prompts?" [label="no"];
     "Repeated permission prompts?" -> "Expected: unsigned agents get time-boxed grants" [label="yes"];
 }
@@ -344,18 +338,19 @@ digraph troubleshoot {
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| **`tools/call` rejected: "This agent isn't approved…"** (beta 6 and later, including 27.0) or **hangs forever, no error** (through beta 5) | Agent not approved | Call `XcodeOpenWorkspace` to trigger the prompt; confirm under `Permitted agents` in `xcrun mcp-server status`; or `sudo xcrun mcp-server approve <id>` |
+| **`tools/call` rejected: "This agent isn't approved…"** | Agent not approved | Attached: approve the dialog in Xcode. Headless: call `XcodeOpenWorkspace` to trigger the prompt; confirm under `Permitted agents` in `xcrun mcp-server status`; or `sudo xcrun mcp-server approve <id>` |
 | "Connection refused" (attached) | Xcode not running or MCP toggle off | Launch Xcode, enable MCP in Settings > Intelligence |
 | "Connection refused" (headless) | Service not running, or headless never enabled | `xcrun mcp-server status`; then `xcrun mcp-server open <path>`, or `sudo xcrun mcp-server enable` first |
-| tools/list returns empty | Cause not established by the empty list alone | Inspect errors, selected Xcode/build and `xcrun mcp-server status`; re-list before changing permissions or workspaces |
-| `DocumentationSearch` missing from tools/list | Build-specific tool surface: absent on 27.2 beta 2 (27B5028f), even with approval and a workspace; present on beta 6, 27.0, 27.1 RC, and 27.2 RC and release | Re-list and verify the selected build; use `axiom-apple-docs` for bundled guides and SDK-first research when absent |
-| `GetCodeCoverage` named in 27.2 prerelease notes but not listed | Announced in the 27.2 beta 2 and RC release notes, then dropped from the 27.2 release notes; no callable schema in any listing through the released 27.2 (27B52) | Verify `tools/list` before calling; do not infer parameters or request new permissions from the release note |
-| "workspaceIdentifier is required" | Identifier omitted — required even with one workspace open | Use the identifier the error itself lists, or call `XcodeListWorkspaces` |
-| Tools target wrong project | Multiple workspaces open | Call `XcodeListWorkspaces`, pass the right `workspaceIdentifier` |
+| tools/list returns empty | Cause not established by the empty list alone | Inspect errors, the selected Xcode and `xcrun mcp-server status`; re-list before changing permissions or workspaces |
+| `DocumentationSearch` missing from tools/list | Not a workspace or approval requirement: it is listed on both surfaces with no workspace open | Re-list and check which Xcode `xcode-select` selects; use `axiom-apple-docs` for bundled guides and SDK-first research when absent |
+| `GetCodeCoverage` not listed | It is on both surfaces, so the bridge likely reached a different Xcode | Re-list, then check which Xcode `xcode-select -p` selects; meanwhile `xcrun xccov view --report <bundle>.xcresult` reads the same coverage |
+| `XcodeRead`/`XcodeUpdate`/`XcodeGrep` (or another file tool) missing | Listed only on the attached surface; the bridge reached headless | Use your own file tools, or `MCP_XCODE_PID=<Xcode pid>` for the attached surface. Not a permission or workspace problem |
+| `XcodeListWorkspaces`/`XcodeOpenWorkspace` missing; tools want `tabIdentifier` | Attached surface | Get `tabIdentifier` from `XcodeListWindows` |
+| "workspaceIdentifier is required" | Identifier omitted — required even with one workspace open (schema-required, as is attached `tabIdentifier`) | Use the identifier the error itself lists, or call `XcodeListWorkspaces` (`XcodeListWindows` attached) |
+| Tools target wrong project | Multiple workspaces open | Call `XcodeListWorkspaces`, pass the right `workspaceIdentifier` (attached: `tabIdentifier` from `XcodeListWindows`) |
 | Repeated permission prompts | Unsigned agents get time-boxed grants; "Always allow" still expires | Expected — re-approve, or run a signed agent binary |
-| Cursor/strict client errors | Missing `structuredContent` — **Xcode 26.x only** | 26.x: XcodeMCPWrapper proxy. 27: fixed, don't add the proxy |
-| "No such command: mcpbridge" | Xcode < 26.3 | Update to Xcode 26.3+ |
-| "No such command: mcp-server" | Xcode < 27 | Headless mode is 27-only; use attached mode on 26.x |
+| Cursor/strict client errors | Not missing `structuredContent`: every response carries it | Don't add a proxy; inspect the client's own error |
+| `xcrun: error: unable to find utility "mcpbridge"` (or `"mcp-server"`) | `xcrun` resolves to an Xcode that lacks it (`mcp-server` first shipped in Xcode 27) | `xcode-select -p`; point it, or `DEVELOPER_DIR`, at Xcode 27.3 |
 | Server unresponsive after a stuck call | A blocked call stalls the session | Confirm no other client needs the service, then `xcrun mcp-server stop` followed by `xcrun mcp-server open <path>`; reconnect and rediscover workspace identifiers |
 | Slow tool calls | Large project indexing | Wait for indexing to complete |
 
@@ -368,8 +363,9 @@ Agents you launch *in* Xcode — the coding assistant, or one started with `run-
 ```
 ~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig   # Claude
 ~/Library/Developer/Xcode/CodingAssistant/codex               # Codex
-~/Library/Developer/Xcode/CodingAssistant/gemini              # Gemini
 ```
+
+For Gemini, look for the folder before writing to it: Apple's page listed `CodingAssistant/gemini` in June 2026 and no longer does.
 
 **Permissions** — Intelligence settings → **Agents → Permissions**. Add command-line tools under *Allowed Commands*; revoke tools under *Allowed Tools*. Anything you previously granted in the coding assistant appears here.
 
@@ -379,7 +375,7 @@ Agents you launch *in* Xcode — the coding assistant, or one started with `run-
 
 ## Resources
 
-**Docs**: /xcode/mcp-server, /xcode/giving-external-agents-access-to-xcode, /xcode/extending-and-customizing-agents, /xcode/coding-intelligence
+**Docs**: /xcode/giving-external-agents-access-to-xcode, /xcode/extending-and-customizing-agents, /xcode/coding-intelligence
 
 **WWDC**: 2026-258, 2026-259
 

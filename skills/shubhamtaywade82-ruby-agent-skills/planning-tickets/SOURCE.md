@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/planning-tickets` from https://github.com/shubhamtaywade82/ruby-agent-skills
-at commit e929f5aea5c878c06576bb6d392e265f07ec5b9f (2026-11-18), under the MIT licence.
+at commit db6bf4a217e5b4fa0cef62d54bfd43ddef5d6778 (2027-01-02), under the MIT licence.
 
 Copyright (c) 2026 Shubham Taywade
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/capacitor-plugin-dev/skills/capacitor-plugin-spm-support` from https://github.com/Cap-go/capgo-skills
-at commit e82217b8fa76e11a2b2fdb49c6a221df8359cb54 (2026-11-12), under the MIT licence.
+at commit 6fc68e7f89e5d530d912c83fba764e884b194066 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Capgo
 

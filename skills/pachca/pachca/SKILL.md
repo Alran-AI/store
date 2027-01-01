@@ -1,6 +1,6 @@
 ---
 name: pachca
-description: 'Вход в Пачку (Pachca) для агента: подключить агента или MCP-клиента (MCP через браузер или токеном, плагин, CLI), проверить подключение, выбрать токен, разобрать отказ 401/403 инструмента или CLI и отсутствие инструмента (роль, тариф, тип токена, участие в чате). Когда: «подключи Пачку», «настрой MCP Пачки», «войди в Пачку через CLI», «каким токеном подключить агента», «экран входа MCP», «агент получил 403 insufficient_scope», «нет инструмента Пачки (экспорт, журнал аудита)», «что умеет Пачка», "connect Pachca", "set up Pachca MCP", "Pachca CLI login", "which token for my agent or MCP client", "MCP sign-in screen", "MCP tool or CLI returned 401/403", "a Pachca tool is missing". Not for: writing messages → pachca-messaging; search and summaries → pachca-search; administration, who may create tokens → pachca-admin; building a bot → pachca-bots; an agent living in Pachca → pachca-ai-agent; OAuth for employees → pachca-oauth; a token for a script or service, 401/403 in your own code → pachca-api.'
+description: 'Вход в Пачку (Pachca) для агента: подключить агента или MCP-клиента (MCP через браузер или токеном, плагин, CLI), проверить подключение, выбрать токен, разобрать отказ 401/403 инструмента или CLI и отсутствие инструмента (роль, тариф, тип токена, участие в чате). Когда: «подключи Пачку», «настрой MCP Пачки», «войди в Пачку через CLI», «каким токеном подключить агента», «экран входа MCP», «агент получил 403 insufficient_scope», «нет инструмента Пачки (экспорт, журнал аудита)», «что умеет Пачка», "connect Pachca", "set up Pachca MCP", "Pachca CLI login", "which token for my agent or MCP client", "MCP sign-in screen", "MCP tool or CLI returned 401/403", "a Pachca tool is missing". Not for: writing messages → pachca-messaging; search and summaries → pachca-search; administration, who may create tokens → pachca-admin; a bot → pachca-bots; an app in Pachca → pachca-apps; an agent in Pachca → pachca-ai-agent; OAuth for employees → pachca-oauth; a token for a script or service, 401/403 in your own code → pachca-api.'
 ---
 
 # Pachca
@@ -9,6 +9,8 @@ Pachca is a team chat app: a workspace of employees with chats, channels, thread
 All of it is reachable through one public API, exposed three ways: the MCP server (a `pachca_*` tool per API
 method), the CLI `@pachca/cli` (a `pachca <section> <action>` command per method) and the REST API. This skill
 gets you connected, explains why something is or is not available, and routes you to the skill for the work.
+If `pachca_*` tools already answer (this skill came with the Pachca MCP server or the plugin), skip connecting:
+[Check the connection](#check-the-connection), [Diagnose a refusal](#diagnose-a-refusal).
 
 ## When to use
 
@@ -48,23 +50,14 @@ If MCP tools are already connected, use them. The CLI is the terminal alternativ
 
 Address `https://mcp.pachca.com/mcp`, transport Streamable HTTP. Choose how to sign in:
 
-| Way                                               | Fits                                                                                                                                                         | Acts as                   | Lifetime                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------ |
-| Browser, consent screen                           | Claude Code, the Claude app, VS Code, GitHub Copilot CLI, Codex, the ChatGPT desktop app (through Codex), Grok Bot (asked in its chat to connect the server) | the employee who approved | 1 hour, refreshes itself |
-| Personal token in `Authorization: Bearer <token>` | Cursor, SourceCraft Code Assistant, Qwen Code, GigaCode CLI, OpenCode, Devin Desktop, Cline, Kilo Code, Gemini CLI, nobody to sign in (CI)                   | the token owner           | until deleted            |
-| Bot token in `Authorization: Bearer <token>`      | an agent with no employee present: a server, Yandex AI Studio, GigaChat                                                                                      | the bot                   | until deleted            |
+| Way                                               | Fits                                                                                                                                                                       | Acts as                   | Lifetime                 |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------ |
+| Browser, consent screen                           | Claude Code, the Claude app, VS Code, GitHub Copilot CLI, Codex, the ChatGPT desktop app (through Codex), Grok Bot (asked in its chat to connect the server), Hermes Agent | the employee who approved | 1 hour, refreshes itself |
+| Personal token in `Authorization: Bearer <token>` | Cursor, SourceCraft Code Assistant, Qwen Code, GigaCode CLI, OpenCode, Devin Desktop, Cline, Kilo Code, Gemini CLI, nobody to sign in (CI)                                 | the token owner           | until deleted            |
+| Bot token in `Authorization: Bearer <token>`      | an agent with no employee present: a server, Yandex AI Studio, GigaChat                                                                                                    | the bot                   | until deleted            |
 
-**With the Pachca plugin** the server is already configured: do not add a second one by hand, do what the
-table says for your client. Check the list (`claude mcp list`, `codex mcp list`, `copilot mcp list`, `agent mcp list`
-in Cursor). In Claude Code a server added by hand at the same address hides the plugin's server.
-
-| Client                      | Plugin's server                    | Sign in                                                                                                                                 |
-| --------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code                 | `plugin:pachca:pachca`             | `/mcp`, or `claude mcp login plugin:pachca:pachca` in the terminal. Installed from the shell during a session: `/reload-plugins` first  |
-| Claude app, Cowork          | on the plugin's **Connectors** tab | **Add**, then **Connect** there. On Team and Enterprise the organization owner adds the connector first, members only press **Connect** |
-| VS Code, GitHub Copilot CLI | `pachca`                           | the browser opens on first use. To retry in Copilot CLI: `/mcp auth pachca`                                                             |
-| Cursor                      | `plugin-pachca-pachca`             | no sign-in: it sends the token from `PACHCA_TOKEN`. Put a personal token there, restart Cursor                                          |
-| Codex                       | `pachca`                           | `codex mcp login pachca` (`--no-browser` prints the link)                                                                               |
+**With the Pachca plugin** the server is already configured: never add a second one at the same address, sign in
+as [the plugin's table](references/mcp-clients.md#the-pachca-plugin) says for your client.
 
 **Without the plugin**, Claude Code and Codex:
 
@@ -127,8 +120,9 @@ export PACHCA_TOKEN=YOUR_ACCESS_TOKEN     # CI, scripts, agents: a ready token, 
 npx -y @pachca/cli users list             # one-off run without installing, token from PACHCA_TOKEN
 ```
 
-- `pachca auth login` prints an address and a code and waits for approval; `--no-browser` prints them
-  without opening a browser. The token lives an hour and refreshes itself. Its scopes are the whole catalog
+- `pachca auth login` opens the browser and receives approval on a temporary loopback port (PKCE).
+  Over SSH or without a display it prints a device code and URL. Force that flow with
+  `--device-code` or `--no-browser`. The token lives an hour and refreshes itself. Its scopes are the whole catalog
   cut by your role at the moment of approval, and they do not grow later.
 - `pachca auth login` without `--token` needs a person at a terminal. Your own shell is usually not one (no TTY),
   and CI is not either: the command fails at once with "Token required in non-interactive mode", and a retry fails
@@ -224,10 +218,10 @@ privileges, multi-guest limits and role changes: [references/access-model.md](re
 
 | Response                           | Meaning                                                                                           | What to do                                                                                                                                                                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `401`                              | no token, expired or revoked (also when its owner was made a guest)                               | reconnect (`/mcp` in Claude Code, `pachca auth login`); a header token may have been deleted                                                                                                                                  |
+| `401`                              | no token, expired or revoked (also when its owner was suspended or made a guest)                  | reconnect (`/mcp` in Claude Code, `pachca auth login`); a header token may have been deleted                                                                                                                                  |
 | `403` `insufficient_scope`         | the token lacks the scope the response names                                                      | personal token from the UI: add it in the token menu on **Интеграции > API**; bot token: in the bot settings; MCP browser sign-in or CLI login: sign in anew, a plain reconnect keeps the old scopes                          |
 | `403` `role_forbidden`             | scope present, the role forbids the action                                                        | only an admin changing the role helps; reconnecting does not                                                                                                                                                                  |
-| `403` `access_denied`              | the token belongs to a suspended or a deleted employee                                            | use another account                                                                                                                                                                                                           |
+| `403` `access_denied`              | the token's owner has no access to the workspace, such as a suspended bot                         | use another account                                                                                                                                                                                                           |
 | other `403`                        | not a member of the chat, chat role too low, or a plan feature                                    | check membership and chat role first                                                                                                                                                                                          |
 | `402`                              | the workspace is suspended: the plan's message limit is used up                                   | tell the user; most methods refuse until it is paid, or at the latest until the next month starts (UTC)                                                                                                                       |
 | `404`                              | no such object, or one of another workspace; a chat of your workspace closed to you answers `403` | find the id with search or a list. If every id the user gave answers `404` and search finds none of what they name, you are probably in another workspace (no response names it): say so rather than calling the objects gone |
@@ -278,12 +272,15 @@ not depend on it.
 | Task                                                                                             | Skill                 |
 | ------------------------------------------------------------------------------------------------ | --------------------- |
 | Write, reply, mention, draft, schedule, send files, reactions, pins, «Важное»                    | `pachca-messaging`    |
+| Shape a result for colleagues: an `.md` report, a self-contained `.html`, PNG slides, a PDF      | `pachca-reports`      |
 | Find messages, chats, people; read a thread; digests; decisions and reminders from a discussion  | `pachca-search`       |
 | Watch a thread from this session and reply in it as new messages come, through the CLI           | `pachca-watch-thread` |
 | Owner or admin: employees, tags, channels, roles, API access, all tokens, audit log, export, DLP | `pachca-admin`        |
 | Build a bot or integration: webhooks, events, tokens, scopes, buttons, forms, unfurling          | `pachca-bots`         |
 | An AI agent that lives in Pachca as a bot and answers in threads                                 | `pachca-ai-agent`     |
-| An app acting for each employee: OAuth with PKCE, refresh, revocation                            | `pachca-oauth`        |
+| An app inside Pachca: a tool with screens and records, building it or looking after one          | `pachca-apps`         |
+| The screens of an app: which component, the sidebar and the phone, Pachca's look or the team's   | `pachca-apps-design`  |
+| A bot or service acting for each employee: OAuth with PKCE, refresh, revocation                  | `pachca-oauth`        |
 | Direct API, SDK, CLI in scripts and CI: pagination, limits, errors, uploads                      | `pachca-api`          |
 
 ## Read more

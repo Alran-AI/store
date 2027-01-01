@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `skills/cloud/managed-airflow-dag-troubleshooting` from https://github.com/google/skills
-at commit d2b18e85f79e98cc932fff9e72a0f488a4bf8c63 (2026-11-18), under the Apache-2.0 licence.
+at commit 6b178b3d204f26def0ba36df99090e288b3ed469 (2026-12-30), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

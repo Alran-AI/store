@@ -1,12 +1,11 @@
 ---
 name: everyinfra-cli
-description: Fetch public data from 100+ platforms (TikTok, Amazon, Instagram, Xiaohongshu, Google Maps and more), run web searches, solve CAPTCHAs and call an OpenAI-compatible AI API with the `everyinfra` command-line tool and one EveryInfra API key. Use it when a task needs platform data, search results or a CAPTCHA solution and a terminal is available.
+description: Fetch public data from 100+ platforms (TikTok, Amazon, Instagram, Xiaohongshu, Google Maps and more), run web searches and call an OpenAI-compatible AI API with the `everyinfra` command-line tool and one EveryInfra API key. Use it when a task needs platform data or search results and a terminal is available.
 ---
 
 # EveryInfra CLI
 
-`everyinfra` is a thin command-line client for the EveryInfra API: platform data, web search, CAPTCHA
-solving and the AI API, all paid from one wallet with one key.
+`everyinfra` is a thin command-line client for the EveryInfra API: platform data, web search and the AI API, all paid from one wallet with one key.
 
 Install: `pipx install everyinfra` (or `uv tool install everyinfra`, or `pip install everyinfra`).
 Check the setup with `everyinfra doctor`.
@@ -21,12 +20,12 @@ Check the setup with `everyinfra doctor`.
 
 The CLI reads `--key`, then `EVERYINFRA_API_KEY`, then the key saved by `everyinfra login`.
 Never print the key, put it in a file you share, or include it in a support ticket.
-The catalog, `describe`, `captcha types`, `whats-new` and `--dry-run` work without a key.
+The catalog, `describe`, `whats-new` and `--dry-run` work without a key.
 
 ## Standard flow
 
 1. Find the capability (free): `everyinfra catalog --find "tiktok comments"`.
-   Search tools: `everyinfra catalog --line search`. CAPTCHA types: `everyinfra captcha types`.
+   Search tools: `everyinfra catalog --line search`.
 2. Read its contract (free): `everyinfra describe tiktok/comments`. It lists the parameters, allowed values,
    returned fields, the price and how paging works.
 3. Preview the call (free): `everyinfra data tiktok comments -p url=... --limit 50 --dry-run`.
@@ -62,7 +61,7 @@ balance on stderr. `everyinfra account` shows the balance; `everyinfra billing` 
 | 3 | Auth or permission (401, 403) | Fix the key, or ask the user to top up (`ai_topup_required`) or enable a key permission. |
 | 4 | Balance too low (402) | Ask the user to top up. Do not retry. |
 | 5 | Rate limited (429) | Wait `retry_after` seconds from the error JSON, then retry. |
-| 6 | Temporary failure (503) | Retry later. Failed calls are not charged. |
+| 6 | Temporary failure (503) | Retry later with exponential backoff (`Idempotency-Key` prevents duplicates). |
 | 7 | Outcome unknown | Do not retry. The call may have run and been charged. Check it with `everyinfra requests --id REQUEST_ID` or `everyinfra job JOB_ID`. |
 | 1 | Other | Read the error JSON. |
 

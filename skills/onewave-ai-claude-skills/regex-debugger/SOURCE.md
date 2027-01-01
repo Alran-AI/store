@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `/regex-debugger` from https://github.com/OneWave-AI/claude-skills
-at commit b2267d9171af4f56848d82992381b20b89b44056 (2026-10-19), under the MIT licence.
+at commit 57e9c62bc97c0e941c79811f2a460bcb109bfa72 (2026-12-04), under the MIT licence.
 
 Copyright (c) 2025 OneWave AI
 

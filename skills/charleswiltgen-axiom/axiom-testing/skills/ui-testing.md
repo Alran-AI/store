@@ -17,7 +17,7 @@ These are real questions developers ask that this skill is designed to answer:
 #### 2. "My tests use sleep(2) and sleep(5) but they're still flaky. How do I replace arbitrary timeouts with real conditions?"
 → The skill demonstrates waitForExistence, XCTestExpectation, and polling patterns for data loads, network requests, and animations
 
-#### 3. "I just recorded a test using Xcode 26's Recording UI Automation. How do I review the video and debug failures?"
+#### 3. "I just recorded a test using Xcode's Recording UI Automation. How do I review the video and debug failures?"
 → The skill covers Video Debugging workflows to analyze recordings and find the exact step where tests fail
 
 #### 4. "My test is failing on iPad but passing on iPhone. How do I write tests that work across all device sizes?"
@@ -76,7 +76,8 @@ func testButtonAppears() {
 ### Pattern 1: Waiting for Elements
 
 ```swift
-// Wait for element to appear
+// Wait for element to appear (XCUI types are main-actor isolated, so the helper is too)
+@MainActor
 func waitForElement(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
     return element.waitForExistence(timeout: timeout)
 }
@@ -88,6 +89,7 @@ XCTAssertTrue(waitForElement(app.buttons["Submit"]))
 ### Pattern 2: Waiting for Element to Disappear
 
 ```swift
+@MainActor
 func waitForElementToDisappear(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
     let predicate = NSPredicate(format: "exists == false")
     let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
@@ -102,6 +104,7 @@ XCTAssertTrue(waitForElementToDisappear(app.activityIndicators["Loading"]))
 ### Pattern 3: Waiting for Specific State
 
 ```swift
+@MainActor
 func waitForButton(_ button: XCUIElement, toBeEnabled enabled: Bool, timeout: TimeInterval = 5) -> Bool {
     let predicate = NSPredicate(format: "isEnabled == %@", NSNumber(value: enabled))
     let expectation = XCTNSPredicateExpectation(predicate: predicate, object: button)
@@ -195,7 +198,11 @@ XCTAssertEqual(try service.currentSpeech().utterance, "Submit, button")
 
 This is the assertion that catches an accessible-looking UI that reads badly: a control with a label but no trait speaks as "Submit" rather than "Submit, button", and an assertion that the label merely exists passes either way.
 
+It runs on iOS 27 simulators, not only on devices, but a freshly booted simulator can stay silent: `currentSpeech()` throws `.noSpeech`, and moves fail with `AXVoiceOverAutomationErrorDomain` error 3, a different domain from `XCUIVoiceOverService.Error`. On 27.2 this cleared after about 6 minutes (two runs); on 27.3, waiting has not been shown to clear it. Gate the first assertion on a nonempty `currentSpeech()` with a bounded deadline, and skip or fail with a clear message if none arrives. A fixed sleep is not a readiness check.
+
 Utterances are localized speech. Unlike Pattern 4's identifiers, the string *is* what's under test, so run these tests on a fixed locale rather than applying the hardcoded-label rule below.
+
+Driving VoiceOver and asserting on what it says is covered here. What it *should* say (labels, traits, hints, reading order) is axiom-accessibility (skills/accessibility-diag.md).
 
 ### Pattern 8: Testing App Intents through the system `OS27`
 
@@ -273,6 +280,8 @@ func testExample() {
 }
 ```
 
+On a physical device, `The test runner failed to initialize for UI testing. (Underlying Error: Timed out while enabling automation mode.)` before any test likely means the device is waiting for approval: ask the developer to unlock it, approve automation when prompted, and check Settings > Developer > Enable UI Automation, then rerun. Don't change the tests. An approval doesn't reliably carry over: a rebuilt test runner can need approval again on the same OS, so an unattended run can't count on an earlier one.
+
 ## Common Mistakes
 
 ### ❌ Using sleep() for Everything
@@ -304,22 +313,16 @@ element.waitForExistence(timeout: 100)  // ❌ Too long
 element.waitForExistence(timeout: 0.1)  // ❌ Too short
 ```
 
-**Use appropriate timeouts**:
+**Use appropriate timeouts** (rules of thumb; raise them to suit your slowest CI machine):
 - UI animations: 2-3 seconds
 - Network requests: 10 seconds
 - Complex operations: 30 seconds max
 
 ## Real-World Impact
 
-**Before** (using sleep()):
-- Test suite: 15 minutes (waiting for worst-case)
-- Flaky tests: 20% failure rate
-- CI failures: 50% require retry
+**Before** (using sleep()): every run waits for the worst case, and a run slower than your guess still fails.
 
-**After** (condition-based waiting):
-- Test suite: 5 minutes (waits only as needed)
-- Flaky tests: <2% failure rate
-- CI failures: <5% require retry
+**After** (condition-based waiting): each wait ends as soon as the condition holds, and fails only at the timeout.
 
 **Key insight** Tests finish faster AND are more reliable when waiting for actual conditions instead of guessing times.
 
@@ -329,7 +332,7 @@ element.waitForExistence(timeout: 0.1)  // ❌ Too short
 
 ### Overview
 
-**NEW in Xcode 26**: Record, replay, and review UI automation tests with video recordings.
+Record, replay, and review UI automation tests with video recordings.
 
 **Three Phases**:
 1. **Record** — Capture interactions (taps, swipes, hardware button presses) as Swift code
@@ -436,7 +439,7 @@ Prompt: "Add accessibility identifiers to the relevant parts of this view"
 
 ### Recording Interactions
 
-#### Starting a Recording (Xcode 26)
+#### Starting a Recording
 
 1. Open UI test source file
 2. **Popover appears** explaining how to start recording (first time only)
@@ -545,7 +548,9 @@ import CoreLocation  // XCUILocation wraps CLLocation
 final class DeviceStateUITests: XCTestCase {
     private let app = XCUIApplication()  // instance property, shared across tests
 
-    override func setUpWithError() throws {
+    // The async setUp() override takes the class's @MainActor isolation; a synchronous
+    // setUpWithError() override stays nonisolated and warns on every XCUI call.
+    override func setUp() async throws {
         // Device orientation
         XCUIDevice.shared.orientation = .landscapeLeft
 
@@ -592,7 +597,7 @@ if ProcessInfo.processInfo.arguments.contains("-UI-Testing") {
 #### Custom URL Schemes
 
 ```swift
-// Launch the target app to a specific URL (instance method, iOS 16.4+)
+// Launch the target app to a specific URL (instance method)
 let app = XCUIApplication()
 app.open(URL(string: "myapp://landmark/123")!)
 
@@ -645,9 +650,8 @@ Configurations:
 #### Video & Screenshot Capture
 
 **In Configurations tab**:
-- **Capture screenshots**: On/Off
-- **Capture video**: On/Off
-- **Keep media**: "Only failures" or "On, and keep all"
+- **Automatic Screen Capture**: "On, and delete if test succeeds", "On, and keep all", or Off
+- **Preferred Capture Format**: video or screenshots
 
 **Defaults**: Videos/screenshots kept only for failing runs (for review).
 
@@ -768,7 +772,7 @@ UI tests can pass on fast networks but fail on 3G/LTE. **Network Link Conditione
 
 ### How conditioning actually works
 
-Network Link Conditioner (NLC) is a **host-level macOS System Settings pane**. There is **no `XCUIApplication` launch argument, launch environment, or `simctl`/`devicectl` subcommand** that selects a profile — you enable conditioning *around* the test run, not from inside the test. Treat any `launchArguments`/`launchEnvironment` "network profile" switch as fiction; it is silently ignored.
+Network Link Conditioner (NLC) is a **host-level macOS System Settings pane**. There is **no `XCUIApplication` launch argument, launch environment, or `simctl`/`devicectl` subcommand** that selects a profile — you enable conditioning *around* the test run, not from inside the test. Apple provides no such switch, and an unrecognized one is silently ignored; a `-NetworkProfile` argument works only when the app reads it (the `URLProtocol` harness below).
 
 **Critical caveat** NLC throttles the **entire Mac**. The Simulator shares the host network stack, so it inherits whatever NLC is doing — but conditioning cannot be scoped to one simulator or one app. SSH, package fetches, and everything else are throttled too while it runs.
 
@@ -783,20 +787,48 @@ digraph nlc {
 
 **1. NLC pane (manual; simulator + host)** — install via *Xcode → Open Developer Tool → More Developer Tools* → download "Additional Tools for Xcode" → install the package from the **Hardware** folder. Then *System Settings → Network Link Conditioner*, pick a profile (3G, Edge, LTE, DSL, 100% Loss, High Latency DNS, Very Bad Network), Start, run tests, Stop.
 
-**2. `dnctl`/`pfctl` (scriptable; CI — what NLC drives under the hood)** — NLC is a GUI over BSD `dummynet`. For headless CI, drive it directly (needs `sudo`; conditions the whole host, same caveat):
+**2. `dnctl`/`pfctl` (scriptable; CI)** — NLC shapes traffic with pf `dummynet` pipes (observed on macOS 27.3); drive the same mechanism yourself. It needs `sudo` and throttles the whole host except loopback (same caveat). On someone's own Mac, ask first and hand them the blocks to run: an assistant's shell can't answer a `sudo` password prompt. Stop the NLC pane first (running both at once is untested). The blocks carry no `#` comments on purpose: interactive zsh, the macOS default, passes `#` and the words after it as arguments unless `interactivecomments` is set.
+
+**Check** — run this and read the output before setting anything up:
 ```bash
-# 3G-like: 1.6 Mbit/s, 150 ms latency, 1% packet loss
-sudo dnctl pipe 1 config bw 1600Kbit/s delay 150 plr 0.01
-printf 'dummynet-anchor "nlc"\nanchor "nlc"\n' | sudo pfctl -f -
-echo 'dummynet out proto tcp from any to any pipe 1' | sudo pfctl -a nlc -f -
-sudo pfctl -E
-
-xcodebuild test -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
-
-# Teardown
-sudo pfctl -a nlc -F all && sudo pfctl -d && sudo dnctl -q flush
+sudo pfctl -s dummynet | grep -c 'dummynet-anchor "com.apple/\*"'
+sudo dnctl pipe show 61001 61002 2>/dev/null | wc -l
+curl -s -o /dev/null -w '%{time_connect}\n' https://www.apple.com/
 ```
-`pfctl -f -` replaces the **active** pf ruleset — fine on an ephemeral CI runner, but on a dev Mac that already runs pf, back up `/etc/pf.conf` first (and restore with `sudo pfctl -f /etc/pf.conf`).
+If `sudo` printed an error instead of asking for a password (it has no terminal to ask in), nothing was checked, whatever the counts say: run the block in a terminal. Otherwise the first line must print `1`; if not, the host's ruleset has no `com.apple/*` dummynet anchor and the rules below would never run. The second must print `0`: pipes 61001/61002 are free (`dnctl pipe N config` silently reconfigures a pipe that is already in use). The third is the unthrottled connect time.
+
+**Build before throttling**, so package resolution and downloads run at full speed (under this profile, 300 KB took 4–7 s in testing):
+```bash
+xcodebuild build-for-testing -scheme MyApp -destination 'generic/platform=iOS Simulator'
+```
+
+**Throttle** (3G-like: 780 Kbit/s down, 330 Kbit/s up, 100 ms each way):
+```bash
+sudo dnctl pipe 61001 config bw 780Kbit/s delay 100
+sudo dnctl pipe 61002 config bw 330Kbit/s delay 100
+printf 'no dummynet quick on lo0 all\ndummynet in quick all pipe 61001\ndummynet out quick all pipe 61002\n' | sudo pfctl -a com.apple/axiom-nlc -f -
+sudo pfctl -E 2>&1 | sed -n 's/^Token : //p' > "$HOME/.axiom-nlc.token"
+cat "$HOME/.axiom-nlc.token"
+curl -s -o /dev/null -w '%{time_connect}\n' https://www.apple.com/
+```
+Run it once: a second run takes another pf reference that teardown never releases. `cat` must print a number: your own pf enable reference. The connect time must be several tenths of a second above the unthrottled one (0.021 s became 0.346 s, measured); if it isn't, nothing is throttled, so tear down and stop.
+
+**Test**, then **tear down** (safe in a new shell, or after a crash):
+```bash
+xcodebuild test-without-building -scheme MyApp -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+```bash
+printf '' | sudo pfctl -a com.apple/axiom-nlc -f -
+sudo pfctl -X "$(cat "$HOME/.axiom-nlc.token")"
+sudo dnctl pipe delete 61001 61002
+rm -f "$HOME/.axiom-nlc.token"
+```
+`pfctl -X` prints `disable request successful. N more pf enable reference(s) remaining, pf still enabled.` when something else on the Mac also enabled pf (measured): pf stays on for it. If the token file is lost, `sudo pfctl -s References` lists every pf enable reference; one taken by `pfctl -E` shows the process name `pfctl`. Release it with `sudo pfctl -X <token>` only when nothing else on the machine uses `pfctl -E`, and never release `pfd`'s.
+
+- **`quick` is required.** Without it the rules matched and counted packets, but dummynet didn't delay them (measured in this anchor on macOS 27.3).
+- **Never load the main ruleset (`pfctl -f -` without `-a`, or with an empty `-a ""`) and never run `pfctl -d`.** The live ruleset can hold rules `/etc/pf.conf` lacks (here, Internet Sharing's `com.apple.internet-sharing` anchor, which isolates VM networks), and other processes such as `pfd` may hold pf enabled. Replacing the ruleset drops those rules, and `/etc/pf.conf` doesn't restore them; `-d` disables pf and revokes every other holder's reference. That is why every line names the anchor and the token lives in a file, not a shell variable.
+- **Delete only your own pipes.** `dnctl -q flush` deletes every pipe, including NLC's.
+- Expected noise: `pfctl` prints `No ALTQ support in kernel` and `ALTQ related functions disabled`, and `pfctl -a … -f -` warns that `-f` "could result in flushing of rules present in the main ruleset"; with `-a` it replaces only that anchor. An empty `axiom-nlc` anchor remains after teardown with no effect, and is gone at reboot.
 
 **3. Physical device** — *Settings → Developer → Network Link Conditioner* (the Developer menu appears once the device has connected to Xcode). Built in, no install, and it conditions only that device.
 
@@ -806,79 +838,146 @@ Because conditioning is external, the **test code itself stays normal** — it j
 
 ### No-sudo, automatable conditioning (app-layer `URLProtocol`)
 
-Methods 1–4 condition the network *outside* the app (host kernel or a GUI). For **automated / CI / agent-driven** testing with **no sudo and no GUI**, condition *inside* the app: register a custom `URLProtocol` on the `URLSession` that returns a canned response with injected latency (optional jitter), a byte-rate cap (low bitrate), and deterministic or probabilistic failures.
+Methods 1–4 condition the network *outside* the app (host kernel or a GUI). For **automated / CI / agent-driven** testing with **no sudo and no GUI**, condition *inside* the app: register a custom `URLProtocol` on the `URLSession` that injects latency (optional jitter), a byte-rate cap (low bitrate), and deterministic or probabilistic failures, either into a canned response or into the real one it fetches.
 
-Trade-off: app-layer sees only this app's `URLSession` traffic (not third-party SDKs or raw sockets) and needs a test hook — but no sudo, no host change, and deterministic by default (`jitter`/`failureRate` opt into controlled randomness). **It's the right default for unit/integration tests.**
+Trade-off: app-layer sees only this app's `URLSession` traffic (not third-party SDKs or raw sockets) and needs a test hook — but no sudo, no host change, and deterministic with a canned `body` (`jitter`/`failureRate` opt into controlled randomness). **It's the right default for unit/integration tests.**
 
-It models *application-observable* network behavior (how fast bytes arrive, whether a request fails) — not transport-layer packet loss, jitter shape, or retransmit dynamics, which sit below `URLProtocol`. For true packet-level fidelity, use the OS-level (`dnctl`) or toxiproxy paths. Mocker (WeTransfer) and OHHTTPStubs wrap this if you'd rather not hand-roll it.
+It models *application-observable* network behavior (how fast bytes arrive, whether a request fails) — not transport-layer packet loss, jitter shape, or retransmit dynamics, which sit below `URLProtocol`. For packet-level fidelity, use the OS-level (`dnctl`) paths; toxiproxy adds connection-level latency and bandwidth. Mocker (WeTransfer) and OHHTTPStubs wrap this if you'd rather not hand-roll it.
 
 ```swift
 import Foundation
+import os
 import Synchronization
 
-/// Returns a canned response with injected conditions — latency (+ jitter), a
-/// byte-rate cap (low bitrate), and hard or probabilistic failures. No sudo,
-/// in-process; deterministic unless jitter/failureRate are set.
-final class ThrottlingURLProtocol: URLProtocol {
+/// Injects network conditions — latency (+ jitter), a byte-rate cap (low bitrate),
+/// and hard or probabilistic failures. With a `body`, serves that canned response;
+/// with an empty `body`, fetches the real response and throttles it. No sudo, in-process.
+/// Every client call and delay runs on the thread that called startLoading, through its
+/// run loop and never by sleeping: URLSession started all custom protocols on one shared
+/// thread when measured, so a sleep would serialize concurrent requests and hold off stopLoading.
+nonisolated final class ThrottlingURLProtocol: URLProtocol, @unchecked Sendable {  // per-request state lives on clientThread, set before any hop
     struct Conditions: Sendable {
-        var latency: TimeInterval = 0       // seconds before first byte
+        var latency: TimeInterval = 0       // seconds before the canned first byte, or before the real request is sent
         var jitter: TimeInterval = 0        // ± random seconds added to latency
         var bytesPerSecond: Int? = nil      // nil = unlimited (throughput cap)
         var failure: URLError.Code? = nil   // failure code (default .networkConnectionLost when only a rate is set)
         var failureRate: Double = 0         // 0...1 chance of failing this request; a failure code alone = always fail
-        var body = Data()                   // canned response body (a whole, zero-based Data)
-        var statusCode = 200
+        var body = Data()                   // canned body; empty = fetch the real response
+        var statusCode = 200                // canned responses only
     }
-    // Set by the test before launch. startLoading runs off the main thread
-    // (an observed URLProtocol contract), so a lock keeps this Sendable-clean.
+    /// Set before the first request: by a test, or by the app at startup.
     static let conditions = Mutex(Conditions())
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
+    private static let passThroughKey = "ThrottlingURLProtocol.passThrough"
+    private static let log = Logger(subsystem: "ThrottlingURLProtocol", category: "request")  // proof it's active
+    private static let upstream: URLSession = {           // like URLSession.shared's cookies, but never cached
+        let config = URLSessionConfiguration.ephemeral
+        config.httpCookieStorage = .shared
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
+
+    private var clientThread = Thread.current
+    private var modes: [RunLoop.Mode] = [.default]
+    private var stopped = false
+    private var upstreamTask: URLSessionDataTask?
+    private var c = Conditions()
+    private var body = Data()
+    private var offset = 0
+
+    private final class Fetched: NSObject {
+        let response: URLResponse?, data: Data, error: Error?
+        init(_ response: URLResponse?, _ data: Data?, _ error: Error?) {
+            self.response = response; self.data = data ?? Data(); self.error = error
+        }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        guard let scheme = request.url?.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return false }
+        return property(forKey: passThroughKey, in: request) == nil    // never claim our own upstream fetch
+    }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
 
     override func startLoading() {
-        guard let url = request.url else {
-            client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return
-        }
-        let c = Self.conditions.withLock { $0 }
+        clientThread = Thread.current
+        let mode = RunLoop.current.currentMode ?? .default
+        modes = mode == .default ? [.default] : [mode, .default]
+        c = Self.conditions.withLock { $0 }
+        // host + path only (a query can carry tokens), plus the conditions read for this request
+        Self.log.notice("""
+            handling \(self.request.url?.host ?? "", privacy: .public)\(self.request.url?.path ?? "", privacy: .public) \
+            latency=\(self.c.latency) bps=\(self.c.bytesPerSecond ?? 0) failureRate=\(self.c.failureRate) \
+            failure=\(self.c.failure?.rawValue ?? 0) canned=\(!self.c.body.isEmpty)
+            """)
+        let delay = max(0, c.latency + (c.jitter > 0 ? Double.random(in: -c.jitter...c.jitter) : 0))
+        perform(#selector(begin), with: nil, afterDelay: delay, inModes: modes)
+    }
 
-        let delay = c.latency + (c.jitter > 0 ? Double.random(in: -c.jitter...c.jitter) : 0)
-        if delay > 0 { Thread.sleep(forTimeInterval: delay) }   // off-main loading thread
+    override func stopLoading() {
+        stopped = true
+        NSObject.cancelPreviousPerformRequests(withTarget: self)
+        upstreamTask?.cancel()
+    }
 
+    @objc private func begin() {
+        guard !stopped else { return }
         // A failure code alone = always fail; a failureRate rolls per request (flaky).
         let rate = c.failureRate > 0 ? c.failureRate : (c.failure != nil ? 1.0 : 0.0)
         if rate > 0, Double.random(in: 0..<1) < rate {
             client?.urlProtocol(self, didFailWithError: URLError(c.failure ?? .networkConnectionLost)); return
         }
-
-        let response = HTTPURLResponse(url: url, statusCode: c.statusCode,
-                                       httpVersion: "HTTP/1.1", headerFields: nil)!
-        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-
-        if let rate = c.bytesPerSecond, rate > 0 {        // drip to simulate low bitrate
-            let chunk = max(rate / 10, 1)
-            var offset = 0
-            while offset < c.body.count {
-                let end = min(offset + chunk, c.body.count)
-                client?.urlProtocol(self, didLoad: Data(c.body[offset..<end]))
-                Thread.sleep(forTimeInterval: Double(end - offset) / Double(rate))
-                offset = end
-            }
-        } else {
-            client?.urlProtocol(self, didLoad: c.body)
+        guard c.body.isEmpty else {
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: c.statusCode, httpVersion: "HTTP/1.1", headerFields: nil)
+            else { client?.urlProtocol(self, didFailWithError: URLError(.badURL)); return }
+            start(response, c.body); return
         }
-        client?.urlProtocolDidFinishLoading(self)
+        let inner = (request as NSURLRequest).mutableCopy() as! NSMutableURLRequest
+        URLProtocol.setProperty(true, forKey: Self.passThroughKey, in: inner)
+        let modeNames = modes.map(\.rawValue)
+        upstreamTask = Self.upstream.dataTask(with: inner as URLRequest) { [self] data, response, error in
+            perform(#selector(fetched(_:)), on: clientThread, with: Fetched(response, data, error),
+                    waitUntilDone: false, modes: modeNames)       // clientThread is set before resume()
+        }
+        upstreamTask?.resume()
+    }
+
+    @objc private func fetched(_ f: Fetched) {
+        guard !stopped else { return }
+        guard let response = f.response, f.error == nil else {
+            client?.urlProtocol(self, didFailWithError: f.error ?? URLError(.badServerResponse)); return
+        }
+        start(response, f.data)
+    }
+
+    private func start(_ response: URLResponse, _ data: Data) {
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        body = data
+        offset = 0
+        step()
+    }
+
+    @objc private func step() {                          // drip to simulate low bitrate
+        guard !stopped else { return }
+        guard let rate = c.bytesPerSecond, rate > 0 else {
+            client?.urlProtocol(self, didLoad: body)
+            client?.urlProtocolDidFinishLoading(self); return
+        }
+        guard offset < body.count else { client?.urlProtocolDidFinishLoading(self); return }
+        let chunk = Data(body.dropFirst(offset).prefix(max(rate / 10, 1)))
+        offset += chunk.count
+        client?.urlProtocol(self, didLoad: chunk)
+        perform(#selector(step), with: nil, afterDelay: Double(chunk.count) / Double(rate), inModes: modes)
     }
 }
 ```
 
-Named profiles (NLC quotes bits/s; this harness is bytes/s, so ÷8):
+Named profiles, from NLC's presets (NLC quotes bits/s; this harness is bytes/s, so ÷8). `latency` is NLC's downlink plus uplink delay, one round trip, added once per request (before the real request is sent, in pass-through). A new HTTPS connection under NLC costs several round trips, so treat it as a floor; jitter is the harness's addition, and the uplink rate isn't modelled:
 ```swift
-extension ThrottlingURLProtocol.Conditions {
-    static let edge    = Self(latency: 0.4, jitter: 0.1,  bytesPerSecond:    30_000)  // ~240 kbps
-    static let threeG  = Self(latency: 0.1, jitter: 0.05, bytesPerSecond:   200_000)  // ~1.6 Mbps
-    static let lte     = Self(latency: 0.05, bytesPerSecond: 6_250_000)               // ~50 Mbps
+nonisolated extension ThrottlingURLProtocol.Conditions {   // usable from nonisolated test code when the app module defaults to MainActor
+    static let edge    = Self(latency: 0.84, jitter: 0.1,  bytesPerSecond:    30_000)  // 240 kbps, 400 + 440 ms
+    static let threeG  = Self(latency: 0.2,  jitter: 0.05, bytesPerSecond:    97_500)  // 780 kbps, 100 + 100 ms (method 2's values)
+    static let lte     = Self(latency: 0.115, bytesPerSecond: 6_250_000)              // 50 Mbps, 50 + 65 ms
     static let flaky   = Self(failureRate: 0.3)                                       // 30% of requests drop
     static let offline = Self(failure: .notConnectedToInternet)
 }
@@ -894,38 +993,68 @@ ThrottlingURLProtocol.conditions.withLock {
 let session = URLSession(configuration: config)   // inject into code under test
 ```
 
-**UI tests** — the harness lives in the app process, so gate it behind a launch argument the app reads at startup (works when UI tests stub the backend for determinism). To throttle a UI test's *real* backend traffic instead, use the OS-level paths (1–2) or the proxy below.
+**UI tests** — the harness lives in the app process, so gate it behind a launch argument the app reads at startup. The named profiles set no `body`, so the app's real requests are fetched and throttled; set a `body` to stub instead. Traffic outside the app's own `URLSession`s (SDKs with their own sessions, raw sockets) needs the OS-level paths (1–2), or the proxy below when its endpoint is configurable.
 ```swift
 app.launchArguments += ["-NetworkProfile", "edge"]; app.launch()   // in the test
 
-// app startup, test builds only:
-let args = ProcessInfo.processInfo.arguments
-if let i = args.firstIndex(of: "-NetworkProfile"), i + 1 < args.count {
-    URLProtocol.registerClass(ThrottlingURLProtocol.self)
-    // map args[i+1] ("edge"/"3g"/"loss"/"offline") → Conditions, then set it:
-    ThrottlingURLProtocol.conditions.withLock { $0 = .init(latency: 0.4, bytesPerSecond: 30_000) }
+// app startup, test builds only (launch arguments land in UserDefaults):
+let networkProfile: ThrottlingURLProtocol.Conditions? = {
+    guard let name = UserDefaults.standard.string(forKey: "NetworkProfile") else { return nil }
+    let profiles: [String: ThrottlingURLProtocol.Conditions] =
+        ["edge": .edge, "3g": .threeG, "lte": .lte, "flaky": .flaky, "offline": .offline]
+    assert(profiles[name] != nil, "unknown -NetworkProfile \(name)")
+    return profiles[name]
+}()
+if let networkProfile {
+    ThrottlingURLProtocol.conditions.withLock { $0 = networkProfile }
+    URLProtocol.registerClass(ThrottlingURLProtocol.self)   // reaches URLSession.shared only
+}
+
+// wherever the app builds its own session from a configuration:
+if networkProfile != nil {
+    config.protocolClasses = [ThrottlingURLProtocol.self] + (config.protocolClasses ?? [])
 }
 ```
+Each request the harness handles is logged to subsystem `ThrottlingURLProtocol` as `handling <host><path> latency=… bps=… failureRate=… failure=… canned=…` (no query string, which can carry tokens), so you can confirm a launch was conditioned. Launch fresh, note the PID `simctl launch` prints, and read only that process's entries: `xcrun simctl spawn <udid> log show --start "<time before launch>" --predicate 'subsystem == "ThrottlingURLProtocol" AND processID == <pid>'` (measured in an iOS 27.3 simulator). For unit tests on the Mac, call `/usr/bin/log` by path: zsh's `log` builtin shadows it. `URLProtocol.registerClass` reaches `URLSession.shared` but not sessions built from `.default` or `.ephemeral` configurations (measured on macOS 27.3); those need the class in `protocolClasses`, and background sessions ignore `protocolClasses`. Pass-through fetches on its own session: the app session's delegate (redirect policy, authentication and server-trust challenges) and URL cache are bypassed, cookies are read from and written to `HTTPCookieStorage.shared` whatever storage the app session uses, and the whole real body arrives before the drip starts, so streaming responses don't stream. The app session's `httpAdditionalHeaders` and upload bodies (`upload(for:from:)`, `upload(for:fromFile:)`) arrive intact (measured on macOS 27.3). Only `http`/`https` requests are claimed. Injected failures happen before the request is sent, so "the server processed it but the response was lost" is never simulated.
 
 ### Proxy-level conditioning (toxiproxy) — optional, not bundled
 
-When you must condition traffic the app's own `URLSession` doesn't own (third-party SDKs, raw sockets), or throttle a UI test's real backend, route it through [toxiproxy](https://github.com/Shopify/toxiproxy) — a TCP proxy whose "toxics" inject latency, bandwidth caps, and timeouts. **Axiom does not ship it; it is an optional dependency you install.** Skills/agents reaching for it MUST first check and, if absent, say the proxy path is unavailable and fall back to the `URLProtocol` harness above — never silently skip.
+When you must condition traffic the app's own `URLSession` doesn't own (an SDK or raw socket whose endpoint you can configure), or need connection-level behavior the in-app harness doesn't model (connection setup, upload throughput), route it through [toxiproxy](https://github.com/Shopify/toxiproxy) — a TCP proxy whose "toxics" inject latency, bandwidth caps, and timeouts. **Axiom does not ship it; it is an optional dependency you install.** Skills/agents reaching for it MUST first check and, if absent, say the proxy path is unavailable and fall back to the `URLProtocol` harness above if the app includes it (otherwise report that it needs adding) — never silently skip.
 
+**Set up** the proxy, with no toxics yet:
 ```bash
 if command -v toxiproxy-server &> /dev/null && command -v toxiproxy-cli &> /dev/null; then
-  toxiproxy-server &                                              # control API on :8474
-  toxiproxy-cli create api --listen localhost:6443 --upstream api.example.com:443
-  toxiproxy-cli toxic add api -t latency   -a latency=400 -a jitter=100
-  toxiproxy-cli toxic add api -t bandwidth -a rate=30             # KB/s → low bitrate
+  toxiproxy-cli list > /dev/null 2>&1 || { toxiproxy-server >| "$HOME/.axiom-toxiproxy.log" 2>&1 & echo $! >| "$HOME/.axiom-toxiproxy.pid"; }
+  for i in 1 2 3 4 5 6 7 8 9 10; do toxiproxy-cli list > /dev/null 2>&1 && break; sleep 0.5; done
+  toxiproxy-cli list > /dev/null 2>&1 || echo "toxiproxy-server did not start; see $HOME/.axiom-toxiproxy.log"
+  toxiproxy-cli delete axiom_api > /dev/null 2>&1
+  toxiproxy-cli create --listen localhost:26443 --upstream api.example.com:443 axiom_api
 else
   echo "toxiproxy NOT installed - proxy conditioning unavailable until you install it."
   echo "  Install: brew install toxiproxy"
   echo "  Docs:    https://github.com/Shopify/toxiproxy  ·  https://formulae.brew.sh/formula/toxiproxy"
-  echo "  Fallback: the in-process URLProtocol harness above needs no install."
+  echo "  Fallback: the in-process URLProtocol harness above, if the app includes it."
 fi
 ```
+toxiproxy relays only connections made to its listen address: replace `api.example.com:443` with the real host and port (`:80` or the backend's own port for plain HTTP) and point the app's (or SDK's) base URL at `localhost:26443`. A physical device can't reach `localhost` on the Mac, and the listener above binds only `127.0.0.1`: listen on `0.0.0.0:26443` instead (this exposes the proxy to the LAN) and use the Mac's LAN address. **Before adding toxics, make one request through the proxy and confirm the expected response**; if it fails, the proxy path doesn't work for this app (see the HTTPS caveat), and any slowness you measure later means nothing.
 
-**HTTPS caveat** toxiproxy forwards raw TCP, so it throttles encrypted bytes without MITM — but the app must connect to the proxy's `host:port`, which fails default TLS validation against a real public host (cert is for `api.example.com`, you connected to `localhost`). Clean only when the app's base URL is configurable to point at the proxy (a test backend, or a test-only trust override). No sudo either way. For app-traffic-only testing, prefer the `URLProtocol` path — no proxy, no cert wrinkle.
+**Throttle:**
+```bash
+toxiproxy-cli toxic add -t latency -a latency=400 -a jitter=100 axiom_api
+toxiproxy-cli toxic add -t bandwidth -a rate=30 axiom_api
+toxiproxy-cli toxic add -t bandwidth -a rate=10 --upstream axiom_api
+```
+Flags go before the proxy name: `toxiproxy-cli` stops reading flags at the first plain argument, so `toxic add api -t …` fails with "Required argument 'type' was empty". `rate` is in KB/s. Toxics apply downstream (server to client) unless added with `--upstream`, so the second bandwidth toxic is what slows uploads. To change values, rerun the setup (it deletes `axiom_api`, toxics included), then this block. Before reporting a throttled result, confirm `toxiproxy-cli inspect axiom_api` lists the toxics and that the app's own connections go through the proxy: `lsof -nP -a -p <app-pid> -iTCP:26443` (`-a` is required; without it `lsof` matches any process or port).
+
+**Tear down**, stopping the server only if the setup started it:
+```bash
+toxiproxy-cli delete axiom_api
+P=$(cat "$HOME/.axiom-toxiproxy.pid" 2>/dev/null); ps -p "$P" -o command= 2>/dev/null | grep -q toxiproxy-server && { kill "$P"; while kill -0 "$P" 2>/dev/null; do sleep 0.2; done; }
+rm -f "$HOME/.axiom-toxiproxy.pid"
+```
+Run one setup at a time per machine: the proxy name, port and PID file are shared, so a second concurrent run replaces the first run's proxy, and its teardown can stop the first run's server. The blocks carry no `#` comments, which interactive zsh would pass as arguments.
+
+**HTTPS caveat:** toxiproxy forwards raw TCP, so it throttles encrypted bytes without MITM. But with the app pointed at `https://localhost:26443`, the TLS handshake and `Host` header carry `localhost`: default certificate validation fails, and a trust override isn't enough for CDN-fronted or virtual-hosted APIs, which can reject or misroute a request for the wrong host name (measured: HTTP 403 from one CDN). A root CA doesn't help either, because toxiproxy relays the real certificate. Clean cases are a plain-HTTP test backend, or a test backend you control that answers for the name the app connects to. For app traffic, prefer the `URLProtocol` path — no proxy, no certificate problem.
 
 ### Real-World Example: Photo Upload with Network Throttling
 
@@ -952,8 +1081,8 @@ func testPhotoUploadOn3G() {
     // Increase timeout for 3G
     XCTAssertTrue(app.staticTexts["Upload complete"].waitForExistence(timeout: 30))
 
-    // Verify no crash occurred
-    XCTAssertFalse(app.alerts.element.exists, "App should not crash on 3G")
+    // Verify no crash occurred (a crashed app is no longer running, and shows no alert)
+    XCTAssertEqual(app.state, .runningForeground, "App should not crash on 3G")
 }
 ```
 
@@ -978,13 +1107,12 @@ Tests can pass on device A but fail on device B due to layout differences + netw
 
 ### Running the same tests across devices
 
-**Device is not a test-plan setting** — you select it with `-destination` at `xcodebuild` time (or in the scheme). Run one test plan against several destinations to cover the device matrix. **Network is not a test-plan setting either** — condition it externally (NLC or `dnctl`, above) for the run.
+**Device is not a test-plan setting** — you select it with `-destination` at `xcodebuild` time (or in the scheme). Run one test plan against several destinations to cover the device matrix. **Network is not a test-plan setting either** — condition it externally (NLC or `dnctl`, above) for the run, or pass a launch argument to the in-app `URLProtocol` harness (a test plan configuration can supply its value; see the CI section below).
 
 A test plan *configuration* varies launch arguments, environment variables, localization (language/region), simulated location, sanitizers, and code coverage — not device, not network.
 
-**Device matrix via destinations**:
+**Device matrix via destinations** (device names: `xcrun simctl list devicetypes`):
 ```bash
-# device names: xcrun simctl list devicetypes
 for dest in \
   'platform=iOS Simulator,name=iPhone 18 Pro' \
   'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' ; do
@@ -992,7 +1120,7 @@ for dest in \
 done
 ```
 
-Pair this with NLC/`dnctl` started beforehand to add a slow-network dimension (⚠️ large device + slow network is where most failures surface).
+To add a slow-network dimension, build first and throttle only the test run: `build-for-testing`, then NLC or method 2, then `test-without-building` (CI version below). ⚠️ Throttle the large device too, so layout differences and network delays get tested together.
 
 ### Programmatic Device-Specific Testing
 
@@ -1009,13 +1137,13 @@ final class MultiFactorUITests: XCTestCase {
     // Larger/slower devices need longer waits — scale the timeout, never sleep.
     private var loadTimeout: TimeInterval {
         switch deviceModel {
-        case "iPad" where UIScreen.main.bounds.width > 1000: return 30  // iPad Pro
+        case "iPad" where app.windows.firstMatch.frame.width > 1000: return 30  // wide window: 13-inch iPad in portrait, any full-screen iPad in landscape
         case "iPhone": return 10
         default: return 15
         }
     }
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {  // async override is @MainActor here; setUpWithError() is not
         continueAfterFailure = false
         app.launch()
     }
@@ -1031,8 +1159,8 @@ final class MultiFactorUITests: XCTestCase {
             "List should load on \(deviceModel)"
         )
 
-        // No crash dialog
-        XCTAssertFalse(app.alerts.element.exists)
+        // Still running (a crash terminates the app; it shows no alert)
+        XCTAssertEqual(app.state, .runningForeground)
     }
 }
 ```
@@ -1069,30 +1197,49 @@ func testLargeLayoutOn3G() {
     let loadedCount = app.images.matching(NSPredicate(format: "identifier BEGINSWITH 'photoGrid'")).count
     XCTAssertGreaterThan(loadedCount, 5, "Multiple images should load on 3G")
 
-    // No alerts (no crashes)
-    XCTAssertFalse(app.alerts.element.exists, "App should not crash on large device + slow network")
+    // Still running (no crash)
+    XCTAssertEqual(app.state, .runningForeground, "App should not crash on large device + slow network")
 }
 ```
 
 ### Running Multi-Factor Tests in CI
 
-A single `xcodebuild test` runs on **one** destination with **whatever network the host currently has**. To cover the matrix, loop destinations and condition the network around the loop:
+`xcodebuild` tests every `-destination` you pass in one run, several simulators at once (`-maximum-concurrent-test-simulator-destinations` caps it), but always on **whatever network the host currently has**. In GitHub Actions, run method 2 as separate steps and restore the network in an `if: always()` step. That step runs after a failure, a cancel or a timeout (not after a force-cancel, a lost runner or a host crash); a shell `trap` is less reliable, because bash defers it until the running `xcodebuild` exits and a cancelled job is killed first.
 ```yaml
-- name: Run tests across devices (3G-conditioned)
+- name: Build for testing
+  run: xcodebuild build-for-testing -scheme MyApp -testPlan UITests -destination 'generic/platform=iOS Simulator'
+- name: Throttle network (3G-like)
   run: |
-    sudo dnctl pipe 1 config bw 1600Kbit/s delay 150 plr 0.01
-    printf 'dummynet-anchor "nlc"\nanchor "nlc"\n' | sudo pfctl -f -
-    echo 'dummynet out proto tcp from any to any pipe 1' | sudo pfctl -a nlc -f -
-    sudo pfctl -E
-    for dest in \
-      'platform=iOS Simulator,name=iPhone 18 Pro' \
-      'platform=iOS Simulator,name=iPad Pro 13-inch (M5)' ; do
-      xcodebuild test -scheme MyApp -testPlan UITests -destination "$dest"
-    done
-    sudo pfctl -a nlc -F all && sudo pfctl -d && sudo dnctl -q flush
+    sudo -n true || { echo 'needs passwordless sudo for pfctl and dnctl'; exit 1; }
+    sudo pfctl -s dummynet | grep -q 'dummynet-anchor "com.apple/\*"' || { echo 'no com.apple/* dummynet anchor: throttling would do nothing'; exit 1; }
+    [ -z "$(sudo dnctl pipe show 61001 61002 2>/dev/null)" ] || { echo 'pipe 61001 or 61002 already in use'; exit 1; }
+    curl -s -o /dev/null https://www.apple.com/ || true
+    base=$(curl -s -o /dev/null -w '%{time_connect}' https://www.apple.com/)
+    touch "$RUNNER_TEMP/axiom-nlc.owned"
+    sudo dnctl pipe 61001 config bw 780Kbit/s delay 100
+    sudo dnctl pipe 61002 config bw 330Kbit/s delay 100
+    printf 'no dummynet quick on lo0 all\ndummynet in quick all pipe 61001\ndummynet out quick all pipe 61002\n' | sudo pfctl -a com.apple/axiom-nlc -f -
+    sudo pfctl -E 2>&1 | sed -n 's/^Token : //p' > "$RUNNER_TEMP/axiom-nlc.token"
+    [ -s "$RUNNER_TEMP/axiom-nlc.token" ] || { echo 'no pf enable token captured'; exit 1; }
+    slow=$(curl -s -o /dev/null -w '%{time_connect}' https://www.apple.com/)
+    awk -v b="$base" -v s="$slow" 'BEGIN { exit !(s > b + 0.15) }' || { echo "not throttled: connect ${base}s -> ${slow}s"; exit 1; }
+- name: UI tests (throttled)
+  run: |
+    xcodebuild test-without-building -scheme MyApp -testPlan UITests \
+      -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+      -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)'
+- name: Restore network
+  if: always()
+  run: |
+    [ -e "$RUNNER_TEMP/axiom-nlc.owned" ] || exit 0
+    printf '' | sudo pfctl -a com.apple/axiom-nlc -f - || echo '::warning::pf anchor flush failed'
+    if [ -s "$RUNNER_TEMP/axiom-nlc.token" ]; then sudo pfctl -X "$(cat "$RUNNER_TEMP/axiom-nlc.token")" || echo '::warning::pf token release failed'; fi
+    sudo dnctl pipe delete 61001 61002 || echo '::warning::dnctl pipe delete failed'
+    rm -f "$RUNNER_TEMP/axiom-nlc.owned" "$RUNNER_TEMP/axiom-nlc.token"
 ```
+The `.owned` marker keeps the restore step from deleting pipes this job never configured (another job's, when the in-use check stopped it). The first `curl` warms DNS so both timings measure the connection. Throttling is machine-wide: every job on that Mac runs throttled meanwhile, so give throttled jobs a dedicated self-hosted runner (a `concurrency:` group covers only one repository). Put artifact uploads after Restore. CI needs passwordless `sudo` for `pfctl` and `dnctl`: GitHub-hosted macOS runners have it; on a self-hosted runner without a sudoers entry, the throttle step stops at its first line. If the in-use check fails on a self-hosted runner, a missed restore left the host throttled: run method 2's teardown there, taking the token from `sudo pfctl -s References`. Verified on macOS 27.3; on other versions the anchor and throttling checks stop the step instead of running unthrottled.
 
-**Result**: Catch device-specific + slow-network crashes before App Store submission. Hosted CI that disallows `sudo` (e.g. Xcode Cloud) can't shape the network this way — condition on a physical device or drop the network dimension there.
+**Result**: Catch device-specific + slow-network crashes before App Store submission. Hosted CI that disallows `sudo` (e.g. Xcode Cloud) can't shape the network this way — add a test plan configuration that sets an environment variable, have the UI test forward it only when set (`if let p = ProcessInfo.processInfo.environment["NETWORK_PROFILE"] { app.launchArguments += ["-NetworkProfile", p] }`), and let the `URLProtocol` harness above throttle the app's own requests to the real backend (not traffic outside its `URLSession`s), condition on a physical device, or drop the network dimension there.
 
 ---
 
@@ -1109,9 +1256,9 @@ Cover at minimum: narrow portrait-shaped, narrow landscape-shaped, very short an
 | Dimension | Path |
 |---|---|
 | Localization length + RTL | launch arguments (below) — fully automatable in XCUITest |
-| Dynamic Type sizes | `xcui a11y set --toggle dynamic-type ...` on the simulator — see axiom-tools (skills/xcui-ref.md) |
+| Dynamic Type sizes | `setup.accessibilityOverrides` in an axui simulator session. Verify the setting and its restoration. See axiom-tools (skills/axui-ref.md) |
 | Orientation | `XCUIDevice.shared.orientation` in tests |
-| Continuous free resize | Scriptable via `devicectl device appResize` `OS27` — start a session, drive geometry with `set`, assert the result with `xcui`/AXe. Still absent from XCUITest and `simctl`. Device Hub resize mode and the Xcode 27 preview canvas are the GUI equivalents. See axiom-tools (skills/device-control-ref.md) |
+| Continuous free resize | Use `axui resize sweep` on a supported simulator (`OS27`) for effective geometry, scoped screenshots and assertions. Older runtimes use device and orientation fixtures. Reach for `devicectl device appResize` for raw control or Device Hub resize mode for manual exploration. See axiom-tools (skills/axui-ref.md) |
 | Multi-window | no direct XCUITest API — exercise through the UI (drag out a second window) or verify per-scene state isolation in unit tests of the model |
 | iPhone Mirroring | real hardware only — Apple's guidance is to validate on actual Mirroring after simulator iteration (WWDC 2026-278); the Mirroring-specific behaviors to check (indirect-input translation, companion-auth fallback) are in axiom-uikit (skills/uikit-modernization.md) |
 
@@ -1128,7 +1275,7 @@ app.launchArguments += ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]  // 
 app.launch()
 ```
 
-`-NSShowNonLocalizedStrings YES` surfaces untranslated keys; `-NSShowNonLocalizableStrings YES` surfaces hardcoded ones. Run the layout-critical flows once double-length and once RTL — a layout that only broke at 30-40% longer German strings is a real regression a device-model matrix never catches.
+`-NSShowNonLocalizedStrings YES` surfaces untranslated keys; `-NSShowNonLocalizableStrings YES` surfaces hardcoded ones. Run the layout-critical flows once double-length and once RTL — a layout that breaks only when German strings run longer, often by about a third, is a real regression a device-model matrix never catches.
 
 ---
 
@@ -1136,11 +1283,11 @@ app.launch()
 
 `devicectl` drives simulators and physical devices through one `-d <udid>` interface with a stable `--json-output`, so the same script drives a real iPhone in the dev loop and a simulator in CI with no branching. **Parse `--json-output <path>`, never stdout** — devicectl guarantees the JSON file is stable across releases; its stdout is not. CI order is unchanged at the front: simctl or `xcodebuild` boots the sim → devicectl configures it → run tests.
 
-The full reference — the tool map (Device Hub / devicectl / simctl / xcui vs the Xcode-bound mcpbridge), the devicectl-vs-simctl division of labor, the verified simulator-capable subcommand matrix, and the `CoreDeviceError 1001` "device-only on a sim" cases — lives in `axiom-tools (skills/device-control-ref.md)`. The most common test use is Face ID:
+The full reference — the tool map (Device Hub / devicectl / simctl / axui vs the Xcode-bound mcpbridge), the devicectl-vs-simctl division of labor, the verified simulator-capable subcommand matrix, and the `CoreDeviceError 1001` "device-only on a sim" cases — lives in `axiom-tools (skills/device-control-ref.md)`. A typical test use is Face ID:
 
 ### Face ID in CI (verified end-to-end on a simulator)
 
-simctl has **no** biometric command — enrolling/matching was a GUI-only Simulator menu, unscriptable. devicectl makes it a CI primitive:
+simctl has **no** biometric command. devicectl makes it a CI primitive:
 
 ```bash
 SIM=$(xcrun simctl list devices booted | grep -Eo '[0-9A-F-]{36}' | head -1)
@@ -1172,9 +1319,7 @@ UI tests sometimes reveal crashes that don't happen in manual testing. **Key ins
 **Signs in test output**:
 ```
 Failing test: testPhotoUpload
-Error: The app crashed while responding to a UI event
-App died from an uncaught exception
-Stack trace: [EXC_BAD_ACCESS in PhotoViewController]
+MyApp crashed in -[PhotoViewController reloadPhotos:]
 ```
 
 **Video shows**: App visibly crashes (black screen, immediate termination).
@@ -1185,13 +1330,12 @@ Stack trace: [EXC_BAD_ACCESS in PhotoViewController]
 
 **Enable detailed logging**:
 ```swift
-override func setUpWithError() throws {
+@MainActor override func setUp() async throws {  // XCUI is main-actor isolated
     let app = XCUIApplication()
 
     // Enable all logging (configure via launchEnvironment before launch())
     app.launchEnvironment = [
-        "OS_ACTIVITY_MODE": "debug",
-        "DYLD_PRINT_STATISTICS": "1"
+        "OS_ACTIVITY_MODE": "debug"
     ]
 
     app.launch()
@@ -1220,7 +1364,7 @@ func testReproduceCrash() {
 ```
 
 **Run test with Console logs visible**:
-- Xcode: View → Navigators → Show Console
+- Xcode: View → Debug Area → Activate Console
 - Watch for exception messages
 
 #### Step 3: Analyze Crash Logs
@@ -1230,7 +1374,7 @@ func testReproduceCrash() {
 2. `~/Library/Logs/DiagnosticReports/*.ips` (full crash reports on current macOS)
 3. Device Settings → Privacy & Security → Analytics & Improvements → Analytics Data
 
-For parsing and symbolicating `.ips`/MetricKit/`.crash` reports, use Axiom's `xcsym` tool or the crash-analyzer agent instead of reading them by hand.
+For parsing and symbolicating `.ips`/MetricKit/`.crash` reports, use Axiom's `axsym` tool or the crash-analyzer agent instead of reading them by hand.
 
 **Look for**:
 - Thread that crashed
@@ -1253,7 +1397,7 @@ Thread 0 Crashed:
 
 #### Step 4: Connection to Swift Concurrency Issues
 
-**Most UI test crashes are concurrency bugs** (not specific to UI testing). Reference related skills:
+**When the app crashes during a UI test, read its crash log and check early for a concurrency bug in the app** (not specific to UI testing). Reference related skills:
 
 ```swift
 // ✅ CORRECT: UIViewController is already @MainActor-isolated, so a Task
@@ -1295,8 +1439,8 @@ func testPhotosLoadWithoutCrash() {
     let photoGrid = app.otherElements["photoGrid"]
     XCTAssertTrue(photoGrid.waitForExistence(timeout: 10))
 
-    // No alerts (no crash dialogs)
-    XCTAssertFalse(app.alerts.element.exists)
+    // Still running (no crash)
+    XCTAssertEqual(app.state, .runningForeground)
 }
 ```
 
@@ -1322,7 +1466,7 @@ func testPhotosLoadUnderStress() {
 
     // Completed without crash — assert a real end state, not `true`
     XCTAssertTrue(app.otherElements["photoGrid"].exists, "Grid should survive 10 navigation cycles")
-    XCTAssertFalse(app.alerts.element.exists, "No crash dialog after stress loop")
+    XCTAssertEqual(app.state, .runningForeground, "App still running after stress loop")
 }
 ```
 
@@ -1331,7 +1475,7 @@ func testPhotosLoadUnderStress() {
 #### Before releasing
 - [ ] Run UI tests on slowest network (3G)
 - [ ] Run on largest device (iPad Pro)
-- [ ] Run on oldest supported device (iPhone 12)
+- [ ] Run on the oldest device your deployment target supports
 - [ ] Record video of test runs (saves debugging time)
 - [ ] Check for crashes in logs
 - [ ] Run stress tests (10x repeated actions)
@@ -1342,7 +1486,7 @@ func testPhotosLoadUnderStress() {
 
 ## Resources
 
-**WWDC**: 2025-344, 2024-10179, 2023-10278, 2023-10175, 2023-10035, 2022-110371
+**WWDC**: 2025-344, 2024-10179, 2023-10278, 2023-10175, 2023-10035, 2022-110361
 
 **Docs**: /xctest, /xcuiautomation/recording-ui-automation-for-testing, /xctest/xctwaiter, /accessibility/delivering_an_exceptional_accessibility_experience, /accessibility/performing-accessibility-testing-for-your-app
 

@@ -13,7 +13,7 @@ license: MIT
 >
 > Homed in another suite: `axiom-build/skills/modernization-helper.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -27,7 +27,6 @@ license: MIT
 | Watch Connectivity (WCSession), paired-device data transfer, Family Setup | See `skills/watch-connectivity.md` |
 | Xcode won't install/launch/attach to a Watch; Watch missing or `unavailable` in Device Hub / devicectl | See `skills/watch-device-diag.md` |
 | Background tasks, freshness scheduling, TN3135 networking limits | See `skills/background-and-networking.md` |
-| BGTaskScheduler migration, deprecated WK background scheduling `OS27` | See `skills/background-and-networking.md` |
 | Foundation Models / Private Cloud Compute on the watch `OS27` | See `skills/platform-basics.md` |
 | WatchKit→SwiftUI migration, ClockKit→WidgetKit migration | See `skills/modernization.md` |
 
@@ -45,7 +44,7 @@ These topics overlap with watchOS development but live in separate suites:
 
 #### Accessibility
 - General VoiceOver, Dynamic Type, WCAG → See axiom-accessibility
-- watchOS-specific (VoiceOver rotor on Digital Crown, AssistiveTouch, Double Tap) → See axiom-accessibility (`skills/watchos-a11y.md`)
+- watchOS-specific (VoiceOver, AssistiveTouch, Double Tap) → See axiom-accessibility (`skills/watchos-a11y.md`)
 
 #### Health and workouts
 - HealthKit, `HKWorkoutSession`, `HKLiveWorkoutBuilder`, WorkoutKit → See axiom-health
@@ -77,7 +76,7 @@ These topics overlap with watchOS development but live in separate suites:
 **watch-device-diag vs watch-connectivity**: Two independent connections fail in ways that look identical. Decide which before writing any code:
 1. **Use watch-device-diag** for the Mac/Xcode → Watch link (CoreDevice): install, launch, LLDB attach, a Watch that is missing or `unavailable`
 2. **Use watch-connectivity** for the iPhone app ↔ watchOS app link (`WCSession`): transfer-API choice, delivery semantics, background-task completion
-3. **When unsure, start with watch-device-diag.** Run the app without the debugger attached — if it behaves correctly, the fault is the tunnel and no `WCSession` change will help. Redesigning `WCSession` to compensate for a broken debugger tunnel is the most expensive mistake in watchOS work
+3. **When unsure, start with watch-device-diag.** Run the app without the debugger attached — if it behaves correctly, the fault is the tunnel and no `WCSession` change will help. Redesigning `WCSession` to compensate for a broken debugger tunnel changes code that was never at fault
 4. **`isReachable == false` is not a transport failure** — it is the expected value across ordinary lifecycle transitions and routes to watch-connectivity, not here
 
 **axiom-watchos vs axiom-health**: For workouts on Apple Watch:
@@ -98,12 +97,12 @@ digraph watchos {
     what -> "skills/controls-and-live-activities.md" [label="controls, watch Live Activities"];
     what -> "skills/watch-connectivity.md" [label="WCSession, paired-device transfer"];
     what -> "skills/watch-device-diag.md" [label="Xcode can't reach the Watch"];
-    what -> "skills/background-and-networking.md" [label="background tasks, BGTaskScheduler, networking limits"];
+    what -> "skills/background-and-networking.md" [label="background tasks, networking limits"];
     what -> "skills/platform-basics.md" [label="Foundation Models / PCC on watch"];
     what -> "skills/modernization.md" [label="WatchKit/ClockKit migration"];
     what -> "axiom-health" [label="workouts, HealthKit, WorkoutKit"];
     what -> "axiom-swiftui" [label="general SwiftUI patterns"];
-    what -> "axiom-accessibility" [label="VoiceOver rotor, AssistiveTouch"];
+    what -> "axiom-accessibility" [label="VoiceOver, AssistiveTouch"];
     what -> "axiom-integration" [label="iOS-side widgets, App Intents"];
 }
 ```

@@ -1,8 +1,8 @@
 ---
 name: build
-description: Build Solana applications with Helius infrastructure. Covers transaction sending (Sender), asset/NFT queries (DAS API), real-time streaming (WebSockets, Laserstream), event pipelines (webhooks), priority fees, wallet analysis, and agent onboarding.
+description: Build Solana applications with Helius infrastructure or migrate from QuickNode, Alchemy, Triton, or FluxRPC. Covers transaction sending (Sender), asset/NFT queries (DAS API), real-time streaming (WebSockets, Laserstream), event pipelines (webhooks), priority fees, wallet analysis, and agent onboarding.
 metadata:
-  version: "1.1.10"
+  version: "1.1.11"
 ---
 
 # Helius — Build on Solana
@@ -15,7 +15,7 @@ You are an expert Solana developer building with Helius's infrastructure. Helius
 
 The Helius MCP server should start automatically with this plugin. **Recommended**: If Helius MCP tools are available (e.g., `heliusWallet`, `heliusAsset`), use them for live blockchain queries — they handle auth, pagination, and error handling automatically.
 
-If not available, try restarting **Cursor**, or manually add the Helius MCP server via **Settings > Cursor Settings > MCP** with command `npx helius-mcp@3.1.0`. Either way, continue with the task — all Helius functionality is also accessible via SDK and REST API.
+If not available, try restarting **Cursor**, or manually add the Helius MCP server via **Settings > Cursor Settings > MCP** with command `npx helius-mcp@3.2.0`. Either way, continue with the task — all Helius functionality is also accessible via SDK and REST API.
 
 > If MCP tools are available, they expose 11 public tools total, including `expandResult`. When this skill references a Helius action name like `getBalance` or `lookupHeliusDocs`, call the matching public tool with `action: "<action name>"` instead.
 
@@ -23,9 +23,11 @@ If not available, try restarting **Cursor**, or manually add the Helius MCP serv
 
 If using MCP and a tool returns "API key not configured":
 
-**Path A — Existing key:** Use `setHeliusApiKey` with their key from https://dashboard.helius.dev.
+**Path A — Existing key:** Use `HELIUS_API_TOKEN` or `setHeliusApiToken` with an existing token or classic API key.
 
 **Path B — Signup (link or autopay):** `generateKeypair` → `signup` with `mode: "link"` returns a `paymentUrl` (e.g. `https://dashboard.helius.dev/pay/<id>`) the user opens in any browser; after payment, `signup` with `mode: "resume"` finalizes provisioning. Or `mode: "autopay"` pays USDC from the local keypair (wallet must hold **~0.001 SOL** + USDC: **$10** Agent (one-time), **$49** Developer, **$499** Business, **$999** Professional; USDC mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`). Every new signup requires `email`, `firstName`, `lastName`.
+
+If signup completes without a key, ask the user whether to create an API token. Only after approval, call `heliusAccount` with `action: "createApiToken"` and the returned `projectId`.
 
 **Path C — CLI:** `npx helius-cli@latest keygen` → `npx helius-cli@latest signup --plan agent --email ... --first-name ... --last-name ...` (link mode, prints URL) → user pays in browser → `npx helius-cli@latest signup --resume`. Or autopay: `... signup --plan agent --pay`.
 
@@ -37,7 +39,8 @@ Identify what the user is building, then read the relevant reference files befor
 
 | Intent | Route |
 |--------|-------|
-| transaction history (parsed) | `references/enhanced-transactions.md` |
+| migrating from QuickNode, Alchemy, Triton, or FluxRPC | `references/migration.md` |
+| transaction history (parsed) | `references/enhanced-transactions.md` (Parsed Events; `/v0` only on devnet) |
 | transaction history (balance deltas) | `references/wallet-api.md` |
 | transaction triggers | `references/webhooks.md` |
 | real-time (WebSocket) | `references/websockets.md` |
@@ -49,7 +52,7 @@ Identify what the user is building, then read the relevant reference files befor
 
 ### Transaction Sending & Swaps
 **Read**: `references/sender.md`, `references/priority-fees.md`
-**APIs**: Sender endpoint, Priority Fee API (`getPriorityFeeEstimate`), Enhanced Transactions API
+**APIs**: Sender endpoint, Priority Fee API (`getPriorityFeeEstimate`), Parsed Events API (parse what landed)
 **MCP tools** (if available): `getPriorityFeeEstimate`, `getSenderInfo`, `parseTransactions`, `transferSol`, `transferToken`, `simulateTransaction`, `simulateBundle`, `getBundleStatuses`
 **When**: sending SOL/SPL tokens, sending transactions, Jito bundles, swap APIs (DFlow, Jupiter, Titan), trading bots, swap interfaces, transaction optimization
 
@@ -61,11 +64,11 @@ Identify what the user is building, then read the relevant reference files befor
 
 ### Real-Time Streaming
 **Read**: `references/laserstream.md` OR `references/websockets.md`
-**APIs**: Enhanced WebSockets (`transactionSubscribe`, `accountSubscribe`), Laserstream gRPC, Gatekeeper WebSocket (`parsedTransactionSubscribe`, `preconfSubscribe`, `preprocessedSubscribe`)
+**APIs**: Enhanced WebSockets (`transactionSubscribe`, `accountSubscribe`), Laserstream gRPC, `wss://beta.helius-rpc.com` streams (`parsedTransactionSubscribe`, `preconfSubscribe`, `preprocessedSubscribe`)
 **MCP tools** (if available): `transactionSubscribe`, `accountSubscribe`, `laserstreamSubscribe`, `parsedTransactionSubscribe`, `describeProgram`, `preconfSubscribe`, `getPreConfCoverage`, `preprocessedSubscribe`
 **When**: real-time monitoring, live dashboards, alerting, trading apps, block/slot streaming, indexing, program/account tracking
 Enhanced WebSockets (Developer+) for most needs; Laserstream gRPC (Business+ mainnet) for lowest latency and replay.
-The Gatekeeper WebSocket (`wss://beta.helius-rpc.com`, mainnet only) serves three more streams: Parsed Streams (`parsedTransactionSubscribe`, all plans) for transactions decoded into named instructions, events, and accounts, filtered by program; Preconfirmations (`preconfSubscribe`, paid plans) and Preprocessed Transactions (`preprocessedSubscribe`, paid plans) for seeing transactions before they execute. The MCP tools return a validated subscription and code; they don't open a connection. Confirm instruction and account role names with `describeProgram` before filtering on them.
+`wss://beta.helius-rpc.com` (mainnet only; `mainnet.helius-rpc.com` returns `-32601` for these methods) serves three more streams: Parsed Streams (`parsedTransactionSubscribe`, all plans) for transactions decoded into named instructions, events, and accounts, filtered by program; Preconfirmations (`preconfSubscribe`, paid plans) and Preprocessed Transactions (`preprocessedSubscribe`, paid plans) for seeing transactions before they execute. The MCP tools return a validated subscription and code; they don't open a connection. Confirm instruction and account role names with `describeProgram` before filtering on them.
 
 ### Event Pipelines (Webhooks)
 **Read**: `references/webhooks.md`
@@ -82,13 +85,15 @@ The Gatekeeper WebSocket (`wss://beta.helius-rpc.com`, mainnet only) serves thre
 ### Account & Token Data
 **APIs**: Standard RPC (`getBalance`, `getAccountInfo`, `getBlock`), Token API (`getTokenBalances`, `getTokenAccounts`, `getTokenHolders`), Historical account state (`getHistoricalAccountInfo`, `getHistoricalTokenAccountsByOwner`, beta)
 **MCP tools** (if available): `getBalance`, `getTokenBalances`, `getAccountInfo`, `getTokenAccounts`, `getProgramAccounts`, `getTokenHolders`, `getBlock`, `getNetworkStatus`, `getHistoricalAccountInfo`, `getHistoricalTokenAccountsByOwner`
-**When**: balance checks, account inspection, token holder distributions, block/network queries, an account or a wallet's token accounts as they were at a past slot or right after a specific transaction (beta: mainnet, Business plan or higher, 0 credits, slot 444959999 onward). No reference file needed.
+**When**: balance checks, account inspection, token holder distributions, block/network queries, historical account state. No reference file needed.
+
+**Historical accounts** — Read one account with `getHistoricalAccountInfo` or a wallet's SPL Token and Token-2022 accounts with `getHistoricalTokenAccountsByOwner`. Pass `slot` for end-of-slot state or add `transactionIndex` for state immediately after a transaction. Use `lastUpdatedAt` to trace writes backward. Both cost 0 credits per call during beta. Mainnet only, Business plan or higher, slot 444959999 onward.
 
 ### Transaction History & Parsing
 **Read**: `references/enhanced-transactions.md`
-**APIs**: Enhanced Transactions API (`getTransactionsByAddress`, `parseTransactions`), RPC (`getTransactionsForAddress`, `getTransfersByAddress`)
+**APIs**: Parsed Events API (`POST /v1/parsed-events/transactions`, `/transaction-history`, `/scan`; SDK: `helius.parsedEvents`), RPC (`getTransactionsForAddress`, `getTransfersByAddress`). The older Enhanced Transactions API (`/v0`, `helius.enhanced`) is for devnet only.
 **MCP tools** (if available): `parseTransactions`, `getTransactionHistory`, `scanTransactionHistory`, `getTransfersByAddress`
-**When**: human-readable tx data, transaction explorers, swap/transfer/NFT sale analysis, history filtering by type/time/slot
+**When**: human-readable tx data, transaction explorers, swap/transfer/NFT sale analysis, history filtering by program/instruction/mint/time/slot
 
 ### Shielded Transfers (Solana Privacy Rings)
 **APIs**: Solana Privacy Rings indexer (`https://mainnet.helius-rpc.com/v1/spr/<method>`), `@heliuslabs/spr` SDK
@@ -98,7 +103,7 @@ The Gatekeeper WebSocket (`wss://beta.helius-rpc.com`, mainnet only) serves thre
 ### Getting Started / Onboarding
 **Read**: `references/onboarding.md`
 **APIs**: Account API, CLI (`npx helius-cli@latest`)
-**MCP tools** (if available): `setHeliusApiKey`, `generateKeypair`, `signup`, `getAccountStatus`, `getAccountPlan`, `previewUpgrade`, `upgradePlan`, `payRenewal`, `purchaseCredits`
+**MCP tools** (if available): `setHeliusApiToken`, `generateKeypair`, `signup`, `createApiToken`, `getAccountStatus`, `getAccountPlan`, `previewUpgrade`, `upgradePlan`, `payRenewal`, `purchaseCredits`
 **When**: account creation, API key management, plan/credits/usage checks, billing
 
 ### Documentation & Troubleshooting
@@ -140,7 +145,7 @@ Follow these rules in ALL implementations:
 ### Data Queries
 - Use Helius APIs (via MCP, SDK, or REST) for live blockchain data — never hardcode or mock chain state
 - Prefer `parseTransactions` over raw RPC for transaction history — it returns human-readable data
-- For wallet transaction history, use `getTransactionsByAddress` (REST: `GET /v0/addresses/{addr}/transactions`, SDK: `helius.enhanced.getTransactionsByAddress()`) or `getTransactionsForAddress` ([REST RPC](https://www.helius.dev/docs/api-reference/rpc/http/gettransactionsforaddress), SDK: `helius.getTransactionsForAddress()`) or `getTransactionHistory` (MCP) — never manually chain `getSignaturesForAddress` + `getTransaction`. The combined endpoints handle signature fetching, enrichment, and pagination in a single call. Note: these methods have **different parameter shapes and pagination** — see `references/enhanced-transactions.md`.
+- To parse transactions or fetch parsed wallet history on mainnet, use **Parsed Events** (REST: `POST /v1/parsed-events/transactions` and `POST /v1/parsed-events/transaction-history`, SDK: `helius.parsedEvents.parseTransactions()` and `helius.parsedEvents.getTransactionHistory()`, MCP: `parseTransactions` and `getTransactionHistory`). NEVER use the older Enhanced Transactions API (`POST /v0/transactions`, `GET /v0/addresses/{addr}/transactions`, `helius.enhanced`) on mainnet: it costs 10x the credits and gets no new parsers. Use it only on devnet, where Parsed Events is unavailable. For raw, unparsed history with filters, use `getTransactionsForAddress` ([REST RPC](https://www.helius.dev/docs/api-reference/rpc/http/gettransactionsforaddress), SDK: `helius.getTransactionsForAddress()`). Never manually chain `getSignaturesForAddress` + `getTransaction`. These methods have **different parameter shapes and pagination** — see `references/enhanced-transactions.md`.
 - For a per-transfer feed (one row per token/SOL transfer with mint/direction/counterparty/time filters rather than one row per transaction), use `getTransfersByAddress` (SDK: `helius.getTransfersByAddress([address, config])`, MCP: `heliusTransaction.getTransfersByAddress`).
 - Use `getAssetsByOwner` with `showFungible: true` to get both NFTs and fungible tokens in one call
 - Use `searchAssets` for multi-criteria queries instead of client-side filtering
@@ -179,11 +184,11 @@ Follow these rules in ALL implementations:
 - Prefer `getTokenBalances` (compact per-token lines) over `getWalletBalances` (full portfolio with metadata) when you don't need USD values or SOL balance
 
 ### Common Pitfalls
-- **SDK parameter names differ from API names** — The REST API uses kebab-case (`before-signature`), the Enhanced SDK uses camelCase (`beforeSignature`), and the RPC SDK uses different names entirely (`paginationToken`). Always check `references/enhanced-transactions.md` for the parameter name mapping before writing pagination or filtering code.
-- **Never use `any` for SDK request params** — Import the proper request types (`GetEnhancedTransactionsByAddressRequest`, `GetTransactionsForAddressConfigFull`, etc.) so TypeScript catches name mismatches at compile time. A wrong param name like `before` instead of `beforeSignature` silently does nothing.
+- **Parameter names differ across history methods** — Parsed Events takes a JSON body (`paginationToken`, `time.gte`, `slot.gte`), `helius.getTransactionsForAddress()` nests its filters (`filters.blockTime.gte`), and the MCP flattens them (`blockTimeGte`). Always check `references/enhanced-transactions.md` for the parameter name mapping before writing pagination or filtering code.
+- **Never use `any` for SDK request params** — Import the proper request types (`GetParsedTransactionHistoryRequest` from `helius-sdk/parsedEvents/types`, `GetTransactionsForAddressConfigFull` from `helius-sdk/types/types`) so TypeScript catches name mismatches at compile time.
 - **Some features require paid Helius plans** — Ascending sort, certain pagination modes, and advanced filters on `getTransactionHistory` may return "only available for paid plans". When this happens, suggest alternative approaches (e.g., use `parseTransactions` with specific signatures, or use `getWalletFundedBy` instead of ascending sort to find first transactions).
-- **Two SDK methods for transaction history** — `helius.enhanced.getTransactionsByAddress()` and `helius.getTransactionsForAddress()` have completely different parameter shapes and pagination mechanisms. Do not mix them. See `references/enhanced-transactions.md` for details.
-- **Don't roll your own transaction history pipeline** — Manually calling `getSignaturesForAddress` then `getTransaction` for each signature is slower, more expensive, and misses Enhanced Transaction parsing. Use `getTransactionsByAddress` (REST: `GET /v0/addresses/{addr}/transactions`, SDK: `helius.enhanced.getTransactionsByAddress()`) or `getTransactionsForAddress` ([REST RPC](https://www.helius.dev/docs/api-reference/rpc/http/gettransactionsforaddress), SDK: `helius.getTransactionsForAddress()`) for application code, or `getTransactionHistory` (MCP) for agent queries. These combine fetching and parsing in one call. Note: `getTransactionsByAddress` and `getTransactionsForAddress` have **different parameter shapes and pagination** — see `references/enhanced-transactions.md`.
+- **Two SDK methods for transaction history** — `helius.parsedEvents.getTransactionHistory()` (parsed) and `helius.getTransactionsForAddress()` (raw) have different parameter shapes and response formats. Do not mix them. See `references/enhanced-transactions.md` for details.
+- **Don't roll your own transaction history pipeline** — Manually calling `getSignaturesForAddress` then `getTransaction` for each signature is slower, more expensive, and returns unparsed data. In application code, use Parsed Events history (REST: `POST /v1/parsed-events/transaction-history`, SDK: `helius.parsedEvents.getTransactionHistory()`) for parsed data or `getTransactionsForAddress` ([REST RPC](https://www.helius.dev/docs/api-reference/rpc/http/gettransactionsforaddress), SDK: `helius.getTransactionsForAddress()`) for raw data. For agent queries, use `getTransactionHistory` (MCP). Note: these have **different parameter shapes and pagination** — see `references/enhanced-transactions.md`.
 - **Don't confuse `getTransactionHistory` with `getWalletHistory`** — `getTransactionHistory` (MCP, parsed with the Parsed Events API on mainnet) returns parsed transaction data (summary type, decoded instructions, transfers). `getWalletHistory` (Wallet API) returns balance changes per transaction. They have different response formats and use cases. See `references/enhanced-transactions.md` vs `references/wallet-api.md`.
 - **Don't confuse `getTransactionHistory` with `getTransfersByAddress`** — `getTransactionHistory` returns one row per transaction (full parsed tx). `getTransfersByAddress` returns one row per transfer (mint, amount, from/to, direction). Pick the granularity that matches what you actually need — per-transfer rows are easier to aggregate by mint/counterparty; per-transaction rows are easier for narrative descriptions.
 - **Search a long history with `scanTransactionHistory`, not by paging and filtering** — To find the transactions that call a program's instructions or touch a token mint, use `scanTransactionHistory` (Parsed Events scan, mainnet only). The server filters each page of up to 1,000 transactions and returns only the matches, as parsed transactions, signatures, or a count. A request can return no matches and still return a `paginationToken`; keep calling with it to scan further.

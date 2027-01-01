@@ -4,6 +4,9 @@ description: AI-powered animation tool for creating motion in logos, UI, icons, 
 risk: safe
 source: community
 date_added: "2026-03-07"
+license: MIT
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/7c4c894a48654ecdc6a43fff17f6e9069ed4c2d2/LICENSE"
+license_attribution: "Guide submitted by ziuus in PR #224. Retain LICENSE for the original contribution. Later AAS additions and third-party material have separate terms."
 ---
 
 # Magic Animator Skill
@@ -28,6 +31,8 @@ Trigger this skill when:
 3. **Animate**: Use the **AI Animation Assistant** via chat-based prompts to request specific, premium motion (e.g., "Make it feel like a high-end luxury brand reveal" or "Give it a kinetic, elastic pop").
 4. **Refine**: If available, edit keyframes for further polish, ensuring easing curves feel natural and high-end.
 5. **Export & Integrate**: Export the final animation as **Lottie (JSON)** for web/mobile performance, or **GIF/MP4** for social.
+
+Define a target duration, loop behavior, display size and reduced-motion behavior before generating. Review the first and last frame to check loop seams. Open the exported asset in the target renderer and verify transparency, dimensions and playback. If the required export is unavailable, document the format that was actually produced.
 
 ## Strict Rules
 

@@ -1,11 +1,14 @@
 ---
 name: makepad-2-0-dsl
-description: Makepad 2.0 guidance for dsl; use when building or debugging Makepad UI code.
+description: "Read and repair Makepad 2.0 UI declarations, property assignments and bindings in the project’s DSL version."
 source_repo: zhanghandong/makepad-skills
 source_type: community
 source: community
 date_added: '2026-09-21'
 risk: unknown
+license: MIT
+license_source: "https://github.com/zhanghandong/makepad-skills/blob/6e16c8d5beefcb410d57e83a799014beb2957977/README.md"
+license_attribution: "Adapted from zhanghandong/makepad-skills (skills/makepad-2.0-dsl/SKILL.md). License declared in the upstream README."
 ---
 
 ## Limitations
@@ -14,8 +17,7 @@ risk: unknown
 - Do not run bundled scripts without explicit user approval.
 
 ## When to Use
-- Use when this upstream workflow matches the user's stated goal.
-- Use when the task requires the procedures documented in this skill.
+- Use when a UI declaration fails to parse or a property assignment uses the wrong syntax. Identify the installed Makepad revision first.
 
 # Makepad 2.0 DSL Syntax Skill
 

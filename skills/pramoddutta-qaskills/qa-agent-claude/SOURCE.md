@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `packs/qa-essentials/skills/qa-agent-claude` from https://github.com/PramodDutta/qaskills
-at commit 8d6cf5f6db54e56d14bd0ea2c9cfe7a097fb07ee (2026-11-03), under the MIT licence.
+at commit 880116f8d846643248643dd2828b4bc26ceaeb7b (2026-12-10), under the MIT licence.
 
 Copyright (c) 2026 Pramod Dutta (The Testing Academy)
 

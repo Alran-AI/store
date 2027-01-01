@@ -42,17 +42,19 @@ Use this skill when you need to create or renew signing assets for iOS/macOS app
    - `asc certificates list --certificate-type IOS_DISTRIBUTION`
    - `asc certificates create --certificate-type IOS_DISTRIBUTION --csr "./cert.csr"`
    - Or generate a key and CSR inline:
-     - `asc certificates create --certificate-type IOS_DISTRIBUTION --generate-csr --key-out "./signing/dist.key" --csr-out "./signing/dist.csr"`
+     - `asc certificates create --certificate-type IOS_DISTRIBUTION --generate-csr --key-out "$HOME/.asc/signing/dist.key" --csr-out "$HOME/.asc/signing/dist.csr"`
    - For Wallet passes, create the Pass Type ID first, then create its certificate:
      - `asc pass-type-ids create --identifier "pass.com.example" --name "Example Pass"`
      - `asc certificates create --certificate-type PASS_TYPE_ID --pass-type-id "PASS_TYPE_ID" --csr "./pass.csr"`
      - `asc pass-type-ids certificates list --pass-type-id "PASS_TYPE_ID" --paginate`
 4. Create a provisioning profile:
    - `asc profiles create --name "AppStore Profile" --profile-type IOS_APP_STORE --bundle "BUNDLE_ID" --certificate "CERT_ID"`
+   - Since 7.27.0, `--bundle` also takes `com.example.app`; older versions need the resource ID from `asc bundle-ids list`.
    - Include devices for development/ad-hoc:
      - `asc profiles create --name "Dev Profile" --profile-type IOS_APP_DEVELOPMENT --bundle "BUNDLE_ID" --certificate "CERT_ID" --device "DEVICE_ID"`
 5. Download the profile:
    - `asc profiles download --id "PROFILE_ID" --output "./profiles/AppStore.mobileprovision"`
+   - An existing `--output` file is refused before anything is fetched; add `--overwrite` only when replacing it intentionally.
 6. Inspect and install the downloaded profile locally when needed:
    - `asc profiles inspect --path "./profiles/AppStore.mobileprovision" --output table`
    - `asc profiles inspect --path "./profiles/AppStore.mobileprovision" --entitlements --output markdown`
@@ -62,11 +64,13 @@ Use this skill when you need to create or renew signing assets for iOS/macOS app
    - Pass `--install-dir` when automation must target a fixed directory.
 
 ## Rotation and cleanup
+Revoke or delete only the certificates and profiles the user names; confirm IDs with a list or view first.
+- Move an existing profile to a new certificate, under the same name (since 7.27.0). It takes the matching certificate with the latest expiration date and revokes none:
+  - `asc signing fetch --bundle-id "com.example.app" --profile-type IOS_APP_STORE --force-for-new-certificate --dry-run`, then with `--confirm`
 - Revoke old certificates:
   - `asc certificates revoke --id "CERT_ID" --confirm`
 - Audit remote provisioning profiles before deleting or rotating:
-  - `asc profiles list --profile-state ACTIVE,INVALID --paginate --output json`
-  - Apple `profileState` is not a complete expiration signal: some profiles can have a past `expirationDate` while still reporting `ACTIVE`. For true expired-profile audits, compare `expirationDate` against the current date instead of relying only on `INVALID`.
+  - `asc profiles list --stale-only --output json` lists invalid and expired profiles, including expired ones that Apple still reports as `ACTIVE`.
 - Delete old profiles:
   - `asc profiles delete --id "PROFILE_ID" --confirm`
 - Clean local Xcode provisioning profiles:
@@ -74,28 +78,40 @@ Use this skill when you need to create or renew signing assets for iOS/macOS app
   - `asc profiles local clean --expired --confirm`
   - Check the resolved directory in the dry-run output before confirming, or pin it with `--install-dir`.
 
+## APNs and Sign in with Apple keys
+Developer Portal keys need an authenticated web session (`asc web auth login`).
+- List existing keys, including APNs keys: `asc web sign-in-keys list --output table`
+- Create an APNs key for sandbox and production. The one-time P8 is written to `--output-dir` as `AuthKey_<KEY_ID>.p8` with mode `0600`, and its contents are never printed. Choose a private directory outside the repository, and never print, paste, or commit the P8:
+  - `asc web push-keys create --name "Example Push" --output-dir "$HOME/.asc/keys" --confirm`
+  - `asc web push-keys download --key-id "KEY_ID" --output-dir "$HOME/.asc/keys" --confirm`
+  - Create and download keys on the user's own machine, not in CI. Store the P8 in the CI provider's secret store, and remove it from a shared or self-hosted runner after use.
+- Revoking is permanent and breaks every service signing with the key. Revoke only when the user asks for that key; confirm its ID and services with `asc web sign-in-keys view` first:
+  - `asc web push-keys revoke --key-id "KEY_ID" --confirm`
+  - `asc web sign-in-keys revoke --key-id "KEY_ID" --confirm`
+- Revoke refuses a key of the other service or one shared with another service, and never retries. Create and download are not retried either; list keys before retrying a failed create.
+
 ## Shared team storage with `asc signing sync`
 Use this when you want a lightweight, non-interactive alternative to fastlane match for encrypted git-backed certificate/profile storage.
 
 ```bash
-# Protect secret inputs before use
-chmod 600 "./signing-sync-password" "./distribution.p12" "./distribution-p12-password"
+# Keep these files outside the repository; never commit them. Protect them before use.
+chmod 600 "$HOME/.asc/signing/sync-password" "$HOME/.asc/signing/distribution.p12" "$HOME/.asc/signing/distribution-p12-password"
 
 # Push a usable private identity with its matching certificate and profile
 asc signing sync push \
   --bundle-id "com.example.app" \
   --profile-type IOS_APP_ADHOC \
   --repo "git@github.com:team/certs.git" \
-  --password-file "./signing-sync-password" \
-  --identity "./distribution.p12" \
-  --identity-password-file "./distribution-p12-password" \
+  --password-file "$HOME/.asc/signing/sync-password" \
+  --identity "$HOME/.asc/signing/distribution.p12" \
+  --identity-password-file "$HOME/.asc/signing/distribution-p12-password" \
   --output json
 
-# Pull and decrypt them into a local directory
+# Pull and decrypt them into a private directory outside the repository (the default --output-dir is ./signing)
 asc signing sync pull \
   --repo "git@github.com:team/certs.git" \
-  --password-file "./signing-sync-password" \
-  --output-dir "./signing" \
+  --password-file "$HOME/.asc/signing/sync-password" \
+  --output-dir "$HOME/.asc/signing/pulled" \
   --output json
 ```
 
@@ -107,6 +123,9 @@ Notes:
 - Prefer `--password-file`; `ASC_SIGNING_SYNC_PASSWORD` is the non-file fallback.
   `--password` was removed in 5.0.0 and is rejected. `ASC_MATCH_PASSWORD` is
   no longer read and is ignored if set.
+- `--minimum-validity-days N` on `asc signing sync push` and `asc signing fetch`
+  treats certificates that expire within N days as already expired, so
+  `--create-missing-certificate` replaces them before signing breaks.
 - Certificate/profile-only sync remains supported but reports
   `identityPresent: false`; it is not a usable signing identity by itself.
 - `pull` reports private identities in `sensitiveFiles` and writes them mode
@@ -145,9 +164,9 @@ child command:
 
 ```bash
 asc signing run \
-  --identity "./signing/App.p12" \
-  --identity-password-file "./signing/App-password" \
-  --profile "./signing/App.mobileprovision" \
+  --identity "$HOME/.asc/signing/App.p12" \
+  --identity-password-file "$HOME/.asc/signing/App-password" \
+  --profile "$HOME/.asc/signing/App.mobileprovision" \
   --receipt ".asc/distribution/signing-run.json" \
   -- xcodebuild -exportArchive \
     -archivePath ".asc/artifacts/App.xcarchive" \

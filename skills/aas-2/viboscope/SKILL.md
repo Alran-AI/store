@@ -8,6 +8,9 @@ date_added: "2026-03-29"
 author: ivanschmidt
 tags: [matching, psychology, compatibility, networking, collaboration]
 tools: [claude, cursor, codex, gemini, windsurf]
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/825984543274c8d375606e0fd7ad783db9c288dd/LICENSE-CONTENT"
+license_attribution: "Guide submitted by ivankoriako in PR #415. Credited to ivanschmidt. This scope excludes the separate project or service. Applies to original written content. Code and third-party material have separate terms."
 ---
 
 # Viboscope
@@ -42,6 +45,8 @@ The skill guides a 5-minute onboarding that builds a psychological profile using
 ### Step 3: Search
 
 Search across 7 contexts: business, romantic, friendship, professional, intellectual, hobby, general. Results include percentage scores and human-readable explanations of why you match.
+
+Before sharing a profile, show the user the exact fields and destination. Prefer relevant self-reported goals and preferences over inferred sensitive traits. Keep matching scores as suggestions and verify fit by comparing the stated collaboration constraints. For a cofounder search, compare working hours, location and desired role before proposing a conversation. Obtain separate authorization before initiating contact.
 
 ## Examples
 

@@ -8,6 +8,10 @@ category: hook-development
 
 ## Overview
 
+**Claude Code extra.** This skill covers Claude Code's hook events and
+schema. Other agents have their own hook systems, with different names and
+formats.
+
 This skill helps you choose the right location for Claude Code hooks based on their purpose, audience, and persistence needs.
 
 ## When NOT To Use
@@ -24,10 +28,11 @@ is enabled. Project hooks (`.claude/settings.json`) serve the team and
 are committed. Global hooks (`~/.claude/settings.json`) serve only you,
 in every session, and are never committed.
 
-The question tree, per-scope configuration and examples, loading
-precedence, security considerations, migration and troubleshooting are
-written once, in
+The question tree, per-scope configuration and examples, and loading
+precedence are written once, in
 `plugins/abstract/skills/hook-authoring/modules/scope-selection.md`.
+Security considerations, migration and troubleshooting are in
+`plugins/abstract/skills/hook-authoring/modules/scope-patterns.md`.
 Read it before choosing. Agent-aware SessionStart hooks are covered in
 `abstract:hook-authoring` under Hook Event Types.
 

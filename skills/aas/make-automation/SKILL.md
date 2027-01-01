@@ -1,10 +1,13 @@
 ---
 name: make-automation
 description: 'Automate Make (Integromat) tasks via Rube MCP (Composio): operations, enums, language and timezone lookups. Always search tools first for current schemas.'
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/make-automation/SKILL.md. See LICENSE.'
 ---
 
 # Make Automation via Rube MCP
@@ -203,7 +206,7 @@ Instead of relying solely on Make's toolkit, build equivalent automation directl
 5. Save as a recipe via RUBE_CREATE_UPDATE_RECIPE for reuse
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Make connection in Rube MCP to inspect scenarios and operations for an automation workflow. Confirm the account and scope before making changes.
 
 ## Limitations
 - Use this skill only when the task clearly matches the scope described above.

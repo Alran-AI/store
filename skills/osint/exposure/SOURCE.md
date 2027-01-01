@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/exposure` from https://github.com/OpenOSINT/OpenOSINT
-at commit c08848ef9b5bd657632bc8d82103745526843db9 (2026-11-15), under the MIT licence.
+at commit 6829b98578163e7b3c24ac500c1a841f66822677 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 OpenOSINT
 

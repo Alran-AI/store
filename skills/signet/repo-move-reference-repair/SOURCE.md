@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.cursor/skills/repo-move-reference-repair` from https://github.com/therandomsecurityguy/signet
-at commit 8c3a8d6c651ec43b8f8ba567ddfc9b8c4b91309c (2026-11-18), under the BSD-3-Clause licence.
+at commit 1454d1cef6a977f2441bc04a7ac22ead87822844 (2027-01-01), under the BSD-3-Clause licence.
 
 Copyright (c) 2026, Derek Chamorro (@therandomsecurityguy)
 

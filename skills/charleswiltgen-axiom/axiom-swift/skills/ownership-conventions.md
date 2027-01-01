@@ -8,7 +8,7 @@ Explicit ownership modifiers for performance optimization and noncopyable type s
 ✅ **Use when:**
 - Large value types being passed read-only (make copies inside the callee explicit)
 - Working with noncopyable types (`~Copyable`)
-- Reducing ARC retain/release traffic
+- Reducing ARC traffic when a callee stores or forwards a reference (`consuming`, Pattern 6)
 - Factory methods that consume builder objects
 - Performance-critical code where copies show in profiling
 
@@ -186,6 +186,28 @@ func inspectBorrowing(_ obj: borrowing ExpensiveObject) -> String {
 }
 ```
 
+The modifier that can remove ARC traffic is `consuming`, on a parameter the callee
+stores or forwards. A borrowed reference must be retained before it is stored; an
+owned (+1) one is moved in. At `-O`, the default version below keeps a
+`strong_retain` that the `consuming` version does not:
+
+```swift
+final class Cache { var current: ExpensiveObject? }
+
+// Default (borrowed): the body retains `obj` to store it
+func remember(_ obj: ExpensiveObject, in cache: Cache) {
+    cache.current = obj
+}
+
+// `consuming`: the caller hands over its +1 and the store needs no retain
+func rememberConsuming(_ obj: consuming ExpensiveObject, in cache: Cache) {
+    cache.current = obj
+}
+```
+
+The retain moves to the caller only when it still needs the value afterwards; a
+caller passing its last use transfers the reference for free.
+
 ### Pattern 7: Consuming Method on Self
 
 ```swift
@@ -232,7 +254,8 @@ mutating func cache(_ value: borrowing LargeValue) {
 ### Mistake 3: Consuming When Borrowing Suffices
 
 ```swift
-// ❌ Consumes unnecessarily — caller loses access
+// ❌ Consumes unnecessarily — `Data` is copyable, so a caller that keeps using
+//    its value passes a copy; the callee takes ownership it never needed
 func validate(_ data: consuming Data) -> Bool {
     data.count > 0
 }
@@ -249,10 +272,10 @@ func validate(_ data: borrowing Data) -> Bool {
 
 | Limitation | Impact | Workaround |
 |-----------|--------|------------|
-| Can't store in `Array`, `Dictionary`, `Set` | Collections require `Copyable` | Use `Optional<T>` wrapper or manage manually |
+| Can't store in `Array`, `Dictionary`, `Set` | Collections require `Copyable` (`[T?]` fails too — `Optional` of a `~Copyable` type is itself `~Copyable`) | `InlineArray` for a fixed count; `UniqueArray` (`OS27`, below) for a growable one |
 | Can't use with most generics | `<T>` implicitly means `<T: Copyable>` | Use `<T: ~Copyable>` (requires library support) |
 | Protocol conformance restricted | Most protocols require `Copyable` | Use `~Copyable` protocol definitions |
-| Can't capture in closures by default | Capturing the value consumes it into the closure | Use `borrowing` closure parameters |
+| Closures mostly borrow a captured value | An escaping closure, or any closure capturing a `let`, can read but not consume a captured `~Copyable` value (`noncopyable 't' cannot be consumed when captured by an escaping closure or borrowed by a non-Escapable type`); a non-escaping closure can consume a captured `var` only if it reinitializes it before returning. The original can't be consumed while an escaping closure captures it | Pass the value as a `borrowing`/`consuming` closure parameter instead of capturing it |
 | Protocol existentials of noncopyable protocols | `any P` (`P: ~Copyable`) won't hold a `~Copyable` value | Use generics; `any ~Copyable` itself is supported |
 
 **Common compiler errors when adopting ownership modifiers:**
@@ -295,7 +318,7 @@ struct Token: ~Copyable {
 
 - Large structs (arrays, dictionaries, custom value types)
 - High-frequency function calls in tight loops
-- Reference types where ARC traffic is measurable
+- Reference parameters the callee stores, where ARC traffic is measurable (`consuming`; reads are already +0)
 - Noncopyable types (required, not optional)
 
 ### When to Skip
@@ -309,17 +332,15 @@ struct Token: ~Copyable {
 
 Fixed-size, stack-allocated array using value generics. No heap allocation, no reference counting, no copy-on-write.
 
-`InlineArray` and the value-generics feature itself require iOS 26 (`@available(anyAppleOS 26.0, *)`); on an earlier deployment target the compiler reports `'InlineArray' is only available in iOS 26.0 or newer` and `values in generic types are only available in iOS 26.0.0 or newer`.
-
 ### Declaration
 
 ```swift
 @frozen struct InlineArray<let count: Int, Element>: ~Copyable where Element: ~Copyable
 ```
 
-The `let count: Int` is a **value generic** — the size is part of the type, checked at compile time. `InlineArray<3, Int>` and `InlineArray<4, Int>` are different types. The array is `~Copyable` itself, so it becomes noncopyable when `Element` is (`InlineArray<4, Token>` for a `~Copyable` `Token` cannot be assigned or copied).
+The `let count: Int` is a **value generic** — the size is part of the type, checked at compile time. `InlineArray<3, Int>` and `InlineArray<4, Int>` are different types. The array is `~Copyable` itself, so it becomes noncopyable when `Element` is (`InlineArray<4, Token>` for a `~Copyable` `Token` cannot be copied — assigning it to another binding moves it, and reusing the original is a `used after consume` error).
 
-On Swift 6.4 (Xcode 27) you can also write the type with the `[count of Element]` shorthand — it denotes the same iOS 26+ `InlineArray`:
+On Swift 6.4 (Xcode 27) you can also write the type with the `[count of Element]` shorthand — it denotes the same `InlineArray`:
 
 ```swift
 let rgb: [3 of Double] = [0.2, 0.4, 0.8]   // == InlineArray<3, Double>
@@ -369,7 +390,7 @@ var sensors: InlineArray<4, Sensor> = ...  // Valid: ~Copyable elements allowed
 
 ## Span — Safe Contiguous Memory Access
 
-`Span` replaces unsafe pointers with compile-time-enforced safe memory views. Zero runtime overhead.
+`Span` replaces unsafe pointers with safe memory views. Lifetime safety is enforced at compile time; element access is bounds-checked at run time (a `_precondition`, kept in release builds — `subscript(unchecked:)` skips it).
 
 ### The Span Family
 
@@ -384,7 +405,7 @@ var sensors: InlineArray<4, Sensor> = ...  // Valid: ~Copyable elements allowed
 
 ### Accessing Spans
 
-Containers with contiguous storage expose `.span` and `.mutableSpan` — both are iOS 26 (`@available(anyAppleOS 26.0, *)`; targeting an older OS gives `'span' is only available in iOS 26.0 or newer`). `Span` and `MutableSpan` themselves back-deploy to iOS 12.2; it is the container accessors that are new:
+Containers with contiguous storage expose `.span` and `.mutableSpan`:
 
 ```swift
 let array = [1, 2, 3, 4]
@@ -433,7 +454,7 @@ span outlive its scope.
 |---|------|---------------------|
 | Memory safety | Compile-time enforced | Manual, error-prone |
 | Lifetime tracking | Automatic, non-escapable | None — dangling pointers possible |
-| Runtime overhead | Zero | Zero |
+| Runtime overhead | Bounds check on each access (release too) | None in release (debug-only checks) |
 | Use-after-free | Impossible | Common source of crashes |
 
 ### Canonical Example — Binary Parsing
@@ -450,7 +471,7 @@ func parseHeader(_ data: borrowing [UInt8]) -> Header {
 
 ### When to Use Span
 
-- **Replace `UnsafeBufferPointer`** — same performance, compile-time safety
+- **Replace `UnsafeBufferPointer`** — compile-time lifetime safety plus bounds checks; drop to `subscript(unchecked:)` only where profiling shows the check matters
 - **Performance-critical algorithms** — direct memory access without copying
 - **Binary parsing/serialization** — `RawSpan` for byte-level access
 - **Passing data between functions** — borrow the container, pass the span
@@ -470,11 +491,11 @@ let b: InlineArray<4, Int> = [1, 2, 3, 4]
 // a = b  // Compile error: different types
 ```
 
-Currently limited to `Int` parameters (a `let n: UInt8` parameter is rejected: `'UInt8' is not a supported value type for 'n'`), and gated to iOS 26 like the rest of the feature. Enables stack-allocated, fixed-size abstractions where the compiler verifies size compatibility at compile time.
+Currently limited to `Int` parameters (a `let n: UInt8` parameter is rejected: `'UInt8' is not a supported value type for 'n'`). Enables stack-allocated, fixed-size abstractions where the compiler verifies size compatibility at compile time.
 
 ## Swift 6.4 Additions (OS27)
 
-The 6.4 toolchain (Xcode 27) extends the ownership toolkit. These are verified against the Xcode 27.0 compiler:
+The 6.4 toolchain (Xcode 27.3) extends the ownership toolkit. These are compile-verified:
 
 ### `borrow` / `mutate` accessors
 
@@ -507,7 +528,7 @@ struct FileHandle: ~Copyable, Equatable {
 
 ### Single-value & unique containers
 
-The 6.4 stdlib adds lightweight ownership containers — verified usable in Xcode 27.0 (no experimental flag). Each gates on `@available(anyAppleOS 27, *)`:
+The 6.4 stdlib adds lightweight ownership containers — verified usable with no experimental flag. Each gates on `@available(anyAppleOS 27, *)`:
 
 | Type | Copyability | Init | Role |
 |------|-------------|------|------|
@@ -546,7 +567,7 @@ func buildIDs() {
 func consumeIDs(_ x: consuming UniqueArray<Int>) { _ = x.count }
 ```
 
-`Ref`/`MutableRef` are the single-value analog of `Span`/`MutableSpan`: non-escapable, so the borrow can't outlive its source. On the concurrency side, `withTaskCancellationShield` is usable now and the single-resume `Continuation` is present but limited through 27.1 — see `swift-concurrency-ref`.
+`Ref`/`MutableRef` are the single-value analog of `Span`/`MutableSpan`: non-escapable, so the borrow can't outlive its source. On the concurrency side, `withTaskCancellationShield` is usable now and the single-resume `Continuation` is present but limited through 27.3 — see axiom-concurrency (skills/swift-concurrency-ref.md).
 
 Paren-free optional existentials and opaque types now compile under Swift 6.4 — `var overlay: any Drawable?` and `some P?` no longer have to be written `(any Drawable)?`.
 
@@ -588,11 +609,11 @@ where S: ~Copyable & ~Escapable, S.Element == Int, S.Failure == Never {
 
 Drop the `S.Failure == Never` constraint and the loop must be written `for try x in s` in a `throws` function.
 
-### Announced for 6.4, absent from Xcode 27.0 and 27.1
+### Announced for 6.4, absent in Xcode 27.3
 
-Two stdlib features announced at WWDC 2026-262 are not in Xcode 27.0 or 27.1 (swiftlang-6.4.0.34.1; compile-verified on both):
+Two stdlib features announced at WWDC 2026-262 are not in Xcode 27.3 (compile-verified):
 
-| Feature | State in 27.0 / 27.1 |
+| Feature | State in 27.3 |
 |---------|---------------|
 | `Dictionary.mapKeyedValues` | Absent |
 | `FilePath` as a stdlib type | Still requires `import System` |
@@ -615,8 +636,8 @@ Need explicit ownership?
 │  ├─ Read-only? → borrowing
 │  └─ Final use? → consuming
 ├─ ARC traffic visible in profiler?
-│  ├─ Read-only? → borrowing
-│  └─ Transferring ownership? → consuming
+│  ├─ Read-only? → nothing to gain: parameters are already +0
+│  └─ Callee stores or forwards it? → consuming
 └─ Otherwise → Let compiler choose
 ```
 

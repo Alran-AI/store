@@ -31,7 +31,7 @@ emailTextField.accessibilityIdentifier = "emailTextField"
 
 ### Query Selection Guidelines
 
-From WWDC 2025-344 "Recording UI Automation":
+From WWDC 2025-344 "Record, replay, and review: UI automation with Xcode":
 
 1. **Localized strings change** → Use accessibilityIdentifier instead
 2. **Deeply nested views** → Use shortest possible query
@@ -75,19 +75,13 @@ func waitForElement(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool 
 // Wait for element to disappear
 @MainActor
 func waitForElementToDisappear(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
-    let predicate = NSPredicate(format: "exists == false")
-    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-    let result = XCTWaiter.wait(for: [expectation], timeout: timeout)
-    return result == .completed
+    element.waitForNonExistence(timeout: timeout)
 }
 
-// Wait for element to be hittable (visible AND enabled)
+// Wait for element to be hittable (a hit point can be computed: on screen and not covered)
 @MainActor
 func waitForElementHittable(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
-    let predicate = NSPredicate(format: "isHittable == true")
-    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-    let result = XCTWaiter.wait(for: [expectation], timeout: timeout)
-    return result == .completed
+    element.wait(for: \.isHittable, toEqual: true, timeout: timeout)
 }
 
 // Wait for text to appear anywhere
@@ -101,6 +95,7 @@ func waitForText(_ text: String, timeout: TimeInterval = 10) -> Bool {
 
 ```swift
 // Wait for network response
+@MainActor
 func waitForNetworkResponse() {
     let loadingIndicator = app.activityIndicators["loadingIndicator"]
 
@@ -123,7 +118,7 @@ class LoginTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         // Launch the app from the @MainActor test method (see "Test Method Pattern"):
-        // XCTestCase's setUp/tearDown overrides are nonisolated, so XCUI work in them
+        // XCTestCase's synchronous setUp/tearDown overrides are nonisolated, so XCUI work in them
         // reports main-actor warnings under Swift 6.
     }
 
@@ -189,17 +184,16 @@ func testLoginWithValidCredentials() throws {
 ```swift
 // Clear and type
 let textField = app.textFields["emailTextField"]
-textField.tap()
-textField.clearText()  // Custom extension
+textField.clearText()  // Custom extension; does its own tapping, so don't tap first
 textField.typeText("new@email.com")
 
-// Extension to clear text
+// Extension to clear a single-line field
 extension XCUIElement {
     func clearText() {
-        guard let stringValue = value as? String else { return }
-        tap()
-        let deleteString = String(repeating: XCUIKeyboardKey.delete.rawValue, count: stringValue.count)
-        typeText(deleteString)
+        // Three taps select the whole line. After one tap the caret can sit
+        // mid-text, and delete leaves everything behind it
+        tap(withNumberOfTaps: 3, numberOfTouches: 1)
+        typeText(XCUIKeyboardKey.delete.rawValue)
     }
 }
 ```
@@ -207,10 +201,13 @@ extension XCUIElement {
 ### Scrolling
 
 ```swift
-// Scroll until element is visible
-func scrollToElement(_ element: XCUIElement, in scrollView: XCUIElement) {
-    while !element.isHittable {
+// Scroll until element is visible. The cap keeps a missing element from looping forever.
+@MainActor
+func scrollToElement(_ element: XCUIElement, in scrollView: XCUIElement, maxSwipes: Int = 20) {
+    var swipes = 0
+    while !element.isHittable && swipes < maxSwipes {
         scrollView.swipeUp()
+        swipes += 1
     }
 }
 
@@ -256,7 +253,7 @@ if app.keyboards.count > 0 {
 
 ### Multi-Configuration Testing
 
-Test plans allow running the same tests with different configurations:
+Test plans allow running the same tests with different configurations. Let Xcode write the targets: `identifier` is the target's ID from `project.pbxproj`, shown here as a placeholder.
 
 ```json
 {
@@ -313,7 +310,8 @@ xcodebuild test \
 
 ```bash
 xcodebuild test \
-  -scheme "MyAppUITests" \
+  -scheme "MyApp" \
+  -only-testing:"MyAppUITests" \
   -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -parallel-testing-enabled YES \
   -maximum-parallel-testing-workers 4 \
@@ -324,7 +322,8 @@ xcodebuild test \
 
 ```bash
 xcodebuild test \
-  -scheme "MyAppUITests" \
+  -scheme "MyApp" \
+  -only-testing:"MyAppUITests" \
   -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -retry-tests-on-failure \
   -test-iterations 3 \
@@ -335,7 +334,8 @@ xcodebuild test \
 
 ```bash
 xcodebuild test \
-  -scheme "MyAppUITests" \
+  -scheme "MyApp" \
+  -only-testing:"MyAppUITests" \
   -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -enableCodeCoverage YES \
   -resultBundlePath /tmp/results.xcresult
@@ -361,16 +361,16 @@ add(attachment)
 
 ### Capture Videos
 
-Enable in test plan or scheme:
+Enable in the test plan's options:
 ```json
 "preferredScreenCaptureFormat" : "video",
-"systemAttachmentLifetime" : "keepAlways",
+"uiTestingScreenshotsLifetime" : "keepAlways",
 "userAttachmentLifetime" : "keepAlways"
 ```
 
-UI automation records a video of failing runs by default; `preferredScreenCaptureFormat`
-selects video instead of screenshots, and the two attachment-lifetime keys control only
-what is kept.
+By default, UI automation captures video and keeps it only for failing runs.
+`preferredScreenCaptureFormat` picks video or screenshots; the two attachment-lifetime keys
+control only what is kept, and `keepAlways` keeps passing runs too.
 
 ### Print Element Hierarchy
 
@@ -432,7 +432,7 @@ XCTAssertEqual(app.tables.cells.count, 10)
 XCTAssertTrue(app.staticTexts["10 items"].exists)
 ```
 
-## Recording UI Automation (Xcode 26+)
+## Recording UI Automation
 
 From WWDC 2025-344:
 
@@ -456,6 +456,6 @@ loginButton.tap()
 
 **WWDC**: 2025-344, 2023-10175, 2019-413
 
-**Docs**: /xctest/xcuiapplication, /xctest/xcuielement, /xctest/xcuielementquery
+**Docs**: /xcuiautomation/xcuiapplication, /xcuiautomation/xcuielement, /xcuiautomation/xcuielementquery
 
 **Skills**: See `skills/ui-testing.md`, `skills/swift-testing.md`

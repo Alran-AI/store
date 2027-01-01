@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/expo/skills/expo-module` from https://github.com/expo/skills
-at commit dfdebcc6c4c1bf7a9471cefd6b6f39c7ba6c884d (2026-11-15), under the MIT licence.
+at commit 759923e0f388dbdab41d014a47fbf87a74bf6621 (2026-12-17), under the MIT licence.
 
 Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)
 

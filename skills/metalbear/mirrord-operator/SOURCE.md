@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/mirrord-operator` from https://github.com/metalbear-co/skills
-at commit 9bd05c781db613e4775c7e7de24acf4d2abf8407 (2026-11-18), under the MIT licence.
+at commit 30fd61d903b0d893899c6ac987ae6672bfbeec32 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 MetalBear
 

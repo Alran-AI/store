@@ -6,6 +6,7 @@ description: "Integrate Audiobookshelf's self-hosted audiobook and podcast serve
 github_stars: 12295
 verification: "listed"
 source: "https://github.com/advplyr/audiobookshelf"
+author: "advplyr"
 category: "Media & Transcription"
 framework: "Multi-Framework"
 tool_ecosystem:

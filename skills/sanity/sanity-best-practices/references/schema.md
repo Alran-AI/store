@@ -17,6 +17,7 @@ Use this contents list to jump to the schema design decision you are making.
 - Document creation and IDs
 - Safe schema updates
 - Validation patterns
+- No secrets in documents
 
 ## 1. Core Philosophy: Data > Presentation
 Model **what things are**, not **what they look like**.
@@ -235,13 +236,12 @@ defineField({
 
 Sanity document `_id` values are implementation identifiers, not a content modeling tool.
 
-- **Prefer generated IDs:** Let Sanity assign `_id` values for ordinary content documents. Avoid deterministic UUIDs, slug-derived IDs, and IDs copied from legacy systems.
-- **Use relationships, not ID conventions:** Connect documents with `reference` fields and set `_ref` from an actual lookup or from the `_id` returned after creating the related document.
-- **Store source identity as content:** For imports, put legacy IDs, external IDs, or stable slugs in explicit fields such as `legacyId`, `externalId`, or `slug`, then query by those fields when you need to find or upsert content.
-- **Keep explicit IDs rare:** Directly setting `_id` is mainly useful for singleton documents managed through Studio Structure, such as `settings` or localized singletons like `homePage-en`.
+- **Prefer generated IDs for ordinary content.** Let Sanity assign `_id` when creating documents in the app or Studio.
+- **Set explicit IDs for singletons and rerunnable imports.** Studio Structure can use fixed IDs such as `settings` or `homePage-en`. For imported content, follow the [import ID rules](migration.md#document-identity-during-import).
+- **Reference actual document IDs.** Set `_ref` from a lookup, the `_id` returned after creation, or the source-to-Sanity ID map used by your import.
 
 ```typescript
-// ✅ Correct - relationship comes from a lookup
+// Resolve a reference when Sanity generated the target ID.
 import {defineQuery} from 'groq'
 
 const AUTHOR_BY_EXTERNAL_ID_QUERY = defineQuery(`
@@ -260,13 +260,6 @@ await client.create({
   slug: {_type: 'slug', current: post.slug},
   legacyId: post.id,
   author: {_type: 'reference', _ref: author._id},
-})
-
-// ❌ Wrong - IDs encode relationships and source data
-await client.createOrReplace({
-  _id: `post-${post.id}`,
-  _type: 'post',
-  author: {_type: 'reference', _ref: `author-${post.authorId}`},
 })
 ```
 
@@ -425,3 +418,17 @@ defineField({
   })
 })
 ```
+
+## 9. No Secrets in Documents
+
+Never add fields that hold API keys, tokens, passwords, webhook secrets or private keys, even on a settings singleton or an integration config document. Any Viewer token can read every document, including drafts and dot-prefixed IDs. Published documents in a public dataset can be read by anyone, and every export and backup carries the value.
+
+```typescript
+// ❌ Secret stored in content
+defineField({ name: 'mailchimpApiKey', type: 'string' })
+
+// ✅ Store only non-secret identifiers; the secret lives in server env vars
+defineField({ name: 'mailchimpListId', type: 'string' })
+```
+
+Keep the secret in the hosting platform's env vars, in Sanity Functions env (`npx sanity@latest functions env add`), or in the CI secret store. See the `security` rule.

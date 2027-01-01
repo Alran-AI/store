@@ -1,6 +1,6 @@
 ---
 name: axiom-integration
-description: Use when work crosses into Apple's system surfaces rather than your own UI or data — Siri and Shortcuts, widgets, Live Activities, in-app purchase, localization, privacy prompts, alarms, timers, calendar, reminders, contacts, SharePlay, VoIP and CallKit, accessory pairing, weather, Spotlight indexing, background tasks, Background Assets, push, or push on networks with no internet.
+description: Use when work crosses into Apple's system surfaces — Siri and App Intents (tool intents, App Skills, Siri evaluations), Shortcuts, widgets, Live Activities, in-app purchase, localization, privacy prompts, alarms, timers, calendar, reminders, contacts, SharePlay, CallKit, accessory pairing, weather, Spotlight indexing, background tasks, Background Assets, push, or Local Push Connectivity.
 license: MIT
 ---
 
@@ -14,19 +14,20 @@ license: MIT
 > Available here: `skills/iap-auditor.md`, `skills/siri-ai-auditor.md`.
 > Homed in another suite: `axiom-security/skills/security-privacy-scanner.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
 
 | Symptom / Task | Reference |
 |----------------|-----------|
-| App Intents API lookup — a specific type, protocol, or modifier (writing or reviewing intents → `skills/app-intents.md` first; audio apps → `skills/siri-audio.md`) | See `skills/app-intents-ref.md` |
+| App Intents API lookup — a specific type, protocol, or modifier (writing or reviewing intents → `skills/app-intents.md` first; audio apps → `skills/siri-audio.md`; video apps → `skills/siri-video.md`) | See `skills/app-intents-ref.md` |
 | Writing or reviewing ANY App Intent, entity, or query — cold-launch `@Dependency` crash, `perform()` running twice, errors Siri shows as generic, results the system can't see, donations, `AppEnum` raw values, stable entity ids, long-running intents | See `skills/app-intents.md` |
 | Siri AI or Apple Intelligence calling custom actions — `@AppIntent(.tool)`, `ToolIntent`, `@AppEntity(.generable)`, property `description:`/`visibility:`, card snippets, `Skills.skillsbundle` App Skills, `sirimetadataanalyzer`, "make my app work with Siri AI" (27.3) | See `skills/siri-ai.md` |
 | Testing how Siri uses the app — SiriEvaluations, `SiriScenario`, `UserTurn`, `Calls`/`Finds`/`Loads` expectations, Siri evaluation reports (27.3) | See `skills/siri-evaluations-ref.md` |
 | Siri playback in an audio app ("play X in MyApp"), `.audio.*` schemas, `AudioSearch`, `INPlayMediaIntent` | See `skills/siri-audio.md` |
 | Audio schema members, parameters, enum cases, build errors; SiriKit media setup and authorization | See `skills/siri-audio-ref.md` |
+| Siri playback in a video, streaming, or TV app ("play X in MyApp", movies, shows, tvOS), `.video.*` schemas, `VideoSearch`, trailers, watch list/watchlist | See `skills/siri-video.md` |
 | Any schema domain's required parameters, properties, enum cases, return types, deprecated schemas; `Missing required parameter`/`property` and other schema build errors | See `skills/app-schemas-ref.md` |
 | Notes, to-do, or list app and Siri — SiriKit Lists/Notes (`INAddTasksIntent`, `INCreateNoteIntent`) deprecated in 27, `.notes.*`/`.reminders.*` schemas, watchOS | See `skills/siri-notes-reminders.md` |
 | Siri audio playback fails — "I can't play that", "hasn't added support for that with Siri", works only while the app is open, duplicate results | See `skills/siri-audio-diag.md` |
@@ -50,7 +51,7 @@ license: MIT
 | Localization, String Catalogs | See `skills/localization.md` |
 | Apple terminology matching, glossary, pseudolocalization, TMS | See `skills/localization-research-ref.md` |
 | Privacy manifests, permissions UX | See `skills/privacy-ux.md` |
-| Bluetooth/Wi-Fi accessory pairing (AccessorySetupKit, iOS 18+) | See `skills/accessorysetupkit.md` |
+| Bluetooth/Wi-Fi accessory pairing (AccessorySetupKit) | See `skills/accessorysetupkit.md` |
 | AccessorySetupKit API (descriptor fields, events, auth-settings flow) | See `skills/accessorysetupkit-ref.md` |
 | Measure distance/direction to a paired accessory (Bluetooth Channel Sounding, iOS 27) | See `skills/accessorysetupkit-ref.md` (Part 7) |
 | Weather data, forecasts, attribution (WeatherKit) | See `skills/weatherkit.md` |
@@ -60,7 +61,7 @@ license: MIT
 | GroupActivities API reference (GroupSession, messenger, journal) | See `skills/shareplay-ref.md` |
 | SharePlay coordinated audio/video playback | Use axiom-media (`skills/shareplay-playback.md`) instead |
 | Suggested actions for a messaging conversation (`SuggestedActionsView`, `com.apple.developer.suggested-actions` entitlement, `OS27`) | Use axiom-ai (skills/suggested-actions.md) instead — Apple-Intelligence-backed; the entitlement/capability is the integration half |
-| AlarmKit (iOS 26+) | See `skills/alarmkit-ref.md` |
+| AlarmKit | See `skills/alarmkit-ref.md` |
 | Timer patterns, scheduling | See `skills/timer-patterns.md` |
 | Timer API reference | See `skills/timer-patterns-ref.md` |
 | Background tasks, BGTaskScheduler | See `skills/background-processing.md` |
@@ -87,6 +88,7 @@ digraph integration {
     what -> "skills/siri-ai.md" [label="Siri AI custom\nactions (27.3)"];
     what -> "skills/siri-evaluations-ref.md" [label="test how Siri\nuses the app"];
     what -> "skills/siri-audio.md" [label="Siri playback in\nan audio app"];
+    what -> "skills/siri-video.md" [label="Siri playback in\na video app"];
     what -> "skills/app-schemas-ref.md" [label="schema domain\nshape / build error"];
     what -> "skills/siri-notes-reminders.md" [label="Siri in a notes /\nlist / to-do app"];
     what -> "skills/app-shortcuts-ref.md" [label="Shortcuts / phrases"];
@@ -101,7 +103,7 @@ digraph integration {
     what -> "skills/accessorysetupkit.md" [label="accessory pairing\n(Bluetooth/Wi-Fi)"];
     what -> "skills/weatherkit.md" [label="weather / forecasts"];
     what -> "skills/callkit-livecommunicationkit.md" [label="VoIP calls /\ncaller ID"];
-    what -> "skills/alarmkit-ref.md" [label="alarms (iOS 26+)"];
+    what -> "skills/alarmkit-ref.md" [label="alarms"];
     what -> "skills/timer-patterns.md" [label="timers"];
     what -> "skills/background-processing.md" [label="background tasks"];
     what -> "skills/background-assets.md" [label="large asset delivery /\nFM adapter shipping"];
@@ -112,9 +114,10 @@ digraph integration {
 
 1. Siri / App Intents / entity queries? → `skills/app-intents.md` (traps every intent must pass), then `skills/app-intents-ref.md` (API)
 1a. Audio app and Siri — "play X in MyApp", Audio schema domain, `AudioSearch`, SiriKit `INPlayMediaIntent`? → `skills/siri-audio.md`; exact shapes `skills/siri-audio-ref.md`; Siri won't play `skills/siri-audio-diag.md`
-1b. Adopting any `@AppIntent(schema:)`/`@AppEntity(schema:)`/`@AppEnum(schema:)`, or a schema build error? → `skills/app-schemas-ref.md` (every domain's required shape; migrating SiriKit Lists/Notes → 1c)
-1c. Notes/lists/to-do app and Siri, or SiriKit Lists/Notes deprecation warnings? → `skills/siri-notes-reminders.md`
-1d. Siri AI (27.3) calling the app's own actions — `@AppIntent(.tool)` (custom or Shortcuts-specific schema intents), `@AppEntity(.generable)`, property descriptions/visibility, card snippets, App Skills (`Skills.skillsbundle`), `sirimetadataanalyzer`, "make my app work with Siri AI / Apple Intelligence"? → `skills/siri-ai.md`; testing it with SiriEvaluations → `skills/siri-evaluations-ref.md`
+1b. Video, streaming, or TV app and Siri (iOS, tvOS, visionOS) — "play X in MyApp", movies/shows, Video schema domain, `VideoSearch`, trailers, watch list/watchlist? → `skills/siri-video.md`; exact shapes `skills/app-schemas-ref.md` (Video)
+1c. Adopting any `@AppIntent(schema:)`/`@AppEntity(schema:)`/`@AppEnum(schema:)`, or a schema build error? → `skills/app-schemas-ref.md` (every domain's required shape; migrating SiriKit Lists/Notes → 1d)
+1d. Notes/lists/to-do app and Siri, or SiriKit Lists/Notes deprecation warnings? → `skills/siri-notes-reminders.md`
+1e. Siri AI (27.3) calling the app's own actions — `@AppIntent(.tool)` (custom or Shortcuts-specific schema intents), `@AppEntity(.generable)`, property descriptions/visibility, card snippets, App Skills (`Skills.skillsbundle`), `sirimetadataanalyzer`, "make my app work with Siri AI / Apple Intelligence"? → `skills/siri-ai.md`; testing it with SiriEvaluations → `skills/siri-evaluations-ref.md`
 2. App Shortcuts / phrases? → `skills/app-shortcuts-ref.md`
 3. App discoverability / Spotlight strategy? → `skills/app-discoverability.md`, `skills/core-spotlight-ref.md`
 3a. LLM search over your app's index (SpotlightSearchTool, LanguageModelSession tool-calling)? → `skills/core-spotlight-ref.md`
@@ -122,13 +125,13 @@ digraph integration {
 4a. Live Activities / Dynamic Island / push-to-start / broadcast? → `skills/live-activities.md`, `skills/live-activities-ref.md`
 5. In-app purchases / StoreKit? → `skills/in-app-purchases.md`, `skills/storekit-ref.md`
 5a. Subscription billing plans (12-month commitment), bundles/suites, group/volume purchasing, retention offers, offer-code redemption? → `skills/storekit-ref.md`
-6. The system Calendar or Reminders store (EventKit)? → `skills/eventkit.md`, `skills/eventkit-ref.md`. Siri for your own app's reminders or notes → 1c
+6. The system Calendar or Reminders store (EventKit)? → `skills/eventkit.md`, `skills/eventkit-ref.md`. Siri for your own app's reminders or notes → 1d
 7. Contacts / contact picker? → `skills/contacts.md`, `skills/contacts-ref.md`
 8. Localization mechanics (String Catalogs, plurals, RTL)? → `skills/localization.md`
 8a. Localization research (Apple terminology, glossary, pseudolocalization, TMS)? → `skills/localization-research-ref.md`
 9. Privacy / permissions? → `skills/privacy-ux.md`
-10. Alarms (iOS 26+)? → `skills/alarmkit-ref.md`
-10a. Bluetooth/Wi-Fi accessory pairing (iOS 18+)? → `skills/accessorysetupkit.md`
+10. Alarms? → `skills/alarmkit-ref.md`
+10a. Bluetooth/Wi-Fi accessory pairing? → `skills/accessorysetupkit.md`
 10b. Weather data / forecasts / attribution (WeatherKit)? → `skills/weatherkit.md`
 10c. VoIP calls / CallKit / VoIP push / caller ID / blocking? → `skills/callkit-livecommunicationkit.md`
 11. Timers? → `skills/timer-patterns.md`, `skills/timer-patterns-ref.md`
@@ -150,6 +153,10 @@ digraph integration {
 **Siri + audio playback** ("play X in MyApp", "pause", "what song is this?"):
 - Audio schemas, `AudioSearch` resolution, SiriKit `INPlayMediaIntent` → **stay here** (siri-audio)
 - Player, Now Playing session, remote commands, `appEntityIdentifiers` on now-playing content → **also invoke axiom-media** (skills/now-playing.md)
+
+**Siri + video playback** ("play X in MyApp", trailers, watch list, "pause"):
+- Video schemas, `VideoSearch` query, findable titles on tvOS → **stay here** (siri-video)
+- Player, Now Playing session, remote commands → **also invoke axiom-media** (skills/now-playing.md)
 
 **App Intents + security** (lock-screen intent risk, prompt injection via Siri):
 - Intent/schema API surface → **stay here** (app-intents-ref)
@@ -203,17 +210,17 @@ digraph integration {
 |---------|---------|
 | "App Intents are just a protocol conformance" | App Intents have parameter validation, entity queries, and background execution. |
 | "Widgets are simple, I've done them before" | Widgets have timeline, interactivity, and Live Activity patterns that evolve yearly. |
-| "Localization is just String Catalogs" | Xcode 26 has type-safe localization, generated symbols, and #bundle macro. |
-| "Push notifications are just a payload and a token" | Token lifecycle, Focus levels, service extension gotchas cause 80% of push bugs. |
-| "I'll just bundle the assets, it's simpler" | Bundling assets too large for the app bundle inflates first-install size and pays the cost every update. Background Assets ships with App Store install-progress integration; FM adapters can't be bundled at all. See `skills/background-assets.md`. |
-| "I'll use URLSession for the asset download" | URLSession doesn't integrate with App Store install progress, charging-aware scheduling, or per-app quota — and can't reach Apple-hosted asset packs at all. Background Assets is the supported channel. |
+| "Localization is just String Catalogs" | Xcode has type-safe localization, generated symbols, and #bundle macro. |
+| "Push notifications are just a payload and a token" | Token lifecycle, Focus levels, service extension gotchas cause many push bugs. |
+| "I'll just bundle the assets, it's simpler" | Bundled assets delay the first launch for everyone, and changing one means resubmitting the app. Background Assets ships with App Store install-progress integration and updates packs without an app build; Apple says FM adapters shouldn't be bundled. See `skills/background-assets.md`. |
+| "I'll use URLSession for the asset download" | URLSession can't download before first launch or count toward App Store install progress, and Apple-hosted asset packs are only served through Background Assets. |
 | "On-Demand Resources still works fine" | The entire `NSBundleResourceRequest` family is deprecated in the 27 SDKs ("Use Background Assets instead"). Migrate ODR tags to asset packs. See `skills/background-assets.md`. |
 | "Just request full Calendar access" | Most apps only need to add events — EventKitUI does that with zero permissions. |
 | "SharePlay is just a message channel between participants" | `GroupSession` is not `Sendable`, observation is Combine-only, and the late-joiner delta depends on `@Published` willSet timing. Migrating it to `@Observable` silently breaks catch-up. |
 | "The person who started the SharePlay session is the host" | There is no host. Every participant is equal — the framework has no owner or turn-taking concept. `lifetimePolicy` is the only related control, and it lives on the activity. |
 | "One messenger, I'll pick reliable or unreliable per message" | `deliveryMode` is a `let` fixed at init and no `send` overload takes a mode. Mixed protocols need two `GroupSessionMessenger` instances. |
-| "I'll request Bluetooth permission and scan for the accessory" | AccessorySetupKit (iOS 18+) pairs in one tap with no broad Bluetooth prompt and grants scoped BT+Wi-Fi access. See `skills/accessorysetupkit.md`. |
-| "I'll process the VoIP push, then report the call when ready" | iOS terminates your app and stops delivering VoIP pushes if a push that required a report doesn't report a call — to CallKit or LiveCommunicationKit — *before* completion. From iOS 26.4 PushKit's metadata delegate exempts the pushes it hands you with `mustReport` `false`. Report first, fetch after. See `skills/callkit-livecommunicationkit.md`. |
+| "I'll request Bluetooth permission and scan for the accessory" | AccessorySetupKit pairs in one tap with no broad Bluetooth prompt and grants scoped BT+Wi-Fi access. See `skills/accessorysetupkit.md`. |
+| "I'll process the VoIP push, then report the call when ready" | iOS terminates your app if a push that required a report doesn't report a call — to CallKit or LiveCommunicationKit — *before* completion, and may stop delivering VoIP pushes after repeated failures. From iOS 26.4 PushKit's metadata delegate exempts the pushes it hands you with `mustReport` `false`. Report first, fetch after. See `skills/callkit-livecommunicationkit.md`. |
 | "No internet on this network, so I'll keep my own socket open in the background" | iOS suspends the app and the socket dies. Local Push Connectivity runs a system-managed provider extension for exactly this. See `skills/local-push-connectivity.md`. |
 | "I'll activate the audio session when the call connects" | CallKit owns the audio session — activate only in `provider(_:didActivate:)` or audio is silent/misrouted. See `skills/callkit-livecommunicationkit.md`. |
 | "I'll use CNContactStore directly for picking" | CNContactPickerViewController needs no authorization and shows all contacts. |

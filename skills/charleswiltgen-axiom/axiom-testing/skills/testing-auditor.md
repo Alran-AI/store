@@ -18,7 +18,7 @@ Run every Glob, Grep, and Read this prompt lists. Do not reason from training da
 
 ## Files to Scan
 
-**Test files**: `*Tests.swift`, `*Test.swift`, `*Spec.swift`
+**Test files**: `*Tests.swift`, `*Test.swift`, `*Spec.swift`, `**/*Tests/**/*.swift`
 **Production files**: `**/*.swift` (for coverage shape mapping in Phase 1)
 Skip: `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*`, `*/DerivedData/*`, `*/scratch/*`, `*/docs/*`, `*/.claude/*`, `*/.claude-plugin/*`
 
@@ -28,7 +28,7 @@ Skip: `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*`, `*/DerivedDat
 
 ```
 Glob: **/*.swift (production code — excluding test/vendor paths)
-Glob: **/*Tests.swift, **/*Test.swift, **/*Spec.swift (test code)
+Glob: **/*Tests.swift, **/*Test.swift, **/*Spec.swift, **/*Tests/**/*.swift (test code; the last finds suites in other-named files of a test target)
 
 For each test file, grep for:
   - `@testable import` — which production modules are tested
@@ -74,14 +74,14 @@ Run all 5 existing detection categories. For each potential match, read surround
 sleep\(
 Thread\.sleep
 usleep\(
-static var.*=
-class var.*=
+(static|class) var\s+\w+\s*(:[^{=]*)?(=|$)  (skip `@Tag static var name: Self`: it holds no state)
+static let\b  (report only one that holds a mutable class instance or a `Mutex` whose contents a test changes)
 ```
 
 **Speed indicators**:
 ```
 import XCTest
-import UIKit|SwiftUI  (in unit test files — may not need simulator)
+import (UIKit|SwiftUI)  (in unit test files — may not need simulator)
 XCUIApplication
 @testable import
 ```
@@ -95,13 +95,13 @@ func test.*\(\).*\{
 
 **Swift 6 issues**:
 ```
-@MainActor.*class|struct
+@MainActor(.*\b(class|struct|enum|protocol|extension)\b|(\s+@\w+)*\s*(//.*)?$)  (when the line names no type, read the next line)
 class.*XCTestCase
 ```
 
 **Quality issues**:
 ```
-func test.*\{  (check for missing assertions in body)
+func test\w*\(\)|@Test\b  (check the body for the assertions listed in 5.1)
 try!|as!
 setUp\(|setUpWithError\(  (check line count)
 ```
@@ -113,7 +113,7 @@ import Evaluations
 aggregateValue
 samplingMode|GenerationOptions   (is the subject pinned to .greedy?)
 computeStandardDeviation          (is the noise floor even measured?)
-ModelJudgeEvaluator               (judge metrics CANNOT be pinned deterministic)
+ModelJudgeEvaluator               (the evaluator takes no GenerationOptions for its judge)
 \.enabled\(if:                    (is the gate guarded on model availability?)
 ```
 
@@ -137,8 +137,8 @@ XCTAssertTrue(element.waitForExistence(timeout: 5))
 ```
 
 #### 1.2 Shared Mutable State
-**Search**: `static var` or `class var` in test classes
-**Issue**: Parallel test execution causes race conditions
+**Search**: `static var` or `class var` in test types, and `static let` holding a mutable class instance or a `Mutex`
+**Issue**: The state outlives the test that set it. Swift Testing runs tests in parallel in one process, so they race on it; XCTest carries it from one test to the next, so results depend on order
 **Fix**: Use instance properties, fresh setup per test
 
 #### 1.3 Order-Dependent Tests
@@ -153,7 +153,7 @@ XCTAssertTrue(element.waitForExistence(timeout: 5))
 Flag a `.evaluates` test when **any** of these hold:
 - The subject isn't pinned: no `GenerationOptions(samplingMode: .greedy)` in the evaluation's `subject(from:)`. Greedy produces identical output for identical input; without it you're gating on sampling noise.
 - The threshold has no recorded noise floor. There's no way to choose a gate value without knowing the run-to-run spread — flag any hard threshold on a **scored** metric with no `computeStandardDeviation` on that metric.
-- The gate is on a **model-judge** metric. `ModelJudgeEvaluator` accepts no `GenerationOptions`, so the judge **cannot** be pinned deterministic. A judge-scored gate is inherently noisier than a code-scored one and needs a correspondingly coarser threshold — or should be a guardrail-plus-target split instead.
+- The gate is on a **model-judge** metric. `ModelJudgeEvaluator` accepts no `GenerationOptions`, so nothing in the evaluator's API pins the judge's sampling. Treat a judge-scored gate as noisier than a code-scored one until its noise floor is measured, and give it a correspondingly coarser threshold — or make it a guardrail-plus-target split instead.
 
 **Also flag**: a `.evaluates` test with no availability guard (e.g. `.enabled(if: SystemLanguageModel.default.isAvailable)`). If the model is unavailable on the runner, every sample errors and every metric becomes `.ignore`, so the aggregate is computed over an **empty set** and reads exactly `-1` — the framework's not-found sentinel, not a score. A `>= threshold` gate then fails with a value that reads like a quality problem when the real cause is a run that never executed. Guard on availability so the test **skips** instead of reporting a `-1` failure.
 
@@ -162,13 +162,13 @@ Flag a `.evaluates` test when **any** of these hold:
 ### Category 2: Test Speed Issues (HIGH)
 
 #### 2.1 Host Application Not Needed
-**Detection**: Unit tests with no UIKit/SwiftUI imports, no XCUIApplication usage
-**Issue**: Launching app adds 20-60 seconds per run
-**Fix**: Set Host Application to "None" for pure unit tests
+**Detection**: Unit tests with no UIKit/SwiftUI imports, no XCUIApplication usage, and no import of the app target (`@testable import MyApp`)
+**Issue**: Launching the host app adds time to every run
+**Fix**: Set Host Application to "None" when every test in the target imports only frameworks or packages. Tests that import the app target link against the app's executable and fail with `Undefined symbols` without it, so move the tested code out first (2.2). Keep the host for tests that use the real keychain
 
 #### 2.2 Tests in App Target
 **Detection**: Test files using `@testable import MyApp` that only test models/services/utilities
-**Issue**: App tests require simulator launch — 60x slower than package tests
+**Issue**: App tests require simulator launch — far slower than package tests
 **Fix**: Extract testable logic into Swift Package, test with `swift test`
 
 #### 2.3 Unnecessary UI Test Overhead
@@ -192,7 +192,7 @@ Flag a `.evaluates` test when **any** of these hold:
 
 #### 4.1 XCTestCase with MainActor Default
 **Search**: `class.*XCTestCase` in projects using `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (or built with `-default-isolation MainActor`)
-**Issue**: XCTestCase is Objective-C, initializers are nonisolated — compiler error in Swift 6.2+
+**Issue**: XCTestCase is Objective-C, initializers are nonisolated — an error in the Swift 6 language mode (Swift 5 mode only warns, under complete checking)
 **Fix**:
 
 ```swift
@@ -206,14 +206,14 @@ nonisolated final class MyTests: XCTestCase {
 ```
 
 #### 4.2 Missing @MainActor on UI Tests
-**Detection**: Tests accessing @MainActor types without isolation
-**Issue**: Swift 6 strict concurrency requires explicit isolation
-**Fix**: Add `@MainActor` to test function
+**Detection**: Tests that use @MainActor types with neither `@MainActor` isolation (test, suite, or the target's default) nor `await`
+**Issue**: Calling a member of the project's own `@MainActor` type without `await` from a non-isolated test is a compile error in every language mode, so the test target does not build. UIKit and AppKit classes, their subclasses not marked `@MainActor`, and types isolated only by conforming to SwiftUI's `View` still compile in a synchronous test (Swift 6 only warns); Swift Testing then runs that code off the main actor, while XCTest runs synchronous test methods on it
+**Fix**: Add `@MainActor` to test function. Don't flag access that is awaited or inside `MainActor.run`: it is correct
 
 ### Category 5: Test Quality Issues (MEDIUM/LOW)
 
 #### 5.1 Tests Without Assertions
-**Search**: Test functions with no `XCTAssert*`, `#expect`, or `#require`
+**Search**: Test functions with no `XCTAssert*`, `XCTUnwrap`, `XCTFail`, `#expect`, `#require`, `confirmation`, `Issue.record`, `performAccessibilityAudit`, or waited expectation (`wait(for:)`, `waitForExpectations`, `fulfillment(of:)`). Read any helper the test calls first: the assertion may be there
 **Issue**: Tests that don't assert don't verify behavior — false confidence
 **Fix**: Add meaningful assertions
 
@@ -226,7 +226,7 @@ nonisolated final class MyTests: XCTestCase {
 **Search**: `try!`, `as!`, `!.` on values from system under test
 **Issue**: Crashes obscure actual test failures
 **Fix**: Use `XCTUnwrap` or `try #require`
-**Note**: Do NOT flag force unwraps in `setUp()`, `setUpWithError()`, fixture factories, or known-valid literals (`URL(string: "...")!`, `UUID(uuidString: "...")!`, `NSRegularExpression(pattern: "...")!`).
+**Note**: Do NOT flag force unwraps in `setUp()`, `setUpWithError()`, fixture factories, or known-valid literals (`URL(string: "...")!`, `UUID(uuidString: "...")!`, `try! NSRegularExpression(pattern: "...")`).
 
 ## Phase 3: Reason About Test Completeness
 
@@ -255,12 +255,12 @@ Bump severity for these combinations:
 | Test uses sleep() | Tests auth flow | Flaky test on critical path | CRITICAL |
 | No tests for persistence layer | Database migration code present | Untested migrations risk data loss | HIGH |
 | Tests exist but no assertions | `@testable import` of payment module | False confidence in payment code | HIGH |
-| XCTestCase with shared mutable state | Swift 6 strict concurrency enabled | Data races in test infrastructure | HIGH |
+| Mutable `static var` that is `nonisolated(unsafe)` or built in Swift 5 mode | Used from Swift Testing tests, which run in parallel in one process | Data races in test infrastructure | HIGH |
 | No mock/stub for network layer | Tests import networking module | Fragile tests dependent on external servers | MEDIUM |
 
 Also note overlaps with other auditors:
 - Untested @MainActor code → compound with concurrency auditor
-- Untested persistence migrations → compound with data auditor
+- Untested persistence migrations → compound with core-data-auditor, swiftdata-auditor or database-schema-auditor
 - Tests with sleep() in async context → compound with concurrency auditor
 
 ## Phase 5: Test Health Score
@@ -279,10 +279,12 @@ Also note overlaps with other auditors:
 | **Health** | **WELL TESTED / GAPS / UNDERTESTED** |
 ```
 
-Scoring:
-- **WELL TESTED**: All critical paths tested, <3 flaky patterns, >70% module coverage, error paths covered
-- **GAPS**: Most critical paths tested, some flaky patterns or missing error coverage, or 40-70% module coverage
-- **UNDERTESTED**: Critical paths untested, or >5 flaky patterns, or <40% module coverage
+Scoring (use the first grade that applies):
+- **UNDERTESTED**: Auth, payment or persistence code (beyond simple settings) with no tests that assert anything, or most modules that contain logic have no tests (rule of thumb: under about 40% covered)
+- **GAPS**: Any CRITICAL or HIGH issue outside Category 2 (test speed), any flaky pattern, any other critical path with no tests, a critical path with no error-path tests, or a module with non-trivial logic and no tests
+- **WELL TESTED**: None of the above
+
+Name the untested paths and modules beside the grade: which ones are missing matters more than the percentage.
 
 ## Output Format
 
@@ -333,7 +335,7 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details
 ## False Positives (Not Issues)
 
 - `sleep()` in test helpers for rate limiting (check context)
-- `static let` constants (immutable is fine)
+- `static let` holding an immutable value (one that holds a mutable class instance or a `Mutex` is still state shared between tests)
 - UI tests that legitimately need XCUIApplication
 - Performance tests using XCTMetric
 - Tests intentionally using XCTest for Objective-C interop

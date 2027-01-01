@@ -1,7 +1,7 @@
 # Source
 
-Unmodified copy of `skill-zips/astronomy-astrophysics-expert/astronomy-astrophysics-expert` from https://github.com/sandraschi/advanced-memory-mcp
-at commit 1fcf0d5dff359801937652fac59d8f3f097978d3 (2026-11-19), under the MIT licence.
+Unmodified copy of `skills/sciences/astronomy-astrophysics-expert` from https://github.com/sandraschi/advanced-memory-mcp
+at commit 9811f3fe9f5440dafcbd360e1f85b62b9a922f8e (2026-12-26), under the MIT licence.
 
 Copyright (c) 2026 Sandra Schipal
 

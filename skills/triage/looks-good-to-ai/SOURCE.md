@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/looks-good-to-ai` from https://github.com/laulauraluo/ai-code-review-triage
-at commit 126a24f76d0ae8ec70b37bbe28a064c337afc853 (2026-11-17), under the MIT licence.
+at commit bb5b682f8baa8c836148dc3fd2a4f3d3e598e857 (2026-12-03), under the MIT licence.
 
 Copyright (c) 2026 laulauraluo
 

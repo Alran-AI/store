@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `security-toolkit/skills/api-hardening` from https://github.com/jamditis/claude-skills-journalism
-at commit a6383bd0c4cb22cc04056875f4d50603489b003b (2026-11-11), under the MIT licence.
+at commit d58f2afaa80e81ec468c9ec7c50885f7f22b7190 (2026-12-29), under the MIT licence.
 
 Copyright (c) 2025 Joe Amditis
 

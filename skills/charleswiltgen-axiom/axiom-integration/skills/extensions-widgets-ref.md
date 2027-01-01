@@ -5,11 +5,11 @@
 
 This skill provides comprehensive API reference for Apple's widget and extension ecosystem:
 
-- **Standard Widgets** (iOS 14+) — Home Screen, Lock Screen, StandBy widgets
-- **Interactive Widgets** (iOS 17+) — Buttons and toggles with App Intents
-- **Control Center Widgets** (iOS 18+) — System-wide quick controls
-- **Liquid Glass Widgets** (iOS 26+) — Accented rendering, glass effects, container backgrounds
-- **visionOS Widgets** (visionOS 26+) — Mounting styles, textures, proximity awareness
+- **Standard Widgets** — Home Screen, Lock Screen, StandBy widgets
+- **Interactive Widgets** — Buttons and toggles with App Intents
+- **Control Center Widgets** — System-wide quick controls
+- **Liquid Glass Widgets** — Accented rendering, glass effects, container backgrounds
+- **visionOS Widgets** — Mounting styles, textures, proximity awareness
 - **App Extensions** — Shared data, lifecycle, entitlements
 
 Widgets are SwiftUI **archived snapshots** rendered on a timeline by the system. Extensions are sandboxed executables bundled with your app.
@@ -32,12 +32,12 @@ Widgets are SwiftUI **archived snapshots** rendered on a timeline by the system.
 - Pure App Intents questions (use **app-intents-ref** skill)
 - SwiftUI layout issues (use **axiom-swiftui** layout reference)
 - Performance optimization (use **axiom-swiftui** performance reference)
-- Debugging crashes (use **xcode-debugging** skill)
+- Debugging crashes (use **axiom-build** (skills/xcode-debugging.md))
 
 ## Related Skills
 
 - **app-intents-ref** — App Intents for interactive widgets and configuration
-- **swift-concurrency** — Async/await patterns for widget data loading
+- **axiom-concurrency** (skills/swift-concurrency.md) — Async/await patterns for widget data loading
 - **axiom-swiftui** (performance reference) — Optimizing widget rendering
 - **axiom-swiftui** (layout reference) — Complex widget layouts
 - **extensions-widgets** — Discipline skill with anti-patterns and debugging
@@ -48,14 +48,14 @@ Widgets are SwiftUI **archived snapshots** rendered on a timeline by the system.
 - **TimelineProvider** — Protocol supplying timeline entries (placeholder, snapshot, timeline generation)
 - **TimelineEntry** — Struct with widget data + display date
 - **Timeline Budget** — Daily limit (40-70) for timeline reloads
-- **Budget-Exempt** — Reloads that don't count (the containing app is in the foreground; the app has an active audio or navigation session; the widget performs an app intent; the widget performs an animation; locale, Dynamic Type, or Accessibility changes)
+- **Budget-Exempt** — Reloads that don't count (the containing app is in the foreground; the app has an active audio or navigation session; the app is the current Now Playing app; the widget performs an app intent; the widget performs an animation; locale, Dynamic Type, or Accessibility changes)
 - **Widget Family** — Size/shape (systemSmall, systemMedium, accessoryCircular, etc.)
 - **App Groups** — Entitlement for shared data container between app and extensions
-- **ControlWidget** — iOS 18+ widgets for Control Center, Lock Screen, and Action Button
+- **ControlWidget** — Widgets for Control Center, Lock Screen, and Action Button
 
 ---
 
-# Part 1: Standard Widgets (iOS 14+)
+# Part 1: Standard Widgets
 
 ## Widget Configuration Types
 
@@ -79,7 +79,7 @@ struct MyWidget: Widget {
 }
 ```
 
-### AppIntentConfiguration (iOS 17+)
+### AppIntentConfiguration
 
 For widgets with user configuration using App Intents.
 
@@ -101,7 +101,7 @@ struct MyConfigurableWidget: Widget {
 }
 ```
 
-**Migration from IntentConfiguration**: iOS 16 and earlier used `IntentConfiguration` with SiriKit intents. Migrate to `AppIntentConfiguration` for iOS 17+.
+**Migration from IntentConfiguration**: Older widgets used `IntentConfiguration` with SiriKit intents. Migrate them to `AppIntentConfiguration`.
 
 ### ActivityConfiguration
 
@@ -120,20 +120,20 @@ No user configuration needed? Use `StaticConfiguration`. Simple static options? 
 ## Widget Families
 
 ### System Families (Home Screen)
-- **`systemSmall`** (~170×170, iOS 14+) — Single piece of info, icon
-- **`systemMedium`** (~360×170, iOS 14+) — Multiple data points, chart
-- **`systemLarge`** (~360×380, iOS 14+) — Detailed view, list
-- **`systemExtraLarge`** (~720×380, iOS 15+) — Rich layouts, multiple views. iPadOS and macOS only (doc comment: "Extra-large widgets are available in iPadOS and macOS"); the iOS Home Screen's extra-large slot is served by `systemExtraLargePortrait` instead.
-- **`systemExtraLargePortrait`** `iOS27/macOS27` — portrait-oriented extra-large family (the genuine new API; visionOS already had it at 26). Per the SDK doc comment it "can appear on the Home Screen on iOS, on the Today View on iOS and iPadOS, on the Desktop on macOS, and on visionOS" — this is the family that brings an extra-large widget to the iPhone. Declare it alongside `systemExtraLarge` so the system picks the orientation that fits the placement.
+- **`systemSmall`** (~170×170) — Single piece of info, icon
+- **`systemMedium`** (~360×170) — Multiple data points, chart
+- **`systemLarge`** (~360×380) — Detailed view, list
+- **`systemExtraLarge`** (~720×380) — Rich layouts, multiple views. iPadOS and macOS only (doc comment: "Extra-large widgets are available in iPadOS and macOS"); the iOS Home Screen's extra-large slot is served by `systemExtraLargePortrait` instead.
+- **`systemExtraLargePortrait`** `iOS27/macOS27` — portrait-oriented extra-large family (the genuine new API; visionOS already had it at 26). Per the SDK doc comment it "can appear on the Home Screen on iOS, on the Today View on iOS and iPadOS, on the Desktop on macOS, and on visionOS" — this is the family that brings an extra-large widget to the iPhone. Declare it alongside `systemExtraLarge` to cover every placement.
 
-> **OS27 gating** `systemExtraLargePortrait` doesn't exist before the 27 SDK, and the iPhone extra-large slot only renders on 27. Declare the families in `supportedFamilies` and gate the matching `switch` arm with `if #available(iOS 27, *)`.
+> **OS27 gating** With an iOS or macOS 26 deployment target, naming `.systemExtraLargePortrait` inside `supportedFamilies([...])` is a compile error (`'systemExtraLargePortrait' is only available in iOS 27.0 or newer`). Build the array in a computed property that appends it under `if #available(iOS 27, macOS 27, *)`. A `case .systemExtraLargePortrait:` arm in a `switch` needs no gate.
 
-### Accessory Families (Lock Screen, iOS 16+)
-- **`accessoryCircular`** (~76×76pt; 72pt on smaller iPhones, 68pt on the smallest) — Circular complication, icon or gauge
+### Accessory Families (Lock Screen)
+- **`accessoryCircular`** (~76×76pt on the largest iPhones, 72pt on most, 68pt on the smallest) — Circular complication, icon or gauge
 - **`accessoryRectangular`** (~160×72pt) — Above clock, text + icon
 - **`accessoryInline`** (single line) — Above date, text only
 
-> **iPad Lock Screen placement is available to both family kinds.** The accessory families reach it on iPhone and iPad; `systemSmall` also appears on the iPad Lock Screen (Per the SDK doc comment: "Starting with iPadOS 17, it also appears on the iPad Lock Screen", and the HIG's widget-size table lists iPad "Home Screen, Today View, and Lock Screen" for System small). Declare `accessoryRectangular` / `accessoryCircular` / `accessoryInline` to opt into a Lock Screen-appropriate presentation.
+> **iPad Lock Screen placement is available to both family kinds.** The accessory families reach it on iPhone and iPad; `systemSmall` also appears on the iPad Lock Screen (per the SDK doc comment, and the HIG's widget-size table lists iPad "Home Screen, Today View, and Lock Screen" for System small). Declare `accessoryRectangular` / `accessoryCircular` / `accessoryInline` to opt into a Lock Screen-appropriate presentation.
 
 ### Example: Supporting Multiple Families
 
@@ -141,22 +141,7 @@ No user configuration needed? Use `StaticConfiguration`. Simple static options? 
 struct MyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MyWidget", provider: Provider()) { entry in
-            if #available(iOSApplicationExtension 16.0, *) {
-                switch entry.family {
-                case .systemSmall:
-                    SmallWidgetView(entry: entry)
-                case .systemMedium:
-                    MediumWidgetView(entry: entry)
-                case .accessoryCircular:
-                    CircularWidgetView(entry: entry)
-                case .accessoryRectangular:
-                    RectangularWidgetView(entry: entry)
-                default:
-                    Text("Unsupported")
-                }
-            } else {
-                LegacyWidgetView(entry: entry)
-            }
+            MyWidgetFamilyView(entry: entry)
         }
         .supportedFamilies([
             .systemSmall,
@@ -164,6 +149,26 @@ struct MyWidget: Widget {
             .accessoryCircular,
             .accessoryRectangular
         ])
+    }
+}
+
+struct MyWidgetFamilyView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: SimpleEntry
+
+    var body: some View {
+        switch family {
+        case .systemSmall:
+            SmallWidgetView(entry: entry)
+        case .systemMedium:
+            MediumWidgetView(entry: entry)
+        case .accessoryCircular:
+            CircularWidgetView(entry: entry)
+        case .accessoryRectangular:
+            RectangularWidgetView(entry: entry)
+        default:
+            Text("Unsupported")
+        }
     }
 }
 ```
@@ -217,7 +222,7 @@ Controls when the system requests a new timeline:
 ```swift
 import WidgetKit
 
-// Reload all widgets of this kind
+// Reload every widget your app offers
 WidgetCenter.shared.reloadAllTimelines()
 
 // Reload specific kind
@@ -231,11 +236,11 @@ A `Timeline`'s entries are **pre-rendered snapshots, not refetch points.** The s
 ## Performance & Budget Quick Reference
 
 ### Timeline Refresh Budget
-- **Daily budget**: 40-70 refreshes/day; Apple's calibration: "a daily budget typically includes from 40 to 70 refreshes. This rate roughly translates to widget reloads every 15 to 60 minutes"
-- **Budget-exempt** (Apple's enumerated cases, "Keeping a widget up to date"): the containing app is in the foreground; the app has an active audio or navigation session; the widget performs an app intent; the widget performs an animation; the system locale changes; Dynamic Type or Accessibility settings change
-- **~2/hour** — ~48 reloads/day, low battery impact
-- **Aggressive** (12x/hour) — Budget exhausted by 6 PM, high impact
-- **On-demand only** — 5-10 reloads/day, minimal impact
+- **Daily budget**: 40-70 refreshes/day; Apple's calibration: "a daily budget typically includes from 40 to 70 refreshes. This rate roughly translates to widget reloads every 15 to 60 minutes". That is for a widget the user views often, and works out to about every 15 to 30 minutes across waking hours
+- **Budget-exempt** (Apple's enumerated cases, "Keeping a widget up to date"): the containing app is in the foreground; the app has an active audio or navigation session; the app is the current Now Playing app, as reported by `MPNowPlayingInfoCenter`; the widget performs an app intent; the widget performs an animation; the system locale changes; Dynamic Type or Accessibility settings change
+- **~2/hour** — ~48 reloads/day, inside the typical budget
+- **Aggressive** (12x/hour) — 288 requests/day, enough to spend a 40-70 budget in roughly 3-6 hours. Use it only for a burst, such as a live game on a widget that is idle the rest of the day
+- **Every minute or so** — valid only for very narrow windows of time; too many of these starve the widget of reloads later
 - Reload on significant data changes and time-based events. Avoid speculative or cosmetic reloads.
 
 ```swift
@@ -263,11 +268,11 @@ Precompute everything in `TimelineEntry`, keep views simple. No expensive operat
 - Use asset catalog images or SF Symbols (fast)
 - Small images from shared container are acceptable
 - `AsyncImage` does NOT work in widgets
-- Large images cause memory termination
+- Downsample images to the size you display. WidgetKit rejects an entry with an image over its pixel limit, logs `Widget archival failed due to image being too large`, and shows a placeholder. The limit applies to each image and is lower for smaller widgets: about 1.07 million pixels (1034 × 1034) for a small widget on iPhone 17
 
 ---
 
-# Part 2: Interactive Widgets (iOS 17+)
+# Part 2: Interactive Widgets
 
 ## Interactivity Is Independent of Configuration Type
 
@@ -301,7 +306,7 @@ The intent updates shared data via App Groups in its `perform()` method. **When 
 
 ### Toggle with App Intent
 
-SwiftUI ships an intent-taking `Toggle` initializer (iOS 17+) whose `isOn` is a plain `Bool`, not a `Binding` — the system owns the state, so read it from the entry and hand the intent to the control:
+SwiftUI ships an intent-taking `Toggle` initializer whose `isOn` is a plain `Bool`, not a `Binding` — the system owns the state, so read it from the entry and hand the intent to the control:
 
 ```swift
 Toggle(isOn: entry.isEnabled, intent: ToggleFeatureIntent()) {
@@ -322,7 +327,7 @@ struct MyWidgetView: View {
     var body: some View {
         VStack {
             Text(entry.status)
-                .invalidatableContent() // Dims during intent execution
+                .invalidatableContent() // Marked stale until the new timeline renders
 
             Button(intent: RefreshIntent()) {
                 Image(systemName: "arrow.clockwise")
@@ -332,7 +337,7 @@ struct MyWidgetView: View {
 }
 ```
 
-**Effect**: Content with `.invalidatableContent()` becomes slightly transparent while the associated intent executes, providing user feedback.
+**Effect**: Content with `.invalidatableContent()` changes appearance from the moment the user taps a control in the widget until the updated timeline is presented, not just while the intent runs. Mark only the values that matter, not every view that might change.
 
 ## Animation System
 
@@ -359,7 +364,7 @@ VStack {
 
 ---
 
-# Part 3: Configurable Widgets (iOS 17+)
+# Part 3: Configurable Widgets
 
 ## WidgetConfigurationIntent
 
@@ -375,7 +380,7 @@ struct SelectProjectIntent: WidgetConfigurationIntent {
     @Parameter(title: "Project")
     var project: ProjectEntity?
 
-    // Provide default value
+    // How the parameters read in the configuration UI
     static var parameterSummary: some ParameterSummary {
         Summary("Show \(\.$project)")
     }
@@ -416,6 +421,12 @@ struct ProjectQuery: EntityQuery {
 
 ```swift
 struct Provider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> SimpleEntry { SimpleEntry(date: .now) }
+
+    func snapshot(for configuration: SelectProjectIntent, in context: Context) async -> SimpleEntry {
+        SimpleEntry(date: .now)
+    }
+
     func timeline(for configuration: SelectProjectIntent, in context: Context) async -> Timeline<SimpleEntry> {
         let project = configuration.project // Use selected project
         let entries = await generateEntries(for: project)
@@ -430,11 +441,11 @@ struct Provider: AppIntentTimelineProvider {
 
 ---
 
-# Part 4: Control Center Widgets (iOS 18+)
+# Part 4: Control Center Widgets
 
 ## ControlWidget Protocol
 
-Controls appear in Control Center, Lock Screen, and Action Button (iPhone 15 Pro+). `ControlWidget` is iOS 18+ and macOS 26+ (watchOS: see watchOS Controls below); unavailable on visionOS and tvOS.
+Controls appear in Control Center, Lock Screen, and Action Button (iPhone 15 Pro+). `ControlWidget` is unavailable on visionOS and tvOS (watchOS: see watchOS Controls below).
 
 Controls have no timeline. They refresh when someone uses them, when the app calls `ControlCenter.shared.reloadControls(ofKind:)` / `reloadAllControls()`, or on an APNs push (`.pushHandler(_:)` with a `ControlPushHandler`).
 
@@ -523,7 +534,7 @@ struct ThermostatProvider: ControlValueProvider {
 }
 ```
 
-The provider value is passed to your control's closure: `{ value in ControlWidgetButton(...) }`.
+The provider value is passed to your control's closure: `{ value in ControlWidgetButton(...) }`. `previewValue` is only what the add sheet (controls gallery) shows; a placed control renders `currentValue()`, so `previewValue` is not a loading or error fallback.
 
 ## Configurable Controls
 
@@ -531,16 +542,16 @@ Use `AppIntentControlConfiguration` with a `ControlConfigurationIntent` (the con
 
 ## Control Refinements
 
-- `.controlWidgetActionHint("Toggles flashlight")` — VoiceOver accessibility hint
-- `.displayName("My Control")` / `.description("...")` — Shown in Control Center UI
+- `.controlWidgetActionHint("Turn On Flashlight")` — The Action button's hint text, applied to the label inside the control. Start with a verb; the system prepends "Hold to"
+- `.displayName("My Control")` — Name in the controls gallery; also the default Action button hint. `.description("...")` appears in the control's configuration view
 
 ---
 
-# Part 5: iOS 18+ Updates
+# Part 5: Rendering Modes and Push Updates
 
 ## Accented Rendering and Liquid Glass
 
-Widget rendering modes span multiple iOS versions: `widgetAccentable()` (iOS 16+), `WidgetAccentedRenderingMode` (iOS 18+), and Liquid Glass effects like `glassEffect()` and `GlassEffectContainer` (iOS 26+). Detect the mode and adapt layout accordingly.
+Widget rendering modes cover `widgetAccentable()`, `WidgetAccentedRenderingMode`, and Liquid Glass effects like `glassEffect()` and `GlassEffectContainer`. Detect the mode and adapt layout accordingly.
 
 ### Detecting Rendering Mode
 
@@ -586,14 +597,14 @@ Image("myPhoto")
 Image("myIcon")
     .widgetAccentedRenderingMode(.desaturated)    // Luminance mapped to the alpha channel
 Image("myBadge")
-    .widgetAccentedRenderingMode(.fullColor)       // Keeps original colors (opt-out)
+    .widgetAccentedRenderingMode(.fullColor)       // Keeps original colors (opt-out); ignored on watchOS
 ```
 
 **Best practices**: Display full-color images only in `.fullColor` rendering mode. Use `.widgetAccentable()` strategically for visual hierarchy. Test with multiple accent colors and background images.
 
 ### Container Backgrounds
 
-> **`containerBackground(for:)` is an iOS 17 API, not an iOS 18 one — and it is effectively required.** Every widget must declare a container background (it replaced direct `.background` use on the widget's root). A widget that omits it does not crash, but it renders with a system default and is excluded from StandBy and the iPad Lock Screen, and Xcode emits an "adopt containerBackground" warning. The accented / Liquid Glass *behavior* described below is the iOS 18 / iOS 26 layer on top of this iOS 17 requirement.
+> **`containerBackground(for:)` is effectively required.** Every widget must declare a container background (it replaced direct `.background` use on the widget's root). Without one, a development build shows "Please adopt containerBackground API" in place of the widget's content, even with `.containerBackgroundRemovable(false)`. A build that isn't debuggable can show the content with no warning, so check a development build.
 
 ```swift
 VStack { /* content */ }
@@ -640,9 +651,9 @@ GlassEffectContainer(spacing: 20.0) {
 
 ## Cross-Platform Support
 
-### visionOS Widgets (visionOS 26+)
+### visionOS Widgets
 
-visionOS widgets are 3D objects placed in physical space — mounted on surfaces or floating. They support unique spatial features.
+visionOS widgets are 3D objects pinned to horizontal or vertical surfaces in a room. They support unique spatial features.
 
 #### Mounting Styles
 
@@ -657,7 +668,7 @@ If limited to `.recessed`, users cannot place the widget on horizontal surfaces.
 
 #### Widget Textures
 
-Two visual textures for spatial appearance:
+Two visual textures for spatial appearance. `widgetTexture(_:)` exists only on visionOS, so wrap it in `#if os(visionOS)` in a shared target:
 
 ```swift
 .widgetTexture(.glass)   // Default — transparent glass-like appearance
@@ -683,13 +694,12 @@ Values: `.default` (close viewing) and `.simplified` (distance viewing — use l
 
 #### visionOS Widget Families
 
-visionOS supports all system families plus extra-large sizes:
+visionOS supports every system family. For the extra-large size, a visionOS app declares `systemExtraLargePortrait`; a compatible iPhone or iPad app declares `systemExtraLarge`, which visionOS shows in portrait:
 
 ```swift
 .supportedFamilies([
     .systemSmall, .systemMedium, .systemLarge,
-    .systemExtraLarge,
-    .systemExtraLargePortrait  // portrait extra-large (visionOS 26+, iOS/macOS 27+)
+    .systemExtraLargePortrait
 ])
 ```
 
@@ -703,14 +713,14 @@ Detect whether the widget background is visible (removed in accented mode):
 @Environment(\.showsWidgetContainerBackground) var showsBackground
 ```
 
-### watchOS Controls (26+)
-`ControlWidget` works identically on watchOS — available in Control Center, Action Button, and Smart Stack. Same `StaticControlConfiguration` / `ControlWidgetButton` pattern as iOS. The watchOS floor is 26, not 11: the SDK stamps `ControlWidget`, `StaticControlConfiguration`, `ControlWidgetButton`, and `ControlWidgetToggle` `@available(watchOS 26.0, *)`.
+### watchOS Controls
+`ControlWidget` is also available on watchOS — in Control Center, the Smart Stack, and the Action button on Apple Watch Ultra. Same `StaticControlConfiguration` / `ControlWidgetButton` pattern as iOS.
 
 > Live Activity surfaces (CarPlay, macOS menu bar, Apple Watch Smart Stack) are documented in `skills/live-activities-ref.md`.
 
-## Relevance Widgets (iOS 18+)
+## Relevance Widgets
 
-Implement `relevance()` on your timeline provider to help the system promote your widget in the Smart Stack. It returns `WidgetRelevance` values built from `WidgetRelevanceAttribute(context:)`, where the context is a `RelevantContext`:
+Implement `relevance()` on your timeline provider to help the system promote your widget in the **Apple Watch** Smart Stack. Smart Stacks on iPhone and iPad ignore it (the callback exists there only for code sharing); there, set `TimelineEntryRelevance(score:duration:)` as each entry's `relevance` and donate intents. The callback returns `WidgetRelevance` values built from `WidgetRelevanceAttribute(context:)`, where the context is a `RelevantContext`:
 
 ```swift
 import CoreLocation
@@ -738,9 +748,9 @@ struct Provider: TimelineProvider {
 }
 ```
 
-**There is no `.relevanceConfiguration(for:score:attributes:)` modifier.** The `RelevantContext` values (RelevanceKit) are: `.date(_:)` / `.date(from:to:)` (the two-date form `date(from:to:)` is deprecated in iOS 26 in favor of `date(interval:kind:)` and `date(range:kind:)`; the single-date `date(_:)` is not deprecated and emits no warning), `.location(_:)` — which takes a **`CLRegion`**, not a `CLLocation` — `.location(inferred:)` (`.home`, `.work`, `.school`, `.commute`), `.sleep(_:)`, `.fitness(_:)`, and `.hardware(headphones:)`. There is no `.timeOfDay` or `.activity` context.
+**There is no `.relevanceConfiguration(for:score:attributes:)` modifier.** The `RelevantContext` values (RelevanceKit) are: `.date(_:)` / `.date(_:kind:)` / `.date(from:to:)` (the two-date form `date(from:to:)` is deprecated in iOS 26 in favor of `date(interval:kind:)` and `date(range:kind:)`; the single-date `date(_:)` is not deprecated and emits no warning), `.location(_:)` — which takes a **`CLRegion`**, not a `CLLocation` — `.location(inferred:)` (`.home`, `.work`, `.school`, `.commute`), `.sleep(_:)`, `.fitness(_:)`, and `.hardware(headphones:)`. There is no `.timeOfDay` or `.activity` context.
 
-## Push Notification Updates (iOS 26+)
+## Push Notification Updates
 
 Widgets do **not** use PushKit or the User Notifications framework — there is no `.widgetKit` `PKPushType` (PushKit declares only `voip`, `complication`, and `fileProvider`) and `PKPushRegistryDelegate` has nothing to register. Apple: "you can't use the User Notifications framework to register your widget for push notifications. Instead, you use WidgetKit to obtain a push token." The path is `WidgetPushHandler`:
 
@@ -750,14 +760,12 @@ Widgets do **not** use PushKit or the User Notifications framework — there is 
 4. Send the WidgetKit push notification from your server to APNs with the tokens.
 
 ```swift
-@available(iOS 26.0, *)
 struct MyPushHandler: WidgetPushHandler {
     func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
         // Send pushInfo.token and subscription info to your remote notification server
     }
 }
 
-@available(iOS 26.0, *)
 struct MyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MyWidget", provider: Provider()) { entry in
@@ -821,10 +829,12 @@ let description = NSPersistentStoreDescription(url: sharedStoreURL)
 container.persistentStoreDescriptions = [description]
 ```
 
+If the app syncs this store with CloudKit, let only the app mirror it: `axiom-data (skills/cloud-sync-diag.md)` has the options the extension needs.
+
 ## IPC Communication
 
 - **Background URL Session** — Set `config.sharedContainerIdentifier` to your App Group ID for downloads accessible by extensions
-- **Darwin Notification Center** — Use `CFNotificationCenterPostNotification` / `CFNotificationCenterAddObserver` with `CFNotificationCenterGetDarwinNotifyCenter()` for simple cross-process signals (e.g., notify widget to call `WidgetCenter.shared.reloadAllTimelines()`)
+- **Darwin Notification Center** — Use `CFNotificationCenterPostNotification` / `CFNotificationCenterAddObserver` with `CFNotificationCenterGetDarwinNotifyCenter()` for simple signals between processes that are both running. Don't use it to refresh a widget: the extension usually isn't running, so call `WidgetCenter.shared.reloadTimelines(ofKind:)` from the app instead
 
 ---
 
@@ -883,8 +893,8 @@ For a complete step-by-step tutorial with working code examples, see Apple's [Bu
 - [ ] Tested at different distances for proximity transitions
 
 **Control Center Widgets** (if applicable):
-- [ ] ControlValueProvider async and fast (< 1 second)
-- [ ] previewValue provides reasonable fallback
+- [ ] ControlValueProvider async and fast (Apple publishes no time limit)
+- [ ] previewValue is cheap, synchronous, and representative (controls gallery only)
 - [ ] displayName and description set
 - [ ] Tested in Control Center, Lock Screen, Action Button
 
@@ -894,7 +904,7 @@ For a complete step-by-step tutorial with working code examples, see Apple's [Bu
 - [ ] Tested app data changes → widget updates
 - [ ] Tested force-quit app → widget still works
 - [ ] Tested low memory scenarios
-- [ ] Tested all iOS versions you support
+- [ ] Tested every OS version you support
 - [ ] Tested with no internet connection
 
 ---
@@ -903,7 +913,7 @@ For a complete step-by-step tutorial with working code examples, see Apple's [Bu
 
 ### Unit Testing Pattern
 
-Test `placeholder()`, `getSnapshot()`, and `getTimeline()` methods. Save test data to shared container, call `getTimeline()` with a mock context, assert entries are non-empty and contain expected data. Use `waitForExpectations(timeout: 5.0)` for async timeline generation.
+A test can't call `placeholder(in:)`, `getSnapshot(in:completion:)` or `getTimeline(in:completion:)`: they take a `TimelineProviderContext`, which has no accessible initializer (compile error). Move entry building into a plain function such as `makeEntries(from:now:)` that the provider calls, and test that function: entries non-empty, dates ascending, expected data. To run the provider itself, use `#Preview(as:widget:timelineProvider:)`.
 
 ### Manual Testing Checklist
 - Add widget to Home Screen, verify widget gallery, all supported sizes, data matches app
@@ -912,15 +922,15 @@ Test `placeholder()`, `getSnapshot()`, and `getTimeline()` methods. Save test da
 - Monitor memory in Xcode Debug Navigator, check timeline generation time in Console, test on older devices
 
 ### Debugging Tips
-- Add `print()` logging in `getTimeline()` to verify it's being called and data is loaded
-- Verify App Groups: print `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:)` in both app and widget — paths must match
+- Log with `Logger` (`import os`) in `getTimeline()` to verify it's being called and data is loaded; `print()` writes to standard output, which you see only while Xcode is attached to the widget extension
+- Verify App Groups: log `FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:)` in both app and widget — paths must match
 - After data changes in main app, call `WidgetCenter.shared.reloadAllTimelines()`
 
 ---
 
 # Part 8: Troubleshooting
 
-**Widget not appearing in gallery**: Check `WidgetBundle` includes it, verify `supportedFamilies()`, check extension's "Skip Install" = NO, verify deployment target matches app.
+**Widget not appearing in gallery**: Launch the app once (widgets appear only after the first launch), check `WidgetBundle` includes it, verify `supportedFamilies()` lists a family that placement accepts, check the extension is embedded in the app, verify the extension's deployment target isn't above the device's OS. Leave the extension's "Skip Install" = YES, the setting for anything embedded in an app; NO can turn your app archive into a generic one (TN3110).
 
 ## Widget Not Refreshing
 
@@ -984,7 +994,7 @@ Button(action: { /* This won't work in widgets */ }) {
 }
 ```
 
-**Control Center widget slow**: Use async in `ControlValueProvider.currentValue()`, never block with `Thread.sleep`. Provide fast `previewValue` fallback.
+**Control Center widget slow**: Use async in `ControlValueProvider.currentValue()`, never block with `Thread.sleep`. Return a cached value from `currentValue()` when the live source is slow; `previewValue` doesn't help here, it's only for the controls gallery.
 
 **Widget shows wrong size**: Switch on `@Environment(\.widgetFamily)` in view, adapt layout per family, avoid hardcoded sizes.
 
@@ -1024,21 +1034,21 @@ let entries = (0..<100).map { offset in
 - **Simulator**: Useful for layout testing; check refresh timing on a device.
 - **Device**: Budget-limited (40-70 reloads/day). Test on device before shipping to verify real-world refresh timing.
 - **Development**: WidgetKit developer mode in Settings ignores push and reload budgets during development and testing (WWDC25-278).
-- **Xcode Previews**: Work for layout but skip `getTimeline()`. Test timeline logic with unit tests or device runs.
+- **Xcode Previews**: `#Preview(as:widget:timelineProvider:)` runs your provider; the `timeline:` variant shows only the entries you list. Test entry-building logic with unit tests.
 
 ### Common Debugging Workflow
 
-1. Add `print()` in `getTimeline()` — verify it's called and data loads
+1. Add `Logger` calls in `getTimeline()` — verify it's called and data loads
 2. Check Console.app filtered by widget extension process name
 3. Use `try await WidgetCenter.shared.currentConfigurations()` to verify registration (the `getCurrentConfigurations(_:)` form takes a completion handler)
 4. If widget shows old data after app update, verify App Groups container paths match
 
 ### Data Sharing Patterns
 
-**SwiftData in Widgets** (iOS 17+):
+**SwiftData in Widgets**:
 - Create `ModelContainer` in widget with same schema as main app
-- Use shared App Groups container: `ModelConfiguration(url: containerURL)`
-- Widget reads only — never write from widget to avoid conflicts
+- Use shared App Groups container: `ModelConfiguration(url: containerURL, cloudKitDatabase: .none)`. The default, `.automatic`, makes a widget with a CloudKit entitlement sync the store too; let only the app sync it
+- Keep the timeline provider read-only; only an interactive widget's intent writes, and it must finish the save before `perform()` returns
 - Main app calls `WidgetCenter.shared.reloadAllTimelines()` after writes
 
 **GRDB/SQLite in Widgets**:
@@ -1046,12 +1056,13 @@ let entries = (0..<100).map { offset in
 - Use `DatabasePool` (not `DatabaseQueue`) for concurrent reads
 - Widget opens read-only connection: `try DatabasePool(path: dbPath, configuration: readOnlyConfig)`
 - Set `configuration.readonly = true` in widget to prevent accidental writes
+- Enable persistent WAL (`SQLITE_FCNTL_PERSIST_WAL`) in the app's connection. A read-only connection fails when the `-wal` and `-shm` files are missing, and closing the app's connections can delete them (GRDB, "Sharing a Database")
 
 ---
 
 ## Resources
 
-**WWDC**: 2025-278, 2024-10157, 2024-10098, 2023-10028, 2022-10184, 2022-10185, 2026-277
+**WWDC**: 2021-10048, 2025-278, 2024-10157, 2024-10098, 2023-10028, 2023-10184, 2023-10185, 2026-277
 
 **Docs**: /widgetkit, /widgetkit/widgetfamily/systemextralargeportrait, /appintents
 
@@ -1059,4 +1070,4 @@ let entries = (0..<100).map { offset in
 
 ---
 
-**Platforms**: iOS 14+, iPadOS 14+, watchOS 9+, macOS 11+, visionOS 26+
+**Platforms**: not tvOS

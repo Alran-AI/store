@@ -1,10 +1,13 @@
 ---
 name: hig-inputs
 description: Design Apple-platform input interactions for touch, keyboard, pointer, Pencil, controllers, spatial gestures and supported device sensors, with accessible alternatives.
+license: MIT
 metadata:
   aas-risk: none
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/raintree-technology/hig-doctor/blob/16fcffa2e8c1c41346a004fae0f7765c96bb7be1/LICENSE
+  aas-license-attribution: Adapted for AAS from raintree-technology/hig-doctor (.agents/skills/hig-inputs/SKILL.md). Apple HIG reference material is excluded from MIT. See LICENSE.
 ---
 
 # Apple HIG: Inputs
@@ -108,7 +111,7 @@ Use existing project design context when available, including `.claude/apple-des
 *Built by [Raintree Technology](https://raintree.technology) · [More developer tools](https://raintree.technology)*
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when adapting interactions to touch, pointer, keyboard or other Apple input methods.
 
 ## Example
 

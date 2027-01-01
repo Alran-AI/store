@@ -1,6 +1,6 @@
 ---
 title: Angular & Sanity Integration Rules
-description: Integration guide for Angular, including @sanity/client setup, data fetching with signals and resource API, Portable Text rendering, and image optimization.
+description: Integration guide for Angular, including @sanity/client setup, data fetching with signals and resource API, Portable Text rendering, image optimization, and Visual Editing.
 ---
 
 # Angular & Sanity Integration Rules
@@ -36,7 +36,7 @@ Install dependencies in the Angular app:
 npm install @sanity/client @sanity/image-url @portabletext/to-html
 ```
 
-Configure environment files for Sanity credentials:
+Configure environment files for Sanity project settings (no tokens):
 
 ```typescript
 // environments/environment.ts
@@ -46,6 +46,9 @@ export const environment = {
     projectId: 'your-project-id',
     dataset: 'production',
     apiVersion: '2025-05-01',
+  },
+  preview: {
+    studioUrl: 'http://localhost:3333',
   },
 }
 ```
@@ -59,8 +62,13 @@ export const environment = {
     dataset: 'production',
     apiVersion: '2025-05-01',
   },
+  preview: {
+    studioUrl: 'https://your-studio.sanity.studio',
+  },
 }
 ```
+
+Never put a token in these files: Angular compiles environment files into the browser bundle. If you started from the template, remove the step in its `setEnvVars.ts` that copies `SANITY_API_READ_TOKEN` into `preview.token`. The preview token belongs in the SSR server's environment, see [9. Visual Editing](#9-visual-editing).
 
 > There is no Angular-specific Sanity SDK. Use `@sanity/client` directly, wrapped in an Angular service.
 
@@ -120,7 +128,7 @@ export class SanityService {
 }
 ```
 
-For preview/draft content, create a second client instance with a token and `useCdn: false`. Never expose tokens in client-side bundles — use server-side rendering or a proxy endpoint for authenticated requests.
+For preview/draft content, don't create a browser client with a token, not even for local development or a password-protected preview site: anyone who can load the page can extract it. Fetch drafts through the SSR server, see [9. Visual Editing](#9-visual-editing).
 
 ## 3. Data Fetching Patterns
 
@@ -510,45 +518,280 @@ export const serverRoutes: ServerRoute[] = [
 
 ## 9. Visual Editing
 
-> **Important:** Angular does not have official Sanity Visual Editing support. There is no `@sanity/visual-editing` integration, no Stega encoding, and no click-to-edit overlay for Angular applications. This is unlike Next.js, Nuxt, and SvelteKit which have first-party support.
+Angular uses `@sanity/visual-editing-standalone`, a framework-neutral build of Visual Editing that bundles its own React runtime. Reference implementation: [`sanity-template-angular-clean`](https://github.com/sanity-io/sanity-template-angular-clean).
 
-### Preview Mode (Basic)
+```bash
+npm install @sanity/visual-editing-standalone
+```
 
-For draft content preview, create a separate preview client with an API token:
+### Stylesheet
+
+Add the overlay stylesheet as a bundle that is not injected into `index.html`, so it only loads when Visual Editing is on:
+
+```json
+"styles": [
+  "src/styles.css",
+  {
+    "input": "@sanity/visual-editing-standalone/styles.css",
+    "bundleName": "visual-editing",
+    "inject": false
+  }
+]
+```
+
+### Enable overlays
+
+Provide an environment initializer that does nothing outside preview mode. In preview it adds `visual-editing.css`, calls `enableVisualEditing` with a Router-backed `history` adapter and a `refresh` handler, and disables the overlays on destroy:
 
 ```typescript
-@Injectable({ providedIn: 'root' })
+import { DOCUMENT, Location } from '@angular/common'
+import { DestroyRef, EnvironmentProviders, inject, provideEnvironmentInitializer } from '@angular/core'
+import { NavigationEnd, Router } from '@angular/router'
+import { enableVisualEditing } from '@sanity/visual-editing-standalone'
+import { filter } from 'rxjs'
+import { SanityService } from './sanity.service'
+
+export function provideVisualEditing(): EnvironmentProviders {
+  return provideEnvironmentInitializer(() => {
+    const sanity = inject(SanityService)
+    if (!sanity.previewMode) return
+
+    const router = inject(Router)
+    const location = inject(Location)
+    const document = inject(DOCUMENT)
+
+    const stylesheet = document.createElement('link')
+    stylesheet.rel = 'stylesheet'
+    stylesheet.href = 'visual-editing.css'
+    document.head.appendChild(stylesheet)
+
+    const disableVisualEditing = enableVisualEditing({
+      history: {
+        subscribe: (navigate) => {
+          navigate({type: 'push', url: router.url})
+          const subscription = router.events
+            .pipe(filter((event) => event instanceof NavigationEnd))
+            .subscribe((event) => navigate({type: 'push', url: event.urlAfterRedirects}))
+          return () => subscription.unsubscribe()
+        },
+        update: (update) => {
+          const url = new URL(update.url, document.baseURI)
+          const path = url.pathname + url.search + url.hash
+          if (update.type === 'push') router.navigateByUrl(path)
+          if (update.type === 'replace') router.navigateByUrl(path, {replaceUrl: true})
+          if (update.type === 'pop') location.back()
+        },
+      },
+      refresh: async () => sanity.refresh(),
+      onPerspectiveChange: (perspective) => sanity.setPerspective(perspective),
+    })
+
+    inject(DestroyRef).onDestroy(() => {
+      disableVisualEditing()
+      stylesheet.remove()
+    })
+  })
+}
+```
+
+Register it in `app.config.ts` with `provideVisualEditing()`.
+
+### Preview client
+
+Preview runs through the Angular SSR server (`@angular/ssr`), which holds the token. The browser never receives it. Presentation enables preview through a route that validates the Studio's preview secret and sets a signed, httpOnly cookie. After that, the browser sends preview queries to the server by name, and the server runs only queries on an allowlist. Shared preview links also pass the secret check, which is why the browser gets neither the token nor the ability to run arbitrary GROQ.
+
+```bash
+npm install @sanity/preview-url-secret
+```
+
+Set `SANITY_API_READ_TOKEN` (a Viewer token) and `PREVIEW_COOKIE_SECRET` (a long random string) in the server's environment only, then register the routes in `src/server.ts` with `registerPreviewRoutes(app)` before the Angular request handler:
+
+```typescript
+// src/preview-routes.ts: imported only by src/server.ts, so the token never reaches a browser
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import express, { type Request } from 'express'
+import { createClient, type ClientPerspective } from '@sanity/client'
+import { validatePreviewUrl } from '@sanity/preview-url-secret'
+import { environment } from './environments/environment'
+import { previewQueries } from './app/preview-queries'
+
+const token = process.env['SANITY_API_READ_TOKEN']
+const cookieSecret = process.env['PREVIEW_COOKIE_SECRET'] // long random string
+if (!token || !cookieSecret) throw new Error('Missing SANITY_API_READ_TOKEN or PREVIEW_COOKIE_SECRET')
+
+const previewClient = createClient({ ...environment.sanity, useCdn: false, token })
+const COOKIE = 'sanity-preview'
+const MAX_AGE = 60 * 60 * 1000 // one hour
+// SameSite=None + Secure so the cookie works inside the Studio's cross-site iframe
+const cookieOptions = { secure: true, sameSite: 'none', path: '/', maxAge: MAX_AGE } as const
+
+const sign = (expires: string) => createHmac('sha256', cookieSecret).update(expires).digest('hex')
+
+function hasPreviewCookie(req: Request): boolean {
+  const raw = req.headers.cookie?.split('; ').find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
+  const [expires, signature] = raw?.split('.') ?? []
+  if (!expires || !signature || Number(expires) < Date.now()) return false
+  const expected = Buffer.from(sign(expires))
+  const actual = Buffer.from(signature)
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
+
+const isPerspective = (p: unknown): p is ClientPerspective =>
+  typeof p === 'string' || (Array.isArray(p) && p.every((s) => typeof s === 'string'))
+
+export function registerPreviewRoutes(app: express.Express) {
+  // Presentation calls this with a secret it created; validatePreviewUrl checks it against the dataset
+  app.get('/api/preview/enable', async (req, res) => {
+    const url = new URL(req.originalUrl, `${req.protocol}://${req.get('host')}`).toString()
+    const { isValid, redirectTo = '/' } = await validatePreviewUrl(previewClient, url)
+    if (!isValid) return void res.status(401).send('Invalid preview secret')
+    const expires = String(Date.now() + MAX_AGE)
+    res.cookie(COOKIE, `${expires}.${sign(expires)}`, { ...cookieOptions, httpOnly: true })
+    res.cookie(`${COOKIE}-active`, '1', cookieOptions) // readable flag so the app knows to turn preview on
+    res.redirect(redirectTo)
+  })
+
+  app.get('/api/preview/disable', (_req, res) => {
+    res.clearCookie(COOKIE, cookieOptions).clearCookie(`${COOKIE}-active`, cookieOptions).redirect('/')
+  })
+
+  // Runs only queries named in previewQueries, never arbitrary GROQ from the browser
+  app.post('/api/preview/query', express.json(), async (req, res) => {
+    if (!hasPreviewCookie(req)) return void res.status(401).end()
+    const { name, params = {}, perspective = 'drafts' } = req.body ?? {}
+    const query = previewQueries[name as keyof typeof previewQueries]
+    if (!query || !isPerspective(perspective)) return void res.status(400).end()
+    const result = await previewClient
+      .withConfig({ perspective, stega: { enabled: true, studioUrl: environment.preview.studioUrl } })
+      .fetch(query, params)
+    res.json(result)
+  })
+}
+```
+
+List the queries preview may run. Reuse the same `defineQuery` constants the components use:
+
+```typescript
+// src/app/preview-queries.ts
+// Every query the site runs in preview. The server refuses anything else.
+import { POST_QUERY, POSTS_QUERY } from './queries' // wherever your defineQuery constants live
+
+export const previewQueries = { POST_QUERY, POSTS_QUERY } as const
+```
+
+In the service, use the published client outside preview and the server route inside it. Call sites don't change, because the service maps each query string back to its name:
+
+```typescript
+// src/app/sanity.service.ts (preview parts)
+import { Injectable, inject, PLATFORM_ID } from '@angular/core'
+import { isPlatformBrowser } from '@angular/common'
+import { createClient, type ClientPerspective, type ClientReturn, type QueryParams } from '@sanity/client'
+import { Subject } from 'rxjs'
+import { environment } from '../environments/environment'
+import { previewQueries } from './preview-queries'
+
+@Injectable({providedIn: 'root'})
 export class SanityService {
-  private client: SanityClient
-  private previewClient: SanityClient
+  private readonly refreshSubject = new Subject<void>()
+  readonly refresh$ = this.refreshSubject.asObservable()
 
-  constructor() {
-    this.client = createClient({
-      projectId: environment.sanity.projectId,
-      dataset: environment.sanity.dataset,
-      apiVersion: environment.sanity.apiVersion,
-      useCdn: true,
-    })
+  // The enable route sets the readable flag cookie; the signed cookie itself is httpOnly
+  readonly previewMode =
+    isPlatformBrowser(inject(PLATFORM_ID)) &&
+    document.cookie.includes('sanity-preview-active=1') &&
+    (window.self !== window.top || Boolean(window.opener))
 
-    this.previewClient = this.client.withConfig({
-      useCdn: false,
-      token: environment.sanity.previewToken, // Server-side only!
-      perspective: 'drafts',
+  private readonly client = createClient({...environment.sanity, useCdn: true}) // published only, no token
+  private perspective: ClientPerspective = 'drafts'
+
+  async fetch<Query extends string>(query: Query, params: QueryParams = {}): Promise<ClientReturn<Query>> {
+    if (!this.previewMode) return this.client.fetch(query, params)
+
+    const name = Object.keys(previewQueries).find(
+      (key) => previewQueries[key as keyof typeof previewQueries] === query,
+    )
+    if (!name) throw new Error('Add this query to previewQueries before using it in preview')
+
+    const response = await fetch('/api/preview/query', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({name, params, perspective: this.perspective}),
     })
+    if (!response.ok) throw new Error(`Preview query failed with ${response.status}`)
+    return response.json()
   }
 
-  fetch<Query extends string>(query: Query, params?: QueryParams, preview = false): Promise<ClientReturn<Query>> {
-    const client = preview ? this.previewClient : this.client
-    return client.fetch(query, params)
+  refresh() {
+    this.refreshSubject.next()
+  }
+
+  setPerspective(perspective: ClientPerspective) {
+    if (JSON.stringify(perspective) === JSON.stringify(this.perspective)) return
+    this.perspective = perspective
+    this.refresh()
   }
 }
 ```
 
-> **Security:** Never expose the preview token in client-side bundles. Use this pattern only with SSR where the token stays on the server, or proxy preview requests through a backend API.
+Components subscribe to `refresh$` with `takeUntilDestroyed()` and call their resource's `reload()`. Stega-encoded strings must be cleaned before logic or comparisons, see `visual-editing.md`.
 
-### Community Visual Editing
+### Data attributes
 
-The community library `@limitless-angular/sanity` provides experimental Visual Editing support for Angular, including overlay click-to-edit functionality. Check its documentation for current status and limitations.
+Stega cannot reach images, numbers or booleans. Mark those elements with `createDataAttribute` and bind the result to `data-sanity`:
+
+```typescript
+import { createDataAttribute } from '@sanity/visual-editing-standalone'
+import { environment } from '../environments/environment'
+
+dataAttribute(document: Post, path: string): string | null {
+  if (!this.previewMode) return null
+  return createDataAttribute({
+    baseUrl: environment.preview.studioUrl,
+    id: document._id,
+    type: document._type,
+    path,
+  }).toString()
+}
+```
+
+```html
+<img [attr.data-sanity]="sanity.dataAttribute(post, 'mainImage')" />
+```
+
+### Studio configuration
+
+Add `presentationTool` with the preview URL, `mainDocuments` to open the document for a route, and `locations` to link documents back to the pages that use them:
+
+```typescript
+import { defineDocuments, defineLocations, presentationTool } from 'sanity/presentation'
+
+presentationTool({
+  previewUrl: {
+    initial: process.env.SANITY_STUDIO_PREVIEW_URL || 'http://localhost:4200',
+    previewMode: {enable: '/api/preview/enable', disable: '/api/preview/disable'},
+  },
+  resolve: {
+    mainDocuments: defineDocuments([
+      {route: '/post/:slug', filter: `_type == "post" && slug.current == $slug`},
+    ]),
+    locations: {
+      post: defineLocations({
+        select: {title: 'title', slug: 'slug.current'},
+        resolve: (doc) => ({
+          locations: [
+            ...(doc?.slug ? [{title: doc.title || 'Untitled', href: `/post/${doc.slug}`}] : []),
+            {title: 'Home', href: '/'},
+          ],
+        }),
+      }),
+    },
+  },
+})
+```
+
+### Token safety
+
+Never put a Sanity token in browser code, environment files or `localStorage`, and never return one from a server route. That includes local development and password-protected preview deployments: anyone who can load the page can extract a bundled token and reuse it with its full read access, including drafts and dataset exports. Keep preview on the SSR server as above. If the app has no SSR server, deploy a small proxy with the same three routes, or ship without live preview. See the `security` rule.
 
 ## 10. Error Handling
 

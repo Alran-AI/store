@@ -1,10 +1,13 @@
 ---
 name: slack-automation
 description: Automate Slack workspace operations including messaging, search, channel management, and reaction workflows through Composio's Slack toolkit.
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/slack-automation/SKILL.md. See LICENSE.'
 ---
 
 # Slack Automation via Rube MCP
@@ -172,7 +175,7 @@ Most list endpoints use cursor-based pagination:
 - **Thread vs channel**: `SLACK_FETCH_CONVERSATION_HISTORY` returns main timeline only; use `SLACK_FETCH_MESSAGE_THREAD_FROM_A_CONVERSATION` for thread replies
 - **Message editing**: Requires both `channel` and original message `ts`; persist these from SEND_MESSAGE response
 - **Search delays**: Recently posted messages may not appear in search results immediately
-- **Scope limitations**: Missing OAuth scopes can cause 403 errors; check with `SLACK_GET_APP_PERMISSION_SCOPES`
+- **Scope limitations**: `SLACK_TEST_AUTH` checks identity and connectivity. For `missing_scope`, compare the operation’s required scopes with the installed app’s grants and any `needed` and `provided` fields in the response. Authentication alone cannot establish permission.
 
 ## Quick Reference
 
@@ -194,7 +197,7 @@ Most list endpoints use cursor-based pagination:
 | Workspace info | `SLACK_FETCH_TEAM_INFO` | (none) |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the Slack connection in Rube MCP to search conversations or prepare a message for a verified channel. Confirm the account and scope before making changes.
 
 ## Example
 

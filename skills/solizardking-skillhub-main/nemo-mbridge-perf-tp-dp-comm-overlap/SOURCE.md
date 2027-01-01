@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `public/api/skills/nvidia/nemo-mbridge-perf-tp-dp-comm-overlap` from https://github.com/Solizardking/skillhub-main
-at commit be3de0244dc1a57e323d8160787ebb40fb64930e (2026-08-13), under the MIT licence.
+at commit 552b75bd96ac0b53cc4d8c78a68b430af7fd9542 (2026-12-17), under the MIT licence.
 
 Copyright (c) 2026 Solizardking / skill hub contributors
 

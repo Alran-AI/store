@@ -14,7 +14,7 @@ A journey is a JSON graph of nodes that Courier runs asynchronously when you inv
 - `POST /journeys/{id}/invoke` returns `202` with a `runId`; the run is asynchronous
 - Journey-scoped templates use Elemental `version` `"2022-01-01"`. Delay durations are ISO 8601 (`"PT30M"`, `"P1D"`)
 - Conditions are **string** tuples, `[path, operator, value]` or `[path, operator]`: a bare tuple for one condition (never `[[...]]`, which returns `400 nodes.N.paths.M.conditions: Invalid input`), an `{ "AND": [...] }` / `{ "OR": [...] }` object for several. Values are strings (`"true"`, `"50"`). Every path starts with `data.`, `profile.`, `tenant.` or `send_status.<nodeId>`, trigger conditions included, or create and replace return `400`. See [Conditions](#conditions)
-- Interpolation differs by context: templates use `{{data.field}}` under `scope: "strict"`, bare `{{field}}` in default scope (where `{{data.field}}` renders blank; journey templates created over the API are default scope); fetch URLs, headers, query params and bodies need a root on every variable (`{{data.field}}`, `{{profile.field}}`, `{{tenant.field}}`, or `{{recipient}}` for the user ID), and a bare `{{field}}` there is a `400`; conditions use `data.field`. See [Variable Interpolation](#variable-interpolation)
+- Interpolation differs by context: templates use `{{data.field}}` (a bare `{{field}}` renders blank); fetch URLs, headers, query params and bodies need a root on every variable (`{{data.field}}`, `{{profile.field}}`, `{{tenant.field}}`, or `{{recipient}}` for the user ID), and a bare `{{field}}` there is a `400`; conditions use `data.field`. See [Variable Interpolation](#variable-interpolation)
 - A send node's `to` override takes **exactly one** of `email_override`, `phone_number_override`, `user_id_override`, `slack`, or `ms_teams`. A Slack `access_token` must be a runtime reference (`{{data.slack_token}}`), never a literal token. See [Slack and Teams sends](#slack-and-teams-sends)
 - `message.context.tenant_id` on a send node delivers as one of your customers: a literal id or a whole-string mustache reference only. See [Send Node Options](#send-node-options)
 
@@ -41,7 +41,7 @@ Python is snake_case with the same positional `id`, except invoke: `client.journ
 
 ### SDK shape, Journey-scoped templates
 
-Under `client.journeys.templates.*` and over REST (the MCP tools are `create_journey_template`, `get_journey_template`, and so on). Argument order differs by method: `create` and `list` take the **journey** id first. Every other method takes the **template** id first, with the journey id as `templateId` in the params object.
+Under `client.journeys.templates.*` and over REST (the MCP tools are `journeys_templates_create`, `journeys_templates_retrieve`, and so on). Argument order differs by method: `create` and `list` take the **journey** id first. Every other method takes the **template** id first, with the journey id as `templateId` in the params object. Over MCP every `journeys_templates_*` tool puts the **journey** id in `pathParams.templateId` and, where it takes one, the template id in `pathParams.notificationId`; swapping them fails with a `404` (journey not found).
 
 | Operation | Node SDK | REST |
 |-----------|----------|------|
@@ -160,10 +160,10 @@ curl -sS -X POST "https://api.courier.com/journeys/$JOURNEY_ID/templates" \
             "type": "channel",
             "channel": "email",
             "elements": [
-              { "type": "meta", "title": "Welcome to {{company_name}}, {{first_name}}!" },
-              { "type": "text", "content": "Hi {{first_name}}, thanks for signing up. We are excited to have you on board." },
+              { "type": "meta", "title": "Welcome to {{data.company_name}}, {{data.first_name}}!" },
+              { "type": "text", "content": "Hi {{data.first_name}}, thanks for signing up. We are excited to have you on board." },
               { "type": "text", "content": "Here are a few things to get you started:" },
-              { "type": "action", "content": "Go to your dashboard", "href": "{{dashboard_url}}" }
+              { "type": "action", "content": "Go to your dashboard", "href": "{{data.dashboard_url}}" }
             ]
           }
         ]
@@ -356,7 +356,7 @@ The `nodes` of the second `PUT`:
 Every condition path starts with one of these roots, on branch paths, node `conditions` and trigger `conditions` alike:
 
 - `data.`: the invocation `data`, plus anything a fetch or AI node merged in
-- `profile.`: the recipient's profile. There is no `user.` root, so write `profile.tier`, not `user.tier`
+- `profile.`: the recipient's profile. There is no `user.` root in conditions, so write `profile.tier`, not `user.tier` (an experiment's `bucketingKey` is the exception and takes `user.id`)
 - `tenant.`: the run's tenant. Only when the trigger sets `tenant_id` (a literal or a whole `{{data.x}}`), otherwise the save fails
 - `send_status.<nodeId>`: an earlier send's delivery status, with `was` or `was not` only
 
@@ -370,7 +370,7 @@ How you reference a context value depends on **where** you use it. Getting this 
 
 | Context | Syntax | Example |
 |---------|--------|---------|
-| Template content (Elemental), journey-scoped or workspace | `{{data.field}}` resolves only under `scope: "strict"` (Design Studio); in default scope (API-created with no `scope`, including journey templates) run data sits at the top level, `{{field}}`, and `{{data.field}}` renders blank. `{{profile.field}}` works in both. Read `content.scope` before editing, and check a test run's rendered output before shipping copy. Digest totals are the exception, see [digests.md](./digests.md) | `"Welcome, {{first_name}}!"` (default), `"Welcome, {{data.first_name}}!"` (strict) |
+| Template content (Elemental), journey-scoped or workspace | `{{data.field}}`, `{{profile.field}}`. A bare `{{field}}` renders blank ([templates.md](./templates.md#variables)). Check a test run's rendered output before shipping copy | `"Welcome, {{data.first_name}}!"` |
 | Fetch node `url`, query params, body | `{{data.field}}`, `{{profile.field}}`, `{{tenant.field}}`, or `{{recipient}}` (the user ID). A bare `{{field}}` is a `400` on create or replace | `"https://api.app.com/users/{{recipient}}/status"` |
 | Branch / trigger `conditions` | `data.field`, `profile.field`, `tenant.field` (string tuples) | `["data.completed", "is equal", "true"]` |
 | Fetch **header values** | A rooted variable inside a plain string | `{ "Authorization": "Bearer {{data.api_token}}" }` |
@@ -379,7 +379,7 @@ How you reference a context value depends on **where** you use it. Getting this 
 Notes:
 - `user_id` passed at the top level of an invoke is used for **recipient resolution** and is not guaranteed to be projected into `data`. In a fetch, use `{{recipient}}`. If a template needs it, declare `user_id` in the trigger schema and pass it inside `data` too.
 - A fetch variable with no value (missing, `null`, or `""`) in the URL, headers or query params fails the run with `Variable {{data.user_id}} has no value in this run`.
-- Fetch responses are merged into the context (per `merge_strategy`) and are then referenced like any other field: `data.field` in conditions, `{{data.field}}` in a later fetch, `{{field}}` in templates.
+- Fetch responses are merged into the context (per `merge_strategy`) and are then referenced like any other field: `data.field` in conditions, `{{data.field}}` in a later fetch and in templates.
 - There is **no `{{secrets.*}}` namespace.** Pass credentials via `data`/`profile` and interpolate them into the header string with `{{data.field}}` or `{{profile.field}}`, or store them in the provider/workspace settings.
 
 ---
@@ -464,13 +464,13 @@ A send node's `message` can do more than reference a template:
     "template": "<template-id>",
     "to": { "email_override": "billing@acme.com" },
     "context": { "tenant_id": "{{data.tenant_id}}" },
-    "delay": { "until": "{{send_at}}", "timezone": "America/New_York" },
-    "data": { "invoice_url": "{{invoice_url}}" }
+    "delay": { "until": "{{data.send_at}}", "timezone": "America/New_York" },
+    "data": { "invoice_url": "{{data.invoice_url}}" }
   }
 }
 ```
 
-- `to`, override the resolved recipient. **Exactly one** of `email_override`, `phone_number_override`, `user_id_override`, `slack`, or `ms_teams` — never a combination. See [Slack and Teams sends](#slack-and-teams-sends) for the `slack`/`ms_teams` shapes.
+- `to`, override the resolved recipient. **Exactly one** of `email_override`, `phone_number_override`, `user_id_override`, `slack`, or `ms_teams`, never a combination. See [Slack and Teams sends](#slack-and-teams-sends) for the `slack`/`ms_teams` shapes.
 - `context.tenant_id`, deliver this send as one of your customers so the message uses that tenant's brand and settings. A literal id, or a whole-string mustache reference resolved per run (`{{data.tenant_id}}`, or `{{f1.body.tenant_id}}` from the fetch node with id `f1`), so one journey serves every tenant. Mid-string interpolation and `refs.`-prefixed values are `400`s; an unresolved reference sends **without** tenant context rather than failing the run. See [tenants.md](./tenants.md).
 - `delay`, schedule this individual send: `until` (required, ISO 8601 timestamp or context reference) plus optional `timezone`. (For pausing the whole run, use a `delay` node instead.)
 - `data`, extra merge data scoped to this send.
@@ -481,7 +481,7 @@ A send node can also carry `channel` **outside** `message`, such as `"channel": 
 
 Journeys can deliver to Slack and Microsoft Teams. The send node's `to` override addresses them directly, bypassing the recipient's stored profile:
 
-**Slack** (`to.slack`) — exactly one destination: `channel`, `user_id` (Slack user ID), or `email` (resolved via the workspace directory). For `channel`, use the channel ID (`C...`): the API accepts a name and passes it through to Slack, but names only resolve for channels the bot can see — a name that doesn't resolve fails at delivery with `channel_not_found`.
+**Slack** (`to.slack`) takes exactly one destination: `channel`, `user_id` (Slack user ID), or `email` (resolved via the workspace directory). For `channel`, use the channel ID (`C...`): the API accepts a name and passes it through to Slack, but names only resolve for channels the bot can see — a name that doesn't resolve fails at delivery with `channel_not_found`.
 
 ```json
 {
@@ -500,9 +500,9 @@ Journeys can deliver to Slack and Microsoft Teams. The send node's `to` override
 
 - `access_token` must be a whole-string **runtime reference** like `{{data.slack_token}}`. Literal `xoxb-...` values are rejected.
 - Omit `access_token` to use the token on the recipient's stored Slack profile. In a multi-tenant app, store one bot token per customer on the tenant's `user_profile`, send with `context.tenant_id`, and each run picks up the right workspace through the profile merge ([tenants.md](./tenants.md#hierarchy-and-merging)).
-- Unlike email/SMS/push, Slack has no journey user to fall back on for the destination — always set `channel`, `user_id`, or `email` on the node.
+- Unlike email/SMS/push, Slack has no journey user to fall back on for the destination, so always set `channel`, `user_id`, or `email` on the node.
 
-**Microsoft Teams** (`to.ms_teams`) — exactly one target: `channel_id` (Bot Framework channel ID), `channel_name` **with** `team_id`, `user_id`, or `email`.
+**Microsoft Teams** (`to.ms_teams`) takes exactly one target: `channel_id` (Bot Framework channel ID), `channel_name` **with** `team_id`, `user_id`, or `email`.
 
 ```json
 {
@@ -521,7 +521,7 @@ Journeys can deliver to Slack and Microsoft Teams. The send node's `to` override
 ```
 
 - `channel_name`, `user_id`, and `email` targets need at least one of `service_url` (the regional Bot Framework host) or `tenant_id` (the Microsoft/Azure AD tenant); supply both and they must agree.
-- `channel_id` publishes without either, but sends with neither have failed at delivery — provide `service_url` or `tenant_id` anyway.
+- `channel_id` publishes without either, but sends with neither have failed at delivery, so provide `service_url` or `tenant_id` anyway.
 - `ms_teams.tenant_id` is the **Microsoft** tenant, unrelated to `message.context.tenant_id`, which is your own Courier multi-tenant context.
 - `conversation_id` and `reply_to_activity_id` from the send API's Teams profile are **not** supported on journey send nodes.
 
@@ -557,7 +557,7 @@ A/B testing is a field on the send node, **not** a separate node type. Put `expe
 A `delay` node's interval can come from the journey context instead of a hardcoded value. Pass a context reference in `duration` (an ISO 8601 duration like `PT2H`) or `until` (a timestamp):
 
 ```json
-{ "type": "delay", "mode": "duration", "duration": "{{follow_up_delay}}" }
+{ "type": "delay", "mode": "duration", "duration": "{{data.follow_up_delay}}" }
 ```
 
 ### Batch Node
@@ -589,7 +589,7 @@ Run an LLM prompt and store a structured result (conforming to `output_schema`) 
 }
 ```
 
-- Read the result as `data.ai_result.intent` in conditions and `{{ai_result.intent}}` in templates. A second AI node overwrites `data.ai_result`, so use the first result before the run reaches the next one
+- Read the result as `data.ai_result.intent` in conditions and `{{data.ai_result.intent}}` in templates. A second AI node overwrites `data.ai_result`, so use the first result before the run reaches the next one
 - A failed AI node stops the run with `ERROR`, like a failed fetch. The step's `error.message` names the cause
 - AI nodes run in the US datacenter only. In the EU, create, replace and publish fail
 - `web_search` works only with the `claude-*` models and costs 2 extra credits per run
@@ -702,7 +702,7 @@ Build new multi-step flows as Journeys; existing Automations keep running, so th
 - **Send to a list.** A journey `send` node addresses the run's one recipient. To reach a list, invoke the journey once per member, or keep that step on a list send.
 - **Get Profile.** A journey loads the profile once at invoke (see [Run data is a snapshot](#run-data-is-a-snapshot)). To read fresher data mid-run, use a `fetch` node against your API or Courier's `GET /profiles/{user_id}`.
 
-Journeys interpolate with `{{...}}`, not the `${...}` form some Automations use; which root a template takes depends on its scope ([Variable Interpolation](#variable-interpolation)).
+Journeys interpolate with `{{...}}`, not the `${...}` form some Automations use; templates take `{{data.field}}` ([Variable Interpolation](#variable-interpolation)).
 
 ## Related
 

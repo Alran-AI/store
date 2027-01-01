@@ -63,7 +63,7 @@ Keep only lessons that are:
   - A lesson covered only in an unrelated subtree's CLAUDE.md/AGENTS.md still counts as uncovered for the subtree it actually applies to.
 - **Still a concern** — the issue is not already fixed in the current code and docs, such as a bug that was since fixed or a missing feature that was since added. **Exception: a successful workflow or procedure is not "resolved"; it stays a skill candidate.**
 
-Discard anything session-specific, speculative, one-off, or already resolved (but not successful workflows — see exception above). When no lessons survive filtering, say so and continue with Step 7.
+Discard anything session-specific, speculative, one-off, or already resolved. When no lessons survive filtering, say so and continue with Step 7.
 
 ## Step 4: Route Each Lesson
 
@@ -92,12 +92,12 @@ A lesson whose destination holds its origin needs no write: leave it out of Step
 |---|---|
 | **Project backlog** | Actionable improvement to existing **code**: refactoring, performance, reliability, readability, testing, or DX. Not for documentation fixes — factual errors in CLAUDE.md belong in the **Project CLAUDE.md / AGENTS.md** row. Route to `.turbo/backlog.md` via the `/backlog` skill. |
 | **Deterministic check** | A mechanical rule for the project's code, or an existing check that nothing runs. The work is building the check or wiring it in: a rule in the linter the project already uses, a git hook, or a CI job, whichever its existing tooling makes cheapest. The work also clears the existing violations and makes the check block new occurrences, and a new check gets an error message that names the fix the lesson calls for. Route to `.turbo/backlog.md` via the `/backlog` skill. |
-| **Auto memory** | Discovered knowledge with no skill home: API quirks, debugging workarounds, compiler gotchas, tool pitfalls, user preferences. Must not overlap with any existing skill's domain — if it does, route to the skill instead (see skill-first rule above). A lesson the package-managed skills rule sends here stays here, whatever domain it overlaps, as does a turbo skill lesson the user declines to propose upstream in Step 6. |
+| **Auto memory** | Discovered knowledge with no skill home: API quirks, debugging workarounds, compiler gotchas, tool pitfalls, user preferences. Must not overlap with any existing skill's domain — if it does, route to the skill instead. A lesson the package-managed skills rule sends here stays here, whatever domain it overlaps, as does a turbo skill lesson the user declines to propose upstream in Step 6. |
 | **Project CLAUDE.md / AGENTS.md** | Intentional project decisions: conventions, architecture, stack choices, build setup, module boundaries. Also factual corrections to CLAUDE.md content (wrong commands, outdated paths, incorrect conventions) — fix these directly, do not defer to Project backlog. When the lesson applies only to one subtree, route it to the nearest enclosing CLAUDE.md/AGENTS.md; reserve the root file for project-wide decisions. When those files tell agents to read a document of rules for the lesson's area, write the lesson there under its matching section. |
 | **Project-named destination** | A destination Step 1 noted for the lesson's kind of knowledge, such as a knowledge base. Write to it by the process the project's instruction files give. |
 | **Existing user/project skill** | Lesson would improve a skill's instructions, supporting files, or reference materials, add a missing edge case, correct its workflow, or refine its trigger conditions. Route to any skill whose *domain* covers the lesson — not just the skill the lesson arose from. Changes go to the skill file directly. No contribution flow. |
 | **New skill** | A cohesive body of knowledge emerged that deserves its own on-demand context. The test: would this knowledge be too large for a CLAUDE.md section, and should it only be loaded when relevant? |
-| **Existing turbo skill** | Same criteria as **Existing user/project skill** above, but for turbo skills. **Before routing here, apply Step 1's verification rule; a skill it classifies as other than turbo routes to the Existing user/project skill destination instead, subject to the package-managed skills rule above.** Changes are not applied in this session: they go into a handoff in the Turbo checkout when `checkout` is set, and are offered upstream otherwise (see Step 6). |
+| **Existing turbo skill** | Same criteria as **Existing user/project skill** above, but for turbo skills. **Before routing here, apply Step 1's verification rule; a skill it classifies as other than turbo routes to the Existing user/project skill destination instead, subject to the package-managed skills rule above.** Changes are not applied in this session: they go into a handoff in the Turbo checkout when `checkout` is set, and are offered upstream otherwise. |
 | **No destination** | Does not clearly fit any destination. Drop it. |
 
 **Splitting heuristic:** When a lesson establishes new scripts or a new multi-step procedure, split it: a brief pointer goes to CLAUDE.md (script names, purpose), and the full workflow goes to a skill. Don't collapse them into a single CLAUDE.md entry.
@@ -107,6 +107,8 @@ A lesson whose destination holds its origin needs no write: leave it out of Step
 2. **Skill vs. auto memory → always the skill.** If a lesson falls within the domain of an existing skill, it goes to the skill. Auto memory is for knowledge that has no skill home, and for the domain of a skill a package manager maintains.
 3. **CLAUDE.md vs. auto memory** — intentional decisions go to CLAUDE.md. Discovered knowledge (gotchas, workarounds, quirks) goes to auto memory.
 4. **Lesson vs. improvement** — if the item is *knowledge to remember*, it's a lesson. If it's *work to do later*, it's an improvement. They don't compete — the same session can produce both.
+
+**Conflicts with the target (mandatory for a lesson whose origin is a file and whose destination is an instruction file, a rules document one points to, a project-named destination, or a user/project skill):** Compare the lesson with the rules already in the target file and in the files it points to. Where they disagree, settle which one holds by what both describe, such as the code, a tool's behavior, a document, or a later statement by the user, never by the lesson or the rule itself. When the lesson holds and the routing rules permit editing the rule's file, have its plan row also name the contradicted rule, its file, and the correction. When the rule holds, drop the lesson. Otherwise treat the lesson as one that needs no write.
 
 ## Step 5: Present Routing Plan
 
@@ -124,9 +126,15 @@ Output a table as text before making any changes:
 | 5 | /finalize should skip step 3 when... | Turbo skill: finalize | Handoff to Turbo checkout |
 ```
 
-For each lesson, show: concise summary, exact target file/skill, and whether it's an append, update-in-place, or new creation. When a lesson's origin is a file, start its action with `move from <file>` when Step 7 would mark the lesson moved once its write lands, and with `from <file>` otherwise. When a lesson carries a reason the user did not state, show that reason in its row, marked *inferred*, so the approval covers it. For Auto memory, name the resolved project-memory target so the approval covers the durable write at that path. Turbo skill lessons show `Handoff to Turbo checkout` as the action when `checkout` is set, and `Propose upstream` otherwise, naming the Auto memory target that receives the lesson if the user declines to propose it.
+For each lesson, show: concise summary, exact target file/skill, and whether it's an append, update-in-place, or new creation. When a lesson's origin is a file, start its action with `move from <file>` when Step 7 would mark the lesson moved once its write lands, and with `from <file>` otherwise. When a lesson carries a reason the user did not state, show that reason in its row, marked *inferred*, so the approval covers it. When a lesson moves from auto memory into a file that lives in the repo, read it as someone reading the repo would. Flag in its row any content the user may want to keep private, such as remarks about people, the project's reputation, or its relationship to another project, and name keeping it in auto memory as the alternative. For Auto memory, name the resolved project-memory target so the approval covers the durable write at that path. Turbo skill lessons show `Handoff to Turbo checkout` as the action when `checkout` is set, and `Propose upstream` otherwise, naming the Auto memory target that receives the lesson if the user declines to propose it.
 
-Then use `AskUserQuestion` with these options: **Approve** or **Reject**.
+Then, in the same message as the table, use `AskUserQuestion` with these options: **Approve** or **Reject**. When the answer approves the plan but keeps flagged lessons in auto memory, apply the rest and report those lessons in Step 7 as kept where they are.
+
+**Ask together with shipping.** When running the `/ship` skill is the next task once this skill and the skill that ran it are done, put this question into that skill's first question instead of asking it alone:
+
+1. In the same message as the table, mark that task in progress and start `/ship` as that task's one run. Count the files the plan writes in this repository as changes to ship, and leave them out of the shipping skills' staged-diff checks until they are written.
+2. Add **Approve** or **Reject** to the `AskUserQuestion` call of the first question `/ship` or the shipping skill it selects asks. When shipping reaches its first commit, or ends, without having asked anything, ask it alone at that point.
+3. After the answer, whatever it said about shipping, carry out Steps 6 and 7. Stage the files they changed in this repository that git does not ignore, drop from the shipping scope each file that was not written and each group that leaves empty, then continue the shipping run where it stopped.
 
 ## Step 6: Execute
 
@@ -144,7 +152,7 @@ Apply approved changes in order:
 
 ## Step 7: Report Outcomes
 
-Output each candidate lesson in the words it was passed, with its origin and its outcome: written (naming each file it landed in and its destination), handed off to the Turbo checkout, filed upstream (with the issue URL), not filed upstream, kept where it is, rejected, failed (with the error), dropped in Step 4 (with the reason), or discarded in Step 3 (with the reason). Mark as moved each lesson whose origin is a file and that was written to a destination other than Auto memory or the backlog, handed off, or filed upstream.
+Output each candidate lesson in the words it was passed, with its origin and its outcome: written (naming each file it landed in and its destination), handed off to the Turbo checkout, filed upstream (with the issue URL), not filed upstream, kept where it is (naming the conflicting rule and its file when a conflict kept it there), rejected, failed (with the error), dropped in Step 4 (with the reason), or discarded in Step 3 (with the reason). Mark as moved each lesson whose origin is a file and that was written to a destination other than Auto memory or the backlog, handed off, or filed upstream.
 
 Then use the TaskList tool and proceed to any remaining task.
 
@@ -155,8 +163,10 @@ Then use the TaskList tool and proceed to any remaining task.
 - Group related insights under a descriptive heading
 - Omit rationale unless the rule would seem arbitrary without it
 - Never include temporary state, in-progress work, or task-specific details
+- When a lesson's origin is a file, keep the limits it states there: whom the lesson covers, the period it applies to, hedges such as "usually", and the date a fact was last checked. They are part of the rule, not temporary state
 - Keep lessons generic—avoid overly concrete examples; state the rule, not the instance
 - Write each rule at the narrowest level that would have prevented the mistake on the next, different case: broader than the instance, narrower than a universal rule. The same correction on two or more cases confirms that level. Test it: an agent reading only the rule, and its reason when given, should produce what the user wanted. When it would not, add the value, name, or exception the rule itself depends on
+- When a rule in the target already lists cases and the lesson would add one more, restate that rule as one principle covering its existing cases and the new one, in place of the old rule, and name that rule in the lesson's plan row. Keep any listed case the principle's wording would not reach, and admit no case the rule's reason excludes. When the list is deliberately closed, or no principle narrower than a universal rule covers the cases, add the case as before
 - For AGENTS.md: write as agent documentation — project rules any AI agent on this repo should follow
 - For auto memory: write as personal project notes — concise, operational, organized by topic
 - For skills: follow the conventions in the existing skill collection

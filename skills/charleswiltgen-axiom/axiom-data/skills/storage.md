@@ -2,7 +2,6 @@
 # iOS Storage Guide
 
 **Purpose**: Navigation hub for ALL storage decisions — database vs files, local vs cloud, specific locations
-**iOS Version**: iOS 18+ (iOS 26+ for latest features)
 **Context**: Complete storage decision framework integrating SwiftData (WWDC 2023), CKSyncEngine (WWDC 2023), and file management best practices
 
 ## When to Use This Skill
@@ -60,7 +59,7 @@ What is the shape of your data?
 
 ## Structured Data Path
 
-### Modern Apps (iOS 17+)
+### SwiftData (new apps)
 
 ```swift
 // ✅ CORRECT: SwiftData for modern structured persistence
@@ -121,7 +120,7 @@ let results = try Row.fetchAll(statement)
 - Type-safe query builders
 - **Use skill**: `skills/grdb.md` for advanced patterns
 
-### Legacy Apps (iOS 16 and earlier)
+### Core Data (existing apps)
 
 ```swift
 // ❌ LEGACY: Core Data (avoid for new projects)
@@ -309,7 +308,7 @@ Does this data need to sync across user's devices?
 ### CloudKit Path (Structured Data Sync)
 
 ```swift
-// ✅ CORRECT: SwiftData with CloudKit sync (iOS 17+)
+// ✅ CORRECT: SwiftData with CloudKit sync
 import SwiftData
 
 let container = try ModelContainer(
@@ -322,13 +321,13 @@ let container = try ModelContainer(
 
 **Three approaches to CloudKit**:
 
-1. **SwiftData + CloudKit** (Recommended, iOS 17+):
+1. **SwiftData + CloudKit** (Recommended):
    - Automatic sync for SwiftData models
    - Private database only
    - Easiest approach
    - **Use skill**: `skills/swiftdata.md` for details
 
-2. **CKSyncEngine** (Custom persistence, iOS 17+):
+2. **CKSyncEngine** (Custom persistence):
    - For SQLite, GRDB, or custom stores
    - Manages sync automatically
    - Modern replacement for manual CloudKit
@@ -344,7 +343,9 @@ let container = try ModelContainer(
 
 ```swift
 // ✅ CORRECT: iCloud Drive for file-based sync
-func saveToICloud(_ data: Data, filename: String) throws {
+// ⚠️ Resolving the container and coordinating the write can block: call this off the
+// main thread. `nonisolated` lets a background task run it under MainActor default isolation.
+nonisolated func saveToICloud(_ data: Data, filename: String) throws {
     // Get ubiquitous container
     guard let iCloudURL = FileManager.default.url(
         forUbiquityContainerIdentifier: nil
@@ -359,7 +360,20 @@ func saveToICloud(_ data: Data, filename: String) throws {
     )
 
     let fileURL = documentsURL.appendingPathComponent(filename)
-    try data.write(to: fileURL)
+
+    // Always coordinate access to files in the container
+    var coordinationError: NSError?
+    var writeError: Error?
+    NSFileCoordinator().coordinate(
+        writingItemAt: fileURL,
+        options: .forReplacing,
+        error: &coordinationError
+    ) { newURL in
+        // The accessor can't throw, so carry the error out
+        do { try data.write(to: newURL) } catch { writeError = error }
+    }
+    if let coordinationError { throw coordinationError }
+    if let writeError { throw writeError }
 }
 ```
 
@@ -428,7 +442,7 @@ try jsonData.write(to: appSupportURL.appendingPathComponent("tasks.json"))
 // - Entire file loaded into memory
 // - Concurrent access issues
 
-// ✅ CORRECT: Use SwiftData instead — the Task @Model declared under "Modern Apps (iOS 17+)"
+// ✅ CORRECT: Use SwiftData instead — the Task @Model declared under "SwiftData (new apps)"
 ```
 
 ### ❌ DON'T: Store Re-downloadable Content in Documents
@@ -499,13 +513,13 @@ The container directories all exist — `Documents/`, `Library/Application Suppo
 
 | Directory | tvOS Behavior |
 |-----------|--------------|
-| Documents | Exists, but is not a persistence guarantee — treat as purgeable |
+| Documents | Exists, but don't use it: Apple says uses of `.documentDirectory` fail with a runtime error on tvOS (WWDC 2023) and to use Caches |
 | Application Support | Exists, but you must create it and it is not a persistence guarantee |
 | Caches | May be deleted when space is low and the app is not running |
 | tmp | May be deleted when the app is not running |
-| UserDefaults | 500 KB allowance in Apple's tvOS App Programming Guide (vs 4 MB on iOS) |
+| UserDefaults | Persists, but capped: the tvOS SDK posts `sizeLimitExceededNotification` at 512 KB and terminates the process at 1 MB (no local limit on other platforms) |
 
-**Design iCloud-first.** Your tvOS app must survive starting from zero: keep working when every local file is gone, and expect local data to be evicted between launches. The 500 KB figure is the allowance Apple's tvOS guide documents, not a limit the runtime enforces.
+**Design iCloud-first.** Your tvOS app must survive starting from zero: keep working when every local file is gone, and expect local data to be evicted between launches.
 
 **Recommended**: Use iCloud (CloudKit, NSUbiquitousKeyValueStore, or iCloud Drive) as primary storage. Treat local files as cache only. See axiom-swift (skills/tvos.md) for full tvOS storage patterns.
 

@@ -3,7 +3,7 @@
 
 ## Overview
 
-Check build environment BEFORE debugging code. **Core principle** 80% of "mysterious" Xcode issues are environment problems (stale Derived Data, stuck simulators, zombie processes), not code bugs.
+Check build environment BEFORE debugging code. **Core principle** Many "mysterious" Xcode issues are environment problems (stale Derived Data, stuck simulators, zombie processes), not code bugs.
 
 ## Example Prompts
 
@@ -13,7 +13,7 @@ These are real questions developers ask that this skill is designed to answer:
 → The skill shows environment-first diagnostics: check Derived Data, simulator states, and zombie processes before investigating code
 
 #### 2. "Tests passed yesterday with no code changes, but now they're failing. This is frustrating. How do I fix this?"
-→ The skill explains stale Derived Data and intermittent failures, shows the 2-5 minute fix (clean Derived Data)
+→ The skill explains stale Derived Data and intermittent failures, shows the fix (clean Derived Data)
 
 #### 3. "My app builds fine but it's running the old code from before my changes. I restarted Xcode but it still happens."
 → The skill demonstrates that Derived Data caches old builds, shows how deletion forces a clean rebuild
@@ -21,8 +21,8 @@ These are real questions developers ask that this skill is designed to answer:
 #### 4. "The simulator says 'Unable to boot simulator' and I can't run tests. How do I recover?"
 → The skill covers simulator state diagnosis with simctl and safe recovery patterns (erase/shutdown/reboot)
 
-#### 5. "I'm getting 'No such module: SomePackage' errors after updating SPM dependencies. How do I fix this?"
-→ The skill explains SPM caching issues and the clean Derived Data workflow that resolves "phantom" module errors
+#### 5. "I'm getting `no such module 'SomePackage'` errors after updating SPM dependencies. How do I fix this?"
+→ The skill checks that the target lists the package's product, then uses the clean Derived Data workflow for "phantom" module errors
 
 ---
 
@@ -34,7 +34,7 @@ If you see ANY of these, suspect environment not code:
 - "Build succeeds but old code executes"
 - "Build sometimes succeeds, sometimes fails" (intermittent failures)
 - "Simulator stuck at splash screen" or "Unable to install app"
-- Multiple xcodebuild processes (10+) older than 30 minutes
+- xcodebuild processes left over from builds that should have finished (rule of thumb: running for over 30 minutes with no build you can account for)
 
 ## Mandatory First Steps
 
@@ -44,7 +44,7 @@ If you see ANY of these, suspect environment not code:
 # 1. Check processes (exit 1 = none, 0 = listed, 2/3 = inventory failed).
 #    -x matches exact names, so the `xcodebuildmcp` MCP server and CoreSimulator services are skipped
 pgrep -lx xcodebuild; echo "pgrep exit=$?"
-pgrep -lx 'Simulator|DeviceHub'; echo "pgrep exit=$?"
+pgrep -lx DeviceHub; echo "pgrep exit=$?"
 
 # 2. Check Derived Data size (size alone does not prove it is stale)
 du -sh ~/Library/Developer/Xcode/DerivedData
@@ -59,8 +59,8 @@ xcrun simctl list devices | grep -E "Booted|Booting|Shutting Down"
 - **Stale code executing OR intermittent failures** → Clean this project's Derived Data regardless of size
 
 #### Why environment first
-- Environment cleanup: 2-5 minutes → problem solved
-- Code debugging for environment issues: 30-120 minutes → wasted time
+- The checks are quick, and they rule out a whole class of causes
+- No code change fixes an environment problem, so debugging code first is wasted time
 
 ## Quick Fix Workflow
 
@@ -73,6 +73,7 @@ xcodebuild -list
 ```
 
 ### For Stale Builds / "No such module" Errors
+For a module error, first check that the failing target lists the package's product (target → General → Frameworks, Libraries, and Embedded Content). Cleaning can't fix a product that was never added.
 ```bash
 # Clean this project
 xcodebuild clean -scheme YourScheme
@@ -105,14 +106,11 @@ xcrun simctl list devices
 xcrun simctl erase <device-uuid>
 
 # Nuclear option, only when no other session or person is using simulators on this Mac:
-# force-quit the simulator GUI.
-# Xcode 26 ships Simulator.app; Xcode 27 ships DeviceHub.app instead and has no
-# Simulator.app at all — name both or this silently does nothing on 27.
-killall -9 Simulator DeviceHub
+# force-quit the simulator GUI (Device Hub).
+killall -9 DeviceHub
 
-# Verify against the PROCESS, not $?. killall exits 0 when EITHER name matched, so
-# with both Xcodes installed a 0 can mean "killed Simulator, DeviceHub still running".
-pgrep -lx 'Simulator|DeviceHub'    # exact names; must print nothing (exit 1)
+# Verify against the PROCESS, not $?.
+pgrep -lx DeviceHub    # exact name; must print nothing (exit 1)
 ```
 
 ### For Suspected Zombie Processes
@@ -145,8 +143,8 @@ After applying fixes, verify in simulator with visual confirmation.
 
 ```bash
 # 1. Boot simulator (if not already)
-xcrun simctl boot "iPhone 16 Pro"
-# $UDID: the UDID of the iPhone 16 Pro you just booted, from `xcrun simctl list devices booted`. Not `booted`: with several up, it silently targets one of them
+xcrun simctl boot "iPhone 18 Pro"    # any device `xcrun simctl list devices available` lists
+# $UDID: the UDID of the device you just booted, from `xcrun simctl list devices booted`. Not `booted`: with several up, it silently targets one of them
 
 # 2. Build for that device, then install (`xcodebuild build` does not install)
 "$AXBUILD" xcodebuild build -workspace YourApp.xcworkspace -scheme YourScheme \
@@ -199,15 +197,15 @@ Test/build failing?
 ├─ Build intermittent (sometimes succeeds/fails)?
 │  └─ Delete this project's Derived Data → rebuild
 ├─ Build succeeds but old code executes?
-│  └─ Delete this project's Derived Data → rebuild (2-5 min fix)
+│  └─ Delete this project's Derived Data → rebuild
 ├─ "Unable to boot simulator"?
 │  └─ xcrun simctl shutdown <device-uuid> → erase that simulator
 ├─ "No such module PackageName"?
-│  └─ Clean + delete this project's Derived Data → rebuild
+│  └─ Check the target lists the package's product; if it does, clean + delete this project's Derived Data → rebuild
 ├─ Tests hang indefinitely?
 │  └─ Check simctl list → reboot simulator
 ├─ Tests crash?
-│  └─ Check ~/Library/Logs/DiagnosticReports/*.crash
+│  └─ Check ~/Library/Logs/DiagnosticReports/*.ips
 └─ Code logic bug?
    └─ Use systematic-debugging skill instead
 ```
@@ -217,8 +215,8 @@ Test/build failing?
 | Error | Fix |
 |-------|-----|
 | `BUILD FAILED` (no details) | Delete this project's Derived Data |
-| `Unable to boot simulator` | `xcrun simctl erase <uuid>` |
-| `No such module` | Clean + delete this project's Derived Data |
+| `Unable to boot simulator` | `xcrun simctl shutdown <uuid>`, then `xcrun simctl erase <uuid>` |
+| `no such module` | Check the target lists the package's product, then clean + delete this project's Derived Data |
 | Tests hang | Check simctl list, reboot simulator |
 | Stale code executing | Delete this project's Derived Data |
 
@@ -236,9 +234,9 @@ xcodebuild -list
 # Verbose output
 xcodebuild -verbose build -scheme YourScheme
 
-# Build without testing (faster)
-xcodebuild build-for-testing -scheme YourScheme
-xcodebuild test-without-building -scheme YourScheme
+# Build the app and tests once, then run the tests as often as needed without rebuilding
+xcodebuild build-for-testing -scheme YourScheme -destination "<ACTUAL_DESTINATION>"
+xcodebuild test-without-building -scheme YourScheme -destination "<ACTUAL_DESTINATION>"
 
 # Version and build number management (agvtool)
 xcrun agvtool what-marketing-version          # Current version (e.g., 2.0)
@@ -247,17 +245,20 @@ xcrun agvtool next-version -all               # Bump build number
 xcrun agvtool new-version -all 42             # Set specific build number
 xcrun agvtool new-marketing-version 2.1       # Set marketing version
 
-# Validate asset catalogs (actool surfaces warnings during compile — no bare "lint" subcommand)
+# Validate asset catalogs by compiling them (no bare "lint" subcommand). Read the output:
+# warnings such as a missing image file still exit 0, and print only with --warnings
+mkdir -p /tmp/actool-out    # actool fails if the output directory doesn't exist
 xcrun actool Assets.xcassets --compile /tmp/actool-out \
+  --warnings --errors --notices \
   --platform iphoneos --minimum-deployment-target 26.0 \
   --app-icon AppIcon --output-partial-info-plist /tmp/partial.plist
 ```
 
-- `xcsym crash <file>` — Structured crash symbolication with LLM-friendly JSON output. Use for any `.ips`, MetricKit, or legacy `.crash` text file. See `axiom-tools (skills/xcsym-ref.md)`.
+- `axsym crash <file>` — Structured crash symbolication with LLM-friendly JSON output. Use for any `.ips`, MetricKit, or legacy `.crash` text file. See `axiom-tools (skills/axsym-ref.md)`.
 
 ## Device Management (devicectl)
 
-`devicectl` is the modern Core Device CLI (Xcode 15+, replaces legacy `idevice*` tools) for installing, launching, and inspecting devices from the command line. Reach for it when an issue doesn't reproduce in Simulator:
+`devicectl` is the Core Device CLI (replaces legacy `idevice*` tools) for installing, launching, and inspecting devices from the command line. Reach for it when an issue doesn't reproduce in Simulator:
 
 ```bash
 xcrun devicectl device install app --device <udid> MyApp.app
@@ -281,21 +282,31 @@ Device-only bugs often need a *confluence* of conditions (e.g. landscape + a spe
 
 ```bash
 # Recent crashes
-ls -lt ~/Library/Logs/DiagnosticReports/*.crash | head -5
+ls -lt ~/Library/Logs/DiagnosticReports | grep '\.ips$' | head -5
 
-# Symbolicate a single address (if you have .dSYM)
-xcrun atos -o YourApp.app.dSYM/Contents/Resources/DWARF/YourApp \
-  -arch arm64 -l 0x100000000 0x<address>
+# Triage a report: pattern + symbolicated crashed thread (Axiom's axsym)
+axsym crash --format=summary MyCrash.ips
 
-# Symbolicate an entire crash log at once (LLDB Python script, may vary by Xcode version)
-xcrun crashlog MyCrash.ips
+# Symbolicate every thread at once (LLDB Python script). Without these flags, crashlog opens an interactive
+# session and symbolicates only the crashed thread
+xcrun crashlog --mode batch --no-crashed-only MyCrash.ips
+
+# Symbolicate one frame. -o is the .dSYM's DWARF file (DEBUG_INFORMATION_FORMAT=dwarf-with-dsym; Debug's default
+# dwarf makes none) or, while the build's intermediate files exist, the built binary itself. Its UUID
+# (xcrun dwarfdump --uuid) must match the report's: a rebuilt binary named the wrong function (measured).
+# With ENABLE_DEBUG_DYLIB on (Debug), the code is in YourApp.debug.dylib; otherwise in YourApp.
+# The .ips gives that image's "base" (usedImages) and each frame's "imageOffset", both in decimal:
+# -l is the base and the address is base + imageOffset, minus 1 for a caller frame (any below the top
+# of its thread), or atos names the wrong line.
+xcrun atos -o YourApp.app.dSYM/Contents/Resources/DWARF/YourApp.debug.dylib \
+  -arch arm64 -l "$(printf '0x%x' <base>)" "$(printf '0x%x' $((<base> + <imageOffset> - 1)))"
 ```
 
 ## Common Mistakes
 
 ❌ **Debugging code before checking environment** — Always run mandatory steps first
 
-❌ **Ignoring simulator states** — "Booting" can hang 10+ minutes, shutdown/reboot immediately
+❌ **Ignoring simulator states** — A simulator stuck in "Booting" blocks every test run; shut it down and boot it again
 
 ❌ **Assuming git changes caused the problem** — Derived Data caches old builds despite code changes
 
@@ -303,7 +314,7 @@ xcrun crashlog MyCrash.ips
 
 ## Real-World Impact
 
-**Before** 30+ min debugging "why is old code running"
-**After** 2 min environment check → clean Derived Data → problem solved
+**Before** Debugging code that isn't the code that's running
+**After** Environment check → clean Derived Data → problem solved
 
 **Key insight** Check environment first, debug code second.

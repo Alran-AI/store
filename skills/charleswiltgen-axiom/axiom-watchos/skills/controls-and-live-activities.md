@@ -7,7 +7,7 @@ Use when:
 - Deciding whether an iPhone-only control is enough or whether the Watch app needs its own `ControlWidget`
 - Choosing between `StaticControlConfiguration` and `AppIntentControlConfiguration`
 - Surfacing an existing iOS Live Activity on a paired Apple Watch (Dynamic Island → Smart Stack)
-- Supporting Double Tap for the primary action on watchOS 11+
+- Supporting Double Tap for the primary action
 - Debugging why a control works in the gallery but doesn't fire on watch
 
 #### Related Skills
@@ -20,7 +20,7 @@ Use when:
 
 ## Core Principle
 
-**Controls execute actions; widgets display information; Live Activities track bounded events.** watchOS 26 brought the Smart Stack's three-surface unification — pick the right one by primary purpose:
+**Controls execute actions; widgets display information; Live Activities track bounded events.** The Smart Stack unifies all three surfaces — pick the right one by primary purpose:
 
 | If the user wants to... | Use |
 |---|---|
@@ -30,14 +30,14 @@ Use when:
 | Glance at info throughout the day | Widget (see `smart-stack-and-complications.md`) |
 | Follow an event with start + end (flight, match, timer) | Live Activity |
 
-## Controls on Apple Watch (watchOS 26)
+## Controls on Apple Watch
 
-Controls arrived on Apple Watch in watchOS 26. People can place your controls in:
+People can place your controls in:
 
 - **Control Center** on the watch
 - **Smart Stack** alongside widgets and Live Activities
 - **Action button** on Apple Watch Ultra
-- **Double Tap** bound to the primary action (watchOS 11+)
+- **Double Tap** bound to the primary action
 
 ### Two ways a control reaches the watch
 
@@ -98,7 +98,7 @@ extension TimerToggle {
 }
 
 struct ToggleTimerIntent: SetValueIntent {
-    static var title: LocalizedStringResource = "Productivity Timer"
+    static let title: LocalizedStringResource = "Productivity Timer"
 
     @Parameter(title: "Timer is running")
     var value: Bool
@@ -139,7 +139,7 @@ struct PerformAction: AppIntent {
 }
 ```
 
-### Configurable control (watchOS 26)
+### Configurable control
 
 For controls where users pick the target — which timer, which room light, which beach — use `AppIntentControlConfiguration` + `AppIntentControlValueProvider`:
 
@@ -208,7 +208,7 @@ The order here is the order in the controls gallery — put the most useful firs
 
 ```swift
 struct LaunchAppIntent: OpenIntent {
-    static var title: LocalizedStringResource = "Launch App"
+    static let title: LocalizedStringResource = "Launch App"
 
     @Parameter(title: "Target")
     var target: LaunchAppEnum
@@ -218,9 +218,9 @@ enum LaunchAppEnum: String, AppEnum {
     case timer
     case history
 
-    static var typeDisplayRepresentation =
+    static let typeDisplayRepresentation =
         TypeDisplayRepresentation("Productivity Timer's app screens")
-    static var caseDisplayRepresentations = [
+    static let caseDisplayRepresentations = [
         LaunchAppEnum.timer: DisplayRepresentation("Timer"),
         LaunchAppEnum.history: DisplayRepresentation("History")
     ]
@@ -231,7 +231,7 @@ The intent's **Target Membership** must include both the app and the widget exte
 
 **Remember the watch filter.** Controls whose action foregrounds the iPhone app don't appear on the watch — `OpenIntent` is iPhone-only territory.
 
-## Double Tap (watchOS 11+)
+## Double Tap
 
 Double Tap binds to the **primary action** of the frontmost surface. On a control, that's the intent you wired to `ControlWidgetToggle` or `ControlWidgetButton` — no extra wiring required. On a regular view, use the `handGestureShortcut(.primaryAction)` modifier on the primary button to opt it into Double Tap.
 
@@ -241,12 +241,12 @@ The user can disable Double Tap globally; don't build UI that requires it. Make 
 
 Live Activities are authored once on iOS with ActivityKit + WidgetKit. Apple summarizes the watch hand-off:
 
-> "Live Activities from your iOS app automatically appear at the top of the Smart Stack on a connected Apple Watch." — Apple, developer.apple.com/watchos/
+> "When a Live Activity begins on iPhone, it appears on a paired Apple Watch at the top of the Smart Stack." — Apple, Human Interface Guidelines: Live Activities
 
 The watch doesn't start its own Live Activities. iPhone creates, updates, and ends; the watch displays. What you control:
 
-- The **Dynamic Island presentations** (compact, minimal, expanded) you author for iOS also drive what surfaces on watch. Test each presentation on a paired device.
-- The watch uses the **minimal** presentation by default when multiple Live Activities are active.
+- By default the watch Smart Stack combines the **compact leading and trailing** views of your Dynamic Island presentation. Test them on a paired device.
+- To give the watch its own layout, add `.supplementalActivityFamilies([.small])` to the `ActivityConfiguration` and read `@Environment(\.activityFamily)` in its content view: `.small` is the watch Smart Stack (and CarPlay), `.medium` iOS and macOS.
 
 ### ActivityAttributes structure
 
@@ -275,7 +275,8 @@ Declare `NSSupportsLiveActivities = YES` in the iOS app's Info.plist. Add the wi
 struct OrderLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: OrderAttributes.self) { context in
-            // Lock Screen / watch Smart Stack presentation
+            // Lock Screen presentation; the watch shows it only after
+            // .supplementalActivityFamilies([.small]) opts in
             OrderLockScreenView(context: context)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -318,7 +319,7 @@ Live Activities can receive dedicated APNs push tokens. See `Starting and updati
 | Manually setting `value` on a `SetValueIntent` in `perform()` | Control state drifts from system expectation; jitter between taps | Treat `value` as read-only input; mutate your model to match |
 | Reading/writing control state through an in-process `.shared` singleton | Toggle drifts or "does nothing"; the control's state never matches the app | The control runs in the *widget extension's* process — its singleton is not the app's. Persist state in an App Group (`UserDefaults(suiteName:)` / shared store), and after a `perform()` mutation call `ControlCenter.shared.reloadControls(ofKind:)` so the control re-renders. (The examples above use bare `.shared` for brevity.) |
 | App Intent target membership only on the widget extension | Control appears but intent fails silently | Add the intent file to **both** app and extension target memberships |
-| Shipping a Live Activity without testing the minimal presentation | Watch Smart Stack card is illegible or truncated | The watch uses minimal most often — design and test minimal first, not last |
+| Shipping a Live Activity without checking it on a watch | Watch Smart Stack card is illegible or truncated | By default the watch combines the compact leading and trailing views; test those on a paired watch, or opt in to `.small` and lay out a watch view |
 | Live Activity image assets sized for Dynamic Island leading slot (too large for minimal) | Live Activity fails to start | Provide presentation-sized assets; leading-slot image can't exceed the target presentation bounds |
 | Relying on network or location access inside a Live Activity view | Views render stale data or crash | Live Activities can't access network/location — update via ActivityKit API or APNs |
 | Static + dynamic payload > 4 KB | Update rejected; state frozen | Trim strings and numeric precision; fetch rich data from the app on tap |
@@ -330,6 +331,6 @@ Live Activities can receive dedicated APNs push tokens. See `Starting and updati
 
 **WWDC**: 2025-334, 2024-10157, 2024-10098, 2024-10205, 2023-10027, 2023-10194
 
-**Docs**: /widgetkit/creating-controls-to-perform-actions-across-the-system, /widgetkit/controlwidget, /widgetkit/staticcontrolconfiguration, /widgetkit/appintentcontrolconfiguration, /widgetkit/controlwidgetbutton, /widgetkit/controlwidgettoggle, /widgetkit/controlvalueprovider, /widgetkit/appintentcontrolvalueprovider, /appintents/appintent, /appintents/openintent, /appintents/setvalueintent, /activitykit, /activitykit/activityattributes, /activitykit/activity, /activitykit/activityconfiguration, /activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications
+**Docs**: /widgetkit/creating-controls-to-perform-actions-across-the-system, /swiftui/controlwidget, /widgetkit/staticcontrolconfiguration, /widgetkit/appintentcontrolconfiguration, /widgetkit/controlwidgetbutton, /widgetkit/controlwidgettoggle, /widgetkit/controlvalueprovider, /widgetkit/appintentcontrolvalueprovider, /appintents/appintent, /appintents/openintent, /appintents/setvalueintent, /activitykit, /activitykit/activityattributes, /activitykit/activity, /widgetkit/activityconfiguration, /widgetkit/activityfamily, /activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications
 
 **Skills**: axiom-watchos (platform-basics, smart-stack-and-complications, watch-connectivity), axiom-integration, axiom-accessibility

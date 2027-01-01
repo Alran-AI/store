@@ -7,6 +7,7 @@
 - Display the plan
 - Worktree-mode batching override
 - Phase 4 lead-in
+- Resolving the declared parent (linear mode)
 - Worktree-mode lifecycle
 
 ## Batching rules
@@ -77,11 +78,40 @@ Batch 3 — MEDIUM (1 fix, 1 file)
 (LOW batch skipped — 0 eligible findings or below MIN_SEVERITY)
 ```
 
-When `--dry-run` is combined with `--worktree`, print this summary and exit. All batches would run inside the parent worktree at `$PARENT_PATH`.
+When `--dry-run` runs with worktree mode active (`## Worktree Setup` present or an explicit `--worktree`), print this summary and exit. All batches would run inside the parent worktree at `$PARENT_PATH`.
 
 ## Phase 4 lead-in
 
 Select the execution path from the flags: neither flag → **Path A** — sequential execution (default); `PARALLEL_MODE` → **Path B** — parallel standalone sub-agent batches; `AGENT_TEAM_MODE` → **Path C** — agent-team batch execution.
+
+## Resolving the declared parent (linear mode)
+
+The `**Parent**:` path is absolute on the machine that ran `/code-review`. A
+Loaded review may name a path that does not exist here, or one that belongs to
+another clone. Resolve it in Phase 1, before any file is read or edited:
+
+1. For `pr-<N>`, reuse Phase 1’s `PR_META`. Set
+   `PR_BRANCH` to `headRefName` and `RESOLVE_ARGS=(--head <headRefOid>)`; add
+   `--fork` for a cross-repository PR. For any other review id, or when `gh`
+   fails, set `PR_BRANCH=$PARENT_BRANCH` and leave `RESOLVE_ARGS` empty: only
+   the declared path can then be used.
+2. Resolve the `PARENT_PATH` captured from the review, adding `--dry-run` to
+   `RESOLVE_ARGS` when `DRY_RUN=true`:
+
+   ```bash
+   PARENT_PATH=$(bash "${HOME}/.agents/ycc-shared/scripts/resolve-review-worktree.sh" \
+     "${PARENT_PATH}" "${PR_BRANCH}" "${REVIEW_ID}" "${RESOLVE_ARGS[@]}")
+   ```
+
+The script returns the declared path when it is a worktree of this repository.
+Otherwise it uses the checkout that already has the PR branch, or recreates the
+worktree from the PR head with `setup-worktree.sh`; either must contain the PR
+head commit. Relay its `Note:` lines to the user and repeat them in the fix
+report. On a non-zero exit, stop and print its error; never apply the fixes to
+another checkout instead.
+
+Keep the `**Parent**:` line in the review unchanged: each machine resolves it
+again. Local mode does not use this step.
 
 ## Worktree-mode lifecycle (`WORKTREE_ACTIVE=true`)
 
@@ -90,7 +120,7 @@ inside the single feature worktree from
 `~/.agents/ycc-shared/references/worktree-strategy.md` §1. There are
 no per-severity child worktrees and no fan-in merge.
 
-**One-time parent setup** (only when `WORKTREE_MODE=true` was forced and
+**One-time parent setup** (only when `--worktree` was passed explicitly (`WORKTREE_FORCED=true`) and
 `$PARENT_PATH` needs creation; skip if already ensured by `/code-review`):
 
 ```bash
@@ -115,8 +145,8 @@ WORKTREE_ACTIVE=true
 3. **Advance** to the next severity batch. No merge step. No child worktree removal.
 
 **Status updates**: Edit the `Status:` field in the review artifact file in place
-(Open → Fixed / Failed) after each agent completes its finding. In local mode the
+after each result per SKILL.md Phase 4. Linear PR successes stay Open until Phase 6 confirms publication. In local mode the
 artifact lives in the active worktree at `$PARENT_PATH/docs/prps/reviews/pr-<N>-review.md`.
 In linear mode it is the resolved cache file (`$REVIEW_FILE`, under
 `.ycc/artifacts/<slug>/reviews/`); edit it there and re-Save its Document per
-SKILL.md Phase 4, never copying it into the worktree or committing it.
+SKILL.md Phases 4 and 6, never copying it into the worktree or committing it.

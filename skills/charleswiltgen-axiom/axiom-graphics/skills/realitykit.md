@@ -2,8 +2,6 @@
 # RealityKit Development Guide
 
 **Purpose**: Build 3D content, AR experiences, and spatial computing apps using RealityKit's Entity-Component-System architecture
-**iOS Version**: iOS 13+ (base), iOS 18+ (RealityView on iOS), visionOS 1.0+
-**Xcode**: Xcode 15+
 
 ## When to Use This Skill
 
@@ -115,7 +113,7 @@ entity.scale = SIMD3<Float>(repeating: 2.0)
 
 // World-space queries
 let worldPos = entity.position(relativeTo: nil)
-let worldTransform = entity.transform(relativeTo: nil)
+let worldTransform = entity.transformMatrix(relativeTo: nil)
 
 // Set world-space transform
 entity.setPosition(SIMD3(1, 0, 0), relativeTo: nil)
@@ -150,8 +148,8 @@ entity.look(at: targetPosition, from: entity.position, relativeTo: nil)
 | `ChannelAudioComponent` | Multi-channel audio |
 | `OpacityComponent` | Entity transparency |
 | `GroundingShadowComponent` | Contact shadow |
-| `InputTargetComponent` | Gesture input (visionOS) |
-| `HoverEffectComponent` | Hover highlight (visionOS) |
+| `InputTargetComponent` | Gesture input |
+| `HoverEffectComponent` | Hover highlight (not tvOS) |
 | `AccessibilityComponent` | VoiceOver support |
 
 ### Custom Components
@@ -212,7 +210,7 @@ struct DamageSystem: System {
     func update(context: SceneUpdateContext) {
         for entity in context.entities(matching: Self.query,
                                         updatingSystemWhen: .rendering) {
-            var health = entity.components[HealthComponent.self]!
+            let health = entity.components[HealthComponent.self]!
             if health.current <= 0 {
                 entity.removeFromParent()
             }
@@ -228,31 +226,36 @@ DamageSystem.registerSystem()
 
 - **One responsibility per system**: MovementSystem, DamageSystem, RenderingSystem — not GameLogicSystem
 - **Query filtering**: Use precise queries to avoid processing irrelevant entities
-- **Order matters**: Systems run in registration order. Register dependencies first.
+- **Update order**: systems without `dependencies` update in registration order; to order explicitly, declare `static var dependencies: [SystemDependency]` with `.before(_:)` / `.after(_:)`.
 - **Avoid storing entity references**: Query each frame instead. Entity references can become stale.
 
 ### Event Handling
 
 ```swift
+import Combine  // Cancellable
+
+// Keep a reference to each subscription (a stored property in practice)
+var subscriptions: [any Cancellable] = []
+
 // Subscribe to collision events
-scene.subscribe(to: CollisionEvents.Began.self) { event in
+subscriptions.append(scene.subscribe(to: CollisionEvents.Began.self) { event in
     let entityA = event.entityA
     let entityB = event.entityB
     // Handle collision
-}
+})
 
 // Subscribe to scene update
-scene.subscribe(to: SceneEvents.Update.self) { event in
+subscriptions.append(scene.subscribe(to: SceneEvents.Update.self) { event in
     let deltaTime = event.deltaTime
     // Per-frame logic
-}
+})
 ```
 
 ---
 
 ## 5. SwiftUI Integration
 
-### RealityView (iOS 18+, visionOS 1.0+)
+### RealityView
 
 ```swift
 struct ContentView: View {
@@ -274,11 +277,11 @@ struct ContentView: View {
 
 ### RealityView with Camera (iOS)
 
-On iOS, `RealityView` provides a camera content parameter for configuring the AR or virtual camera:
+On iOS, `RealityView`'s content is a `RealityViewCameraContent`; set its `camera` to choose the AR or virtual camera:
 
 ```swift
-RealityView { content, attachments in
-    // Load 3D content
+RealityView { content in
+    content.camera = .spatialTracking   // passthrough + tracking; .virtual renders content only
     if let model = try? await ModelEntity(named: "scene") {
         content.add(model)
     }
@@ -301,7 +304,9 @@ RealityView { content in
 }
 ```
 
-### Model3D (Simple Display)
+### Model3D (Simple Display, visionOS)
+
+`Model3D` is visionOS-only; on iOS, macOS, and tvOS use `RealityView`.
 
 ```swift
 // Simple 3D model display (no interaction)
@@ -385,7 +390,7 @@ let anchor = AnchorEntity(.face)
 let anchor = AnchorEntity(.body)
 ```
 
-### SpatialTrackingSession (iOS 18+)
+### SpatialTrackingSession
 
 ```swift
 let session = SpatialTrackingSession()
@@ -405,7 +410,7 @@ if let notSupported = result {
 
 - Anchor entities to detected surfaces rather than world positions for stability
 - Use plane classification (`.table`, `.floor`, `.wall`) to place content appropriately
-- Start with horizontal plane detection — it's the most reliable
+- Start with horizontal plane detection, then add other alignments if the design needs them. Without LiDAR, walls are usually slower to appear, because a blank wall gives ARKit little to track; with LiDAR, planes appear almost at once, even on white walls
 - Test on real devices; simulator AR is limited
 - Provide visual feedback during surface detection (coaching overlay)
 
@@ -413,9 +418,9 @@ if let notSupported = result {
 
 ## 7. Interaction
 
-### ManipulationComponent (visionOS 26+ only)
+### ManipulationComponent (visionOS only)
 
-`ManipulationComponent` is visionOS 26.0+ only — it is `@available(iOS, unavailable)` and `@available(macOS, unavailable)`. It has only `init()`; there is no `allowedModes` parameter and no `.translate/.rotate/.scale` mode enum.
+`ManipulationComponent` is visionOS-only — it is `@available(iOS, unavailable)` and `@available(macOS, unavailable)`. It has only `init()`; there is no `allowedModes` parameter and no `.translate/.rotate/.scale` mode enum.
 
 ```swift
 // Recommended: configure an entity for manipulation in one call (visionOS)
@@ -438,10 +443,10 @@ entity.components[ManipulationComponent.self] = manipulation
 entity.generateCollisionShapes(recursive: true)
 ```
 
-### InputTargetComponent (visionOS)
+### InputTargetComponent
 
 ```swift
-// Required for visionOS gesture input
+// Marks the entity as an input target for entity-targeted gestures
 entity.components[InputTargetComponent.self] = InputTargetComponent()
 entity.components[CollisionComponent.self] = CollisionComponent(
     shapes: [.generateBox(size: SIMD3(0.1, 0.1, 0.1))]
@@ -469,6 +474,7 @@ RealityView { content in
     DragGesture()
         .targetedToAnyEntity()
         .onChanged { value in
+            // location3D and convert(_:from:to:) are visionOS-only; on iOS/macOS use value.unproject(_:from:to:ontoPlane:)
             value.entity.position = value.convert(value.location3D,
                 from: .local, to: .scene)
         }
@@ -599,7 +605,7 @@ entity.components[CollisionComponent.self] = CollisionComponent(
     shapes: [.generateSphere(radius: 0.1)],
     filter: CollisionFilter(
         group: playerGroup,
-        mask: enemyGroup | bulletGroup
+        mask: [enemyGroup, bulletGroup]
     )
 )
 ```
@@ -607,11 +613,12 @@ entity.components[CollisionComponent.self] = CollisionComponent(
 ### Collision Events
 
 ```swift
-// Subscribe in RealityView make closure or System
-scene.subscribe(to: CollisionEvents.Began.self, on: playerEntity) { event in
+// Keep the Cancellable from scene.subscribe (see Event Handling). In a RealityView make
+// closure, content.subscribe returns an EventSubscription instead: store it and call cancel()
+subscriptions.append(scene.subscribe(to: CollisionEvents.Began.self, on: playerEntity) { event in
     let otherEntity = event.entityA == playerEntity ? event.entityB : event.entityA
     handleCollision(with: otherEntity)
-}
+})
 ```
 
 ### Applying Forces
@@ -697,11 +704,13 @@ entity.playAudio(backgroundMusic)
 
 ### Entity Count
 
-- **Under 100 entities**: No concerns
-- **100-1000 entities**: Monitor with RealityKit debugger
+Rules of thumb, not RealityKit limits; mesh complexity and per-entity work matter as much as the count. For scale, Apple's 2025 visionOS demo environment stays under 200 entities and usually under 100 draw calls a frame. Measure on the slowest device you support:
+
+- **Under 100 entities**: Rarely a concern
+- **100-1000 entities**: Profile, and check the hierarchy in the RealityKit debugger for entities you didn't expect
 - **1000+ entities**: Use instancing and LOD strategies
 
-### Instancing
+### Shared Resources and Instancing
 
 ```swift
 // Share mesh and material across many entities
@@ -715,7 +724,7 @@ for i in 0..<1000 {
 }
 ```
 
-RealityKit automatically batches entities with identical mesh and material resources.
+Sharing saves load time and memory, not draw calls: RealityKit issues a draw call for each mesh. To cut draw calls, merge nearby meshes that share a material. For many copies of one mesh, use one entity with `MeshInstancesComponent` (GPU instancing) instead of an entity per copy.
 
 ### Component Churn
 
@@ -779,8 +788,9 @@ let thermalToken = NotificationCenter.default.addObserver(of: ProcessInfo.self,
 
 Use Xcode's RealityKit debugger:
 - **Entity Inspector**: View entity hierarchy and components
-- **Statistics Overlay**: Entity count, draw calls, triangle count
 - **Physics Visualization**: Show collision shapes
+
+In an `ARView`, `debugOptions.insert(.showStatistics)` overlays frame rate, CPU time per frame, meshes, draw calls, triangles, vertices and memory. It doesn't show an entity count.
 
 ---
 
@@ -805,6 +815,8 @@ let service = try MultipeerConnectivityService(session: mcSession)
 // Entities with SynchronizationComponent auto-sync across peers
 ```
 
+`MultipeerConnectivityService` is unavailable on visionOS and tvOS, and the `MCSession` it requires is deprecated in the 27 SDKs ("Use Network Framework instead").
+
 ### Ownership
 
 - Only the **owner** of an entity can modify it
@@ -819,7 +831,7 @@ The 27 releases are a major RealityKit cycle. Full API detail lives in axiom-gra
 
 | Capability | Use for |
 |------------|---------|
-| Navigation mesh (`NavigationMeshResource` → `NavigationComponent` → `NavigationController`) | Player/NPC pathfinding with area costs and off-mesh connections |
+| Navigation mesh (`NavigationMeshResource` → `NavigationMeshComponent` → `NavigationComponent` → `NavigationController`) | Player/NPC pathfinding with area costs and off-mesh connections |
 | Level of detail (`LevelOfDetailComponent`) | Automatic mesh LOD by camera distance or screen area |
 | Soft shadows (`SpotLightComponent.Shadow.lightSize` + `quality`) | Area-light penumbras on spotlight shadows |
 | Projective textures, physical space lighting | Light patterns; lighting the real room (surroundings light is visionOS/macOS only) |
@@ -835,7 +847,7 @@ The 27 releases are a major RealityKit cycle. Full API detail lives in axiom-gra
 
 The last four reach RealityKit's *renderer* layer directly. They arrive through `import RealityKit` — the submodules that define them cannot be imported on their own.
 
-Reality Composer Pro 3 is the authoring companion for most of these (light baking, navmesh authoring, particle/character graphs that run at runtime via `ComputeGraphComponent`). For reading, editing, and exporting USD files in Swift, see the new USDKit framework — axiom-graphics (skills/usdkit.md).
+Reality Composer Pro 3 is the authoring companion for most of these (light baking, navmesh authoring, particle/character graphs that run at runtime via `ComputeGraphComponent`, which needs `import ComputeGraph` alongside `import RealityKit`). For reading, editing, and exporting USD files in Swift, see the new USDKit framework — axiom-graphics (skills/usdkit.md).
 
 ---
 
@@ -843,7 +855,7 @@ Reality Composer Pro 3 is the authoring companion for most of these (light bakin
 
 ### Anti-Pattern 1: UIKit-Style Thinking in ECS
 
-**Time cost**: Hours of frustration from fighting the architecture
+**Cost**: Behavior tied to one subclass can't be reused on another entity
 
 ```swift
 // BAD — subclassing Entity for behavior
@@ -855,6 +867,7 @@ class PlayerEntity: Entity {
 struct HealthComponent: Component { var hp: Int }
 struct DamageSystem: System {
     static let query = EntityQuery(where: .has(HealthComponent.self))
+    init(scene: RealityKit.Scene) {}
     func update(context: SceneUpdateContext) {
         // Process damage here
     }
@@ -863,13 +876,13 @@ struct DamageSystem: System {
 
 ### Anti-Pattern 2: Monolithic Entities
 
-**Time cost**: Untestable, inflexible architecture
+**Cost**: Untestable, inflexible architecture
 
 Don't put all game logic in one entity type. Split into components that can be mixed and matched.
 
 ### Anti-Pattern 3: Frame-Based Updates Without Systems
 
-**Time cost**: Missed frame updates, inconsistent behavior
+**Cost**: Missed frame updates, inconsistent behavior
 
 ```swift
 // BAD — timer-based updates
@@ -880,6 +893,7 @@ Timer.scheduledTimer(withTimeInterval: 1/60, repeats: true) { _ in
 // GOOD — System update
 struct MovementSystem: System {
     static let query = EntityQuery(where: .has(VelocityComponent.self))
+    init(scene: RealityKit.Scene) {}
     func update(context: SceneUpdateContext) {
         for entity in context.entities(matching: Self.query,
                                         updatingSystemWhen: .rendering) {
@@ -892,27 +906,29 @@ struct MovementSystem: System {
 
 ### Anti-Pattern 4: Not Generating Collision Shapes for Interactive Entities
 
-**Time cost**: 15-30 min debugging "why taps don't work"
+**Cost**: Taps do nothing, with no error
 
-Gestures require `CollisionComponent`. If an entity has `InputTargetComponent` (visionOS) or `ManipulationComponent` (visionOS) but no `CollisionComponent`, gestures will never fire.
+Gestures require `CollisionComponent`. If an entity has `InputTargetComponent` or `ManipulationComponent` (visionOS) but no `CollisionComponent`, gestures will never fire.
 
 ### Anti-Pattern 5: Storing Entity References in Systems
 
-**Time cost**: Crashes from stale references
+**Cost**: Updates that silently land on removed entities, which the stored reference also keeps alive
 
 ```swift
 // BAD — entity might be removed between frames
 struct BadSystem: System {
     var playerEntity: Entity?  // Stale reference risk
+    init(scene: RealityKit.Scene) {}
 
     func update(context: SceneUpdateContext) {
-        playerEntity?.position.x += 0.1  // May crash
+        playerEntity?.position.x += 0.1  // May no longer be in the scene
     }
 }
 
 // GOOD — query each frame
 struct GoodSystem: System {
     static let query = EntityQuery(where: .has(PlayerComponent.self))
+    init(scene: RealityKit.Scene) {}
 
     func update(context: SceneUpdateContext) {
         for entity in context.entities(matching: Self.query,
@@ -932,7 +948,7 @@ struct GoodSystem: System {
 - [ ] Components are value types (structs), not classes
 - [ ] Read-modify-write pattern used for component updates
 - [ ] Interactive entities have `CollisionComponent`
-- [ ] visionOS interactive entities have `InputTargetComponent`
+- [ ] Gesture-targeted entities have `InputTargetComponent`
 - [ ] Collision shapes are simple (box/sphere/capsule) where possible
 - [ ] No entity references stored across frames in Systems
 - [ ] Mesh and material resources shared across identical entities
@@ -963,7 +979,7 @@ struct GoodSystem: System {
 
 **Correct approach**: SceneKit is soft-deprecated. New features won't be added. Invest in RealityKit now — the ECS concepts transfer to other game engines (Unity, Unreal, Bevy) if needed.
 
-**Push-back template**: "SceneKit is in maintenance mode — no new features, only security patches. Every line of SceneKit we write is migration debt. RealityKit's concepts (Entity, Component, System) are industry-standard ECS."
+**Push-back template**: "SceneKit is in maintenance mode — no new features, only critical bug fixes. Every line of SceneKit we write is migration debt. RealityKit's concepts (Entity, Component, System) are industry-standard ECS."
 
 ### Scenario 3: "Make It Work Without Collision Shapes"
 
@@ -979,7 +995,7 @@ struct GoodSystem: System {
 
 ## Resources
 
-**WWDC**: 2019-603, 2019-605, 2021-10074, 2022-10074, 2023-10080, 2023-10081, 2024-10103, 2024-10153, 2026-279
+**WWDC**: 2019-603, 2019-605, 2021-10074, 2023-10080, 2023-10081, 2024-10103, 2024-10153, 2026-279
 
 **Docs**: /realitykit, /realitykit/entity, /realitykit/realityview, /realitykit/modelentity, /realitykit/anchorentity, /realitykit/component
 

@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/teable/skills/teable-assistant-ops` from https://github.com/teableio/agent-skills
-at commit ab2edbf77d3e18525dd7ba33bbf3a99eeafbc885 (2026-11-26), under the MIT licence.
+at commit c90d24ccfff86a685278b41eaf6f5b6f5cbc3ae6 (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026
 

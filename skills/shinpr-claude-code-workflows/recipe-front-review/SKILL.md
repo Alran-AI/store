@@ -1,6 +1,6 @@
 ---
 name: recipe-front-review
-description: Reviews completed frontend implementation for governing-source compliance, scope economy, repository quality, and security, then applies user-approved React corrections.
+description: Reviews completed frontend implementation for governing-source compliance, scope economy, repository quality, and security, then applies user-approved frontend corrections.
 disable-model-invocation: true
 ---
 
@@ -9,7 +9,7 @@ disable-model-invocation: true
 Execute Skill: llm-friendly-context before writing Agent prompts, handoffs, or generated artifacts.
 Execute Skill: subagents-orchestration-guide before making workflow decisions, invoking agents, or resolving findings.
 
-**Context**: Post-implementation quality assurance for React/TypeScript frontend
+**Context**: Post-implementation quality assurance for frontend
 
 ## Orchestrator Definition
 
@@ -112,11 +112,11 @@ Run this step only when the user routed at least one finding to `d`. When no `d`
    - `prompt`: "Review updated Design Doc at [path] for consistency and completeness. doc_type: DesignDoc. review_context: update."
    - Run the Review Resolution Gate through its correction re-review and convergence transitions, using technical-designer-frontend for rerouted corrections. Proceed only at its convergence condition.
 
-3. When more than one Design Doc exists under `docs/design/`, invoke design-sync:
+3. When more than one Design Doc exists under `docs/design/`, invoke design-sync once:
    - `subagent_type`: "dev-workflows-frontend:design-sync"
    - `description`: "Cross-DD consistency check"
    - `prompt`: "source_design: [updated DD path]"
-   - When `sync_status: CONFLICTS_FOUND`, apply the Review Resolution Gate and follow its bounded verifier handoff and convergence rules.
+   - When `sync_status: CONFLICTS_FOUND`, apply the Review Resolution Gate. Send only `apply` conflicts to the affected documents’ owners. Once those corrections are complete, continue directly to item 4.
 
 4. After Step 5 completes:
    - If the user selected `d` for all findings (no `c` routes) → skip Steps 6-7, proceed to Step 8 for re-validation
@@ -129,7 +129,6 @@ Invoke task-executor-frontend using Agent tool:
 - `description`: "Execute review fixes"
 - `direct_scope`: Apply the approved frontend corrections within the review scope and stated total size budget
 - `governing_sources`: The reviewed Design Doc, applicable UI Spec, and accepted requirement or ADR paths
-- `target_paths`: The implementation and test paths identified for the approved code-side routes
 - `observable_verification`: The focused UI behavior tests or observable contract checks named by the findings and governing sources pass
 - `correction_findings`: Complete reviewer finding objects verbatim, with only their orchestrator dispositions added
 
@@ -138,7 +137,7 @@ Invoke task-executor-frontend using Agent tool:
 Invoke quality-fixer-frontend using Agent tool:
 - `subagent_type`: "dev-workflows-frontend:quality-fixer-frontend"
 - `description`: "Quality gate check"
-- Copy Step 6 `direct_scope`, `governing_sources`, `observable_verification`, and `correction_findings` inputs unchanged.
+- Copy Step 6 `direct_scope`, `governing_sources`, and `observable_verification` inputs unchanged.
 - Pass Step 6 `mutationEvidence`.
 
 Route the quality-fixer-frontend result:

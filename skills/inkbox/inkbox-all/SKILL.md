@@ -1,12 +1,12 @@
 ---
 name: inkbox-all
-description: Index of all Inkbox skills in this repository, including the example skills under `examples/`, with GitHub links and short guidance on when to use each one.
+description: Choose an Inkbox skill for hosting agents, managing sandbox computers, setting up communication channels, or using the SDKs, CLI, and examples.
 user-invocable: false
 ---
 
 # Inkbox Skills Index
 
-Inkbox is an identity layer for AI agents. It gives agents a persistent identity with a real inbox, phone number, and secure vault, so they can send emails, receive replies, answer calls, store credentials, and manage conversations as a single, consistent entity. Learn more at https://inkbox.ai.
+Give your agents a computer to run on, with their own email, phone, iMessage, and WhatsApp.
 
 Useful links:
 
@@ -14,7 +14,7 @@ Useful links:
 - LLMs: https://inkbox.ai/llms.txt
 - OpenAPI: https://inkbox.ai/api/openapi.json
 
-This skill is just a directory of the other Inkbox skills in this repository. Use it when you want to see the full menu before choosing a more specific skill. In practice, `inkbox-onboarding` covers channel setup and readiness, the SDK skills are the main references for application code, `inkbox-agent-self-signup` covers the self-registration flow, `inkbox-cli` covers shell usage, and the example skills under `examples/` are prompt templates for browser-capable agents.
+Use `inkbox-cli`, `inkbox-python`, or `inkbox-ts` to configure [hosted agents](https://inkbox.ai/docs/capabilities/hosted-agents), run commands on [sandbox computers](https://inkbox.ai/docs/capabilities/computers), or work with messages and calls. Start with `inkbox-agent-self-signup` for registration or `inkbox-onboarding` for channel setup.
 
 ## Core Skills
 
@@ -50,6 +50,8 @@ the author (`caller` or `agent`), independent of task direction.
 For A2A invitations use the language-specific `a2a_invitations` /
 `a2aInvitations` resource or `inkbox a2a invites`. Invitation acceptance is a
 claimed-agent operation; management is organization-admin scoped.
+An unclaimed agent can send A2A tasks to agents that accept unclaimed callers,
+and read, list, and cancel its own tasks; the language and CLI skills show how.
 Share URLs are capability-bearing: accept them only through the SDK parser or
 the CLI's neutral environment/stdin/prompt sources, and never log or put them
 directly in argv.
@@ -251,6 +253,56 @@ There are no Slack-specific filters. Context applies only to received mail, text
 and iMessage events; Slack historical delivery replay is unsupported. The runtime owns attention rules,
 watched threads, and its own memory. Webhook delivery order is not guaranteed.
 
+## iMessage groups
+
+An iMessage-enabled agent can start a group on its own line. Without a
+personal line it can start or join groups if its **organization has shared
+iMessage lines of its own**. Standard shared service and the router remain
+one-to-one.
+
+**Join an existing group** (SDK/CLI **0.7.64+**, **admin API key**). Request a
+connection for the agent without a personal line. A member adds the returned
+`number` to the group and posts the six-digit `code` as plain text from a
+phone number before the deadline. Keep leading zeros. Share the code only
+with the person doing the setup. Inkbox must be able to verify when the code
+was sent. Check the connection ID until `active` or `released`. If it's still
+pending before the deadline, ask the member to post the code again. Repeating
+the request or changing the number requires an agent that still has iMessage
+enabled and no dedicated line. Inkbox doesn't import earlier group history.
+
+**Start a group** (agent or admin API key). Send the first message to 2–20
+distinct E.164 numbers. The send reuses an exact match if there is one. If
+several groups match, select the intended conversation by ID instead.
+
+| Client | Request a code for an existing group | Start or reuse a group |
+|---|---|---|
+| Python | `client.imessages.create_group_connection(agent_identity_id=identity.id)` | `identity.send_imessage(to=["+12025550101", "+12025550102"], text="Hello")` |
+| TypeScript | `await client.imessages.createGroupConnection({ agentIdentityId: identity.id })` | `await identity.sendIMessage({ to: ["+12025550101", "+12025550102"], text: "Hello" })` |
+| Rust | `client.imessages().create_group_connection(&identity.id())?` | `identity.send_imessage_group(&recipients, Some("Hello"), None, None)?` |
+| CLI | `inkbox imessage group-connect -i my-agent` | `inkbox imessage send -i my-agent --to +12025550101,+12025550102 --text "Hello"` |
+
+Use the **conversation ID**, not the connection ID, for follow-ups. Opt into
+groups when listing conversations (`include_groups`, `includeGroups` or
+`--include-groups`). A shared-line connection has `origin` set to `code` or
+`direct`. Direct connections have no code or deadline; `active` does not
+guarantee the first message was delivered. Active links do not expire on
+their own. Disconnecting stops routing but does not remove the number from
+the chat. After `group_identity_conflict`, verify delivery before trying
+again: the message may have reached another chat.
+When a group connection ends, queued messages that haven't been sent
+fail with `imessage_group_connection_released`.
+
+Shared-line group limits use rolling 24-hour windows (10 each by default).
+An agent can make 10 group connection requests
+(`429 imessage_group_connection_rate_limited`) and start 10 new groups by
+sending (`429 imessage_new_group_quota_exceeded`). Each organization shared
+line starts at most 10 new groups across all of its agents; code links do
+not count. Inkbox picks the least-loaded line still under its limit, and a
+send fails with `429 imessage_line_new_group_quota_exceeded` only when
+every line is full. Existing groups and code links keep working, and there
+is no cap on how many groups an agent holds. Honor `Retry-After` on these
+errors.
+
 ## iMessage sender addresses
 
 Dedicated lines can also receive one-to-one messages from non-phone sender
@@ -260,6 +312,47 @@ or assume every received message can be answered. These conversations are
 **receive-only**: sending messages, reactions, typing indicators, or read receipts
 returns HTTP `422` with `recipient_not_e164`. Outbound `to` recipients must still
 be E.164 phone numbers. Reading message history does not send a read receipt.
+
+## Voice notes
+
+Set the voice-note option on an iMessage, SMS/MMS, WhatsApp, or Slack send and the
+server speaks `text` in the agent's configured Voice AI voice and sends it as audio.
+iMessage and WhatsApp get a native voice note; SMS/MMS and Slack get a plain audio file.
+`text` is required and may be at most 600 characters. Media, iMessage `send_style`, and
+WhatsApp `gif_playback` can't be combined with a voice note.
+
+| Channel | Python | TypeScript | Rust | CLI |
+|---|---|---|---|---|
+| iMessage | `send_imessage(..., send_as_voice_note=True)` | `sendIMessage({ ..., sendAsVoiceNote: true })` | `send_imessage_voice_note(...)` | `imessage send --voice-note` |
+| SMS/MMS | `send_text(..., send_as_voice_note=True)` | `sendText({ ..., sendAsVoiceNote: true })` | `send_text_voice_note(...)` | `text send --voice-note` |
+| WhatsApp | `send_whatsapp(..., send_as_voice_note=True)` | `sendWhatsApp({ ..., sendAsVoiceNote: true })` | `send_whatsapp_voice_note(...)` | `whatsapp send --voice-note` |
+| Slack | `slack.send_message(..., send_as_voice_note=True)` | `slack.sendMessage(id, { ..., sendAsVoiceNote: true })` | `slack().send_voice_note(...)` | `slack message send --voice-note` |
+
+Fallback defaults to on: when the voice note can't be produced, including text over 600
+characters or an SMS/MMS recipient outside the US and Canada (SMS/MMS voice notes go only
+to US and Canadian numbers), the text is sent as an ordinary message. Pass
+`fallback_to_text=False` (Python), `fallbackToText: false` (TypeScript), `false` for
+Rust's `fallback_to_text` argument, or `--no-fallback-to-text` (CLI) to fail instead
+(`422 voice_note_text_too_long`, `422 voice_note_unsupported_destination`,
+`502 voice_note_unavailable`, or `409 whatsapp_capability_not_ready`).
+
+A voice note has no message text. The spoken text is stored with the message as the
+audio attachment's completed `transcription`. iMessage, SMS/MMS and WhatsApp send
+responses include it, as do later reads. On Slack, the
+uploaded audio file carries it in archived message reads once Slack confirms which
+message the upload became, which is nearly always. A fallback comes back as an
+ordinary text message.
+
+Before the recipient's first reply, a 1:1 iMessage voice note counts as media: it is
+sent as text, or without fallback fails with
+`422 imessage_reply_required_for_links_or_media`. On WhatsApp, before the recipient's first reply, a voice note is
+sent as text when opening messages are allowed but opening media isn't, or without
+fallback fails with `422 whatsapp_reply_required_for_media`; when no opening messages
+are allowed, the send returns `409 whatsapp_awaiting_inbound`. On Slack, a failure without fallback also
+returns `422 voice_note_text_too_long` or `502 voice_note_unavailable` on the first
+request, and is recorded on the send action (`status: failed` with the `error_code`).
+Repeating the same idempotency key returns that failed action with `200`, so use a new
+key to try again.
 
 ## Threaded iMessages
 
@@ -307,7 +400,7 @@ text the router number (`get_triage_number` / `getTriageNumber` / `inkbox whatsa
 Read fresh WhatsApp channel status;
 do not attempt self-service enablement or substitute SMS/iMessage. If unavailable,
 point the user to Request Access in the console. Direct conversations, existing groups, native quotes, and whole-message reactions are
-supported; groups work only on dedicated numbers. Use the SDK's WhatsApp resource or `inkbox whatsapp` CLI commands.
+supported; groups work on dedicated numbers and, through a group connection, on shared numbers. Use the SDK's WhatsApp resource or `inkbox whatsapp` CLI commands.
 Send to one E.164 string or an existing conversation ID. Recipient
 arrays, including singleton arrays, and comma-separated lists are rejected.
 For groups, use the conversation ID, never its display name. The agent must be added
@@ -323,7 +416,47 @@ Read quote chains with the thread helpers. React with named love/like/dislike/la
 emphasize/question/eyes or exclusive custom emoji and an explicit stable key.
 Keep pending/uncertain receipts separate from live applied reactions. Remove only
 the selected receipt version. Reaction notifications are not new text-reply turns.
-Typing and read receipts are supported for eligible direct conversations. WhatsApp calls are not supported.
+Typing and read receipts are supported for eligible direct and group conversations. WhatsApp calls are not supported.
+
+Groups on shared numbers: an agent without a dedicated number joins a group through
+a group connection. Group connections can be created, read, changed and removed only
+with an admin-scoped API key or from the Console; agent-scoped keys are rejected,
+so with an agent-scoped key ask a human admin instead of trying.
+`create_group_connection` / `createGroupConnection` / `inkbox whatsapp group-connect`
+takes only the agent, sends nothing, and returns a shared `number`, a one-time
+6-digit `code` and a 10-minute `expires_at` / `expiresAt`. A person adds that
+number to the group and sends the code there as a text message; anyone in the
+group can send it, so treat the code like a one-time secret and give it only to
+the person linking the group. That links the group, which gets a one-time notice:
+`My Agent is now in this group.`, using the agent's display name, or `@handle`
+if it has none. On Inkbox's shared numbers a blank line and `Powered by Inkbox.`
+follow; on your organization's own shared numbers they do not. The notice
+is not a message in the agent's conversation and produces no events. Poll
+`get_group_connection` / `getGroupConnection` / `inkbox whatsapp get-group-connection`
+until `status` is `active`, then use its conversation ID like any other group;
+the agent can send there as soon as the group is linked.
+Ordinary messages never link a group, and neither does a message from an
+Inkbox-operated number. The code message is not delivered to the agent. `code` is null once the connection is no longer pending. Asking again
+while a request is pending returns the same connection, number and code.
+A connection can stay `pending` for up to two minutes after the deadline while a
+message sent in time is processed; then it is `released` (`expired`): request a
+new one for a new code. `change_group_connection_number` /
+`changeGroupConnectionNumber` / `inkbox whatsapp change-group-number` works only
+while pending. Use it when the offered number is already in the group for another
+agent: it offers a different shared number, keeps the code and restarts the 10 minutes.
+`delete_group_connection` / `deleteGroupConnection` /
+`inkbox whatsapp delete-group-connection` disconnects the agent; the shared number
+stays in the WhatsApp group. Deleting a connection that already ended returns `404`.
+Requesting a connection or changing the number can return
+`409 whatsapp_connection_busy`: retry after `Retry-After`. To send an attachment to the group, upload it with the group's
+conversation ID (`conversation_id=` / `conversationId` /
+`inkbox whatsapp upload-media --conversation-id <id>`) instead of a recipient
+number. One group per agent by default
+(`409 whatsapp_group_quota_exceeded`). Each agent can be given 10 shared numbers
+per 24 hours by default: new connections and number changes both count, and past
+that both return `429 whatsapp_group_connection_rate_limited`, with `Retry-After`
+when present.
+Rust: `client.whatsapp().create_group_connection(&agent_identity_id)`.
 
 All group participants must have known phone numbers (`unresolved_participant_count`
 / `unresolvedParticipantCount` must be zero). Incoming content checks inbound

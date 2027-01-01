@@ -13,7 +13,7 @@ Use when:
 - Handling accessibility with symbol animations (Reduce Motion)
 
 #### Related Skills
-- Use `axiom-design (skills/sf-symbols-ref.md)` for complete API reference with all modifiers, UIKit equivalents, and platform availability matrix
+- Use `axiom-design (skills/sf-symbols-ref.md)` for complete API reference with all modifiers, UIKit equivalents, and effect categories
 - Use `axiom-swiftui` (animation reference) for general SwiftUI animation (not symbol-specific)
 - Use `axiom-design (skills/hig-ref.md)` for broader icon design guidelines
 
@@ -26,7 +26,7 @@ Use when:
 > The skill covers effect selection: Bounce for tap feedback, Breathe/Pulse for in-progress, Replace with content transition for completion
 
 #### 3. "I'm trying to use the new Draw animations from SF Symbols 7 but the effect isn't playing."
-> The skill covers Draw On/Off implementation, playback modes, iOS 26 requirements, and common troubleshooting
+> The skill covers Draw On/Off implementation, playback modes, and common troubleshooting
 
 #### 4. "How do I create a custom symbol that supports all rendering modes and the new Draw animation?"
 > The skill covers custom symbol authoring workflow, template layers, Draw annotation with guide points
@@ -43,15 +43,16 @@ SF Symbols support 4 rendering modes. The right choice depends on your design in
 Need depth from ONE color?           → Hierarchical
 Need specific colors per layer?      → Palette
 Want Apple's curated colors?         → Multicolor
-Just need a tinted icon?             → Monochrome (default)
+Just need a tinted icon?             → Monochrome
 ```
 
 ### Monochrome
 
-The default mode. Every layer renders in the same color (your `foregroundStyle`).
+Every layer renders in the same color (your `foregroundStyle`). With no mode set, the system picks one automatically from the image and foreground style, so set it explicitly when you need it.
 
 ```swift
 Image(systemName: "cloud.rain.fill")
+    .symbolRenderingMode(.monochrome)
     .foregroundStyle(.blue)
 // All layers are blue
 ```
@@ -69,7 +70,7 @@ Image(systemName: "cloud.rain.fill")
 // Cloud is full blue, rain drops are lighter blue
 ```
 
-**When to use**: When you want visual depth but still want the icon to feel cohesive with a single hue. Most common choice for polished UI.
+**When to use**: When you want visual depth but still want the icon to feel cohesive with a single hue. A good first choice for polished UI with one tint color.
 
 ### Palette
 
@@ -102,8 +103,8 @@ Image(systemName: "cloud.rain.fill")
 
 | Mistake | Impact | Fix |
 |---------|--------|-----|
-| Using `.foregroundColor()` with Multicolor | Overrides Apple's colors | Remove foreground color modifier |
-| Setting Palette with only 1 color | Looks like Monochrome | Provide colors for each layer |
+| Using `.foregroundColor()` with Multicolor | Colors only layers with no fixed color of their own; in many symbols nothing changes | Use Palette to choose the colors |
+| Setting Palette with only 1 color | Every layer gets that color, so it looks like Monochrome | Provide colors for each layer |
 | Assuming all symbols support Multicolor | Fallback to Monochrome | Check first — scriptable, see below |
 | Using Hierarchical when layers need distinct meanings | Colors don't carry semantic intent | Use Palette instead |
 
@@ -122,7 +123,7 @@ Binary discovery, the exit-0-on-no-match trap, deployment-target filtering, and 
 
 ## Part 2: Symbol Effects System
 
-Symbol effects bring SF Symbols to life with motion. Every effect falls into one of four behavioral categories.
+Symbol effects bring SF Symbols to life with motion. Symbol effects support four behaviors, and most effects support more than one.
 
 ### Effect Categories
 
@@ -137,14 +138,14 @@ Symbol effects bring SF Symbols to life with motion. Every effect falls into one
 
 ```
 User tapped something               → Bounce (discrete)
-Something changed, draw attention    → Wiggle (discrete, iOS 18+)
+Something changed, draw attention    → Wiggle (discrete)
 Ongoing process/loading              → Pulse, Breathe, or Variable Color (indefinite)
-Rotation indicates progress          → Rotate (indefinite, iOS 18+)
+Rotation indicates progress          → Rotate (indefinite)
 Show/hide symbol                     → Appear/Disappear (transition)
 Swap between two symbols             → Replace (content transition)
-Symbol enters with hand-drawn style  → Draw On (iOS 26+)
-Symbol exits with hand-drawn style   → Draw Off (iOS 26+)
-Progress indicator along path        → Variable Draw (iOS 26+)
+Symbol enters with hand-drawn style  → Draw On
+Symbol exits with hand-drawn style   → Draw Off
+Progress indicator along path        → Variable Draw
 Scale up/down for emphasis           → Scale (indefinite)
 ```
 
@@ -154,7 +155,7 @@ Fire once when a value changes. The symbol performs the animation and returns to
 
 #### Bounce
 
-The most common discrete effect. A brief, springy animation.
+A discrete effect: one brief, springy animation.
 
 ```swift
 @State private var downloadCount = 0
@@ -167,7 +168,7 @@ The animation triggers each time `downloadCount` changes.
 
 **Directional options**: `.bounce.up`, `.bounce.down`
 
-#### Wiggle (iOS 18+)
+#### Wiggle
 
 A horizontal shake that draws attention to the symbol.
 
@@ -180,7 +181,7 @@ Image(systemName: "bell.fill")
 
 `.forward` and `.backward` respect reading direction — use these for RTL support.
 
-#### Rotate (as Discrete, iOS 18+)
+#### Rotate (as Discrete)
 
 A single rotation when triggered by value change.
 
@@ -226,11 +227,11 @@ Image(systemName: "wifi")
 Scales the symbol up or down.
 
 ```swift
-Image(systemName: "mic.fill")
+Image(systemName: "microphone.fill")
     .symbolEffect(.scale.up, isActive: isRecording)
 ```
 
-#### Breathe (iOS 18+)
+#### Breathe
 
 A smooth, rhythmic scale animation — like the symbol is breathing.
 
@@ -241,7 +242,7 @@ Image(systemName: "heart.fill")
 
 **Variants**: `.breathe.plain` (scale only), `.breathe.pulse` (scale + opacity)
 
-#### Rotate (as Indefinite, iOS 18+)
+#### Rotate (as Indefinite)
 
 Continuous rotation for processing indicators.
 
@@ -282,13 +283,13 @@ if showSymbol {
 }
 ```
 
-**Available transitions**: `.appear`, `.disappear`
+**Available transitions**: `.appear`, `.disappear`, `.drawOn`, `.drawOff`
 
 **Variants**: `.appear.up`, `.appear.down`, `.disappear.up`, `.disappear.down`
 
 ### Content Transitions
 
-Used to animate from one symbol to another. Applied to the container, not the symbol.
+Used to animate from one symbol to another.
 
 ```swift
 @State private var isFavorite = false
@@ -302,13 +303,13 @@ Button {
 ```
 
 **Replace variants**:
-- `.replace.downUp` — old symbol moves down, new moves up
-- `.replace.upUp` — both move up
-- `.replace.offUp` — old fades off, new moves up
+- `.replace.downUp` — old symbol scales down as it leaves, new one scales up
+- `.replace.upUp` — old symbol scales up as it leaves, new one scales up
+- `.replace.offUp` — old symbol is removed with no animation, new one scales up
 
 #### Magic Replace
 
-When two symbols share a common structure (like `star` and `star.fill`, or `pause.fill` and `play.fill`), Replace automatically performs a **Magic Replace** — morphing shared elements while transitioning differing parts. Magic Replace is the default behavior for `.replace` in iOS 18+. For explicit control:
+When two symbols are related (a symbol and its slashed or badged variant, like `bell` and `bell.slash`, or two symbols that share an enclosure), Replace automatically performs a **Magic Replace** — morphing shared elements while transitioning differing parts. Magic Replace is the default behavior for `.replace`; if Magic Replace can't be used between two symbols, you get a standard Replace. For explicit control:
 
 ```swift
 // Explicit Magic Replace with fallback
@@ -317,7 +318,7 @@ When two symbols share a common structure (like `star` and `star.fill`, or `paus
 
 ---
 
-## Part 3: SF Symbols 7 — Draw Animations (iOS 26+)
+## Part 3: SF Symbols 7 — Draw Animations
 
 Draw animations simulate the natural flow of drawing a symbol with a pen. This is the signature new feature in SF Symbols 7.
 
@@ -377,14 +378,14 @@ Variable Draw uses `SymbolVariableValueMode.draw` to partially draw a symbol's s
 
 ```swift
 Image(systemName: "thermometer.high", variableValue: temperature)
-    .symbolVariableValueMode(.draw) // iOS 26+
+    .symbolVariableValueMode(.draw)
 ```
 
 Compare with traditional Variable Color (which sets opacity per layer):
 
 ```swift
 Image(systemName: "wifi", variableValue: signalStrength)
-    .symbolVariableValueMode(.color) // iOS 17+ (default behavior)
+    .symbolVariableValueMode(.color)
 ```
 
 **Constraint**: A symbol can support both Variable Color and Variable Draw, but only one mode can be active at render time. Setting an unsupported mode has no visible effect.
@@ -395,7 +396,7 @@ SF Symbols 7 introduces `SymbolColorRenderingMode` for gradient fills generated 
 
 ```swift
 Image(systemName: "star.fill")
-    .symbolColorRenderingMode(.gradient) // iOS 26+
+    .symbolColorRenderingMode(.gradient)
     .foregroundStyle(.red)
 ```
 
@@ -427,11 +428,11 @@ To enable Draw animations on custom symbols, annotate paths in the SF Symbols ap
    - **End point** (closed circle): Where drawing ends
    - **Corner point** (diamond): Sharp direction changes
    - **Bidirectional point**: Enables center-outward drawing
-   - **Attachment point**: Connects non-drawing decorative elements
+   - **Attachment**: Drag a decorative path (an arrowhead) onto a guide point so it travels with the drawing
 4. **Minimum**: Two guide points per path (start and end)
 5. **Test** using the Preview panel in SF Symbols app
 
-**Option-drag** guide points for precise placement. Use context menus to configure direction and end caps.
+Annotate the Regular weight first (the only one where you can add points), then check Ultralight and Black. Hold **Option** and drag to move one side of a guide point without the other. Use a point's context menu to make it a corner or an end.
 
 ---
 
@@ -441,7 +442,7 @@ To enable Draw animations on custom symbols, annotate paths in the SF Symbols ap
 
 | Pattern | Problem | Fix |
 |---------|---------|-----|
-| Palette with 1 color | Equivalent to Monochrome, wasted API call | Use Monochrome or provide multiple colors |
+| Palette with 1 color | Every layer gets that color, so it looks like Monochrome | Use Hierarchical, or provide a color per layer |
 | Multicolor for branded icons | Can't customize Apple's fixed colors | Use Palette with brand colors |
 | Hardcoded `.foregroundColor(.blue)` | Ignores Dark Mode, Dynamic Type, accessibility | Use `.foregroundStyle()` with semantic colors |
 | Hierarchical for status indicators | Layers don't carry distinct meaning | Use Palette with semantic colors |
@@ -454,29 +455,6 @@ To enable Draw animations on custom symbols, annotate paths in the SF Symbols ap
 | Pulse for tap feedback | Too subtle for confirming action | Use Bounce |
 | Continuous Rotate for non-mechanical symbols | Looks unnatural for organic shapes | Use Breathe for organic symbols |
 | Draw On for transient state changes | Too dramatic for frequent toggles | Use Replace or Scale |
-
-### Missing iOS Version Checks
-
-```swift
-// ❌ Crashes on iOS 17
-Image(systemName: "bell")
-    .symbolEffect(.wiggle, value: count) // Wiggle requires iOS 18+
-
-// ✅ Safe version check
-Image(systemName: "bell")
-    .modifier(BellEffectModifier(count: count))
-
-struct BellEffectModifier: ViewModifier {
-    let count: Int
-    func body(content: Content) -> some View {
-        if #available(iOS 18, *) {
-            content.symbolEffect(.wiggle, value: count)
-        } else {
-            content.symbolEffect(.bounce, value: count)
-        }
-    }
-}
-```
 
 ### Ignoring Reduce Motion
 
@@ -520,11 +498,10 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 
 **Symptom**: `.symbolEffect()` modifier applied but no animation visible.
 
-1. **Check iOS version** — Bounce/Pulse/Scale require iOS 17+, Wiggle/Rotate/Breathe require iOS 18+, Draw requires iOS 26+
-2. **Check Reduce Motion** — Settings > Accessibility > Motion > Reduce Motion. If on, most effects are suppressed
-3. **Check trigger type** — Discrete effects need `value:` that changes. Indefinite effects need `isActive: true`. Transition effects need the view to actually enter/leave the hierarchy
-4. **Check symbol compatibility** — Not all symbols support all effects. Open the SF Symbols app, select the symbol, and check the Animation inspector
-5. **Check for conflicting effects** — Multiple `.symbolEffect()` modifiers on the same view can conflict. Use a single effect or combine with options
+1. **Check Reduce Motion** — Settings > Accessibility > Motion > Reduce Motion. If on, most effects are suppressed
+2. **Check trigger type** — Discrete effects need `value:` that changes. Indefinite effects need `isActive: true`. Transition effects need the view to actually enter/leave the hierarchy
+3. **Check symbol compatibility** — Not all symbols support all effects. Open the SF Symbols app, select the symbol, and check the Animation inspector
+4. **Check for conflicting effects** — Multiple `.symbolEffect()` modifiers on the same view can conflict. Use a single effect or combine with options
 
 ### Wrong Colors in Rendering Mode
 
@@ -533,13 +510,13 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 1. **Check rendering mode** — If you set `.foregroundStyle` but see only one color, you may need `.symbolRenderingMode(.palette)` or `.hierarchical`
 2. **Check `.tint` vs `.foregroundStyle`** — In UIKit, `tintColor` affects Monochrome and Hierarchical. For Palette, use `UIImage.SymbolConfiguration(paletteColors:)`
 3. **Check Multicolor support** — Not all symbols have Multicolor variants. Unsupported symbols fall back to Monochrome. Confirm without the GUI: `sfsymbols search --match-style exactName --json <name>` lists the supported modes as its `availability` keys
-4. **Check environment** — `.foregroundStyle` from a parent view may override your rendering mode. Apply `.symbolRenderingMode()` directly on the Image
+4. **Check environment** — With no rendering mode set, a `.foregroundStyle` with two or more styles, even on a parent view, gives the Palette look. Set `.symbolRenderingMode()`; a parent's `.foregroundStyle` never overrides it
 
 ### Custom Symbol Weight Mismatch
 
 **Symptom**: Custom symbol looks too thin or too thick next to text or other symbols.
 
-1. **Check template weight** — Custom symbols need weight variants matching the 9 SF Pro weights. Exporting from the SF Symbols app handles this; so does `sfsymbols export <name> --format svg --weight <name>` from the command line
+1. **Check template weight** — Custom symbols need the three template weights (Ultralight, Regular, Black); the system interpolates the other six of the 9 SF Pro weights. Start from a template exported by the SF Symbols app, or by `sfsymbols export <name> --format svg --output <name>.svg` from the command line
 2. **Check `.font()` alignment** — The symbol's weight follows the applied font weight. If using `.font(.title)`, ensure your custom symbol has appropriate weight variants
 3. **Check scale** — `.imageScale(.small/.medium/.large)` affects overall size. Use `.font()` for weight matching
 
@@ -549,7 +526,7 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 
 1. **Check guide points** — Custom symbols need Draw annotation with at least 2 guide points per path (start + end)
 2. **Check SF Symbols app version** — Draw annotation requires SF Symbols 7+
-3. **Check path structure** — Guide points must be placed on stroked paths, not fills. Convert fills to strokes where draw animation is desired
+3. **Check guide point order across weights** — Symbols are outlined shapes, not strokes, so Draw follows the guide points rather than a stroke. The system interpolates guide points from Regular to Ultralight and Black, so associated guide points must be in the same order in all three
 4. **Check layer structure** — Each annotatable layer needs its own guide points
 
 ---
@@ -562,9 +539,9 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 
 **Why this matters**: Static PNGs don't adapt to Dynamic Type, Bold Text, Dark Mode, or accessibility settings. They also don't support symbol effects.
 
-**Professional response**: "SF Symbols scale with text, support 9 weights, adapt to Dark Mode and Bold Text automatically, and enable animations without custom code. A PNG requires @1x/@2x/@3x variants, manual Dark Mode handling, manual Dynamic Type scaling, and custom animation code. The 10 minutes to find the right SF Symbol saves hours of asset management."
+**Professional response**: "SF Symbols scale with text, support 9 weights, adapt to Dark Mode and Bold Text automatically, and enable animations without custom code. A PNG requires @1x/@2x/@3x variants, manual Dark Mode handling, manual Dynamic Type scaling, and custom animation code. Finding the right SF Symbol once replaces all of that."
 
-**Time cost of skipping**: 2-4 hours managing assets + ongoing maintenance vs 10 minutes finding the right symbol.
+**Cost of skipping**: a set of image variants to manage and update for every icon.
 
 ### Scenario 2: "We'll add animations later"
 
@@ -591,7 +568,3 @@ Image(systemName: isFavorite ? "star.fill" : "star")
 **Docs**: /symbols, /symbols/symboleffect, /symbols/symbolrenderingmode, /swiftui/image/symboleffect(_:options:value:), /swiftui/image/symbolrenderingmode(_:)
 
 **Skills**: axiom-design (skills/sf-symbols-ref.md), axiom-design (skills/hig-ref.md), axiom-swiftui
-
----
-
-**Version** iOS 17+ (effects), iOS 18+ (Wiggle/Rotate/Breathe), iOS 26+ (Draw On/Off, Variable Draw, Gradients)

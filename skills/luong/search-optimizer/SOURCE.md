@@ -1,7 +1,7 @@
 # Source
 
-Unmodified copy of `extras/search-optimizer` from https://github.com/luongnv89/skills
-at commit c74c78a16d2581f5186d2aba66e9e72cb4456f6d (2026-11-18), under the MIT licence.
+Unmodified copy of `skills/search-optimizer` from https://github.com/luongnv89/skills
+at commit e7f6ebde04a6abb25c7cc949893e65d22813c8c7 (2026-12-25), under the MIT licence.
 
 Copyright (c) 2025 luongnv89
 

@@ -31,7 +31,7 @@ Grep for:
   - `class\s+\w+\s*:\s*SKScene` — every SKScene subclass
   - `class\s+\w+\s*:\s*SKNode` — custom SKNode subclasses (often own touch handling)
   - `class\s+\w+\s*:\s*SKSpriteNode` — custom sprite subclasses
-  - `SKView\(` or `.modelContainer\(SKView` or `SpriteView\(` — host integration (UIKit/SwiftUI)
+  - `SKView\(` or `as[!?] SKView` or `SpriteView\(` — host integration (UIKit/SwiftUI)
 ```
 
 ### Step 2: Identify Physics Configuration
@@ -51,10 +51,10 @@ Grep for:
 ```
 Grep for:
   - `addChild\(`, `removeFromParent\(`, `removeAllChildren\(` — node lifecycle balance
-  - `SKAction\.run`, `SKAction\.customAction` — closure-capturing actions
+  - `SKAction\.run`, `(^|[^\w)\]?!])\.run\s*[({]`, `\.customAction\(` — closure-capturing actions (the second pattern catches the inferred .run { } and .run(method) inside .sequence([...]) without matching MainActor.run { })
   - `\.repeatForever\(`, `\.repeat\(` — long-lived actions (need withKey)
-  - `run\(.*withKey:` — keyed actions (cancellable)
-  - `update\(_:`, `didEvaluateActions`, `didSimulatePhysics`, `didFinishUpdate` — game-loop hooks
+  - `withKey:` — keyed actions (cancellable; the key often sits on a later line than the run call)
+  - `func update\(_ `, `didEvaluateActions`, `didSimulatePhysics`, `didFinishUpdate` — game-loop hooks
   - `func touchesBegan`, `func touchesMoved`, `func touchesEnded` — input surface
   - `isUserInteractionEnabled` — input enable on non-scene nodes
 ```
@@ -64,6 +64,8 @@ Grep for:
 ```
 Grep for:
   - `SKTextureAtlas\(`, `\.atlas` — atlas usage
+Glob: **/*.spriteatlas/Contents.json, **/*.atlas/* — sprite atlases in asset catalogs and `.atlas` folders, which a Grep over Swift files cannot see
+Grep for:
   - `SKShapeNode\(` — shape nodes (gameplay or debug?)
   - `imageNamed:` or `SKTexture\(imageNamed:` — texture loading sites
   - `showsFPS`, `showsNodeCount`, `showsDrawCount`, `showsPhysics`, `showsFields` — debug overlays
@@ -105,19 +107,19 @@ Run all 8 detection patterns. For every grep match, use Read to verify the surro
 - `categoryBitMask` — verify set to explicit named values
 - `contactTestBitMask` — verify exists for bodies needing contact detection
 - `collisionBitMask` — verify not left as default 0xFFFFFFFF
-- `0xFFFFFFFF`, `4294967295` — explicit "everything" mask
+- `(?i)0xffff_?ffff`, `4294967295`, `UInt32\.max`, `BitMask\s*=\s*\.max` — explicit "everything" mask
 - `1 <<` outside a PhysicsCategory definition — magic-number bitmasks
 **Verify**: Read matching files; check for a `PhysicsCategory` struct/enum that names each bitmask.
 **Fix**: Define a `PhysicsCategory` struct with explicit named bitmasks; assign to `categoryBitMask`, `contactTestBitMask`, and `collisionBitMask` on every body.
 
 ### Pattern 2: Draw Call Waste (HIGH/MEDIUM)
 
-**Issue**: `SKShapeNode` for gameplay sprites, missing texture atlases, many separate `imageNamed:` calls.
-**Impact**: Each `SKShapeNode` is its own draw call; 50+ draw calls causes frame drops on older hardware.
+**Issue**: `SKShapeNode` for gameplay sprites, gameplay textures outside any texture atlas.
+**Impact**: Each `SKShapeNode` costs one to four draw calls and can't be batched, so draw calls grow with every shape on screen; more than about 50 in a frame is a batching problem (rule of thumb).
 **Search**:
 - `SKShapeNode\(` — check whether used for gameplay (not just debug)
-- `SKTextureAtlas`, `\.atlas` — should exist for games with many sprites
-- Multiple distinct `imageNamed:` calls in the same scene — should use atlas
+- `SKTextureAtlas`, `\.atlas`, plus the Step 4 atlas Glob (`.spriteatlas`, `.atlas` folders) — should exist for games with many sprites
+- Multiple distinct `imageNamed:` calls in the same scene — a problem only when the atlas Glob and Grep find no atlas holding those images, because imageNamed: loads from a texture atlas automatically when one has the image
 **Verify**: Read matching files; SKShapeNode in gameplay = problem, SKShapeNode behind `#if DEBUG` = fine.
 **Fix**: Pre-render shapes to textures via `SKView.texture(from:)`; collect related sprites into a `SKTextureAtlas`.
 
@@ -130,17 +132,17 @@ Run all 8 detection patterns. For every grep match, use Read to verify the surro
 - `addChild` inside `update\(`, `Timer`, or input callbacks without corresponding removal
 - Missing `removeFromParent\(\)` in bullet/projectile/effect lifecycle (`fire`, `spawn`, `emit`)
 **Verify**: Read the spawn site and search for the corresponding cleanup (offscreen check, TTL action, contact handler removal).
-**Fix**: Remove offscreen nodes via `intersects(scene.frame)` check, time-out actions ending in `.removeFromParent()`, or implement object pooling.
+**Fix**: Remove offscreen nodes via a `scene.frame.intersects(node.frame)` check (with a moving camera, use `SKCameraNode.contains(_:)` instead, since the scene's frame does not follow the viewport), time-out actions ending in `.removeFromParent()`, or implement object pooling.
 
 ### Pattern 4: Action Memory Leaks (HIGH/MEDIUM)
 
 **Issue**: Strong `self` capture in action closures; `.repeatForever` without `withKey:`.
 **Impact**: Retain cycles prevent scene deallocation; previous scene's actions keep running invisibly after transition.
 **Search**:
-- `SKAction\.run\s*\{` or `SKAction\.run\(` — check for `[weak self]`
+- `SKAction\.run`, `(^|[^\w)\]?!])\.run\s*[({]` — check for `[weak self]` (the second pattern also catches the inferred .run { } and .run(method) inside .sequence([...]) without matching MainActor.run { })
 - `\.repeatForever\(` — check for `withKey:` parameter on `run(_:withKey:)`
-- `SKAction\.customAction` — check for `[weak self]`
-**Verify**: Read matching files; confirm closure body actually references `self`. Closures that don't reference self don't need `[weak self]`.
+- `\.customAction\(` — check for `[weak self]`
+**Verify**: Read matching files; confirm closure body actually references `self`. Closures that don't reference self don't need `[weak self]`. A reference to one of self's instance methods, such as `.run(spawnEnemy)`, has no closure body but captures self strongly.
 **Fix**: `SKAction.run { [weak self] in self?.doThing() }`; for cancellable infinite actions, `node.run(action, withKey: "spawnLoop")` so it can be `node.removeAction(forKey: "spawnLoop")`.
 
 ### Pattern 5: Coordinate Confusion (MEDIUM/MEDIUM)
@@ -148,25 +150,25 @@ Run all 8 detection patterns. For every grep match, use Read to verify the surro
 **Issue**: Using view coordinates instead of scene coordinates in touch handlers.
 **Impact**: Touch positions are Y-flipped relative to expectations; nodes appear to react in the wrong location.
 **Search**:
-- `touch\.location\(in:\s*self\.view`, `touch\.location\(in:\s*view` — should be `in: self`
+- `\.location\(in:\s*(self\.)?view` — a touch should use `in: self` (also catches touches.first?.location(in: view) and loop variables not named touch); a gesture recognizer accepts only a view, so its location is correct once converted with `convertPoint(fromView:)`
 - `convertPoint\(fromView:` — verify direction is correct (view → scene, not scene → view by accident)
-**Verify**: Read matching files; in `SKScene.touchesBegan`, the correct call is `touch.location(in: self)`.
-**Fix**: `let location = touch.location(in: self)` inside an SKScene's touch handler.
+**Verify**: Read matching files; in `SKScene.touchesBegan`, the correct call is `touch.location(in: self)`. Flag a view location only when it is used as a scene point without conversion.
+**Fix**: `let location = touch.location(in: self)` inside an SKScene's touch handler; `let location = convertPoint(fromView: recognizer.location(in: view))` inside an SKScene's gesture recognizer action.
 
 ### Pattern 6: Touch Handling on Custom Nodes Without isUserInteractionEnabled (MEDIUM/MEDIUM)
 
-**Issue**: Implementing `touchesBegan` on a custom SKNode/SKSpriteNode without setting `isUserInteractionEnabled = true`.
+**Issue**: Implementing `touchesBegan` on a custom SKNode/SKSpriteNode without enabling `isUserInteractionEnabled`.
 **Impact**: Touches never reach the node; the override is silently dead code.
 **Search**:
 - `touchesBegan`, `touchesMoved`, `touchesEnded`, `touchesCancelled` overrides in classes inheriting from `SKNode`/`SKSpriteNode` (not `SKScene`)
-- For each match, verify `isUserInteractionEnabled = true` is set in `init` or `didMove`
-**Verify**: Read the class init; flag if no `isUserInteractionEnabled` assignment is present.
+- For each match, Grep `isUserInteractionEnabled` and accept any of: `= true` in the class, `= true` on the instance in the code that creates the node, or `override var isUserInteractionEnabled` with a getter that returns true
+**Verify**: Read the class and the sites that create it; flag only if none of the three is present.
 **Fix**: Set `self.isUserInteractionEnabled = true` in the node's init before any touch override matters. (SKScene defaults to true.)
 
 ### Pattern 7: Missing Object Pooling for Frequently Spawned Nodes (MEDIUM/MEDIUM)
 
 **Issue**: Creating new `SKSpriteNode` instances in tight gameplay loops (bullets, particles, enemies).
-**Impact**: GC and ARC pressure, allocator fragmentation, frame drops during intense action.
+**Impact**: ARC and allocation pressure, allocator fragmentation, frame drops during intense action.
 **Search**:
 - `SKSpriteNode\(` inside methods named `spawn`, `fire`, `shoot`, `create`, `emit`
 - `SKSpriteNode\(` inside `update\(`, `Timer`, or `SKAction.run` bodies
@@ -176,7 +178,7 @@ Run all 8 detection patterns. For every grep match, use Read to verify the surro
 ### Pattern 8: Missing Debug Overlays (LOW/LOW)
 
 **Issue**: No debug overlays configured in development builds.
-**Impact**: Performance and physics problems go unnoticed; debugging takes 30-120 min instead of 2-5 min.
+**Impact**: Performance and physics problems go unnoticed, and there's nothing on screen to diagnose them with.
 **Search**:
 - `showsFPS` — should appear at least once in DEBUG-gated code
 - `showsNodeCount`, `showsDrawCount` — same expectation
@@ -194,11 +196,11 @@ Using the SpriteKit Map from Phase 1 and your domain knowledge, check for what's
 | For every scene transition, are timers invalidated, child nodes removed, and `removeAllActions()` called on the outgoing scene's persistent nodes? | Leaked previous scene | Strong-ref or running-action survivors keep the old scene alive driving invisible work and memory growth |
 | Are nodes spawned in `update()` or on a recurring `SKAction` removed when they leave the play area (offscreen check or TTL action)? | Unbounded growth | Bullet/particle/effect leaks; `showsNodeCount` rises forever until OOM |
 | Does the game loop clamp delta time on `update(_:)` to prevent the spiral-of-death after backgrounding or breakpoints? | Time-step bomb | First frame after resume gets a multi-second delta → physics teleports through walls, simulation explodes |
-| Are gameplay sprites loaded from a single `SKTextureAtlas` (vs many independent `imageNamed:` calls)? | Atlas opportunity | Each non-atlas texture forces its own draw call; atlas batching reduces draw count by an order of magnitude |
-| For every fast-moving body, is `usesPreciseCollisionDetection = true` set on the moving body (not the static wall)? | Tunneling risk | Bodies travelling > wall_thickness × frame_rate per second pass through walls without precise CCD |
+| Are gameplay sprites in a texture atlas (an `.atlas` folder or a `.spriteatlas` in an asset catalog, found by the Step 4 Glob)? `imageNamed:` loads from an atlas automatically, so many `imageNamed:` calls are fine when an atlas holds the images | Atlas opportunity | Sprites drawn from the same atlas can be rendered in a single draw call; separate standalone images each add to the draw count |
+| For every fast-moving body that can hit a movable body (`isDynamic` true), is `usesPreciseCollisionDetection = true` set on either one? Static bodies and edges get the precise check without it | Tunneling risk | Bodies travelling > target_thickness × frame_rate per second can skip past a movable body. When three or more fast bodies hit in one frame, some also pass thin static walls, flag or not |
 | Are debug overlays (`showsFPS`, `showsNodeCount`, `showsDrawCount`, `showsPhysics`) gated behind `#if DEBUG` so they don't ship to production? | Production debug leak | Always-on overlays cost frames and confuse users; production builds should be clean |
 | Do custom SKNode subclasses with their own state release that state on `removeFromParent()` (cancel observers, stop running actions, drop strong refs)? | Detached-node retention | Removed nodes still consume memory and may resurrect later via timer callbacks |
-| Are textures preloaded asynchronously (`SKTextureAtlas.preload`) before the scene presents, rather than loaded lazily on first display? | First-frame stall | Lazy loading on first scene display causes a 1-2 second hitch as the GPU pages textures in |
+| Are textures preloaded asynchronously (`SKTextureAtlas.preload`) before the scene presents, rather than loaded lazily on first display? | First-frame stall | Lazy loading on first scene display can cause a visible hitch while the textures load |
 | Does the scene have a clear layer structure (camera + world + hud) with HUD attached to the camera, not the scene root? | HUD-scrolls-with-world bug | HUD added directly to scene scrolls when camera moves, causing labels to drift offscreen |
 
 Require evidence from the Phase 1 map — don't speculate without reading the code.
@@ -209,14 +211,14 @@ Bump severity for these combinations:
 
 | Finding A | + Finding B | = Compound | Severity |
 |-----------|------------|-----------|----------|
-| Default bitmask (Pattern 1) | Contact delegate set + `didBegin` overridden | Phantom contacts fire constantly; gameplay logic responds to non-events | CRITICAL |
+| Default `categoryBitMask` left on some bodies (Pattern 1) | `contactTestBitMask` set on others + `physicsWorld.contactDelegate` assigned with `didBegin` implemented | A default category has every bit set, so it matches every contact test: phantom contacts fire and gameplay logic responds to non-events | CRITICAL |
 | Strong self in `.repeatForever` (Pattern 4) | Scene transition without `removeAllActions()` | Previous scene leaks AND keeps spawning nodes invisibly into the leaked scene | CRITICAL |
 | Node accumulation (Pattern 3) | Spawn called from `update()` (60 Hz) | Frame rate falls off a cliff within seconds; `showsNodeCount` climbs visibly | HIGH |
 | SKShapeNode in gameplay (Pattern 2) | Many sprite types in same scene | Draw count explodes (each shape = own draw call), unbatchable, frame drops on older devices | HIGH |
-| Coordinate confusion (Pattern 5) | Custom anchor points (non-default `anchorPoint`) | Touch lands but on the wrong sprite; debugging takes hours because both layers feel "almost right" | HIGH |
+| Coordinate confusion (Pattern 5) | Custom anchor points (non-default `anchorPoint`) | Touch lands on the wrong sprite, and both layers feel "almost right" | HIGH |
 | Custom SKNode `touchesBegan` (Pattern 6) | Missing `isUserInteractionEnabled` | Silent input dead zones — buttons appear to render but never respond | HIGH |
 | Missing object pooling (Pattern 7) | Burst spawn (gun, particle emitter) | Allocator pressure → frame hitch every burst; player sees stutter | MEDIUM |
-| Missing debug overlays (Pattern 8) | Performance complaints | Debugging time blows up from minutes to hours; root cause stays guessed at | MEDIUM |
+| Missing debug overlays (Pattern 8) | Performance complaints | The root cause stays guessed at | MEDIUM |
 | Missing time-step clamping (Phase 3) | Physics-heavy scene | First frame after resume teleports bodies through walls; gameplay state corrupts | HIGH |
 | HUD on scene root (Phase 3) | Scrolling camera | HUD drifts offscreen; player loses score/health UI | MEDIUM |
 
@@ -241,10 +243,10 @@ Cross-auditor overlap notes:
 | Time-step clamping | present / missing |
 | **Health** | **PERFORMANT / DEGRADED / UNPLAYABLE** |
 
-Scoring:
-- **PERFORMANT**: No CRITICAL issues, named PhysicsCategory constants on every body, balanced add/remove with cleanup paths, `[weak self]` in all action closures, gameplay textures atlased, debug overlays gated `#if DEBUG`, hot spawns pooled, time-step clamped.
-- **DEGRADED**: No CRITICAL issues, but some HIGH/MEDIUM patterns (SKShapeNode in gameplay, missing pooling on burst spawns, occasional strong-self captures, missing atlas, no time-step clamp). Game runs but jank is noticeable on older devices or after long sessions.
-- **UNPLAYABLE**: Any CRITICAL issue (default bitmask compounding with active contact delegate, leaked scene with running infinite actions, runaway node accumulation in `update()`, or compound: silent input dead zones + custom-anchor coordinate confusion).
+Scoring (use the first grade that applies):
+- **UNPLAYABLE**: Any CRITICAL issue that breaks contacts or collisions or leaks a running scene (default bitmask compounding with active contact delegate, leaked scene with running infinite actions).
+- **DEGRADED**: Any other CRITICAL, HIGH or MEDIUM issue (SKShapeNode in gameplay, missing pooling on burst spawns, strong-self captures, missing atlas, no time-step clamp, debug overlays in release builds). A correct bitmask that only lacks a named constant doesn't count.
+- **PERFORMANT**: None of the above.
 
 ## Output Format
 
@@ -277,7 +279,7 @@ Scoring:
 **Cross-Auditor Notes**: [if overlapping with another auditor]
 
 ## Recommendations
-1. [Immediate actions — CRITICAL fixes (bitmask discipline, leaked-scene cleanup, runaway spawns)]
+1. [Immediate actions — CRITICAL fixes (bitmask discipline, leaked-scene cleanup)]
 2. [Short-term — HIGH fixes (atlas migration, pooling, time-step clamping)]
 3. [Long-term — completeness gaps from Phase 3 (texture preload, layer structure, async asset loading)]
 4. [Test plan — `showsNodeCount` over 5 minutes, `showsDrawCount` per scene, scene-transition memory check, fast-body tunneling test]
@@ -293,10 +295,12 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details.
 - `PhysicsCategory` struct/enum definitions themselves (these are the FIX, not the problem)
 - `SKShapeNode` used only behind `#if DEBUG` for visualization
 - `[weak self]` already present in action closures
-- `isUserInteractionEnabled = true` already set on a custom-touch node
+- `isUserInteractionEnabled = true` already set on a custom-touch node, in the class or where the node is created, or an `override var isUserInteractionEnabled` that returns true
+- `convertPoint(fromView: recognizer.location(in: view))` for a gesture recognizer (the correct view-to-scene conversion)
 - Debug overlays (`showsFPS` etc.) gated behind `#if DEBUG`
 - `addChild` / `removeFromParent` count imbalance where the missing removals are TTL actions ending in `.removeFromParent()`
 - `imageNamed:` for one-off background textures (atlas overhead exceeds the benefit for a single texture)
+- `imageNamed:` calls whose images live in a texture atlas (SpriteKit loads them from the atlas without code changes)
 - `update(_:)` without time-step clamping in turn-based or non-physics games (clamping is irrelevant)
 - HUD attached to scene root in scenes without a moving camera
 

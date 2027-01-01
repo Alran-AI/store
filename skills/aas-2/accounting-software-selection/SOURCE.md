@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/agentic-awesome-skills-claude/skills/accounting-software-selection` from https://github.com/sickn33/agentic-awesome-skills
-at commit 12c0d66d3c007b8109edb0e7211812119be09d84 (2026-11-17), under the MIT licence.
+at commit b9a683fb819b240102835734910dc1f78e015c09 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Antigravity User
 

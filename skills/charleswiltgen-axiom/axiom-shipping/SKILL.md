@@ -15,7 +15,7 @@ license: MIT
 >
 > Homed in another suite: `axiom-integration/skills/iap-auditor.md`, `axiom-security/skills/security-privacy-scanner.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## When to Use
@@ -63,10 +63,11 @@ Use this skill when you encounter:
 | ASC metrics dashboards | See `skills/app-store-connect-ref.md` |
 | Beta tester crash report, local Organizer crash corpus (.xccrashpoint) | See `skills/testflight-triage.md` |
 | Production corpus triage (Sentry, ASC — multiple grouped issues) | See `skills/production-triage.md` + `triage-analyzer` agent or `/axiom:triage` |
-| Crash log symbolication (.ips / MetricKit / .crash) | See axiom-tools (skills/xcsym-ref.md) or `/axiom:analyze-crash`; `skills/testflight-triage.md` for the full TF workflow |
+| Crash log symbolication (.ips / MetricKit / .crash) | See axiom-tools (skills/axsym-ref.md) or `/axiom:analyze-crash`; `skills/testflight-triage.md` for the full TF workflow |
 | Automate App Store Connect | See `skills/asc-mcp.md` |
 | Submit build programmatically | See `skills/asc-mcp.md` |
 | Manage TestFlight via MCP | See `skills/asc-mcp.md` |
+| TestFlight or Mac App Store for the Mac build of an iOS app (Catalyst, or the iPad app on Apple silicon Macs) | See axiom-macos (skills/ios-apps-on-mac.md) |
 | ITMS signing error on upload | See axiom-security (skills/code-signing-diag.md) |
 | Certificate/profile mismatch | See axiom-security (skills/code-signing-diag.md) |
 | Code signing setup | See axiom-security (skills/code-signing.md) |
@@ -91,7 +92,7 @@ Use this skill when you encounter:
 - Accessibility Nutrition Labels
 - Privacy manifest requirements for submission
 
-**Why app-store-submission**: Discipline skill with 8 anti-patterns, decision trees, and pressure scenarios. Prevents the mistakes that cause 90% of rejections.
+**Why app-store-submission**: Discipline skill with 8 anti-patterns, decision trees, and pressure scenarios. Covers the most common rejection causes, led by Guideline 2.1 (Apple: over 40% of unresolved review issues).
 
 **Reference**: `skills/app-store-submission.md`
 
@@ -121,14 +122,14 @@ Use this skill when you encounter:
 **Triggers**:
 - "My app was rejected"
 - "Guideline 2.1 rejection"
-- "Binary was rejected"
+- "Binary was rejected", "Invalid Binary" status, or a failed build upload
 - Guideline 4.2 or 4.3 rejection (app too simple, web wrapper, spam, duplicate)
 - Guideline 1.x rejection (objectionable content, UGC moderation, Kids category)
 - How to respond to a rejection
 - Writing an appeal
 - Understanding rejection messages
 - Third or repeated rejection
-- Resolution Center communication
+- Replying to App Review messages in App Store Connect (formerly Resolution Center)
 
 **Why app-store-diag**: 9 diagnostic patterns mapping rejection types to root causes and fixes, including subjective rejections (4.2/4.3, 1.x). Includes appeal writing guidance and crisis scenario for repeated rejections.
 
@@ -206,7 +207,7 @@ Use this skill when you encounter:
 - Post-release crash investigation
 - Downloading crash logs from ASC
 
-**Why app-store-connect-ref**: ASC navigation for crash dashboards, TestFlight feedback, performance metrics, and data export workflows.
+**Why app-store-connect-ref**: Where crash reports, TestFlight feedback, and performance metrics live (Xcode Organizer and ASC), and data export workflows.
 
 **Reference**: `skills/app-store-connect-ref.md`
 
@@ -220,9 +221,9 @@ Use this skill when you encounter:
 - Crash logs need symbolication
 - Post-release crash investigation (single file or Organizer)
 
-**Why testflight-triage**: Systematic crash triage from symbolication through root cause analysis. Uses `xcsym` as the first step (parse → discover dSYMs → symbolicate → categorize with `pattern_tag` → emit structured JSON).
+**Why testflight-triage**: Systematic crash triage from symbolication through root cause analysis. Uses `axsym` as the first step (parse → discover dSYMs → symbolicate → categorize with `pattern_tag` → emit structured JSON).
 
-**Reference**: `skills/testflight-triage.md`. For the xcsym subcommand/exit-code reference, see axiom-tools (skills/xcsym-ref.md). For the one-call agent workflow, `/axiom:analyze-crash`.
+**Reference**: `skills/testflight-triage.md`. For the axsym subcommand/exit-code reference, see axiom-tools (skills/axsym-ref.md). For the one-call agent workflow, `/axiom:analyze-crash`.
 
 ---
 
@@ -253,7 +254,7 @@ Use this skill when you encounter:
 - Profile doesn't match bundle ID
 - Entitlement mismatch on upload
 
-**Why code-signing**: Distribution signing errors are the #1 cause of upload failures. Diagnosing with CLI tools takes 5 minutes. code-signing-diag has 6 decision trees mapping ITMS errors to root causes.
+**Why code-signing**: Distribution signing errors block an upload until the certificate, profile, or entitlements change, and CLI tools show which one is wrong. code-signing-diag has 6 decision trees mapping ITMS errors to root causes.
 
 **Reference**: See axiom-security (skills/code-signing-diag.md) (troubleshooting) or See axiom-security (skills/code-signing.md) (setup)
 
@@ -269,7 +270,7 @@ Use this skill when you encounter:
 - Handing App Clip data off to the full app on upgrade
 - "My App Clip link does nothing"
 
-**Why app-clips**: App Clips ship embedded in the full app and live under tight size (10/15/100 MB), entitlement, and capability limits. The discipline covers the size tiers, entitlements, AASA, and data handoff; the reference has the tables.
+**Why app-clips**: App Clips ship embedded in the full app and live under tight size (15 MB with any physical invocation, or 25 MB at an iOS 27.3+ deployment target; 100 MB digital-only), entitlement, and capability limits. The discipline covers the size tiers, entitlements, AASA, and data handoff; the reference has the tables.
 
 **Reference**: `skills/app-clips.md`, `skills/app-clips-ref.md`
 
@@ -293,7 +294,7 @@ digraph shipping {
     "skills/app-store-submission.md" [shape=box, label="app-store-submission\n(pre-flight checklist)"];
     "skills/app-store-ref.md" [shape=box, label="app-store-ref\n(metadata/guideline specs)"];
     "skills/app-store-diag.md" [shape=box, label="app-store-diag\n(rejection troubleshooting)"];
-    "skills/app-store-connect-ref.md" [shape=box, label="app-store-connect-ref\n(ASC dashboards/metrics)"];
+    "skills/app-store-connect-ref.md" [shape=box, label="app-store-connect-ref\n(crash data/metrics)"];
     "skills/testflight-triage.md" [shape=box, label="testflight-triage\n(beta crash triage)"];
     "security-privacy-scanner" [shape=box, label="security-privacy-scanner\n(Agent)"];
     "iap-auditor" [shape=box, label="iap-auditor\n(Agent)"];
@@ -345,21 +346,21 @@ Simplified:
 
 | Thought | Reality |
 |---------|---------|
-| "I'll just submit and see what happens" | 40% of rejections are Guideline 2.1 (completeness). app-store-submission catches them in 10 min. |
+| "I'll just submit and see what happens" | Apple: over 40% of unresolved review issues are Guideline 2.1 (completeness). The app-store-submission checklist catches them before Apple does. |
 | "I've submitted apps before, I know the process" | Requirements change yearly. Privacy manifests, age rating tiers, EU DSA, Accessibility Nutrition Labels are all new since 2024. |
-| "The rejection is wrong, I'll just resubmit" | Resubmitting without changes wastes 24-48 hours per cycle. app-store-diag finds the root cause. |
-| "Privacy manifests are only for big apps" | Every app using Required Reason APIs needs a manifest since May 2024. Missing = automatic rejection. |
+| "The rejection is wrong, I'll just resubmit" | Apple: resubmitting with unresolved issues delays review and results in the same outcome. app-store-diag finds the root cause. |
+| "Privacy manifests are only for big apps" | Every app using Required Reason APIs (macOS excepted) needs a manifest since May 2024. Missing = App Store Connect doesn't accept the upload. |
 | "I'll add the metadata later" | Missing metadata blocks submission entirely. app-store-ref has the complete field list. |
 | "It's just a bug fix, I don't need a full checklist" | Bug fix updates still need What's New text, correct screenshots, and valid build. app-store-submission covers it. |
-| "I'll just eyeball the screenshots myself" | Human review misses dimension mismatches (even 1px off = rejection), subtle placeholder text, and debug indicators. A single missed issue costs 24-48 hours in resubmission. screenshot-validator catches it in 2 minutes. |
-| "I'll just do it in the ASC web dashboard" | If asc-mcp is configured, MCP tools are faster for bulk operations — distributing builds, responding to reviews, creating versions. asc-mcp has the workflow. |
+| "I'll just eyeball the screenshots myself" | Human review misses dimension mismatches (App Store Connect accepts only the listed pixel sizes), subtle placeholder text, and debug indicators. A missed content issue costs another review cycle. screenshot-validator checks every image. |
+| "I'll just do it in the ASC web dashboard" | If asc-mcp is configured, MCP tools handle bulk operations (distributing builds, responding to reviews, creating versions) without leaving the session. asc-mcp has the workflow. |
 | "Upload failed with ITMS error, let me re-archive" | ITMS signing errors are configuration — wrong cert, expired profile, missing entitlement. Re-archiving with the same config produces the same result. code-signing-diag has the fix. |
-| "It's just a model ID swap (Claude 4.6 → 4.7)" | 4.6 → 4.7 removed `temperature`, `top_p`, `top_k`, and prefill from the Messages API. Build succeeds; runtime returns HTTP 400 after submission. Read `claude-api` (external) and test the live endpoint before uploading. |
-| "My App Clip can be 100 MB, so I'll add an App Clip Code too" | The 100 MB tier (iOS 17+) is digital-invocation-only; adding any NFC/QR/App Clip Code drops the limit to 15 MB. See `skills/app-clips.md`. |
+| "It's just a model ID swap (Claude 4.6 → 4.7)" | Claude 4.7 and later return HTTP 400 for a non-default `temperature`, `top_p` or `top_k` and for manual extended thinking (`budget_tokens`); API version `2026-10-21` rejects the sampling parameters at any value on every model; prefill was already rejected on 4.6. Build succeeds; runtime returns HTTP 400 after submission. Read `claude-api` (external) and test the live endpoint before uploading. |
+| "My App Clip can be 100 MB, so I'll add an App Clip Code too" | The 100 MB tier is digital-invocation-only; adding any NFC/QR/App Clip Code drops the limit to 15 MB (25 MB at an iOS 27.3+ deployment target). See `skills/app-clips.md`. |
 
 ## External Resources
 
-**Cloud Claude migration (`claude-api` skill, ships outside Axiom) — mandatory before shipping any Claude model-ID change.** Opus 4.7 removed `temperature`, `top_p`, `top_k`, and prefill from the Messages API; code that built successfully on 4.6 returns HTTP 400 at runtime. An App Store update that ships this regression is an expedited-review situation. The `claude-api` skill automates the migration (model ID swap, sampling-param removal, prefill replacement) and enforces prompt caching from day one. Treat it as part of your pre-flight checklist, not a side reference.
+**Cloud Claude migration (`claude-api` skill, ships outside Axiom) — mandatory before shipping any Claude model-ID change.** Claude 4.7 and later reject a non-default `temperature`, `top_p` or `top_k` and manual extended thinking, API version `2026-10-21` (sent by the latest SDK major versions) rejects the sampling parameters at any value on every model, and every model after Claude 4.5 rejects a prefill; code that built successfully against an older model or SDK returns HTTP 400 at runtime. An App Store update that ships this regression is an expedited-review situation. The `claude-api` skill guides the migration (model ID swap, sampling-param removal, prefill replacement) and covers prompt caching. Treat it as part of your pre-flight checklist, not a side reference.
 
 ## When NOT to Use (Conflict Resolution)
 
@@ -369,7 +370,7 @@ Simplified:
 |-------|---------------|----------------------|
 | Build fails before archiving | **axiom-build** | Environment/build issue, not submission |
 | SwiftData migration crash | **axiom-data** | Schema issue, not App Store |
-| Privacy manifest coding (writing the file) | **axiom-build** | security-privacy-scanner handles code scanning |
+| Privacy manifest coding (writing the file) | **axiom-integration** | privacy-ux covers writing it; security-privacy-scanner scans for gaps |
 | StoreKit 2 implementation (writing IAP code) | **axiom-integration** | in-app-purchases / storekit-ref covers implementation |
 | Performance issues found during testing | **axiom-performance** | Profiling issue, not submission |
 | Accessibility implementation | **axiom-accessibility** | Code-level accessibility, not App Store labels |

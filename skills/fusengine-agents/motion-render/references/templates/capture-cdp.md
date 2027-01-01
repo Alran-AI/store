@@ -47,13 +47,13 @@ byte-identical PNGs; `--jobs 4` over 1440 frame indices → one gap-free sequenc
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-const CHROME_CANDIDATES = [
+const CHROME_CANDIDATES = /** @type {string[]} */ ([
 	process.env.CHROME_BIN,
 	"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 	"/Applications/Chromium.app/Contents/MacOS/Chromium",
 	"/usr/bin/google-chrome",
 	"/usr/bin/chromium",
-].filter(Boolean);
+].filter(Boolean));
 
 /**
  * Flags proven by the reference pipeline. --disable-gpu-compositing: CSS 3D
@@ -201,9 +201,10 @@ export async function captureRange(o) {
 ```javascript
 // e.g. a determinism check: shoot the same times forward, then reversed, and compare bytes.
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { withPage } from "./capture.js";
 
-const url = `file://${join(import.meta.dir, "scene/index.html")}?capture`;
+const url = `${pathToFileURL(join(import.meta.dir, "scene/index.html"))}?capture`;
 const view = { url, profile: join(import.meta.dir, "work/chrome-check"), width: 1080, height: 1920, scale: 1 };
 await withPage(view, async (page) => {
 	for (const t of [0.5, 4.2, 9.1]) await page.shoot(t, join(import.meta.dir, `work/a-${t}.png`));

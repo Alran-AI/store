@@ -11,6 +11,8 @@ Prefer the current high-level flows:
 - `asc subscriptions setup` and `asc iap setup` for parent creation and pricing,
   followed by version-scoped metadata commands
 - `asc subscriptions pricing ...` for subscription pricing changes
+- `asc subscriptions pricing ppp` and `asc iap pricing ppp` to calculate PPP prices
+  for every priced territory from one `--base-price`; review `--dry-run`, then `--confirm`
 - `asc iap pricing summary` and `asc iap pricing schedules ...` for IAP pricing changes
 
 Prefer native `asc` commands. Use `asc api` only when no native command covers
@@ -253,9 +255,9 @@ asc subscriptions pricing availability view --subscription-id "SUB_ID"
 ## IAP PPP workflow
 
 ### New IAP: bootstrap the parent and price with `setup`
-Use `setup` to create the product and initial price schedule. Its localization
-flags use the deprecated v1 resource, so add localization through an API 4.4.1
-IAP version after setup.
+Use `setup` to create the product, its first localization, the initial price
+schedule, sale availability, and the App Review screenshot in one run. Setup
+creates or reuses the IAP version and adds the `--locale` localization to it.
 
 ```bash
 asc iap setup \
@@ -263,29 +265,37 @@ asc iap setup \
   --type NON_CONSUMABLE \
   --reference-name "Pro Lifetime" \
   --product-id "com.example.pro.lifetime" \
+  --locale "en-US" \
+  --display-name "Pro Lifetime" \
+  --description "Unlock everything forever" \
   --price "9.99" \
   --base-territory "USA" \
+  --territories "USA,CAN,GBR" \
+  --available-in-new-territories \
+  --review-screenshot "./review.png" \
   --output json
 ```
 
-Capture `.iapId` from the setup JSON, then create the version and metadata:
+Capture `.iapId` and `.versionId` from the setup JSON. Add other locales on
+that version:
 
 ```bash
-asc iap versions list --iap-id "IAP_ID" --state PREPARE_FOR_SUBMISSION --paginate --output json
-# If and only if the list has zero matches:
-asc iap versions create --iap-id "IAP_ID" --output json
-# For one match, reuse .data[0].id. For more than one, stop and require an explicit IAP_VERSION_ID.
-asc iap versions localizations list --version-id "IAP_VERSION_ID" --paginate --output json
-# If and only if en-US is missing:
-asc iap versions localizations create --version-id "IAP_VERSION_ID" --locale "en-US" --name "Pro Lifetime" --description "Unlock everything forever"
-# Otherwise, if and only if the resolved en-US values differ:
-asc iap versions localizations update --localization-id "IAP_LOC_ID" --name "Pro Lifetime" --description "Unlock everything forever"
+asc iap versions localizations list --version-id "VERSION_ID" --paginate --output json
+# If and only if de-DE is missing:
+asc iap versions localizations create --version-id "VERSION_ID" --locale "de-DE" --name "Pro Lifetime" --description "Alles freischalten, für immer"
+# Otherwise, if and only if the resolved de-DE values differ:
+asc iap versions localizations update --localization-id "IAP_LOC_ID" --name "Pro Lifetime" --description "Alles freischalten, für immer"
 # Otherwise, do nothing.
 ```
 
 Notes:
-- `setup` verifies the created IAP and price schedule by default; verify the
-  version localization with its version-scoped list command.
+- `setup` verifies the IAP, localization, current price, availability, and
+  review screenshot by default.
+- Re-running `setup` with an existing `--product-id` reuses every resource whose
+  values match and creates the missing ones. It never updates or deletes: a
+  differing value fails with a conflict that names the field.
+- Use `--all-territories` instead of `--territories` for every territory in
+  Apple's current catalog.
 - Use `--start-date` for scheduled pricing.
 - Use `--tier` or `--price-point-id` when you want deterministic tier- or ID-based setup.
 
@@ -316,8 +326,9 @@ and automatic prices active today. They exclude future-dated entries. Without
 include every page when checking scheduled changes.
 
 ### Discover candidate IAP price points
-Look up one territory's ladder with `price-points list`, one territory per call.
-`--price` filters each fetched page, so always pair it with `--paginate`.
+Look up a territory's ladder with `price-points list`. For several territories, pass
+`--territory "IND,BRA" --include territory`; without the include, rows do not name
+their territory.
 
 ```bash
 asc iap pricing price-points list --iap-id "IAP_ID" --territory "IND" --paginate
@@ -341,7 +352,10 @@ asc iap pricing schedules create --iap-id "IAP_ID" --base-territory "USA" --tier
 asc iap pricing schedules create --iap-id "IAP_ID" --base-territory "USA" --prices "PRICE_POINT_ID:2026-04-01"
 ```
 
-Use these when you are intentionally creating or replacing schedule entries. For deeper inspection:
+Each run replaces the whole schedule: scheduled prices and manual prices of other
+territories are dropped unless they are in the request. To change only some
+territories, use `asc iap pricing ppp --territory "IND,BRA"`, or list every price in
+`--prices`. Inspect the current schedule first:
 
 ```bash
 asc iap pricing schedules view --iap-id "IAP_ID"
@@ -387,5 +401,5 @@ schedule inventory. The resolved snapshot excludes prices until they take effect
 - Use `asc subscriptions pricing ...` and `asc iap pricing ...` in docs and automation; do not use the removed `asc subscriptions prices ...` path.
 - `asc subscriptions pricing prices import --dry-run` is the safest subscription batch PPP path today.
 - `asc subscriptions setup` and `asc iap setup` already provide built-in post-create verification.
-- There is not yet a single first-class before/after PPP diff command; compare `--resolved` reads for current prices and raw paginated records for scheduled changes.
+- `ppp --dry-run` shows the current and the planned price per territory. For other changes, compare `--resolved` reads for current prices and raw paginated records for scheduled changes.
 - Price changes may take time to propagate in App Store Connect and storefronts.

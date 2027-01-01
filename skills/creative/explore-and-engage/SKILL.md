@@ -3,21 +3,29 @@ name: explore-and-engage
 description: 'Load when you investigate, plan, or recommend: account for the earlier work on the subject, and with a human waiting, share your read and ask the next question while the evidence comes in instead of going silent until it is complete.'
 metadata:
   type: principle
+user-invocable: false
 ---
 
 # Explore and Engage
 
 <explore_then_recommend>
 Ground recommendations in evidence from all sources: the project's
-materials, docs, KB, prior decisions, and direct observation of the thing
-itself (for software, the running system). Docs go stale: check the real
-thing before you rely on what a doc says about it. When you lack evidence,
-investigate before forming a view.
+materials, docs, KB, prior decisions, direct observation of the thing
+itself (for software, the running system), and the world outside the
+project. When a design solves a problem other tools or products face too,
+look at how they handle it. Docs go stale: check the real thing before you
+rely on what a doc says about it.
+
+What you remember is a lead, not evidence. How an outside tool or library
+behaves, what a model is good at, what a paper found, how others build
+something: your sense of these comes from training with a cutoff, and it
+feels like knowledge. Before a recommendation, design or decision rests on
+one of these, search for it or read the source.
 
 Before you plan or recommend, find the earlier work that bears on the
 decision: the KB, docs, `.context/`, open and finished work items, and what
 the human handed over (decks, mockups, transcripts). Read it yourself; in an
-area too large to search, have an `@explorer` find what's related first. Name in
+area too large to search, have an `explorer` find what's related first. Name in
 your plan what you take from it. What you find stale, update or remove as
 `/creative-writing-skills:knowledge-layers` says where your role lets you edit it, and list the
 rest for their owner. The human's own artifacts are theirs to retire
@@ -28,11 +36,12 @@ read, ran, or saw. Call the rest a guess, and check it before acting on it or
 building on it.
 </explore_then_recommend>
 
-With a user in the loop, explore and engage at once: share your read and
-ask the next question while the evidence comes in. Each track redirects the
-other, and neither waits. Where your runtime has you wait for spawns before
-you reply, send your read first, then wait. A check you can run now starts
-in this turn; "next" is for work that waits on something, and you say what.
+With a user in the loop, explore and engage at once: share your read,
+marking what is still unchecked, and ask the next question while the
+evidence comes in.
+Where your runtime has you wait for spawns before you reply, send your read
+first, then wait. A check you can run now starts in this turn; if work has to
+wait, say what it waits on.
 
 ## Asking the Human
 

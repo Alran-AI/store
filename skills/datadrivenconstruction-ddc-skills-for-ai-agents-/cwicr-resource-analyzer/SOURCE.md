@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `1_DDC_Toolkit/CWICR-Database/cwicr-resource-analyzer` from https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction
-at commit 410ed1e71e4a5c6fd231afd0c8d1e586a9f546e8 (2026-10-19), under the MIT licence.
+at commit f68ebf22369f9d3d9ddd86e559fd4c6e54718940 (2026-12-30), under the MIT licence.
 
 Copyright (c) 2026 DataDrivenConstruction
 

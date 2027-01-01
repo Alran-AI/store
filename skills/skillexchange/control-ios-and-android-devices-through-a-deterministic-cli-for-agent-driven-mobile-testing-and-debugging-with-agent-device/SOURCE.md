@@ -1,7 +1,7 @@
 # Source
 
 Copy of `skills/control-ios-and-android-devices-through-a-deterministic-cli-for-agent-driven-mobile-testing-and-debugging-with-agent-device` from https://github.com/agentskillexchange/skills
-at commit 543a04cb963bf7072e0941a13a48ae1fab7b9edf (2026-11-19), under the MIT licence.
+at commit a4a50115acc40b12580cb77f18c5d8e80756716b (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Agent Skill Exchange
 

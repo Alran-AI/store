@@ -32,8 +32,11 @@ End-to-end orchestration for advancing a single research question (RQ) in this l
   ```
   On no match → ask the user. On multiple → take the first and inform the user. Pass `"$RQ_DIR"` to all scripts below (they accept any path and write outputs to the dir).
 - Mandatory frontmatter fields: `id, question, factors, controls, outcomes, min_replicates`. There is no `status` field — whether the RQ needs work is read off the data (`experiments/rq-status.py`, rules in `experiments/rq_facts.py`). Only an RQ that ends without full data gets `closed: "<reason>"`, and only on the user's decision.
-- Methodology constraint: `baseline-oneshot-*` / `baseline-iterative-*` only with `prompt: prose`; every other arm with all three styles. If `factors.workflow_x_prompt` exists, no additional `factors.workflow` / `controls.workflow` is allowed.
-- Active katas: `claim-office`, `game-of-life`, `sphinx-score`, `game-of-life-cli`, `claim-office-lite`, `mars-rover`. `controls.kata_base` must be from this set. Each has the three prompt variants (`-prose`, `-user-story`, `-example-mapping`); all but `mars-rover` also have a `<basename>-verification/` suite, so `verification_pct` is available there.
+- Methodology constraint: `baseline-oneshot-*` / `baseline-iterative-*` only with `prompt: prose` or `prompt: detailed-spec`; every other arm with all styles. If `factors.workflow_x_prompt` exists, no additional `factors.workflow` / `controls.workflow` is allowed.
+- **Cross-harness RQs** (same model on CC, pi, cursor, …): use the paired factor `model_x_workflow`, a list of `{model: …, workflow: …}` entries, not `factors.workflow` alone (that aborts with `cell missing 'model'`). Model and harness are coupled bundles, because the harness is encoded in the workflow suffix, not an independent cross product.
+  - Each entry's `model` and `workflow` may itself be `{any: [...]}`, to collapse equivalent spellings into one cell, e.g. `model: {any: [opus-4-8-requesty, opus-4-8]}`. The workflow side keeps the CC and pi cells apart even when both match the same model ID.
+  - If the harnesses run different workflow lines, name that as a caveat: the line cannot be separated from the harness effect.
+- Active katas: `claim-office`, `game-of-life`, `sphinx-score`, `game-of-life-cli`, `claim-office-lite`, `mars-rover`. `controls.kata_base` must be from this set. Each has the three prompt variants (`-prose`, `-user-story`, `-example-mapping`), `claim-office` additionally `-detailed-spec`; all but `mars-rover` also have a `<basename>-verification/` suite, so `verification_pct` is available there.
   - The list is not a ranking, but the pool is lopsided in practice: `claim-office` and `game-of-life` carry the bulk of the runs, `sphinx-score` is the established small quality kata, and `mars-rover` is near-unused. Prefer a kata that already has runs in neighbouring RQs — a fill on a fresh kata has no reference cells to compare against.
   - **Check the actual kata dir before rejecting an RQ on this list.** The list is hand-maintained and has lagged behind the repo before (`sphinx-score` was in use in three RQs while still missing here). `ls experiments/katas/` is the authority; this line is a convenience copy.
 - Model IDs are **lab-variant IDs** (`opus-4-7`, `opus-4-7-no-thinking`, `opus-4-6-portkey`, `opus-4-6-portkey-no-thinking`, `sonnet-4-6`, `sonnet-4-6-no-thinking`, `sonnet-4-6-portkey`, `sonnet-4-6-portkey-no-thinking`, `haiku-4-5`, `haiku-4-5-no-thinking`, `haiku-4-5-portkey`, `haiku-4-5-portkey-no-thinking`). The `-portkey` suffix marks models routed via the Portkey gateway.
@@ -53,7 +56,7 @@ Run sequentially. On errors in any phase, **stop and ask the user**, do not skip
 3. Parse the frontmatter block (between the first two `---` lines). Check mandatory fields: `id, question, factors, controls, outcomes, min_replicates`. Missing fields → abort phase, inform user.
 4. Check methodology constraints:
    - If `factors.workflow_x_prompt` is set: no additional `factors.workflow` and no `controls.workflow` may be set.
-   - In every `workflow_x_prompt` entry: if `workflow ∈ {baseline-oneshot-v1-cc, baseline-iterative-v1-cc}`, then `prompt == prose` is required.
+   - In every `workflow_x_prompt` entry: if `workflow ∈ {baseline-oneshot-v1-cc, baseline-iterative-v1-cc}`, then `prompt ∈ {prose, detailed-spec}` is required.
    - `controls.kata_base` is one of the active katas listed under "Repo conventions" above. Verify against `ls experiments/katas/` rather than against the list alone — the list is a convenience copy and has lagged the repo before.
    - Model values (in `controls.model` and/or `factors.model`) must appear in the lab-variant table.
 5. Read `findings.md` (needed in phase 6 as the existing baseline).
@@ -96,15 +99,15 @@ cells at min_replicates: <full>/<declared> · findings: <n> · runs newer than f
 1. **Pre-check**:
    - `docker ps --filter name=docker-batch-run --format '{{.Names}}'` — if a container is running: STOP and ask the user whether the existing batch should finish first.
    - If `experiments/docker/batch.log` from an earlier run exists and is >0 bytes: ask the user whether to back it up as `experiments/docker/batch.<plan>.log` (`mv`, no deletion).
-2. **User confirmation** before start: "Start batch `rq-{n}-fill` with Y runs in the background? Expected wallclock ≈ Y × 6 min ≈ Z min." (6 min/run per memory, smart-subset experience.) For Portkey RQs (flag from phase 1.7), append: "via Portkey gateway (auto-detected)".
+2. **User confirmation** before start: "Start batch `rq-{n}-fill` with Y runs in the background? Expected wallclock ≈ Y × 6 min ≈ Z min." (6 min/run per memory, smart-subset experience.)
 3. Start with `--detach` (backgrounds the batch and disowns the process so the terminal can be closed safely):
    ```bash
    cd experiments/docker && ./batch.sh rq-{n}-fill --detach
    ```
-   Portkey routing is **auto-detected** by `batch.sh`: it scans the plan JSON for `-portkey` model names and sets `CLAUDE_CONFIG_DIR=~/.claude.portkey` automatically. No manual env-var override needed. Sharding is on by default (5 shards, round-robin); override with `--shards N` when a plan is small or should run in one container:
+   Credentials and routes are chosen per run by the coordinator. Sharding is on by default (5 shards, round-robin); override with `--shards N` when a plan is small or should run sequentially:
    ```bash
    cd experiments/docker && ./batch.sh rq-{n}-fill --shards 10 --detach   # large fill
-   cd experiments/docker && ./batch.sh rq-{n}-fill --shards 1 --detach    # single container
+   cd experiments/docker && ./batch.sh rq-{n}-fill --shards 1 --detach    # sequential
    ```
 4. After a few seconds, determine the container name via `docker ps --filter name=docker-batch-run --format '{{.Names}}'` and report it to the user.
 
@@ -119,7 +122,7 @@ cells at min_replicates: <full>/<declared> · findings: <n> · runs newer than f
 2. Termination conditions:
    - `Container STOPPED` AND counter = `[total/total]` → success, continue to phase 5.
    - `Container STOPPED` AND counter < total → resume (phase 4b).
-   - User signals abort → `docker stop <container>` → resume (phase 4b).
+   - User signals abort → `kill <coordinator pid>` (printed at start; it removes its containers) → resume (phase 4b).
 3. **Important**: Take memory patterns seriously:
    - `\b429\b` with `claude_exit != 0` = real rate limit; backup-warning with `backup.<ms>.json` (which can incidentally contain `429`) is to be IGNORED.
    - "Claude configuration file not found at: …" at container start is harmless.
@@ -181,7 +184,9 @@ cells at min_replicates: <full>/<declared> · findings: <n> · runs newer than f
 1. **Pipeline sanity check before aggregating** — pipeline bugs masquerade as research findings. Spot-check 2–3 of the matched runs (covering the workflow × model cells most central to the RQ) for divergence between `run.log` and `metrics.json`:
    - In `run.log` the agent typically reports a final test status (e.g. "All N tests pass", "experiment-done.txt written"). Compare this against `final_metrics.tests_passing` in `metrics.json`. If the agent reports green but `tests_passing` is `false`, that's a pipeline issue, not a workflow effect.
    - Grep `analysis-report.md` for known infrastructure failure patterns: `IGNORED_BUILDS`, `approve-builds`, `corepack`, `ENOENT`, `Cannot find module`, `tsc.*error`. These typically come from container/tooling drift (e.g. pnpm version bumps, missing deps), not from agent code.
-   - For CLI-katas (`<basename>-verification/` exists): check `cli_built` in `metrics.json`. If `cli_built: false` for a run whose `src/cli.ts` exists and runs manually (`pnpm exec tsx src/cli.ts < scenario.input.json`), the verification stage misfired — re-run `analyze-run.sh <run_dir>` on the host (with absolute path).
+   - For CLI-katas (`<basename>-verification/` exists): check `cli_built` in `metrics.json`. If `cli_built: false` for a run whose `src/cli.ts` exists and runs manually (`pnpm exec tsx src/cli.ts < scenario.input.json`), the verification stage misfired — re-run `experiments/reanalyze-in-container.sh <run_dir>`.
+   - **Out of budget (pi/Requesty):** once the monthly spend limit is reached, Requesty answers 412, pi does not retry and still exits 0. A run that dies at once is caught as `empty-run`; one that dies midway stays `ok` with a few cycles and `verification_pct = 0`, which looks like the model failing. If a pi cell has implausibly low `cycles_closed` or `total_tokens`, check `grep -l 'spend limit' experiments/runs/<glob>/run.log` (a hit alone is no proof, the run may have continued). Raise the limit before refilling.
+   - **Empty `node_modules`:** the analysis only checks that the directory exists, so an empty one yields `tests_passing: false`, `cognitive_max: 0` and `smell_total: 0` without an error. `cognitive_max: 0` on a run with substantial `code_mass` is the sign. Repair with `CI=true pnpm install` in the run dir, then re-analyze it.
    - If any of these checks fail: stop, report the suspected pipeline bug to the user, do NOT aggregate. Fixing buggy data after a finding has been drawn from it is much more expensive than spending two minutes on the spot-check.
 2. **Post-processing before aggregation** — some metrics are not filled by `analyze-run.sh` and must be computed separately. Skipping a step here does not error; it silently produces a zero or a null that reads like a research result.
    - **`cost_usd` — always, for any RQ whose `outcomes` contain it.** pi/Requesty runs land with `cost_usd = 0` because Requesty reports no inline cost (`usage: null`); the value comes from token × list price. Run it before aggregating:
@@ -193,7 +198,7 @@ cells at min_replicates: <full>/<declared> · findings: <n> · runs newer than f
      **Ordering caveat — this step reads `runs.csv`, which phase 5.3 writes.** On an RQ that was just filled (or that you reached with 0 missing runs), `runs.csv` still describes the *previous* run set, so the script costs a subset and reports success for it. The script now refuses a stale csv and tells you to aggregate first; if you hit that, run `aggregate-by-query.py` once, then this script, then `aggregate-by-query.py` again so the fresh costs reach `summary.md`. Two verifications afterwards, not one: no cell may show $0.00 at non-zero `total_tokens` (impossible combination), **and** every cell present in the coverage table must also appear in the `cost_usd` pivot. A cell missing from that pivot entirely is the more common failure and reads like "metric not applicable" rather than like an error.
    - **`mutation_score` — only when it appears in `outcomes:`.** Expensive (minutes per run), opt-in per RQ, and only computed for `tests_passing = true`:
      ```
-     experiments/compute-mutation-score.py "$RQ_DIR"
+     experiments/mutation-in-container.sh "$RQ_DIR"
      ```
 3. Invoke:
    ```

@@ -1,8 +1,8 @@
 ---
 name: headless-cms-expert
-description: "Headless CMS integration: Sanity, Payload CMS, Strapi, Contentful / Integrasi Headless CMS: Sanity, Payload CMS, Strapi, Contentful."
+description: "Headless CMS integration: Sanity, Payload CMS, Strapi, Contentful, and Headless WordPress (WPGraphQL, ACF) / Integrasi Headless CMS: Sanity, Payload CMS, Strapi, Contentful, dan Headless WordPress (WPGraphQL, ACF)."
 author: "Roedy Rustam"
-version: "4.8.0"
+version: "5.2.0"
 
 ---
 
@@ -20,7 +20,7 @@ Connects and orchestrates with domain skills:
 - **Frontend & Design System**: `senior-frontend`, `design-system-architect`, `ui-ux-pro-max`, `modern-web-guidance`, and `anti-slop` for rendering structured CMS blocks (Portable Text, Lexical, Blocks), typography hierarchies, and component layouts.
 - **Visual Auditing & Previews**: `visual-ui-auditor` for validating real-time visual draft mode, iframe preview boundaries, and responsive layout fidelity.
 - **Frameworks**: `nextjs-app-router-expert` (SSR/ISR on-demand tag revalidation) and `astro-framework-expert` (Content Collections and static site generation).
-- **Editor & SEO**: `rich-text-editor-expert` (custom authoring tools), `wordpress-headless-expert` (WPGraphQL & ACF Pro migrations), `documentation-site-expert` (MDX/Mintlify knowledge bases), and `seo` (schema markup, dynamic sitemaps, Open Graph images).
+- **Editor & SEO**: `rich-text-editor-expert` (custom authoring tools),  (WPGraphQL & ACF Pro migrations), `documentation-site-expert` (MDX/Mintlify knowledge bases), and `seo` (schema markup, dynamic sitemaps, Open Graph images).
 - **Orchestration**: `brainstorming` and `zero-to-prod-orchestrator` for structured content architecture.
 - **Cross-Domain Synergy & Subagent Swarm Integration**: `composable-mach-architect`
 
@@ -35,6 +35,10 @@ Expert guide for selecting, integrating, and optimizing Headless CMS platforms i
 - Migrating from WordPress or monolithic CMS to headless.
 
 ---
+
+### Scope Boundary & Non-WordPress CMS Primitives
+- **Use this skill** for API-first, non-WordPress CMS platforms: Sanity v3 (GROQ projections, Portable Text serializers, Sanity Studio v3, Presentation tool, Content Releases), Payload CMS 3.x (Next.js native Local API, Drizzle/Postgres adapter, Lexical editor, Collection access hooks), Strapi v5 (Document Service API, Draft & Publish, i18n plugin), Contentful (CDA/CPA, Content Modeling migrations), Storyblok (Visual Editor Bridge), Directus, and Hygraph.
+- **Delegate to wordpress-headless-expert** for PHP/WordPress backends, WPGraphQL, ACF Pro, WooCommerce, and Faust.js.
 
 ### CMS Selection Guide
 
@@ -55,69 +59,13 @@ Expert guide for selecting, integrating, and optimizing Headless CMS platforms i
 
 #### 1. Sanity v3 Integration
 
-```typescript
-// sanity.config.ts — Schema-as-code
-import { defineConfig, defineField, defineType } from 'sanity';
+> **Code Blueprint #1** (`typescript`, 14 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-1).
 
-export const postSchema = defineType({
-  name: 'post',
-  title: 'Blog Post',
-  type: 'document',
-  fields: [
-    defineField({ name: 'title', type: 'string', validation: (r) => r.required() }),
-    defineField({ name: 'slug', type: 'slug', options: { source: 'title' } }),
-    defineField({ name: 'body', type: 'array', of: [{ type: 'block' }] }),
-    defineField({ name: 'publishedAt', type: 'datetime' }),
-  ],
-});
-```
-
-```typescript
-// Fetching with GROQ in Next.js App Router
-import { createClient } from 'next-sanity';
-
-const client = createClient({
-  projectId: process.env.SANITY_PROJECT_ID!,
-  dataset: 'production',
-  apiVersion: '2026-08-01',
-  useCdn: true,
-});
-
-// Server Component
-async function BlogPage() {
-  const posts = await client.fetch(
-    `*[_type == "post"] | order(publishedAt desc) {
-      title, slug, publishedAt,
-      "excerpt": array::join(string::split(pt::text(body), "")[0..200], "")
-    }`
-  );
-  return <PostList posts={posts} />;
-}
-```
+> **Code Blueprint #2** (`typescript`, 20 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-2).
 
 #### 2. Payload CMS 3.x Integration
 
-```typescript
-// payload.config.ts
-import { buildConfig } from 'payload';
-import { postgresAdapter } from '@payloadcms/db-postgres';
-import { lexicalEditor } from '@payloadcms/richtext-lexical';
-
-export default buildConfig({
-  db: postgresAdapter({ pool: { connectionString: process.env.DATABASE_URL! } }),
-  editor: lexicalEditor(),
-  collections: [
-    {
-      slug: 'posts',
-      fields: [
-        { name: 'title', type: 'text', required: true },
-        { name: 'content', type: 'richText' },
-        { name: 'status', type: 'select', options: ['draft', 'published'] },
-      ],
-    },
-  ],
-});
-```
+> **Code Blueprint #3** (`typescript`, 19 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-3).
 
 #### 3. Webhook Revalidation (Next.js)
 
@@ -139,22 +87,7 @@ export async function POST(req: NextRequest) {
 
 #### 4. Preview Mode Pattern
 
-```typescript
-// app/api/draft/route.ts — Sanity preview
-import { draftMode } from 'next/headers';
-import { redirect } from 'next/navigation';
-
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const secret = searchParams.get('secret');
-  const slug = searchParams.get('slug');
-  if (secret !== process.env.SANITY_PREVIEW_SECRET) {
-    return new Response('Invalid token', { status: 401 });
-  }
-  (await draftMode()).enable();
-  redirect(`/posts/${slug}`);
-}
-```
+> **Code Blueprint #4** (`typescript`, 14 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-4).
 
 ### Production Checklist
 - [ ] Webhook-based ISR revalidation configured.
@@ -174,116 +107,18 @@ export async function GET(req: NextRequest) {
 4. **Strict Schema-as-Code Type Safety**:
    - All CMS document models (Sanity, Payload, Strapi) MUST be maintained as code schemas with generated TypeScript types. Un-typed `any` querying of CMS payload blocks is strictly prohibited.
 
-### Blue-Ocean Synergy & Anti-Commodity Protocol
-- **Mandatory Blue-Ocean Pairing**: Always compose `headless-cms-expert` with `autonomous-api-drift-healer`, `formal-spec-z3-verifier`, `doku-mcp-server`, `agentic-m2m-settlement`, `post-quantum-crypto-migrator` so commodity boilerplate is elevated into verified, self-healing production architecture.
-- **Anti-Commodity Mandate**: Eliminate brittle REST boilerplate: enforce OpenAPI/TypeSpec drift healing, idempotency keys, RFC 9457 Problem Details, and formal Z3 state-transition invariants.
-- **Pre-Disk Gate**: Run `vibes verify-gate` and `vibes skill auto-diff --json` to inject <350-token slices and eliminate placeholder slop.
+### API-First CMS Execution Contract
+- **Sanity GROQ & Presentation**: Co-locate typed GROQ queries (`defineQuery`), validate webhook HMAC signatures via `parseBody`, and isolate draft previews with `SANITY_PREVIEW_SECRET`.
+- **Payload CMS 3.x Local API**: Prefer direct server-side `getPayload({ config })` queries in React Server Components over HTTP loopback; enforce collection-level `access` predicates per tenant.
+- **Strapi 5 Document Service**: Query via Document IDs (`documentId`) with explicit `status: 'published' | 'draft'` and strict `populate` projections to avoid over-fetching.
+- **Verification**: `vibes skill exec headless-cms-expert audit` and `node scripts/check-anti-slop.js --strict`.
 
-### Sovereign Execution, Token Efficiency & Invariants
-| Dimension | Sovereign Mandate & Deterministic Contract |
-| :--- | :--- |
-| **Frontier Model Cascade** | Medium / High (`Gemini 4 Neon`, `Gemini 4 Hydrogen`, `Gemini 4 Argon`, `GPT-5.6 Sol Medium`, `Claude Sonnet 5.5 High`, `Grok 4.7 High Fast`) |
-| **Availability Fallback** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Zero unhandled missing-model errors) |
-| **KV-Cache & Token Protocol** | Pin static instructions & schemas at prompt prefix (`kv-cache-prefix-optimizer`); pass surgical `CONTEXT_MAP.md` slices (<250 tokens/call) during Swarm Fan-Out |
-| **SaaT CLI & MCP Dispatch** | CLI: `vibes skill exec headless-cms-expert <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **NFR & Anti-Slop Invariants** | Webhook cache revalidation latency < 200ms, 100% cryptographic webhook signature verification, zero unoptimized raw CMS images; 100% complete zero-placeholder output verified via `node scripts/check-anti-slop.js --strict` |
-
----
-
+### Consolidated Headless WordPress (WPGraphQL & ACF)
+Includes WPGraphQL typed queries, webhook-authenticated Next.js 16 ISR revalidation, and secret hygiene — see [references/wordpress-headless-expert.md](references/wordpress-headless-expert.md).
 
 ---
 
 <a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Integrasi Orkestrasi
-Terhubung dan mengorkestrasi bersama skill domain:
-- **Frontend & Design System**: `senior-frontend`, `design-system-architect`, `ui-ux-pro-max`, `modern-web-guidance`, dan `anti-slop` untuk perenderan blok konten terstruktur CMS (Portable Text, Lexical, Blocks), hierarki tipografi, dan tata letak komponen.
-- **Audit Visual & Preview**: `visual-ui-auditor` untuk validasi mode pratinjau langsung (draft mode), batas iframe preview, dan fidelitas tata letak responsif.
-- **Framework Modern**: `nextjs-app-router-expert` (revalidasi tag on-demand SSR/ISR) dan `astro-framework-expert` (Content Collections dan static site generation).
-- **Editor & SEO**: `rich-text-editor-expert` (komponen editor konten) dan `seo` (data terstruktur schema, sitemap dinamis, Open Graph).
-- **Orkestrasi**: `brainstorming` dan `zero-to-prod-orchestrator` untuk arsitektur konten yang terstruktur.
-- **Sinergi Lintas Domain & Integrasi Swarm Subagent**: `wordpress-headless-expert`, `documentation-site-expert`, `composable-mach-architect`
-
-### Deskripsi
-Panduan ahli untuk memilih, mengintegrasikan, dan mengoptimalkan platform Headless CMS dalam aplikasi web modern. Mencakup Sanity v3 (GROQ, Portable Text), Payload CMS 3.x (TypeScript-first, schema-as-code), Strapi 5 (open-source self-hosted), Contentful, dan Storyblok (visual editor). Termasuk modeling konten, preview mode, dan revalidasi instan berbasis webhook.
-
-### Kondisi Pemicu
-- Memilih dan mengintegrasikan headless CMS untuk aplikasi konten.
-- Membangun situs web kaya konten (blog, portal media, dokumentasi, landing page).
-- Menerapkan fitur live preview / draft mode di Next.js atau Astro.
-- Mengonfigurasi revalidasi cache instan saat konten diterbitkan di CMS.
-
----
-
-### Implementasi Pola Kunci (TypeScript)
-
-#### 1. Definisi Skema Sanity v3 (Schema-as-Code)
-```typescript
-// sanity.config.ts
-import { defineConfig, defineField, defineType } from 'sanity';
-
-export const skemaArtikel = defineType({
-  name: 'artikel',
-  title: 'Artikel Blog',
-  type: 'document',
-  fields: [
-    defineField({ name: 'judul', type: 'string', validation: (r) => r.required() }),
-    defineField({ name: 'slug', type: 'slug', options: { source: 'judul' } }),
-    defineField({ name: 'isi', type: 'array', of: [{ type: 'block' }] }),
-    defineField({ name: 'diterbitkanPada', type: 'datetime' }),
-  ],
-});
-```
-
-#### 2. Query GROQ di Next.js 15 Server Component
-```typescript
-import { createClient } from 'next-sanity';
-
-const sanity = createClient({
-  projectId: process.env.SANITY_PROJECT_ID!,
-  dataset: 'production',
-  apiVersion: '2026-08-01',
-  useCdn: true,
-});
-
-export async function ambilDaftarArtikel() {
-  return await sanity.fetch(
-    `*[_type == "artikel"] | order(diterbitkanPada desc) {
-      judul, slug, diterbitkanPada,
-      "ringkasan": pt::text(isi)[0..200]
-    }`
-  );
-}
-```
-
-#### 3. Revalidasi Cache Otomatis via Webhook Next.js
-```typescript
-// app/api/revalidasi/route.ts
-import { revalidateTag } from 'next/cache';
-import { NextRequest, NextResponse } from 'next/server';
-
-export async function POST(req: NextRequest) {
-  const secret = req.headers.get('x-webhook-secret');
-  if (secret !== process.env.REVALIDATION_SECRET) {
-    return NextResponse.json({ error: 'Tidak sah' }, { status: 401 });
-  }
-  const body = await req.json();
-  revalidateTag(body._type); // Revalidasi cache berdasarkan tipe konten
-  return NextResponse.json({ sukses: true });
-}
-```
-
-### Sinergi Blue-Ocean & Protokol Anti-Komoditas
-- **Pasangan Wajib Blue-Ocean**: Selalu komposisikan `headless-cms-expert` bersama `autonomous-api-drift-healer`, `formal-spec-z3-verifier`, `doku-mcp-server`, `agentic-m2m-settlement`, `post-quantum-crypto-migrator` agar boilerplate standar naik kelas menjadi arsitektur produksi terverifikasi dan *self-healing*.
-- **Mandat Anti-Komoditas**: Hapus boilerplate REST rapuh: wajibkan deteksi drift OpenAPI/TypeSpec, idempotency key, error RFC 9457 Problem Details, dan verifikasi invarian state Z3.
-- **Gerbang Pra-Disk**: Jalankan `vibes verify-gate` dan `vibes skill auto-diff --json` untuk menyuntikkan slice <350 token serta mencegah placeholder slop.
-
-### Matriks Eksekusi Berdaulat, Efisiensi Token & Invarian
-| Dimensi | Mandat Berdaulat & Kontrak Deterministik |
-| :--- | :--- |
-| **Kaskade Model Frontier** | Medium / High (`Gemini 4 Neon`, `Gemini 4 Hydrogen`, `Gemini 4 Argon`, `GPT-5.6 Sol Medium`, `Claude Sonnet 5.5 High`, `Grok 4.7 High Fast`) |
-| **Invarian Fallback Ketersediaan** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Bebas gagal saat model belum tersedia/kuota penuh) |
-| **Protokol Hemat Token & KV-Cache** | Kunci instruksi & skema statis di prefix awal (`kv-cache-prefix-optimizer`); kirim potongan `CONTEXT_MAP.md` (<250 token/panggilan) saat Fan-Out |
-| **Eksekusi SaaT CLI & MCP** | CLI: `vibes skill exec headless-cms-expert <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_ast_query`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_verify_gate` |
-| **Invarian NFR & Anti-Slop** | Latensi revalidasi cache webhook < 200ms, 100% verifikasi signature webhook kriptografis, zero gambar CMS mentah tanpa optimasi; kode 100% tuntas tanpa placeholder diverifikasi melalui `node scripts/check-anti-slop.js --strict` |
+Panduan lengkap, pola produksi, dan contoh kode dalam Bahasa Indonesia untuk skill `headless-cms-expert` tersedia melalui Progressive Disclosure di [references/id.md](references/id.md).

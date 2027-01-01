@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `awesome_skills/finance/managing-underwriting-analysis` from https://github.com/Mr-Nobody-Anonymous/All-skills
-at commit d2ef938c49292550079ceb36633962bb6b50218d (2026-11-17), under the MIT licence.
+at commit 19a7ca6e2556a9bb9d507c35cb7d85d72def50a7 (2026-12-07), under the MIT licence.
 
 Copyright (c) 2026 Mr-Nobody-Anonymous
 

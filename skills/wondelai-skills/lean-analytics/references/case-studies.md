@@ -1,5 +1,7 @@
 # Case Studies: Lean Analytics in Practice
 
+The companies below are unnamed and unsourced: reuse the reasoning, and never cite their figures as benchmarks or evidence.
+
 ## Table of Contents
 
 - [Case Study 1: From 34 Widgets to One Number](#case-study-1-from-34-widgets-to-one-number)
@@ -29,7 +31,7 @@ A 20-person B2B SaaS company sells proposal software to creative agencies. Two y
 
 **Step 3: Find the value moment.** Mining cohorts showed accounts that sent at least one real proposal in their first week retained at 3x the rate of those that didn't. An onboarding experiment that pushed trials toward sending a first proposal (template gallery plus a "send your first proposal" checklist) moved week-4 retention in the test group — evidence the behavior was causal, not just a marker of motivated customers.
 
-**Step 4: Install the OMTM and counter-metric.** OMTM: **week-4 retention of new accounts**, defined as performing the core action (proposal sent) in days 22-28, cohorted weekly. Baseline: 31%. Counter-metrics: weekly trial signups (don't strangle the funnel while optimizing depth) and monthly churn (the lagging confirmation).
+**Step 4: Set the OMTM and counter-metric.** OMTM: **week-4 retention of new accounts**, defined as performing the core action (proposal sent) in days 22-28, cohorted weekly. Baseline: 31%. Counter-metrics: weekly trial signups (don't strangle the funnel while optimizing depth) and monthly churn (the lagging confirmation).
 
 **Step 5: Draw the line in the sand.** 45% week-4 retention by end of Q2. Pre-committed responses, written in the metrics doc: hit → rotate the OMTM to net MRR churn and unfreeze paid acquisition tests; miss → a two-week diagnostic sprint, and if interviews showed the product served freelancers better than agencies, pivot the ICP.
 
@@ -87,7 +89,7 @@ A two-sided marketplace for renting camera and film gear between owners and work
 | Total listings | 8,400 | 5,200 |
 | Repeat renters per month | 6% | 19% |
 | Owner 90-day dormancy | 71% | 44% |
-| GMV | flat, then +12%/quarter | compounding from repeat usage |
+| GMV | +19%/quarter, mostly from one city | flat, then +12%/quarter from repeat usage |
 
 ### Lessons Learned
 
@@ -103,7 +105,7 @@ A free mobile habit-tracking app with premium subscriptions. A seed round just c
 
 ### The Problems
 
-**Retention was catastrophic and unexamined.** D1 retention: 38%. D7: 12%. D30: 4%. DAU/MAU: 9%. Against the ~14% D30 average for casual apps, the product sat well below par — but the deck quoted total installs.
+**Retention was leaky and unexamined.** D1 retention: 38%. D7: 12%. D30: 4%. DAU/MAU: 9%. A D30 of 4% is about average for mobile apps, and average is too leaky to buy traffic into — but the deck quoted total installs.
 
 **The UA plan multiplied a leak.** At those curves, paid installs would be 96% gone within a month. Modeled honestly, the $60K/month bought a treadmill: spend stops, "growth" stops, cash gone.
 
@@ -117,7 +119,7 @@ A free mobile habit-tracking app with premium subscriptions. A seed round just c
 
 **Step 3: Test causality.** Experiment 1: onboarding redesign making reminder setup the default path → D7 rose 12% → 19% — causal, productize. Experiment 2: prompting users to add three habits → no retention effect — a marker of pre-existing intent, not a lever. The team stopped pushing habit count.
 
-**Step 4: Install the OMTM and guardrail.** OMTM: **D7 retention**, weekly cohorts, displayed against the 25% line. Counter-metric: notification opt-out rate — the obvious failure mode of a reminder-centric strategy is spam, and opt-outs permanently destroy the channel the retention strategy depends on.
+**Step 4: Set the OMTM and guardrail.** OMTM: **D7 retention**, weekly cohorts, displayed against the 25% line. Counter-metric: notification opt-out rate — the obvious failure mode of a reminder-centric strategy is spam, and opt-outs permanently destroy the channel the retention strategy depends on.
 
 **Step 5: Iterate inside the freeze.** Smart reminder timing (learn from completion times), a streak-repair flow (lapsed users churned out of shame — "repair your streak" brought a measurable share back), and a home-screen widget. Two cohort-weeks per iteration, each judged only on D7 and the opt-out guardrail.
 

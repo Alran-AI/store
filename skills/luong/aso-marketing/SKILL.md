@@ -4,7 +4,7 @@ description: "Optimize App Store and Google Play listings via a 7-phase, plan-ap
 license: MIT
 effort: max
 metadata:
-  version: 1.6.1
+  version: 1.9.1
   author: "Luong NGUYEN <luongnv89@gmail.com>"
 ---
 
@@ -79,7 +79,9 @@ Read `references/phases-1-2.md` (Phase 1 section). Gather codebase info, audit e
 
 ### Phase 2: Plan
 
-Read `references/phases-1-2.md` (Phase 2 section). Build a prioritized plan covering objectives, target keywords the app can win at its current size (primary/secondary/long-tail), metadata optimization (title with its brand position, subtitle, keywords, description, what's-new), visual assets, localization, ratings strategy, optional localized pricing (recommendation only — the skill never changes prices), a measurement plan, and timeline.
+Read `references/phases-1-2.md` (Phase 2 section). Build a prioritized plan covering objectives, target keywords the app can win at its current size (primary/secondary/long-tail), metadata optimization (title with its brand position, subtitle, keywords, description, what's-new, promotional text), visual assets, localization, ratings strategy, optional localized pricing (recommendation only — the skill never changes prices), a measurement plan, and timeline.
+
+**Title options:** for the iOS name, subtitle and promotional text and the Google Play title and short description, the plan writer follows `references/hooked-titles-and-media.md`: 3 options per field checked against its checklist, the best as `Proposed`, the other 2 in a `Title options` table. Store limits, prohibited terms and the keyword rules win over it; nothing may promise what the app does not do. Screenshot recommendations carry a one-line alt text each. Phase 4 writes only the approved `Proposed` values.
 
 ### Phase 3: Policy Compliance Check
 
@@ -89,7 +91,7 @@ Read `references/phase-3-compliance.md`. Validate every proposed metadata field 
 - Formatting rules (no emojis, no ALL CAPS, character limits)
 - Content accuracy
 
-If any violation is found, **revise the plan silently and re-run the compliance check**. The user should only ever see a compliant plan.
+If any violation is found, **revise the plan silently and re-run the compliance check**. The user should only ever see a compliant plan. The checker also runs every check on each `Title options` alternative; before the approval gate, set each surviving alternative's `Phase 3` cell to `pass` and replace each failed one with an alternative that passes the same checks (re-run them on it); only when no compliant one fits the field, note why fewer than 2 remain.
 
 ### User Approval Gate
 
@@ -171,6 +173,8 @@ This skill complements `seo-ai-optimizer`. See `references/edge-cases.md` (Cross
 - **No destructive action without confirmation.** Before `git pull --rebase`, run the dry-run preview in Repo Sync and get the user's confirmation. Before `git stash` or any file deletion, ask the user. Before overwriting an existing metadata file, create a `.bak` backup or confirm the file is tracked in version control. Report every failure or error to the user; do not retry it silently.
 - **Compliance gate is non-negotiable.** Never present a non-compliant plan to the user; never execute without explicit approval.
 - **Trademark caution:** Competitor brand names from Phase 1 analysis must never appear in proposed metadata.
+- **Rank data from allowed sources only.** Never script store or Google searches; see `references/aso_best_practices.md` → Measurement and Iteration.
+- **AI-cited pages by hand only.** The user asks the assistants; never script assistant queries, buy or fake reviews, or seed inauthentic mentions (`references/aso_best_practices.md` → Outside the store).
 - **Prices are the user's to set.** Localized Pricing is a recommendation in the plan; approval never covers it. Never write a price to any file or run a pricing command.
 
 ## Self-Improve

@@ -22,10 +22,10 @@ Branch on the HTTP status and on `errors[].code` or `error`, not on the human te
 │    or an admin raises the role. Owner-only scopes (exports, the audit log, the lists of
 │    all workspace chats and bots) need the Owner: no admin can grant that role.
 ├─ ApiError, code = access_denied
-│    The token's owner cannot use the API at all: a suspended or deleted employee.
+│    The token's owner has no access to the workspace, such as a suspended bot.
 │    Every method answers this way. A new token will not help. Tell the user.
-│    A suspended employee's tokens work again once an admin returns their access.
-│    A job that worked before: the employee lost access. Move it to a bot token.
+│    A suspended bot's tokens work again once an admin restores it.
+│    A suspended or deleted employee's tokens are revoked: they answer 401, not this.
 └─ ApiError, other codes
      Not about scopes. Usually access to the object itself: the chat is closed, a chat rule
      forbids it, the role in the chat or workspace does not fit. Also `not_authorized` for a
@@ -59,7 +59,8 @@ Some scopes cannot be given to some token kinds at all. `bot_self:*` is bot only
 | `404` `export_file_not_found`    | Export not ready yet                                                                                                                                               | Wait and try later                                                                                                                                                                    |
 | `410`                            | A form's `trigger_id` or `submit_id` expired or was already used                                                                                                   | Do not retry → pachca-bots                                                                                                                                                            |
 | `422` `daily_invites_limit`      | Free workspace hit the daily cap on invitation and email-change letters (new employee, or email change in edit employee); `payload` has `remaining` and `reset_at` | Not applied. Wait until `reset_at`. Only when creating an employee: `skip_email_notify: true` uses no quota but sends no invitation email, so ask the user first                      |
-| `422` `rate_limit` on an export  | The workspace ordered an export too recently                                                                                                                       | Order again after the pause named on the export method page → pachca-admin                                                                                                            |
+| `422` `voice_messages_disabled`  | The workspace forbids voice messages: a message or a draft with a `file_type: voice` file                                                                          | Not applied. Do not retry: send text or a regular audio file (without `file_type: voice` and `duration_ms`)                                                                           |
+| `422` `rate_limit` on an export  | The previous export is still building, or the workspace ordered one too recently                                                                                   | Order again once the archive is ready and the pause named on the export method page has passed → pachca-admin                                                                         |
 | `422` `bot_changed_concurrently` | The bot's settings changed while the edit was running                                                                                                              | Repeat the request once                                                                                                                                                               |
 | `504` `timeout`                  | Search or employee list with `query` did not finish in time                                                                                                        | Narrow the query. The same request will likely time out again                                                                                                                         |
 
@@ -78,7 +79,7 @@ Some scopes cannot be given to some token kinds at all. `bot_self:*` is bot only
 - `Retry-After` is a minimum, already rounded up. Never wait less.
 - **Long pauses are not retried.** `Retry-After` over a minute comes only from the daily per-chat message cap and the overload block. Return the error with `Retry-After` to the caller and resume later.
 - A repeated `DELETE` that answers `404` most likely went through on the first attempt. Treat it as done.
-- Codes that clear on their own (table above): `404` `export_file_not_found` and `422` `daily_invites_limit` mean wait, `422` `rate_limit` on an export means order again after the pause, `422` `bot_changed_concurrently` means repeat once, `503` `service_unavailable` on a form answer means repeat at once (see "Not idempotent by default").
+- Codes that clear on their own (table above): `404` `export_file_not_found` and `422` `daily_invites_limit` mean wait, `422` `rate_limit` on an export means order again once the previous archive is ready and the pause has passed, `422` `bot_changed_concurrently` means repeat once, `503` `service_unavailable` on a form answer means repeat at once (see "Not idempotent by default").
 - The CLI, the n8n node and the SDK clients retry `429` on every method after `Retry-After`, and `500`, `502`, `503` or `504` only on `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE`, at most 3 times. None of them resends a `POST` after a `5xx`. A `429` with `Retry-After` over a minute and a `504` `timeout` come back at once. Neither the SDK error nor the CLI error carries `Retry-After`: stop that job and resume it later without probing. The CLI also retries a network error on the same methods, and so does the Kotlin SDK, except a timeout. A CLI timeout (`PACHCA_TIMEOUT_ERROR`) is not retried. In the CLI `--no-retry` turns retries off.
 
 ## `429` in detail

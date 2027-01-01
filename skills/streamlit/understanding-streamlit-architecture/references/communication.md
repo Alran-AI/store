@@ -49,7 +49,7 @@ message ForwardMsgMetadata {
   repeated uint32 delta_path = 2;
   string active_script_hash = 4;
   optional string agent_props = 5;    // JSON command description
-  RunIdentity run = 6;                // script_run_id, fragment_ids
+  RunIdentity run = 6;                // script_run_id, fragment_ids, rerun_request_id
   // ... more fields
 }
 ```
@@ -59,6 +59,7 @@ message ForwardMsgMetadata {
 - `ScriptRunner` creates one `RunDescriptor` (`lib/streamlit/runtime/scriptrunner_utils/run_descriptor.py`) per run and sends it on the run's start and finish events; `AppSession` copies it onto the messages.
 - The frontend reads it via `frontend/app/src/util/runIdentity.ts`.
 - Deltas carry none: they belong to the most recent `new_session`.
+- `rerun_request_id` echoes the latest browser rerun request the run covers. See [Message caching](#message-caching).
 
 **Semantics**:
 - Backend sets `metadata.active_script_hash` from `ScriptRunContext.active_script_hash`
@@ -145,7 +146,7 @@ Component deltas are transported over protobuf, but frontend assets are served o
 
 ## Block types
 
-`proto/streamlit/proto/Block.proto` defines layout containers (`st.container`, `st.expander`, `st.form`, `st.tabs`, `st.columns`, `st.chat_message`, `st.popover`, `st.dialog`). Modern column/container layouts use `FlexContainer`.
+`proto/streamlit/proto/Block.proto` defines layout containers (`st.container`, `st.card`, `st.grid`, `st.expander`, `st.form`, `st.tabs`, `st.columns`, `st.chat_message`, `st.popover`, `st.dialog`). Modern column/container layouts use `FlexContainer`. `Block.theme` carries the partial theme of `st.container(theme=...)`; see [frontend.md](frontend.md#scoped-themes).
 
 ## WidgetStates
 
@@ -203,10 +204,11 @@ sequenceDiagram
     Conn->>WS: BackMsg with ClientState
     WS->>RT: handle_backmsg()
     RT->>Session: handle_backmsg()
-    Session->>State: update widget states
-    Session->>Runner: request_rerun()
+    Session->>Runner: request_rerun(widget_states)
     Runner->>Runner: raise RerunException
-    State->>State: run on_change callbacks
+    Runner->>State: on_script_will_rerun(widget_states)
+    State->>State: check values, drop refused ones
+    State->>State: run callbacks of accepted changes
     Runner->>Runner: Execute script
     Note over Runner: st.button() returns True
     Runner->>Runner: After run: reset trigger_value
@@ -220,6 +222,8 @@ ForwardMsgs include `hash` for deduplication:
 2. Frontend maintains `ForwardMsgCache`
 3. For unchanged content, backend sends `ref_hash` instead of full message
 4. Frontend retrieves from cache using hash
+
+**Expiry**: Each rerun request lists the cached hashes, so the backend can answer it with a `ref_hash` for any of them. Once a message exceeds `global.maxCachedMessageAge` runs, `ForwardMsgCache` stops listing its hash. If a pending request already listed that hash, the cache keeps the payload until a full or fragment completion covers that request (`metadata.run.rerun_request_id`); `FINISHED_EARLY_FOR_RERUN` does not count because the follow-up run can still reference the hash.
 
 **Benefit**: Reduces bandwidth for large/unchanged elements.
 

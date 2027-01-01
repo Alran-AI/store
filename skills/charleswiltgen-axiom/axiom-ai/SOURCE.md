@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `.claude-plugin/plugins/axiom/skills/axiom-ai` from https://github.com/CharlesWiltgen/Axiom
-at commit ffafd3b3e0dbaaa60b753ca4a835ae6603b873e1 (2026-11-08), under the MIT licence.
+at commit 1df6cbc70a7a67e759e20390ab1730efce938a96 (2026-12-24), under the MIT licence.
 
 Copyright (c) 2025 Charles Wiltgen
 

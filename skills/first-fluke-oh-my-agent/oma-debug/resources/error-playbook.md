@@ -25,7 +25,7 @@ Use the relevant recovery steps. If required information or authority is missing
 1. Read the failing tests; are they testing the old (buggy) behavior?
 2. If yes: update tests to reflect correct behavior
 3. If no: your fix has side effects. Revert and try a more targeted approach
-4. `find_referencing_symbols("fixedFunction")` to check all callers
+4. Find all callers of the changed function
 5. Consider: is the function contract changing? If so, update all callers
 
 ---
@@ -36,7 +36,7 @@ Use the relevant recovery steps. If required information or authority is missing
 
 1. Add logging at each step of the execution path
 2. Binary search: is the bug before or after the midpoint?
-3. `search_for_pattern("suspicious_pattern")` to find related code
+3. Search for the suspicious pattern to find related code
 4. Check git history: `git log --oneline -20 -- path/to/file`. When was it last changed?
 5. Check: is it a dependency issue? Library version mismatch?
 6. If a hypothesis keeps failing to explain the evidence, record the current analysis in progress and switch to a different hypothesis
@@ -62,7 +62,7 @@ Use the relevant recovery steps. If required information or authority is missing
 **Symptoms**: "It's slow" but no clear metric
 
 1. Establish baseline: measure current response time / render time
-2. Backend: enable SQL query logging, count queries, check `EXPLAIN ANALYZE`
+2. Backend: enable SQL query logging, count queries, check `EXPLAIN ANALYZE` (it runs the statement: plain `EXPLAIN` for one that writes)
 3. Frontend: run Lighthouse, check React DevTools Profiler
 4. Mobile: use Flutter DevTools performance tab
 5. Profile before fixing; never optimize without data
@@ -77,18 +77,10 @@ Use the relevant recovery steps. If required information or authority is missing
 2. Try: integration test instead of unit test
 3. If truly untestable: document the manual reproduction steps
 4. Add a comment in code explaining why the fix is correct
-5. State in `unresolved` why an automated test is not feasible
+5. State in the claim why an automated test is not feasible: in `unresolved` if an acceptance criterion asks for that test, otherwise in `notes`
 
 ---
 
-## Rate Limit / Quota / Memory Fallback
+## Rate Limit, Workflow State, Repeated Failures
 
-Same as the backend playbook: see `../../oma-backend/resources/error-playbook.md` §"Rate Limit / Quota Error (LLM runtime)" and §"Workflow State Unavailable".
-
----
-
-## General Principles
-
-- **After 3 failures**: If same approach fails 3 times, must try a different method
-- **Blocked**: If a missing fact or a repeated failure stops progress, save current state and report `blocked` with the cause in `unresolved`
-- **Another owner's code**: In an orchestrated run with assigned ownership, record the issue for its owner instead of modifying it
+Follow `../../_shared/core/runtime-errors.md`. In a standalone run, fix the root cause where it lives (§Bug Is in Another Agent's Domain).

@@ -86,7 +86,7 @@ Detailed testing protocols for common completion scenarios.
 
 ### 3. Integration Validation
 
-**Use when:** Integrating multiple components (e.g., LSP, MCP, and Claude)
+**Use when:** Integrating multiple components (e.g., LSP, MCP, and the coding agent)
 
 **Steps:**
 1. **Test each component in isolation**
@@ -261,7 +261,7 @@ Detailed testing protocols for common completion scenarios.
 |----------|-------------|
 | Setting up LSP, MCP servers | Configuration Validation |
 | Installing npm/pip packages | Installation Validation |
-| Connecting Claude, LSP, and MCP | Integration Validation |
+| Connecting the agent, LSP, and MCP | Integration Validation |
 | Recommending a tool/approach | Bug/Issue Research |
 | Writing scripts or code | Code/Script Validation |
 | Assuming system state | Environment/Dependency Validation |
@@ -280,7 +280,7 @@ For each protocol step, capture:
 
 **Output:**
 ```
-<relevant output, truncated if long>
+<relevant output, with any truncation marked "... N more lines" because truncated output cannot prove absence or completeness>
 ```
 
 **Result:** PASS / FAIL / WARNING
@@ -299,7 +299,7 @@ Example: "Set up LSP in Claude Code"
 
 1. **Installation Validation** - Verify pylsp, cclsp installed
 2. **Configuration Validation** - Test .mcp.json, .cclsp.json valid
-3. **Integration Validation** - Verify Claude → cclsp → pylsp chain
+3. **Integration Validation** - Verify the chain from Claude through cclsp to pylsp
 4. **Bug/Issue Research** - Check for known issues in current versions
 5. **Environment Validation** - Confirm ENABLE_LSP_TOOL set
 

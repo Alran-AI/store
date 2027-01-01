@@ -215,6 +215,8 @@ services:
       replicas: 4  # 4 workers en parallèle
 ```
 
+**Handlers longs :** `messenger:consume --keepalive` (intervalle par défaut : 5 s) signale périodiquement le message comme « en cours » pour éviter sa redélivrance (transports SQS, AMQP, Beanstalkd, Doctrine, Redis, MongoDB, AMPHP SQL). Source : [Messenger](https://symfony.com/doc/current/messenger.html).
+
 ### Laravel Queue
 
 ```bash
@@ -264,7 +266,6 @@ Queue::after(function (JobProcessed $event) {
     // Loguer succès
     Log::info('Job completed', [
         'job' => $event->job->getName(),
-        'duration' => microtime(true) - $event->job->getReservedTime(),
     ]);
 });
 
@@ -337,10 +338,10 @@ composer require ecotone/symfony-bundle
 
 ```php
 // Message
-#[CommandHandler]
 class SendEmailHandler
 {
     #[Asynchronous('async')]
+    #[CommandHandler(endpointId: 'send_email_endpoint')]
     public function handle(SendEmail $command, Mailer $mailer): void
     {
         $mailer->send($command->to, $command->subject, $command->body);
@@ -369,23 +370,29 @@ class SendEmailHandler
 **Solution :** Idempotency key.
 
 ```php
-// Symfony
+// Symfony + PostgreSQL
+// Migration : CREATE TABLE processed_messages (idempotency_key VARCHAR(255) PRIMARY KEY);
 #[AsMessageHandler]
-class ProcessPaymentHandler
+final class ProcessPaymentHandler
 {
+    public function __construct(private Connection $connection) {}
+
     public function __invoke(ProcessPaymentMessage $message): void
     {
-        // Vérifier si déjà traité
-        if ($this->paymentRepo->existsByIdempotencyKey($message->idempotencyKey)) {
-            return; // Déjà traité, skip
-        }
+        $this->connection->transactional(function (Connection $conn) use ($message): void {
+            // La clé unique arbitre entre workers concurrents, pas un « exists puis save »
+            $inserted = $conn->executeStatement(
+                'INSERT INTO processed_messages (idempotency_key) VALUES (?) ON CONFLICT DO NOTHING',
+                [$message->idempotencyKey],
+            );
 
-        // Traiter
-        $payment = $this->processPayment($message);
+            if ($inserted === 0) {
+                return; // Déjà traité
+            }
 
-        // Sauvegarder idempotency key
-        $payment->setIdempotencyKey($message->idempotencyKey);
-        $this->em->flush();
+            // Appel à un prestataire externe : lui transmettre aussi la clé (le rollback ne l'annule pas)
+            $this->processPayment($message);
+        });
     }
 }
 ```
@@ -404,19 +411,18 @@ framework:
                     delay: 1000        # 1s
                     multiplier: 2      # 1s, 2s, 4s
                     max_delay: 10000   # 10s max
+                    jitter: 0.1        # facteur aléatoire (0 à 1.0) ajouté à chaque délai : évite les retries simultanés
 ```
 
 ```php
 // Laravel
 class SendEmailJob implements ShouldQueue
 {
-    public int $tries = 3;
+    public int $tries = 3;    // 3 tentatives au total
     public int $backoff = 60; // 60s entre retries
 
-    public function retryUntil(): DateTime
-    {
-        return now()->addMinutes(10); // Retry pendant 10 min max
-    }
+    // Alternative à $tries : retryUntil() borne dans le temps. S'il est défini,
+    // il prime sur $tries : ne pas déclarer les deux.
 }
 ```
 

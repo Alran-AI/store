@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/build-feature` from https://github.com/signerlabs/ShipSwift
-at commit d05d75e74ee59a6928d7432f432d7016508010bb (2026-11-12), under the MIT licence.
+at commit 4f58239ad03123c91e5ec7abd7790f38fd57a704 (2026-12-24), under the MIT licence.
 
 Copyright (c) 2026 SignerLabs
 

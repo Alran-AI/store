@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/model-inference-optimize` from https://github.com/majiayu000/spellbook
-at commit 2cddb3d6b66e277981e40b5c5f4d984f436fb4cd (2026-11-19), under the MIT licence.
+at commit 1159b0884bcb6d4bd74fedf3e14361d91cea561b (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025-2026 majiayu000
 

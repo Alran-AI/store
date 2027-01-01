@@ -13,7 +13,7 @@ license: MIT
 >
 > Available here: `skills/touch-auditor.md`.
 >
-> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, xcsym and xcprof steps with the `axiom_xclog_*`, `axiom_xcsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
+> For any other agent, over MCP `axiom_get_agent` returns it too; run its xclog, axsym and xcprof steps with the `axiom_xclog_*`, `axiom_axsym_*` and `axiom_xcprof_*` tools. Elsewhere, search Axiom's skills for `skills/<agent>.md`; if there is none, do that work yourself with this suite's skills, using any Axiom tool on your `PATH`.
 <!-- AXIOM_AUDITOR_INLINE_END -->
 
 ## Quick Reference
@@ -22,9 +22,11 @@ license: MIT
 |----------------|-----------|
 | Window management (WindowGroup, Window, MenuBarExtra, DocumentGroup) | See `skills/windows.md` |
 | Menu bar, commands, keyboard shortcuts | See `skills/menus-and-commands.md` |
+| Settings window (⌘,), `SettingsLink`, `@AppStorage` preferences | See `skills/settings.md` |
 | Table, Inspector, NavigationSplitView, focus | See `skills/swiftui-differences.md` |
 | App Sandbox, file access, security-scoped bookmarks | See `skills/sandbox-and-file-access.md` |
 | Another team's app or app group container access denied without a prompt (`OS27`) | See `skills/sandbox-and-file-access.md` |
+| Full Disk Access for only some folders, or permission to control other apps (Accessibility, System & App Protection Override), macOS 27.3 | See `skills/sandbox-and-file-access.md` |
 | Developer ID, notarization, Sparkle auto-updates | See `skills/direct-distribution.md` |
 | NSViewRepresentable, NSHostingController, AppKit bridging, @Observable in AppKit, NSHostingMenu, SwiftUI scenes from AppKit | See `skills/appkit-interop.md` |
 | Modernizing AppKit: mouseDown replacement, control events, status-item sessions, state restoration, concentric corners (`OS27`) | See `skills/appkit-modernization.md` |
@@ -32,7 +34,7 @@ license: MIT
 | Automated touch-readiness scan (mouseDown overrides, tracking loops, hover-only controls, custom recognizers) | Launch `touch-auditor` agent or `/axiom:audit touch` |
 | Screen recording, sharing, or capture (ScreenCaptureKit) | See `skills/screencapturekit.md` |
 | SCStream / SCContentFilter / screenshots / file recording API, clip buffering, recording editor (`OS27`) | See `skills/screencapturekit-ref.md` |
-| Bring an iOS app to Mac: Catalyst adoption, Designed for iPad, Mac availability opt-out | See `skills/ios-apps-on-mac.md` |
+| Bring an iOS app to Mac: Catalyst adoption, Designed for iPad, Mac availability opt-out, TestFlight and Mac App Store for the Mac build | See `skills/ios-apps-on-mac.md` |
 | Apple Pay on Mac / Catalyst | See `axiom-payments/skills/apple-pay.md` (Catalyst section) |
 
 ## Cross-Suite Routes
@@ -78,6 +80,7 @@ digraph macos {
     start -> what;
     what -> "skills/windows.md" [label="windows/scenes"];
     what -> "skills/menus-and-commands.md" [label="menus/commands/shortcuts"];
+    what -> "skills/settings.md" [label="Settings window/preferences"];
     what -> "skills/swiftui-differences.md" [label="Table/Inspector/focus/macOS SwiftUI"];
     what -> "skills/sandbox-and-file-access.md" [label="sandbox/file access"];
     what -> "skills/direct-distribution.md" [label="distribution/notarization/updates"];

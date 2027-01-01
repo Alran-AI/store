@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/vaex` from https://github.com/K-Dense-AI/scientific-agent-skills
-at commit ec59a29a03d5c40f73ab40878df04860bc00e876 (2026-11-16), under the MIT licence.
+at commit cf1d86a151032053f89089b79f24642240b754cb (2026-12-28), under the MIT licence.
 
 Copyright (c) 2025 K-Dense Inc.
 

@@ -37,7 +37,7 @@ Ask the user:
 
 **CRITICAL**: Create `.storekit` file BEFORE any Swift code!
 
-1. Create via Xcode: File → New → File → StoreKit Configuration File
+1. Create via Xcode: File → New → File from Template → StoreKit Configuration File
 2. Add products with ID, name, price
 3. Configure scheme: Edit Scheme → Run → Options → StoreKit Configuration
 4. Test products load before proceeding
@@ -47,13 +47,19 @@ Ask the user:
 Create `StoreManager.swift` with these essential components:
 
 ```swift
+import Combine
+import StoreKit
+import UIKit
+
 @MainActor
 final class StoreManager: ObservableObject {
     @Published private(set) var products: [Product] = []
     @Published private(set) var purchasedProductIDs: Set<String> = []
+    private let productIDs: [String]
     private var transactionListener: Task<Void, Never>?
 
     init(productIDs: [String]) {
+        self.productIDs = productIDs
         // Start transaction listener IMMEDIATELY
         transactionListener = listenForTransactions()
         Task { await loadProducts(); await updatePurchasedProducts() }
@@ -62,20 +68,26 @@ final class StoreManager: ObservableObject {
     // CRITICAL: Transaction listener handles ALL purchase sources
     func listenForTransactions() -> Task<Void, Never> {
         Task.detached { [weak self] in
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 await self?.handleTransaction(result)
             }
         }
     }
 
-    private func handleTransaction(_ result: VerificationResult<Transaction>) async {
+    // StoreKit.Transaction: SwiftUI also declares a `Transaction` type
+    private func handleTransaction(_ result: VerificationResult<StoreKit.Transaction>) async {
         guard let transaction = try? result.payloadValue else { return }
         if transaction.revocationDate != nil {
-            // Handle refund
+            // Refund: revoke access, then finish
+            await updatePurchasedProducts()
             await transaction.finish()
             return
         }
-        await grantEntitlement(for: transaction)
+        // Nothing to grant if replaced by a higher level of service or already expired
+        // (an unfinished renewal can be redelivered long after its period ended)
+        if !transaction.isUpgraded, (transaction.expirationDate ?? .distantFuture) > Date() {
+            await grantEntitlement(for: transaction)
+        }
         await transaction.finish()  // CRITICAL: Always finish
         await updatePurchasedProducts()
     }
@@ -87,6 +99,9 @@ final class StoreManager: ObservableObject {
             guard let tx = try? verification.payloadValue else { return false }
             await grantEntitlement(for: tx)
             await tx.finish()
+            await updatePurchasedProducts()  // Transaction.updates doesn't deliver this purchase
+            // currentEntitlements can still lack it, so add it from the verified transaction
+            if tx.productType != .consumable { purchasedProductIDs.insert(tx.productID) }
             return true
         case .userCancelled, .pending: return false
         @unknown default: return false
@@ -102,16 +117,20 @@ final class StoreManager: ObservableObject {
 
 ## Phase 4: Purchase UI
 
-**Custom View** or **StoreKit Views** (iOS 17+):
+**Custom View** or **StoreKit Views**:
 ```swift
 // Custom
 Button(product.displayPrice) {
-    Task { _ = try await store.purchase(product, confirmIn: scene) }
+    Task {
+        do { _ = try await store.purchase(product, confirmIn: scene) }
+        catch { purchaseError = error }  // surface it; don't drop it
+    }
 }
 
 // StoreKit Views (simpler)
 StoreKit.StoreView(ids: productIDs)
-SubscriptionStoreView(groupID: "pro_tier")
+SubscriptionStoreView(groupID: "21376921")  // The group's identifier from App Store Connect, not its name
+    .storeButton(.visible, for: .policies)  // Terms of Use and Privacy Policy links
 ```
 
 ## Phase 5: Subscription Management (If Applicable)
@@ -119,12 +138,12 @@ SubscriptionStoreView(groupID: "pro_tier")
 Check subscription status via:
 ```swift
 let statuses = try? await Product.SubscriptionInfo.status(for: groupID)
-// Handle: .subscribed, .expired, .inGracePeriod, .inBillingRetryPeriod
+// Handle each status.state: .subscribed, .expired, .inGracePeriod, .inBillingRetryPeriod, .revoked
 ```
 
 ## Phase 6: Restore Purchases (REQUIRED)
 
-**App Store Requirement**: Non-consumables/subscriptions MUST have restore:
+**Guideline 3.1.1**: "you should make sure you have a restore mechanism for any restorable in-app purchases" (non-consumables, subscriptions):
 ```swift
 Button("Restore Purchases") {
     Task { await store.restorePurchases() }
@@ -162,7 +181,7 @@ Button("Restore Purchases") {
 1. **Local**: Run with Products.storekit in scheme
 2. **Sandbox**: Create sandbox account in App Store Connect
 3. **TestFlight**: Upload build, test real flows
-4. **Production**: Use promo codes
+4. **Production**: Use offer codes (App Store Connect stopped creating In-App Purchase promo codes on March 26, 2026)
 
 ## Related
 

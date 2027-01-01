@@ -1,9 +1,12 @@
 ---
 name: python-development
-description: "You are a Python project architecture expert specializing in scaffolding production-ready Python applications. Generate complete project structures with modern tooling (uv, FastAPI, Django), type hint (Alias for python-development-python-scaffold)"
+description: "Alias for python-development-python-scaffold. Follow that guide to scaffold Python projects with uv, FastAPI or Django."
 risk: critical
 source: "alias"
 date_added: "2026-06-02"
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/64ae29ace030d52aa28bfaa084e7e638e06f8f3c/LICENSE-CONTENT"
+license_attribution: "Guide submitted by FrancoStino in PR #647. Only the alias text is covered. Check the target skill separately. Applies to original written content. Code and third-party material have separate terms."
 ---
 
 # Python Development

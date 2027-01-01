@@ -130,6 +130,13 @@ jobs:
             branch="chore/update-sources-${GITHUB_RUN_ID}"
           fi
           git checkout -b "$branch"
+          # Commit what the update wrote. Named paths only: updates.json and pr-body.md stay out.
+          git add -A -- sources.json versions.json skills shared EXCLUDED.md THIRD_PARTY_NOTICES.md
+          if git diff --cached --quiet; then
+            echo "The vendored files are unchanged: no pull request."
+            exit 0
+          fi
+          git commit -qm "Update sources"
           # The generated branch is updated in place only while its matching PR is open.
           git push --force origin "$branch"
           if [ -n "$pr_number" ]; then

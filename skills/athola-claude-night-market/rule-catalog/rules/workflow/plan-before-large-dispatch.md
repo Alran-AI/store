@@ -6,7 +6,7 @@ action: warn
 conditions:
   - field: user_prompt
     operator: regex_match
-    pattern: (audit|analyze|research|review|comprehensive|deep.?dive|full.?scan|evaluate).*(codebase|plugin|skill|architecture|system|repo)
+    pattern: (?i)(audit|analyze|research|review|comprehensive|deep.?dive|full.?scan|evaluate).*(codebase|plugin|skill|architecture|system|repo)
 ---
 
 Planning before dispatching agents respects the context
@@ -39,6 +39,7 @@ A workflow answers the first two directly: results stay in script variables inst
 
 **Threshold:** 1-3 agents can dispatch directly. 4+ agents require plan mode.
 
-**Canonical copy:** `.claude/rules/plan-before-large-dispatch.md` in claude-night-market. This catalog entry is a condensed mirror; when they disagree, the canonical copy wins.
+**Canonical copy:** `.claude/rules/plan-before-large-dispatch.md` in Night Market Flow. This catalog entry is a condensed mirror; when they disagree, the canonical copy wins.
 
-**Reference:** `plugins/sanctum/skills/do-issue/modules/parallel-execution.md`
+**Reference:**
+`plugins/sanctum/skills/do-issue-playbook/modules/parallel-execution.md`

@@ -1,6 +1,6 @@
 # Source
 
 Unmodified copy of `skills/huggingface-papers` from https://github.com/huggingface/skills
-at commit 5291c2b9365e06b175dc04817610c778623f4836 (2026-11-17), under the Apache-2.0 licence.
+at commit a59341a672191f53d63157755606af3c3c3b2194 (2026-12-30), under the Apache-2.0 licence.
 
 The licence text is in LICENSE.txt. Nothing in this folder was edited.

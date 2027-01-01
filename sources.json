@@ -29,7 +29,7 @@
       "label": "Engineering workflow",
       "repo": "https://github.com/addyosmani/agent-skills",
       "clone": "addyosmani_agent-skills",
-      "commit": "39b723ceebf81474d0557c1fecd01eddab585563",
+      "commit": "abeb209c43eb9fff62ab078d48c16d8d11d6257c",
       "spdx": "MIT",
       "skills": [
         "api-and-interface-design",
@@ -69,7 +69,7 @@
       "label": "Cloudflare",
       "repo": "https://github.com/cloudflare/skills",
       "clone": "cloudflare_skills",
-      "commit": "5108325ecceabc899c761e07aa617b09c02445ee",
+      "commit": "632f781b4a1f889050af7dbf70e83375135ba1ad",
       "spdx": "Apache-2.0",
       "skills": [
         "agents-sdk",
@@ -80,6 +80,7 @@
         "frameworks-on-cloudflare",
         "gateway-workers",
         "nextjs-on-cloudflare",
+        "programmable-flow-protection",
         "web-perf",
         "workers-best-practices",
         "workers-development",
@@ -95,7 +96,7 @@
       "label": "Firebase",
       "repo": "https://github.com/firebase/agent-skills",
       "clone": "firebase_agent-skills",
-      "commit": "99954a30898bb5ddc8152ee10e124dc3b4106bf7",
+      "commit": "0cda37b501bfe644b95e821bbf872de4f6efe820",
       "spdx": "Apache-2.0",
       "skills": [
         "extension-to-functions-codebase",
@@ -133,12 +134,11 @@
       "label": "Stripe",
       "repo": "https://github.com/stripe/ai",
       "clone": "stripe_ai",
-      "commit": "72e7e79e08e245063e87d61f60340e55e54c68f4",
+      "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
       "spdx": "MIT",
       "skills": [
         "stripe-apps",
-        "stripe-best-practices",
-        "upgrade-stripe"
+        "stripe-best-practices"
       ],
       "skillsDirs": [
         "skills"
@@ -149,10 +149,9 @@
       "label": "Expo",
       "repo": "https://github.com/expo/skills",
       "clone": "expo_skills",
-      "commit": "dfdebcc6c4c1bf7a9471cefd6b6f39c7ba6c884d",
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
       "spdx": "MIT",
       "skills": [
-        "eas-app-stores",
         "eas-hosting",
         "eas-update",
         "expo-data-fetching",
@@ -172,7 +171,7 @@
       "label": "ClickHouse",
       "repo": "https://github.com/ClickHouse/agent-skills",
       "clone": "ClickHouse_agent-skills",
-      "commit": "19b32426959fe67b692aa1ed944e2259c0a82a9e",
+      "commit": "2ffc33593fe04ea9325a8e537b3839f6ebb7ad11",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -184,7 +183,7 @@
       "label": "Google Gemini API",
       "repo": "https://github.com/google-gemini/gemini-skills",
       "clone": "google-gemini_gemini-skills",
-      "commit": "87fb0173d36fea4f87de4c3fbd0678cf929c0588",
+      "commit": "f4f25e3c8b55af599231b0a00f97dfd56d031cb2",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -196,7 +195,7 @@
       "label": "MongoDB",
       "repo": "https://github.com/mongodb/agent-skills",
       "clone": "mongodb_agent-skills",
-      "commit": "4946a8d3ca032c01c5d2374c558e2fcbbfcefeca",
+      "commit": "8ac2ad547e92e29c2c4e4ceb692088a214e14967",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -208,7 +207,7 @@
       "label": "Neon",
       "repo": "https://github.com/neondatabase/agent-skills",
       "clone": "neondatabase_agent-skills",
-      "commit": "23aa24ec7c44e72ed606cf46825c7b0a85760f9c",
+      "commit": "b12c0ff610d2112cb26543952fdf2f7a41cfb082",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -220,7 +219,7 @@
       "label": "Flutter and Dart",
       "repo": "https://github.com/flutter/skills",
       "clone": "flutter_skills",
-      "commit": "ff6d472ee66dbed566c4500edee460c94fde0a02",
+      "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
       "spdx": "BSD-3-Clause",
       "skillsDirs": [
         "skills"
@@ -232,7 +231,7 @@
       "label": "Apollo GraphQL",
       "repo": "https://github.com/apollographql/skills",
       "clone": "apollographql_skills",
-      "commit": "9dda1397730370aeb8df4ff8f2015c34c86b5003",
+      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -244,7 +243,7 @@
       "label": "Brave Search",
       "repo": "https://github.com/brave/brave-search-skills",
       "clone": "brave_brave-search-skills",
-      "commit": "62793e0c49ed2fc7c8f0c99a8ab8898abdf32a1d",
+      "commit": "f6ca7fe53fe841a68f70c6221b8f3056c46bfeaf",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -268,7 +267,7 @@
       "label": "CodeRabbit",
       "repo": "https://github.com/coderabbitai/skills",
       "clone": "coderabbitai_skills",
-      "commit": "bb71cd4c28ce384e2cc078bd6e1137496da56a8d",
+      "commit": "e021108f605c30133b8700cdb53cc79aa1838555",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -280,7 +279,7 @@
       "label": "Cypress",
       "repo": "https://github.com/cypress-io/ai-toolkit",
       "clone": "cypress-io_ai-toolkit",
-      "commit": "e40f7be90bf1c09de6064ddaa36f0cefc3a59df0",
+      "commit": "daf599bdfb9cfd4d5fd1ac1fadf7ebac5530b213",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -316,7 +315,7 @@
       "label": "Resend",
       "repo": "https://github.com/resend/resend-skills",
       "clone": "resend_resend-skills",
-      "commit": "0b003d3c4c7dcd675d0bd30949aa7c95c2b91d1f",
+      "commit": "f3a860e377356ddd3de7f82da63409fedf59400b",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -328,7 +327,7 @@
       "label": "Sanity",
       "repo": "https://github.com/sanity-io/agent-toolkit",
       "clone": "sanity-io_agent-toolkit",
-      "commit": "5cb78d3aed2f8068c012e30180168f3ccdc7bae2",
+      "commit": "d4d894c8e596409f66bb1f16bbb009faaff9e259",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -340,7 +339,7 @@
       "label": "Netlify",
       "repo": "https://github.com/netlify/context-and-tools",
       "clone": "netlify_context-and-tools",
-      "commit": "f75a2839ff954314d6b653d811341d601d509b07",
+      "commit": "ad0f24fd0e373f67a7db9d28b9dea81c6ca67aa6",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -393,7 +392,7 @@
       "label": "Hugging Face",
       "repo": "https://github.com/huggingface/skills",
       "clone": "huggingface_skills",
-      "commit": "5291c2b9365e06b175dc04817610c778623f4836",
+      "commit": "a59341a672191f53d63157755606af3c3c3b2194",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -405,7 +404,7 @@
       "label": "Sentry (engineering)",
       "repo": "https://github.com/getsentry/skills",
       "clone": "getsentry_skills",
-      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -428,7 +427,7 @@
       "label": "Marketing (Corey Haines)",
       "repo": "https://github.com/coreyhaines31/marketingskills",
       "clone": "coreyhaines31_marketingskills",
-      "commit": "73573e94a06a39965978b3fa1f9c1eace8cebc7c",
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -456,7 +455,7 @@
       "label": "Google Cloud",
       "repo": "https://github.com/google/skills",
       "clone": "google_skills",
-      "commit": "d2b18e85f79e98cc932fff9e72a0f488a4bf8c63",
+      "commit": "6b178b3d204f26def0ba36df99090e288b3ed469",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/cloud/google-cloud-developer/skills",
@@ -474,7 +473,7 @@
       "label": "Microsoft SDKs",
       "repo": "https://github.com/microsoft/skills",
       "clone": "microsoft_skills",
-      "commit": "b35d2c60fac796bfd2cfd14ad3f550c73e92d9bb",
+      "commit": "a50fc3f32c922763fef923d8ce4623fd5badbf73",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/plugins/azure-sdk-dotnet/skills",
@@ -494,7 +493,7 @@
       "label": "Microsoft Azure",
       "repo": "https://github.com/microsoft/azure-skills",
       "clone": "microsoft_azure-skills",
-      "commit": "0e26cd9c153ca37a04ad7b01f0dc8766a9e14038",
+      "commit": "e64f40c83efc03501dd1d264bc6d8a5df3eff10f",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/plugins/aks-skills/skills",
@@ -520,7 +519,7 @@
       "label": ".NET",
       "repo": "https://github.com/dotnet/skills",
       "clone": "dotnet_skills",
-      "commit": "2877c712edc20643b72f64e2983b168e6661d607",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -550,7 +549,7 @@
       "label": "Android",
       "repo": "https://github.com/android/skills",
       "clone": "android_skills",
-      "commit": "c72942584fff970dac86ced78b367fce0c441e52",
+      "commit": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "build-system/agp",
@@ -583,7 +582,7 @@
       "label": "Kotlin",
       "repo": "https://github.com/Kotlin/kotlin-agent-skills",
       "clone": "Kotlin_kotlin-agent-skills",
-      "commit": "087f5689c1934135ed58718cdf524525e452b7e9",
+      "commit": "698af2dc51df8052a29284f14e6494805c23989d",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -595,7 +594,7 @@
       "label": "Elastic",
       "repo": "https://github.com/elastic/agent-skills",
       "clone": "elastic_agent-skills",
-      "commit": "09d879dfe23436684e11391a5e5a74a2aedd6b04",
+      "commit": "73360597b91126b30626295178c943d6df685795",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/cloud/skills",
@@ -631,7 +630,7 @@
       "label": "AWS",
       "repo": "https://github.com/awslabs/agent-plugins",
       "clone": "awslabs_agent-plugins",
-      "commit": "48a6f48fe50eac3838845a6e00cf63137f9c0d4a",
+      "commit": "166915af63c9d3eb7e966c810845cb14e599eb3b",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/amazon-location-service/skills",
@@ -650,7 +649,7 @@
       "label": "Builder.io",
       "repo": "https://github.com/BuilderIO/skills",
       "clone": "BuilderIO_skills",
-      "commit": "d8e348172e25399b663b3f7ccb95ffe5a65720ef",
+      "commit": "575d0376f8adf9bc87b2f5b1a18f3e2d3d7dde6d",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -663,7 +662,7 @@
       "label": "Vue and Vite (Anthony Fu)",
       "repo": "https://github.com/antfu/skills",
       "clone": "antfu_skills",
-      "commit": "4a6bb39e7b45e26402eb215393c51ccf5df1ca4c",
+      "commit": "ede3e3c9619ba541bad4dd722d5d00cb492e8dff",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -687,7 +686,7 @@
       "label": "Scientific agent skills",
       "repo": "https://github.com/K-Dense-AI/scientific-agent-skills",
       "clone": "K-Dense-AI_scientific-agent-skills",
-      "commit": "ec59a29a03d5c40f73ab40878df04860bc00e876",
+      "commit": "cf1d86a151032053f89089b79f24642240b754cb",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -699,7 +698,7 @@
       "label": "LambdaTest",
       "repo": "https://github.com/LambdaTest/agent-skills",
       "clone": "LambdaTest_agent-skills",
-      "commit": "298d8688a015e34f77f4db3a8f5a0f1d0e53ccd7",
+      "commit": "7203f910770b4409bb584f9e0ffa73f0ed5e14c1",
       "spdx": "MIT",
       "skillsDirs": [
         ".",
@@ -714,7 +713,7 @@
       "label": "TypeScript engineering (Matt Pocock)",
       "repo": "https://github.com/mattpocock/skills",
       "clone": "mattpocock_skills",
-      "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa",
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/engineering",
@@ -729,7 +728,7 @@
       "label": "Frontend craft (Emil Kowalski)",
       "repo": "https://github.com/emilkowalski/skills",
       "clone": "emilkowalski_skills",
-      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "commit": "f5ea3bc7340940483154e298c5c30905bad43b94",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -741,7 +740,7 @@
       "label": "TypeSafe",
       "repo": "https://github.com/typesafe-ai/skills",
       "clone": "typesafe-ai_skills",
-      "commit": "302eea662c54bca6730873fe245bec1d69ebc23d",
+      "commit": "d8e0c1cf5c4f896804ce8498ea2a989af1aacdac",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -753,7 +752,7 @@
       "label": "Prisma",
       "repo": "https://github.com/prisma/skills",
       "clone": "prisma_skills",
-      "commit": "a6f192959cf43b08aa330fe1ffca090267215812",
+      "commit": "f55a9ed43bdd62cb51b6037c61618c8885151404",
       "spdx": "MIT",
       "skillsDirs": [
         "."
@@ -765,7 +764,7 @@
       "label": "Tencent AI Infra Guard",
       "repo": "https://github.com/Tencent/AI-Infra-Guard",
       "clone": "Tencent_AI-Infra-Guard",
-      "commit": "f54ac29f5f9d80aee2398ff8dbe6b6a585b0c146",
+      "commit": "7083fc4d88c95bcb0cc249826e57a800e3edfcbf",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "Research/pikit/demos/samples",
@@ -780,7 +779,7 @@
       "label": "Cap-go",
       "repo": "https://github.com/Cap-go/capgo-skills",
       "clone": "Cap-go_capgo-skills",
-      "commit": "e82217b8fa76e11a2b2fdb49c6a221df8359cb54",
+      "commit": "6fc68e7f89e5d530d912c83fba764e884b194066",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/app-growth/skills",
@@ -805,7 +804,7 @@
       "label": "n8n workflows",
       "repo": "https://github.com/czlonkowski/n8n-skills",
       "clone": "czlonkowski_n8n-skills",
-      "commit": "ecdeca6f760b56bb1b11c0a7c961f11b69cb87d5",
+      "commit": "f370a6c7085e52ed9749c53820ff495584ecfbf2",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -834,7 +833,7 @@
       "label": "Coupler",
       "repo": "https://github.com/coupler-io/skills",
       "clone": "coupler-io_skills",
-      "commit": "1b940388c285ad52cc1362ac645a7da01ee94d12",
+      "commit": "53d1504f2f07d97d3efce5a7c4bc334d30c33542",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -866,7 +865,7 @@
       "label": "Ace Data Cloud",
       "repo": "https://github.com/AceDataCloud/Skills",
       "clone": "AceDataCloud_Skills",
-      "commit": "fcf0e8e89bc1c386ccde32deb9effc0ba57d6d48",
+      "commit": "22e992117a369b86556c07f0f999cf5286c1282e",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".",
@@ -887,7 +886,7 @@
       "label": "MetalBear",
       "repo": "https://github.com/metalbear-co/skills",
       "clone": "metalbear-co_skills",
-      "commit": "9bd05c781db613e4775c7e7de24acf4d2abf8407",
+      "commit": "30fd61d903b0d893899c6ac987ae6672bfbeec32",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -899,7 +898,7 @@
       "label": "Jane Street",
       "repo": "https://github.com/janestreet/agent_skills",
       "clone": "janestreet_agent_skills",
-      "commit": "469868f4489cbdbe178c775a0af05bb6bef63689",
+      "commit": "45a7e47ad18b692e0df94df5619bc38b482f3d51",
       "spdx": "MIT",
       "skillsDirs": [
         "."
@@ -911,7 +910,7 @@
       "label": "GitHub Copilot",
       "repo": "https://github.com/github/awesome-copilot",
       "clone": "github_awesome-copilot",
-      "commit": "a255a193d1318e5a9ca3e9e575897f9a7845c099",
+      "commit": "a76e5d427864407dd014a49602153da65083da3e",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills",
@@ -929,7 +928,7 @@
       "label": "Google Agents CLI",
       "repo": "https://github.com/google/agents-cli",
       "clone": "google_agents-cli",
-      "commit": "2fa159a803aceec3b4df808901e53a08a6f1fb2a",
+      "commit": "e03bee121cbfe5761964b3ddbdc1ac252f45b756",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "extensions/claude/template/.agents/skills",
@@ -944,7 +943,7 @@
       "label": "Google Workspace",
       "repo": "https://github.com/googleworkspace/cli",
       "clone": "googleworkspace_cli",
-      "commit": "cd3697e07eb520056dcf142d0c7439bbb9ba32e9",
+      "commit": "a03c82b813732736e64d62910fd98f48b01a40c7",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -956,7 +955,7 @@
       "label": "Alibaba code review",
       "repo": "https://github.com/alibaba/open-code-review",
       "clone": "alibaba_open-code-review",
-      "commit": "5d6552adafb6cbedfb54793214b777cd134dc97b",
+      "commit": "6f8f8212a0cd3206510fa7ce0902bcb0382b8f0d",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/open-code-review/skills",
@@ -969,7 +968,7 @@
       "label": "Reverse engineering",
       "repo": "https://github.com/morluto/rea",
       "clone": "morluto_rea",
-      "commit": "93fb79e3b881c2997e0a625bab1c416de0e2e170",
+      "commit": "ec47190da03da0f7022cb23c2f8bcf3c95c120a9",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -982,7 +981,7 @@
       "label": "Context engineering",
       "repo": "https://github.com/muratcankoylan/Agent-Skills-for-Context-Engineering",
       "clone": "muratcankoylan_Agent-Skills-for-Context-Engineering",
-      "commit": "9ff0c99108b36d3b886defd825d8ac1f47dba374",
+      "commit": "0129d834c3f03effb7567ab54560ab67c5aa4048",
       "spdx": "MIT",
       "skillsDirs": [
         ".",
@@ -996,7 +995,7 @@
       "label": "Oxylabs",
       "repo": "https://github.com/oxylabs/agent-skills",
       "clone": "oxylabs_agent-skills",
-      "commit": "eae85fb5703096f3ea38b6b3f4bbaa684e8fe75f",
+      "commit": "67082b3841c6142b4162be672c9cb22bd0b5d4d0",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1008,7 +1007,7 @@
       "label": "NVIDIA Skill Inspector",
       "repo": "https://github.com/NVIDIA/SkillSpector",
       "clone": "NVIDIA_SkillSpector",
-      "commit": "4bd05188dcf3875c22ac20c6c203f65429d8fbad",
+      "commit": "7a8c3264ea5d240b564176ea1024aad6e1f00950",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -1020,7 +1019,7 @@
       "label": "Game development",
       "repo": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills",
       "clone": "gamedev-skills_awesome-gamedev-agent-skills",
-      "commit": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+      "commit": "1963ef1e45628f2e7ade9acf23ef5f2cb09c0c74",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".",
@@ -1082,7 +1081,7 @@
       "label": "Twilio",
       "repo": "https://github.com/twilio/skills",
       "clone": "twilio_skills",
-      "commit": "bb61456b5ac968d70d185f0a3df59511e58951ae",
+      "commit": "10beb411cb5ddcecc016a9c740906a4f521cbcde",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/sendgrid",
@@ -1095,7 +1094,7 @@
       "label": "Docker",
       "repo": "https://github.com/docker/skills",
       "clone": "docker_skills",
-      "commit": "a65ae5b65d22f0613375d6c3e5ea8bb287698cc0",
+      "commit": "80c327c9d2303393b0604aa04a61bfe84bb0e739",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -1107,7 +1106,7 @@
       "label": "Playwright",
       "repo": "https://github.com/microsoft/playwright",
       "clone": "microsoft_playwright",
-      "commit": "4df46f33c2d61eb8308f1ff36d5f08bfd27ca1d1",
+      "commit": "7f7e748c226cdec59df8204ec4e5fd0b4bc5b73b",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills",
@@ -1120,7 +1119,7 @@
       "label": "Anthropic official plugins",
       "repo": "https://github.com/anthropics/claude-plugins-official",
       "clone": "anthropics_claude-plugins-official",
-      "commit": "6d491811023d7af2c96a7fab274935922b29ed01",
+      "commit": "c9308d8f85c0dd11919e9c9620743e5246980241",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "external_plugins/discord/skills",
@@ -1152,7 +1151,7 @@
       "label": "oaiagentspy",
       "repo": "https://github.com/openai/openai-agents-python",
       "clone": "openai_openai-agents-python",
-      "commit": "91fb508a8931016efa793b033147d08cd20308cf",
+      "commit": "1f447a8bb80038fcd9e7db494eb5b86b84a4d34b",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills"
@@ -1164,7 +1163,7 @@
       "label": "adkpy",
       "repo": "https://github.com/google/adk-python",
       "clone": "google_adk-python",
-      "commit": "43e959ee4611a3cf9b6d084a7aeaf33f68b489ea",
+      "commit": "22d9bd6995aa37098a691673ee372e928aae64a2",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -1177,7 +1176,7 @@
       "label": "speckit",
       "repo": "https://github.com/github/spec-kit",
       "clone": "github_spec-kit",
-      "commit": "617e9a0a59df6c4c18401fb796ea1dd1fac0c6e2",
+      "commit": "571736d35db0f0611f2faf90bc0703f2eb632670",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills"
@@ -1189,7 +1188,7 @@
       "label": "pydantic",
       "repo": "https://github.com/pydantic/pydantic-ai",
       "clone": "pydantic_pydantic-ai",
-      "commit": "f41f7fd21650a8ad154b1945ad0fe9a293b5bcd9",
+      "commit": "569f13d6219b74ca232bba6818e79a80a5d12234",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -1204,7 +1203,7 @@
       "label": "grafana",
       "repo": "https://github.com/grafana/skills",
       "clone": "grafana_skills",
-      "commit": "8fb72a527961f05e708f53d2a0500709e12d7970",
+      "commit": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "",
@@ -1223,7 +1222,7 @@
       "label": "stripekit",
       "repo": "https://github.com/Stripe/agent-toolkit",
       "clone": "Stripe_agent-toolkit",
-      "commit": "72e7e79e08e245063e87d61f60340e55e54c68f4",
+      "commit": "335fe82ee80360ef58431ed621446dcc5ecad105",
       "spdx": "MIT",
       "skillsDirs": [
         "providers/agent-plugins/plugin/skills",
@@ -1240,7 +1239,7 @@
       "label": "posthog",
       "repo": "https://github.com/PostHog/posthog",
       "clone": "PostHog_posthog",
-      "commit": "2749c2af910ad9a9a8606ee80075604dd5b7692c",
+      "commit": "91bf421c3992a75773e7b2a5194978f76b57fa22",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -1306,7 +1305,7 @@
       "label": "streamlit",
       "repo": "https://github.com/streamlit/streamlit",
       "clone": "streamlit_streamlit",
-      "commit": "46e35d33c773f0dbbea2466d45dc800fccdb2438",
+      "commit": "46020c84369a3304cfc5aea43bda0002a578b6b6",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills",
@@ -1320,7 +1319,7 @@
       "label": "gradio",
       "repo": "https://github.com/gradio-app/gradio",
       "clone": "gradio-app_gradio",
-      "commit": "ec06278ed72e5eb73494a9d171ca851d553dc82a",
+      "commit": "9482133f6e64dfa87af9af30e16c01a877c60395",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills"
@@ -1332,7 +1331,7 @@
       "label": "temporalui",
       "repo": "https://github.com/temporalio/ui",
       "clone": "temporalio_ui",
-      "commit": "cbd2aba38208e8b98cf266735cb3fa15dbba0f36",
+      "commit": "dc1bc0b538da544c2d2ccf30f09ef6bc9e10f5c1",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -1345,7 +1344,7 @@
       "label": "litellm",
       "repo": "https://github.com/BerriAI/litellm",
       "clone": "BerriAI_litellm",
-      "commit": "0e62b0690249755e3d3bfa2c97d2a31f3d4b4155",
+      "commit": "c36c0671d0dac6c8ed4f8d2de7f6ffd0f490644e",
       "spdx": "MIT",
       "skillsDirs": [
         "litellm/rust/.agents/skills",
@@ -1358,7 +1357,7 @@
       "label": "e2b",
       "repo": "https://github.com/e2b-dev/E2B",
       "clone": "e2b-dev_E2B",
-      "commit": "08c4eeba6d08413779ec3fa5e7ac0edf3f608b33",
+      "commit": "3b5bddd7d9c47439c782a8e32d32eaf6b977c5d4",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -1370,7 +1369,7 @@
       "label": "unsloth",
       "repo": "https://github.com/unslothai/unsloth",
       "clone": "unslothai_unsloth",
-      "commit": "cf0d15313fbd9c229e64f5acb2bf348dd7b7843a",
+      "commit": "5655a227a50d447500551827ba448b1a841cf5b0",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "studio/backend/core/inference/bundled_skills"
@@ -1382,7 +1381,7 @@
       "label": "azpy",
       "repo": "https://github.com/Azure/azure-sdk-for-python",
       "clone": "Azure_azure-sdk-for-python",
-      "commit": "993f1109f38729b3765089468399890e46fd1a61",
+      "commit": "b7a80ab7c87ec82405c715458c85a7da48efa6ca",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills",
@@ -1399,7 +1398,7 @@
       "label": "aznet",
       "repo": "https://github.com/Azure/azure-sdk-for-net",
       "clone": "Azure_azure-sdk-for-net",
-      "commit": "787c2e279fed61bf2af34241da0e5b387b20a297",
+      "commit": "b3c4a18706e4821a11955a936182b7eb94cf0cb3",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills",
@@ -1414,7 +1413,7 @@
       "label": "playwrightpy",
       "repo": "https://github.com/microsoft/playwright-python",
       "clone": "microsoft_playwright-python",
-      "commit": "613727245cbeed62c9b0fb27a84942abd276602f",
+      "commit": "2a4e440f4b30183ab04e4c85ed29d72e2f9e1086",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills"
@@ -1438,7 +1437,7 @@
       "label": "cfagents",
       "repo": "https://github.com/cloudflare/agents",
       "clone": "cloudflare_agents",
-      "commit": "1a450e71325c25ca1ec8b0013d756fe0c733b6f3",
+      "commit": "fbd9085aff570108904bda1c131216f8ab01bd2b",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -1451,7 +1450,7 @@
       "label": "azspec",
       "repo": "https://github.com/Azure/azure-rest-api-specs",
       "clone": "Azure_azure-rest-api-specs",
-      "commit": "03baad733d8173f754e4881cf1a336a6349dacaf",
+      "commit": "d3bcbfaa6d922b52f8e7a49268b234e3930c628b",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills",
@@ -1464,7 +1463,7 @@
       "label": "airflow",
       "repo": "https://github.com/apache/airflow",
       "clone": "apache_airflow",
-      "commit": "f01e432bedb43f04556824a5893d6aff38231ea2",
+      "commit": "26af52db1b5832d425656e12b77755f21f3858b3",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -1477,7 +1476,7 @@
       "label": "trigger",
       "repo": "https://github.com/triggerdotdev/trigger.dev",
       "clone": "triggerdotdev_trigger.dev",
-      "commit": "74765f97f1baafc7665d25b0f2f2af2dcf14436b",
+      "commit": "33ff850594f22d5bb0303c45cc9a5be500c6e039",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills",
@@ -1492,7 +1491,7 @@
       "label": "deno",
       "repo": "https://github.com/denoland/deno",
       "clone": "denoland_deno",
-      "commit": "d8c551b5a5b46d8ec3892a91d0364cfcbca2c681",
+      "commit": "c47fc1c0d453d6b077002749dcbf7e1d988b6139",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills"
@@ -1504,7 +1503,7 @@
       "label": "prefect",
       "repo": "https://github.com/PrefectHQ/prefect",
       "clone": "PrefectHQ_prefect",
-      "commit": "67380b6d06065205ee507d23daa9bcd044ed641e",
+      "commit": "5415af5af2a916faf8cec1514e42f95af41a7dd2",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills"
@@ -1516,7 +1515,7 @@
       "label": "langfuse",
       "repo": "https://github.com/langfuse/langfuse",
       "clone": "langfuse_langfuse",
-      "commit": "6dfeb6049b8fa2795af7bfce1cce9bbe60aca4c0",
+      "commit": "e83606d00a3a80177bd26ecfeb55b4b483602ec1",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -1530,7 +1529,7 @@
       "label": "paperclip",
       "repo": "https://github.com/paperclipai/paperclip",
       "clone": "paperclipai_paperclip",
-      "commit": "33fac97cad5d4e4393403bee01d4a16ef472e17b",
+      "commit": "a2b6b7d743960b7234a8c695d71675ee0915f247",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -1561,7 +1560,7 @@
       "label": "cognee",
       "repo": "https://github.com/topoteretes/cognee",
       "clone": "topoteretes_cognee",
-      "commit": "e6b5b5b9c1f1a3056136ddc3c082a0887fd8ace7",
+      "commit": "847de5bcbb5371ed49cb460c3308b83f1a28ba8a",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills"
@@ -1573,7 +1572,7 @@
       "label": "wshobson",
       "repo": "https://github.com/wshobson/agents",
       "clone": "wshobson_agents",
-      "commit": "42203085cfc5736204bf0f6d436dff7e1da0bf3f",
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/accessibility-compliance/skills",
@@ -1636,7 +1635,7 @@
       "label": "templates",
       "repo": "https://github.com/davila7/claude-code-templates",
       "clone": "davila7_claude-code-templates",
-      "commit": "d3a29567e1d4707db3377e5521a62f8ae5288aab",
+      "commit": "5f9af00cc8687559e405dcab2e6062e3f738b0fb",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude-plugin/skills",
@@ -1650,7 +1649,7 @@
       "label": "alirez",
       "repo": "https://github.com/alirezarezvani/claude-skills",
       "clone": "alirezarezvani_claude-skills",
-      "commit": "f8593c4941210a621a6629ce1da9e07897976d5f",
+      "commit": "7c0ac67af0f9f4043685519f9913c84b31fc658e",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -1682,7 +1681,7 @@
       "label": "aas",
       "repo": "https://github.com/sickn33/agentic-awesome-skills",
       "clone": "sickn33_agentic-awesome-skills",
-      "commit": "12c0d66d3c007b8109edb0e7211812119be09d84",
+      "commit": "b9a683fb819b240102835734910dc1f78e015c09",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/aasb-aas-accessibility-inclusive-ux/skills",
@@ -1723,7 +1722,7 @@
       "label": "baoyu",
       "repo": "https://github.com/JimLiu/baoyu-skills",
       "clone": "JimLiu_baoyu-skills",
-      "commit": "ca703c2d7c2c4399a1dc0cf82224f8551e05a96d",
+      "commit": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -1736,7 +1735,7 @@
       "label": "ponytail",
       "repo": "https://github.com/DietrichGebert/ponytail",
       "clone": "DietrichGebert_ponytail",
-      "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846",
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
       "spdx": "MIT",
       "skillsDirs": [
         ".openclaw/skills",
@@ -1749,7 +1748,7 @@
       "label": "openmotion",
       "repo": "https://github.com/nexu-io/openmotion",
       "clone": "nexu-io_openmotion",
-      "commit": "51bcb2000621d5602729218d93e29e80eae9b96f",
+      "commit": "7390abc9237e80bf1846d5975f00a532c5c5466c",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -1764,7 +1763,7 @@
       "label": "socialupload",
       "repo": "https://github.com/dreammis/social-auto-upload",
       "clone": "dreammis_social-auto-upload",
-      "commit": "3847fff01f5434a8a32829833163cd6723cabc59",
+      "commit": "ea113097bd14956975129f0008ecccd221d02218",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1776,7 +1775,7 @@
       "label": "obsidian",
       "repo": "https://github.com/AgriciDaniel/claude-obsidian",
       "clone": "AgriciDaniel_claude-obsidian",
-      "commit": "2e545563172f97f02ecaaaab376ceea1246a0583",
+      "commit": "fa71569952a20445cf2b46a35812e593fe7da8f8",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1788,7 +1787,7 @@
       "label": "gentleai",
       "repo": "https://github.com/Gentleman-Programming/gentle-ai",
       "clone": "Gentleman-Programming_gentle-ai",
-      "commit": "08317b9589598f99ebcc00498c39a60f352f05e4",
+      "commit": "0daac667671c991dd8a038be74e2b73516d1e818",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1800,7 +1799,7 @@
       "label": "archify",
       "repo": "https://github.com/tt-a1i/archify",
       "clone": "tt-a1i_archify",
-      "commit": "44781293f38728baf04dbad33ce1a0cef8c39cca",
+      "commit": "8eac8a23ad43c1747da7ded807f40b9cecac1c3a",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "",
@@ -1813,7 +1812,7 @@
       "label": "opendesign",
       "repo": "https://github.com/nexu-io/open-design",
       "clone": "nexu-io_open-design",
-      "commit": "07258801b9e4ae80553816bb1606af7aa9a63dff",
+      "commit": "f7894f75dc31e4600f70f4becfbf7a6ce4147381",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills",
@@ -1830,7 +1829,7 @@
       "label": "scenariolabs",
       "repo": "https://github.com/scenario-labs/skills",
       "clone": "scenario-labs_skills",
-      "commit": "a14d061fe5db33d339b1d89f775f37337481295f",
+      "commit": "5711de62f1b8c8ba09985f98fd323e1239b22b39",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -1849,7 +1848,7 @@
       "label": "blender",
       "repo": "https://github.com/arjun988/blender-skills",
       "clone": "arjun988_blender-skills",
-      "commit": "904f095d8f36a6e72adaebb08d07f884a074743d",
+      "commit": "7867ac6d76b274f6b7fce65d53d996e4aed3ef2c",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills"
@@ -1893,7 +1892,7 @@
       "label": "pstack",
       "repo": "https://github.com/backnotprop/pstack",
       "clone": "backnotprop_pstack",
-      "commit": "0d2dc00df47d7686c94324cfe9c3444710d9f16d",
+      "commit": "b5c32a3cc6cf2cefbaf1e5c35b933d614635ad5f",
       "spdx": "MIT",
       "skillsDirs": [
         "automations/benny/skills",
@@ -1906,7 +1905,7 @@
       "label": "golang",
       "repo": "https://github.com/samber/cc-skills-golang",
       "clone": "samber_cc-skills-golang",
-      "commit": "d68d80aec298e1b74b37c2a472c002b5217248b3",
+      "commit": "1b7e24ca9d0f8eca70064ebb4ce81d5b0dfbb0b0",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1918,7 +1917,7 @@
       "label": "openscience",
       "repo": "https://github.com/aipoch/open-science",
       "clone": "aipoch_open-science",
-      "commit": "28e14e53e97da77105e3b60463cb719ac3e3b9c3",
+      "commit": "b876c80e62bfe1578c42a718bc0a3c9e3e44ef9b",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "packages/research-film/resources",
@@ -1931,7 +1930,7 @@
       "label": "linkedin",
       "repo": "https://github.com/sergebulaev/linkedin-skills",
       "clone": "sergebulaev_linkedin-skills",
-      "commit": "32083c0733e8850d3517bfe691b1e9870d37ba51",
+      "commit": "690673a8f3a35af334ce5b816dce40d533bad9fe",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -1944,7 +1943,7 @@
       "label": "finance",
       "repo": "https://github.com/himself65/finance-skills",
       "clone": "himself65_finance-skills",
-      "commit": "a0850786e72aa23b92862f9f1635b0de506fe206",
+      "commit": "f318f0d19a953b8633db383c7002b359efce02a0",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/data-providers/skills",
@@ -1961,7 +1960,7 @@
       "label": "argent",
       "repo": "https://github.com/software-mansion/argent",
       "clone": "software-mansion_argent",
-      "commit": "ce8dd2ade89414a2e8ba2be9f42fbbf04645774a",
+      "commit": "60db3af376712c9019b83d88a38b0fac63290ebb",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "packages/skills/skills"
@@ -1985,7 +1984,7 @@
       "label": "effectivehtml",
       "repo": "https://github.com/plannotator/effective-html",
       "clone": "plannotator_effective-html",
-      "commit": "5ce160a3e76dc1c0f9301f8a1903704ec607636a",
+      "commit": "f285e00857e393b07c3f7bdfddc811161c36d1ec",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -1997,7 +1996,7 @@
       "label": "shipswift",
       "repo": "https://github.com/signerlabs/ShipSwift",
       "clone": "signerlabs_ShipSwift",
-      "commit": "d05d75e74ee59a6928d7432f432d7016508010bb",
+      "commit": "4f58239ad03123c91e5ec7abd7790f38fd57a704",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2009,7 +2008,7 @@
       "label": "dmcg",
       "repo": "https://github.com/datamodel-code-generator/datamodel-code-generator",
       "clone": "datamodel-code-generator_datamodel-code-generator",
-      "commit": "405edcb17a7d7d7c063a78d4476c758cd2a4822d",
+      "commit": "8dcd5d44bb1e1024bb0ad8e72afdd577446ae2ec",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2033,7 +2032,7 @@
       "label": "rustanything",
       "repo": "https://github.com/erkamyaman/rust-anything",
       "clone": "erkamyaman_rust-anything",
-      "commit": "98adbe29003a69783c727146d0c3fe637b174102",
+      "commit": "85197e28b303f184fb8ca3b779fccb1c74d7658e",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2050,14 +2049,19 @@
       "skillsDirs": [
         "skills"
       ],
-      "include": "clean"
+      "include": "clean",
+      "frozen": {
+        "date": "2026-11-17",
+        "copyright": "Copyright (c) 2026 EL4CTEO",
+        "reason": "The upstream repository removed blender-workflow-recipes, the only Skill the store still took from it (the others carry scripts and are left out). The unmodified copy taken at the pinned commit stays as it is."
+      }
     },
     {
       "id": "osint",
       "label": "osint",
       "repo": "https://github.com/OpenOSINT/OpenOSINT",
       "clone": "OpenOSINT_OpenOSINT",
-      "commit": "c08848ef9b5bd657632bc8d82103745526843db9",
+      "commit": "6829b98578163e7b3c24ac500c1a841f66822677",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2110,7 +2114,7 @@
       "label": "dzhng",
       "repo": "https://github.com/dzhng/skills",
       "clone": "dzhng_skills",
-      "commit": "c363ed386ec75756d6cbd0a3d0d9e8d4427f3a5a",
+      "commit": "eac0baf1a947f59addcf2c25b285fbd12102e62b",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/authoring",
@@ -2127,7 +2131,7 @@
       "label": "opc",
       "repo": "https://github.com/ReScienceLab/opc-skills",
       "clone": "ReScienceLab_opc-skills",
-      "commit": "0c44a6a6e654c38cfd3c8aceda86d7d8de40a183",
+      "commit": "5a469d9ba72f6abba3e979f4d5e734dd17756378",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "",
@@ -2142,7 +2146,7 @@
       "label": "skillhub",
       "repo": "https://github.com/qufei1993/skills-hub",
       "clone": "qufei1993_skills-hub",
-      "commit": "822da32c31ddecb9bde6d258b69c77f5b9f78ac2",
+      "commit": "5c7822d4f881bdc2d903e12208cd7f6bbdc5d67d",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2184,7 +2188,7 @@
       "label": "pmskills",
       "repo": "https://github.com/mohitagw15856/pm-claude-skills",
       "clone": "mohitagw15856_pm-claude-skills",
-      "commit": "c4679f94f2566c675e63b1ecece104190943d842",
+      "commit": "f04474c1aa9ebe44f89c9963c008e5b28683d3b1",
       "spdx": "MIT",
       "skillsDirs": [
         "org/private-skills",
@@ -2395,7 +2399,7 @@
       "label": "courier",
       "repo": "https://github.com/trycourier/courier-skills",
       "clone": "trycourier_courier-skills",
-      "commit": "7b0e6560f315d71ccd6c8da417d80e3777d5d5f2",
+      "commit": "c05c514b10767d76df0677f5eb2161efc4d4f482",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2407,7 +2411,7 @@
       "label": "notioncookbook",
       "repo": "https://github.com/makenotion/notion-cookbook",
       "clone": "makenotion_notion-cookbook",
-      "commit": "7e5e9280b40765e32b93b6e5cc948697f0072db2",
+      "commit": "d099fad0adf2d5997aff6ab89f7bb2570d688c36",
       "spdx": "MIT",
       "skillsDirs": [
         "apps/agents/skills",
@@ -2455,7 +2459,7 @@
       "label": "mailtrap",
       "repo": "https://github.com/mailtrap/mailtrap-skills",
       "clone": "mailtrap_mailtrap-skills",
-      "commit": "13969f6c46e9c99a4f8d63957f522e2dc9d402a4",
+      "commit": "2545195fcde280a726bb2c78b96d1a8cf0b0f5af",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2467,7 +2471,7 @@
       "label": "teable",
       "repo": "https://github.com/teableio/agent-skills",
       "clone": "teableio_agent-skills",
-      "commit": "ab2edbf77d3e18525dd7ba33bbf3a99eeafbc885",
+      "commit": "c90d24ccfff86a685278b41eaf6f5b6f5cbc3ae6",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/teable/skills"
@@ -2479,7 +2483,7 @@
       "label": "helius",
       "repo": "https://github.com/helius-labs/core-ai",
       "clone": "helius-labs_core-ai",
-      "commit": "fdd6311cd487812a26aebe14865388d936f520c0",
+      "commit": "a9d690edaa1b42bd77036e463b1225cc2ded8139",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -2494,7 +2498,7 @@
       "label": "videodb",
       "repo": "https://github.com/video-db/skills",
       "clone": "video-db_skills",
-      "commit": "269509904339fd23a863b8f4a354cd54771aabc4",
+      "commit": "e1c40646a9160d6c0cacfdca424f9f7a3c863bcc",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -2507,7 +2511,7 @@
       "label": "rork",
       "repo": "https://github.com/rorkai/app-store-connect-cli-skills",
       "clone": "rorkai_app-store-connect-cli-skills",
-      "commit": "6d1c3c55fe4590fcbc3e3115de18c5721a73c23b",
+      "commit": "f3008e1c3e2677ffdef7b7497528cdddd99b90df",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2519,7 +2523,7 @@
       "label": "zapier",
       "repo": "https://github.com/zapier/zapier-mcp",
       "clone": "zapier_zapier-mcp",
-      "commit": "4e347e2f7a360882a9b431749fad9412990b4e7d",
+      "commit": "04f8d6760438b264622a09d4dc07cc6e7a57a917",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills"
@@ -2531,7 +2535,7 @@
       "label": "swiftconc",
       "repo": "https://github.com/AvdLee/Swift-Concurrency-Agent-Skill",
       "clone": "AvdLee_Swift-Concurrency-Agent-Skill",
-      "commit": "3b1580d8398e0b5408b3bf0bada0e941a1cfc642",
+      "commit": "73194a07a3f1ae43bcd0a2c985a9c49c0a8d371f",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2543,7 +2547,7 @@
       "label": "kicad",
       "repo": "https://github.com/aklofas/kicad-happy",
       "clone": "aklofas_kicad-happy",
-      "commit": "6b9767e19979cdef91631573753b1547efdbeab9",
+      "commit": "84dd153ff6bb4f9489d8d2d1876bdc94b338bda1",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2591,7 +2595,7 @@
       "label": "mcollina",
       "repo": "https://github.com/mcollina/skills",
       "clone": "mcollina_skills",
-      "commit": "c75d70dbfbe991d8cec42aeda0b64ff14fbb9ac7",
+      "commit": "70f7c23fc4d1084c2ec43cd8dbcbcc625e698bae",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2603,7 +2607,7 @@
       "label": "modem",
       "repo": "https://github.com/modem-dev/skills",
       "clone": "modem-dev_skills",
-      "commit": "edcdedb38a545f67c065f4084b3627517f0d79cf",
+      "commit": "adf5adad00c3d2c81ee6cf45947494ce11c18504",
       "spdx": "MIT",
       "skillsDirs": [
         "."
@@ -2615,7 +2619,7 @@
       "label": "nodemaven",
       "repo": "https://github.com/nodemaven/skills",
       "clone": "nodemaven_skills",
-      "commit": "c07bacdcabc42802a35a47245230d59d3e7625d0",
+      "commit": "8a2780a909623d6ced9973024c29ca85f1bc2fe9",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/nodemaven/skills"
@@ -2627,7 +2631,7 @@
       "label": "pachca",
       "repo": "https://github.com/pachca/openapi",
       "clone": "pachca_openapi",
-      "commit": "444f712d4d3ce40926d778a74c0dd3941f778cd5",
+      "commit": "279159724f2cc0f3cae42341274aecf37f70049b",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/pachca/skills"
@@ -2639,7 +2643,7 @@
       "label": "publora",
       "repo": "https://github.com/publora/skills",
       "clone": "publora_skills",
-      "commit": "8964d4987ea64238d2a396bc079ca1875dcba54e",
+      "commit": "3c9a565cc675a767b4b681e228e42a2962b5f74a",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2663,7 +2667,7 @@
       "label": "tweetclaw",
       "repo": "https://github.com/Xquik-dev/tweetclaw",
       "clone": "Xquik-dev_tweetclaw",
-      "commit": "7c661acc2cd6cd38166c47d5a3ab03e5a22acb9d",
+      "commit": "5bf92ed03b029078586c542924bb1ffcac30d87c",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2687,7 +2691,7 @@
       "label": "threejs",
       "repo": "https://github.com/CloudAI-X/threejs-skills",
       "clone": "CloudAI-X_threejs-skills",
-      "commit": "0e181866f095b5f06d005133876e926515390d95",
+      "commit": "9dd1234d3a3bbc23be6d0d46bce63c2962b940c6",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2723,7 +2727,7 @@
       "label": "vovk",
       "repo": "https://github.com/finom/vovk",
       "clone": "finom_vovk",
-      "commit": "0f3c4a2a3388273ccf5cab5a5af41b34f2b91666",
+      "commit": "acfea95fb29ba519b97b7eb0ab02aeec8bb4284a",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2735,7 +2739,7 @@
       "label": "triage",
       "repo": "https://github.com/laulauraluo/ai-code-review-triage",
       "clone": "laulauraluo_ai-code-review-triage",
-      "commit": "126a24f76d0ae8ec70b37bbe28a064c337afc853",
+      "commit": "bb5b682f8baa8c836148dc3fd2a4f3d3e598e857",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2747,7 +2751,7 @@
       "label": "chatcut",
       "repo": "https://github.com/ChatCut-Inc/agent-plugin",
       "clone": "ChatCut-Inc_agent-plugin",
-      "commit": "a69a54fac266c69a9e76d2767af2e82776a17464",
+      "commit": "3ef79b162599582dea3acb75bbf2e754310c3ec5",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "claude/skills",
@@ -2787,7 +2791,7 @@
       "label": "mblode",
       "repo": "https://github.com/mblode/agent-skills",
       "clone": "mblode_agent-skills",
-      "commit": "7df4b7edff1dc1c991331061373d4ba42ecacdbe",
+      "commit": "a9b041ecba47e8ee8aef5e65697a38f999d80b85",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -2799,7 +2803,7 @@
       "label": "cyber",
       "repo": "https://github.com/mukul975/Anthropic-Cybersecurity-Skills",
       "clone": "mukul975_Anthropic-Cybersecurity-Skills",
-      "commit": "54a798831d2266a3ca61ce68a7acb80b81160d57",
+      "commit": "80a9124e68d28cf604bf14972b7f9a6691253e73",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -2845,7 +2849,7 @@
       "label": "qdrant",
       "repo": "https://github.com/qdrant/skills",
       "clone": "qdrant_skills",
-      "commit": "5f9622219114df85877e9ea88479feac54a466cf",
+      "commit": "2c98f03ee53458ce77e9a7da4e7985d4ae516b51",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills",
@@ -2866,7 +2870,7 @@
       "label": "sendmux",
       "repo": "https://github.com/sendmux/skills",
       "clone": "sendmux_skills",
-      "commit": "ce2484f012411e06a1ea692ed8b978800a3be047",
+      "commit": "cf4a1a440820c0d315ce4a730310e671453228d1",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/qubrics/skills"
@@ -2878,7 +2882,7 @@
       "label": "skillseekers",
       "repo": "https://github.com/yusufkaraaslan/Skill_Seekers",
       "clone": "yusufkaraaslan_Skill_Seekers",
-      "commit": "15a67e3c1e7ceb6c63b88f9f3fe480d7b547fe22",
+      "commit": "64140df0668dc5bfe2409ae68b74701248247c99",
       "spdx": "MIT",
       "skillsDirs": [
         "distribution/claude-plugin/skills",
@@ -2891,7 +2895,7 @@
       "label": "aeon",
       "repo": "https://github.com/aeonfun/aeon",
       "clone": "aeonfun_aeon",
-      "commit": "86217cecec9799bdb5a287a6655f68234dcdd9ac",
+      "commit": "872eb2ae0bea5e100323a4d61aa890fc42eff884",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -2905,7 +2909,7 @@
       "label": "forge",
       "repo": "https://github.com/chrono-meta/forge-harness",
       "clone": "chrono-meta_forge-harness",
-      "commit": "db485320c37d7028a80f4f664fc00330545ffd6e",
+      "commit": "d8958b2e123aae37aff995d83264592ff89314e4",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/fh-meta/skills",
@@ -2920,7 +2924,7 @@
       "label": "everyinfra",
       "repo": "https://github.com/everyinfra/everyinfra-agent-plugins",
       "clone": "everyinfra_everyinfra-agent-plugins",
-      "commit": "6796f199fe4b6aac88e0dc1f1abe0b2dcf15fe2e",
+      "commit": "de769e693c7723b9237241daddfe31eb07db2296",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/everyinfra/skills",
@@ -2940,7 +2944,7 @@
       "label": "ecommerce",
       "repo": "https://github.com/nexscope-ai/eCommerce-Skills",
       "clone": "nexscope-ai_eCommerce-Skills",
-      "commit": "c5ba892a1cc3178626577aed1dbde5e62a82f1ac",
+      "commit": "dac94bc9f9d79def23a306738f3762d1ff834fe3",
       "spdx": "MIT",
       "skillsDirs": [
         ".",
@@ -2957,7 +2961,7 @@
       "label": "babysitter",
       "repo": "https://github.com/a5c-ai/babysitter",
       "clone": "a5c-ai_babysitter",
-      "commit": "feb68abe397acc14f32b34984975c48fedba2b33",
+      "commit": "e1189cdf98b59d216ef3b5c742d0d62027ba5121",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -3069,7 +3073,7 @@
       "label": "yanskills",
       "repo": "https://github.com/yan-labs/yan-skills",
       "clone": "yan-labs_yan-skills",
-      "commit": "fc71da93cad92c324b54c2c1b5714b786e53d8cc",
+      "commit": "a3ea2a02e3f74550098d503b9daa0fe18927ce81",
       "spdx": "MIT",
       "skillsDirs": [
         ".",
@@ -3082,7 +3086,7 @@
       "label": "avoidai",
       "repo": "https://github.com/conorbronsdon/avoid-ai-writing",
       "clone": "conorbronsdon_avoid-ai-writing",
-      "commit": "a5d6bae7c0d762dbcff74ca86c17a7ac9fee4151",
+      "commit": "48cd2aa4a556f3d28b497bc25f3b7a5579e7abe4",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -3095,7 +3099,7 @@
       "label": "aris",
       "repo": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
       "clone": "wanshuiyin_Auto-claude-code-research-in-sleep",
-      "commit": "ca70fe2c2f87e8c8e70729acad4f472ef19472d1",
+      "commit": "a8fa389fc7a5b92c9c65cb59401f3baa89ee60a0",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -3109,7 +3113,7 @@
       "label": "holguard",
       "repo": "https://github.com/hashgraph-online/hol-guard",
       "clone": "hashgraph-online_hol-guard",
-      "commit": "ec86b2c2a2344b369c9af43de24e9630594b2c30",
+      "commit": "10feee4ef16e3b2c46acc4be43e17c0005153250",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "integrations/claude-code-plugin/skills",
@@ -3123,7 +3127,7 @@
       "label": "luong",
       "repo": "https://github.com/luongnv89/skills",
       "clone": "luongnv89_skills",
-      "commit": "c74c78a16d2581f5186d2aba66e9e72cb4456f6d",
+      "commit": "e7f6ebde04a6abb25c7cc949893e65d22813c8c7",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -3137,7 +3141,7 @@
       "label": "aidd",
       "repo": "https://github.com/ai-driven-dev/framework",
       "clone": "ai-driven-dev_framework",
-      "commit": "ae29e69aa08c1274592fcab675b713b0d5331caf",
+      "commit": "5bf007dab3eba780be20ff72f477c26607398f53",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -3159,7 +3163,7 @@
       "label": "waza",
       "repo": "https://github.com/microsoft/waza",
       "clone": "microsoft_waza",
-      "commit": "0df44e1596000934037942195570d5314cb4188f",
+      "commit": "0b613f04938f8c939b447cd630052a1e5207729e",
       "spdx": "MIT",
       "skillsDirs": [
         ".github/skills",
@@ -3175,7 +3179,7 @@
       "label": "signet",
       "repo": "https://github.com/therandomsecurityguy/signet",
       "clone": "therandomsecurityguy_signet",
-      "commit": "8c3a8d6c651ec43b8f8ba567ddfc9b8c4b91309c",
+      "commit": "1454d1cef6a977f2441bc04a7ac22ead87822844",
       "spdx": "BSD-3-Clause",
       "skillsDirs": [
         ".cursor/skills",
@@ -3188,7 +3192,7 @@
       "label": "inkbox",
       "repo": "https://github.com/inkbox-ai/inkbox",
       "clone": "inkbox-ai_inkbox",
-      "commit": "436fe4d643d78f8d4502afc62b8f8c3065e83265",
+      "commit": "ea84c79b8be22d64228a09c49a96554386de4d52",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3200,7 +3204,7 @@
       "label": "toolbox",
       "repo": "https://github.com/serpro69/claude-toolbox",
       "clone": "serpro69_claude-toolbox",
-      "commit": "92c9df2e4415c68b09169b5225467a4aef5f557b",
+      "commit": "675448a47ec9ca1b8b0ddce64372d4db99db6355",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "klaude-plugin/skills",
@@ -3213,7 +3217,7 @@
       "label": "adlc",
       "repo": "https://github.com/tikalk/adlc-team-skills",
       "clone": "tikalk_adlc-team-skills",
-      "commit": "b067ef17603833dd752e79b617180320c2e02b82",
+      "commit": "6135936f36da82051b3a5614a0a7e8aad81f46d7",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/factory",
@@ -3233,7 +3237,7 @@
       "label": "brigade",
       "repo": "https://github.com/escoffier-labs/brigade",
       "clone": "escoffier-labs_brigade",
-      "commit": "abe424ceaa46a500cdc5725a8387f7304a518204",
+      "commit": "67d337d534a01b96646fa48429e3c1b4ad122e76",
       "spdx": "MIT",
       "skillsDirs": [
         "src/brigade/templates/skills",
@@ -3247,7 +3251,7 @@
       "label": "claudesmart",
       "repo": "https://github.com/ReflexioAI/claude-smart",
       "clone": "ReflexioAI_claude-smart",
-      "commit": "5d652cdc91e46234af8230d90aabfa233c285229",
+      "commit": "3d490604f75e33ebf8f2ef3a88d97d7c1381124f",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -3260,7 +3264,7 @@
       "label": "stockanalysis",
       "repo": "https://github.com/Weaxs/stock-analysis-plugin",
       "clone": "Weaxs_stock-analysis-plugin",
-      "commit": "e648f9164f238c3b521dd80f5de50b5971a17384",
+      "commit": "056d9eb496cca4da7b99ad205b82e599770f2ac5",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3272,7 +3276,7 @@
       "label": "instagram",
       "repo": "https://github.com/sergebulaev/instagram-skills",
       "clone": "sergebulaev_instagram-skills",
-      "commit": "823c681b42be9ecff9f4db20eaf14d1ea45ec1a1",
+      "commit": "1f72244d5f4c1b189e2a8d545e273b41c88fa229",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3284,7 +3288,7 @@
       "label": "xskills",
       "repo": "https://github.com/sergebulaev/x-skills",
       "clone": "sergebulaev_x-skills",
-      "commit": "28854d59f7f416438e43982edc883df79354b9fb",
+      "commit": "92b4c698a42c425b715c3e68e92d9a37de7dbfce",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3296,7 +3300,7 @@
       "label": "tiktok",
       "repo": "https://github.com/sergebulaev/tiktok-skills",
       "clone": "sergebulaev_tiktok-skills",
-      "commit": "ba2f7002620e63c81e40605f066e2b65d877c3c1",
+      "commit": "7922c85f4e66edc13f39b6534ca8e13e88e7d1af",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3308,7 +3312,7 @@
       "label": "facebook",
       "repo": "https://github.com/sergebulaev/facebook-skills",
       "clone": "sergebulaev_facebook-skills",
-      "commit": "4e2b1fa8d3b0a7550a5b8e87ab8b7b3578980620",
+      "commit": "e31fe615c2184a1ca7c9e1e5b4b5bed917172c17",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3320,7 +3324,7 @@
       "label": "threads",
       "repo": "https://github.com/sergebulaev/threads-skills",
       "clone": "sergebulaev_threads-skills",
-      "commit": "a73f528c2a86a4313dd0c44f28873da3fef3d58d",
+      "commit": "c43d0a3835be68c0e4722cd413e4f5c949354094",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3332,7 +3336,7 @@
       "label": "youtube",
       "repo": "https://github.com/sergebulaev/youtube-skills",
       "clone": "sergebulaev_youtube-skills",
-      "commit": "f422cea3eb1ab90bf53befb730cdea4b28630cfe",
+      "commit": "ace74da11c417d112fe787c68d7982f525cf048e",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3344,7 +3348,7 @@
       "label": "clawscan",
       "repo": "https://github.com/openclaw/clawscan",
       "clone": "openclaw_clawscan",
-      "commit": "7b51dc85c23f330a12672f17c13c15d654573f1f",
+      "commit": "20ec5368ecc9f5211e19e3fba961af22f03597cf",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -3357,7 +3361,7 @@
       "label": "instar",
       "repo": "https://github.com/JKHeadley/instar",
       "clone": "JKHeadley_instar",
-      "commit": "f818981e2d370b3fe0ab2c21b19d2571ea2d5f9d",
+      "commit": "2604b7a24172041098f30929f0defca7e9ba165a",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -3370,7 +3374,7 @@
       "label": "deliberation",
       "repo": "https://github.com/antonbabenko/deliberation",
       "clone": "antonbabenko_deliberation",
-      "commit": "13f8e8b0c98bd188d7a0b98787ed09a772259749",
+      "commit": "3e67e93085a01fb998e0c5f27e87ed95b4cf211c",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -3384,7 +3388,7 @@
       "label": "modelplan",
       "repo": "https://github.com/modelplan/modelplan",
       "clone": "modelplan_modelplan",
-      "commit": "5cef0518e4c241727a2c5ec7f7295e24b808c7aa",
+      "commit": "4a2b0ec9581875cac4523f930b1d92454f595f27",
       "spdx": "MIT",
       "skillsDirs": [
         "codex/skills",
@@ -3398,7 +3402,7 @@
       "label": "creative",
       "repo": "https://github.com/haowjy/creative-writing-skills",
       "clone": "haowjy_creative-writing-skills",
-      "commit": "c9b5f8a81521eb06da3b83292a0e4712d761be35",
+      "commit": "dfd44eca49768123d57190d44e20c26ec18f928f",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugin/claude/skills",
@@ -3411,7 +3415,7 @@
       "label": "highvalue",
       "repo": "https://github.com/seaworld008/Commonly-used-high-value-skills",
       "clone": "seaworld008_Commonly-used-high-value-skills",
-      "commit": "a7c12c2f80ad445aa111ece272c9e91ef04e6845",
+      "commit": "b9c7c33edf4e94f8bd064db342b881120aa1d471",
       "spdx": "MIT",
       "skillsDirs": [
         "openclaw-skills",
@@ -3434,7 +3438,7 @@
       "label": "Agent Skill Exchange",
       "repo": "https://github.com/agentskillexchange/skills",
       "clone": "agentskillexchange_skills",
-      "commit": "543a04cb963bf7072e0941a13a48ae1fab7b9edf",
+      "commit": "a4a50115acc40b12580cb77f18c5d8e80756716b",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3447,7 +3451,7 @@
       "label": "Agent Master Skills",
       "repo": "https://github.com/LeoYeAI/agent-master-skills",
       "clone": "LeoYeAI_agent-master-skills",
-      "commit": "90f95204adef528b4248213d7d78e0b62af4c497",
+      "commit": "eb8652dcd7ebd0111072ac47a14b6e9889664d74",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -3475,7 +3479,7 @@
       "label": "Reactive Resume",
       "repo": "https://github.com/reactive-resume/reactive-resume",
       "clone": "reactive-resume_reactive-resume",
-      "commit": "df77d6a479f89b1554a46c0e2e7b0bbaac8b676e",
+      "commit": "d7c902319476e79859281678d5dfef2f4325ede7",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -3488,7 +3492,7 @@
       "label": "AiToEarn",
       "repo": "https://github.com/yikart/AiToEarn",
       "clone": "yikart_AiToEarn",
-      "commit": "11dd1957d0c69ae2b27a0b8a47acdf6675715558",
+      "commit": "becdc3894536684d49f0a8533f1ef21ee21475ca",
       "spdx": "MIT",
       "skillsDirs": [
         "project/aitoearn-backend/.agents/skills",
@@ -3552,7 +3556,7 @@
       "label": "Claude Code Plugins",
       "repo": "https://github.com/melodic-software/claude-code-plugins",
       "clone": "melodic-software_claude-code-plugins",
-      "commit": "eb1a36d81c42939d7df1a54f1143f3d658958043",
+      "commit": "2b28dad185223582092d9487d27e859207888101",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -3789,7 +3793,7 @@
       "label": "Agentops",
       "repo": "https://github.com/boshu2/agentops",
       "clone": "boshu2_agentops",
-      "commit": "596942dd0c979ce29ca3f175996f1b6d2d8a5312",
+      "commit": "c893b1dd8712868110b9e7ba0ae398ae15816a90",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "packs/agentops-executor/agents/implementer-claude/skills",
@@ -3806,7 +3810,7 @@
       "label": "HPClaw",
       "repo": "https://github.com/peacezha/HPClaw",
       "clone": "peacezha_HPClaw",
-      "commit": "00a5e9ee09fbdc6d685e2ccd9a32cfcbb4687ac5",
+      "commit": "54a16c786fd723b18e91d9114c89900ae2402a64",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -3883,7 +3887,7 @@
       "label": "Claude Code Skills",
       "repo": "https://github.com/levnikolaevich/claude-code-skills",
       "clone": "levnikolaevich_claude-code-skills",
-      "commit": "809845957a79a8e470d97a794ab7f19fa4f246b7",
+      "commit": "5f3cf525f393579c6e4b06de8779b2cda2bfa7d0",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/architecture-suite/skills",
@@ -3915,7 +3919,7 @@
       "label": "Buildwithclaude",
       "repo": "https://github.com/davepoon/buildwithclaude",
       "clone": "davepoon_buildwithclaude",
-      "commit": "23f7c179d59b7de74691772c154eceafb34b2ada",
+      "commit": "3f25792ad5148bedb35f64a0999751eaf981ae45",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/agent-triforce/skills",
@@ -4009,7 +4013,7 @@
       "label": "Animation Principles",
       "repo": "https://github.com/dylantarre/animation-principles",
       "clone": "dylantarre_animation-principles",
-      "commit": "83597134ba8ff59838270f94d7ac7282ffa3b54d",
+      "commit": "4f0f15ba329c2874387aa8c381552edb09337f84",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/01-by-domain",
@@ -4032,7 +4036,7 @@
       "label": "Claude Skills",
       "repo": "https://github.com/secondsky/claude-skills",
       "clone": "secondsky_claude-skills",
-      "commit": "88378361314f558fb719aec0af9fd898ab36f0b2",
+      "commit": "2f4f79f84d87bb52fa492874e2584be67ad04196",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/aceternity-ui/skills",
@@ -4189,7 +4193,7 @@
       "label": "Claude Night Market",
       "repo": "https://github.com/athola/claude-night-market",
       "clone": "athola_claude-night-market",
-      "commit": "428b53c9aa2935e8ff0d04c9f0863396beca43ff",
+      "commit": "cdae31a6af2724287138c62b110970c4ea043498",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -4298,7 +4302,7 @@
       "label": "NWave",
       "repo": "https://github.com/nWave-ai/nWave",
       "clone": "nWave-ai_nWave",
-      "commit": "7b3b42bedfaf53c0c47058a3924dfd39068b0bca",
+      "commit": "1b94bacdc998051679bfb1b26d44f5298be0b7cf",
       "spdx": "MIT",
       "skillsDirs": [
         "nWave/skills"
@@ -4322,7 +4326,7 @@
       "label": "Claude Skills",
       "repo": "https://github.com/OneWave-AI/claude-skills",
       "clone": "OneWave-AI_claude-skills",
-      "commit": "b2267d9171af4f56848d82992381b20b89b44056",
+      "commit": "57e9c62bc97c0e941c79811f2a460bcb109bfa72",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -4337,7 +4341,7 @@
       "label": "SuperClaude",
       "repo": "https://github.com/Tony363/SuperClaude",
       "clone": "Tony363_SuperClaude",
-      "commit": "6634f8ef5d5e67f17285df4a2c8a361638849c70",
+      "commit": "735cb47ec5c7944d509ab012d9f5e53d80b9eb0f",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills/gitnexus"
@@ -4349,7 +4353,7 @@
       "label": "Claude Skills",
       "repo": "https://github.com/jezweb/claude-skills",
       "clone": "jezweb_claude-skills",
-      "commit": "1260fa7439b36b18dbf16648ccc7fb44783f6c23",
+      "commit": "93c7ab67855396225bb500f3c8c825fd396caa5e",
       "spdx": "MIT",
       "skillsDirs": [
         "archive/plugins/cloudflare/skills",
@@ -4371,7 +4375,7 @@
       "label": "Claude Elixir Phoenix",
       "repo": "https://github.com/oliver-kriska/claude-elixir-phoenix",
       "clone": "oliver-kriska_claude-elixir-phoenix",
-      "commit": "4621ae486f3ef3270cc5871685c9b13735ad5e60",
+      "commit": "5f8e9cf1eb3a51bd7d4728b27a1ea09a6016d99f",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -4395,7 +4399,7 @@
       "label": "Beagle",
       "repo": "https://github.com/existential-birds/beagle",
       "clone": "existential-birds_beagle",
-      "commit": "a0c65b6ed81e722606c4d67b8158bb831d825392",
+      "commit": "a703e534bee321d8fab2f072b9e49a0e6a4799a7",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -4407,7 +4411,7 @@
       "label": "Skill Hub",
       "repo": "https://github.com/EthanYoQ/Skill-hub",
       "clone": "EthanYoQ_Skill-hub",
-      "commit": "1e7390741dffd3d5041fca4ebc056071ee3ba137",
+      "commit": "8cec09f47225568be1196f55f4f17fa3c25d5086",
       "spdx": "MIT",
       "skillsDirs": [
         "archives/user-installed-skills/aact-bulk-trials/e07736f27453c7b6",
@@ -4699,7 +4703,7 @@
       "label": "Turbo",
       "repo": "https://github.com/tobihagemann/turbo",
       "clone": "tobihagemann_turbo",
-      "commit": "4df589815aac90c36fe01913df40da82b44ba862",
+      "commit": "936a415eb3f6c18c9ca275e9c5f632d809049598",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -4733,7 +4737,7 @@
       "label": "Second Brain Starter Kit",
       "repo": "https://github.com/tonydzi/second-brain-starter-kit",
       "clone": "tonydzi_second-brain-starter-kit",
-      "commit": "fdb53d7f98ebafccbe3daf2dac0d5fa3600eb282",
+      "commit": "09ea4c4b4b18897e003ae4ac4d261a469151511d",
       "spdx": "MIT",
       "skillsDirs": [
         "lite/.claude/skills",
@@ -4746,7 +4750,7 @@
       "label": "Advanced Memory Mcp",
       "repo": "https://github.com/sandraschi/advanced-memory-mcp",
       "clone": "sandraschi_advanced-memory-mcp",
-      "commit": "1fcf0d5dff359801937652fac59d8f3f097978d3",
+      "commit": "9811f3fe9f5440dafcbd360e1f85b62b9a922f8e",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -4772,7 +4776,7 @@
       "label": "Agents",
       "repo": "https://github.com/fusengine/agents",
       "clone": "fusengine_agents",
-      "commit": "5b405795b3951350fe486f8f607af031d96bf36b",
+      "commit": "36b25da3b6adffc7fd58af749a636706326ec2bd",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/ai-pilot/skills",
@@ -4819,7 +4823,7 @@
       "label": "Axiom",
       "repo": "https://github.com/CharlesWiltgen/Axiom",
       "clone": "CharlesWiltgen_Axiom",
-      "commit": "ffafd3b3e0dbaaa60b753ca4a835ae6603b873e1",
+      "commit": "1df6cbc70a7a67e759e20390ab1730efce938a96",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude-plugin/plugins/axiom/skills",
@@ -4833,7 +4837,7 @@
       "label": "Awesome Skills Cn",
       "repo": "https://github.com/lingxling/awesome-skills-cn",
       "clone": "lingxling_awesome-skills-cn",
-      "commit": "68105dd992f140fd3b2f744216bd7ab8ec442efe",
+      "commit": "b4c7a33540f8b26957cbbf9b30a290daf6b88ab5",
       "spdx": "MIT",
       "skillsDirs": [
         "anthropics-skills/skills",
@@ -5040,7 +5044,7 @@
       "label": "Lib Electronic Components",
       "repo": "https://github.com/Cantara/lib-electronic-components",
       "clone": "Cantara_lib-electronic-components",
-      "commit": "9f3633c5216a084a5c9e7850ca50778ff2912ecd",
+      "commit": "3a3e0acda1eb2cd64968dc9371514a13de8e23ed",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".claude/skills/manufacturers"
@@ -5070,7 +5074,7 @@
       "label": "SkillNet",
       "repo": "https://github.com/zjunlp/SkillNet",
       "clone": "zjunlp_SkillNet",
-      "commit": "edfbda23ac2108b59579300d050218558d20f6a6",
+      "commit": "b3f1b51fe44be74ce3303d63899f6a2ec0c59874",
       "spdx": "MIT",
       "skillsDirs": [
         "experiments/src/skills/alfworld",
@@ -5119,7 +5123,7 @@
       "label": "Antigravity Awesome Skills",
       "repo": "https://github.com/iamanacarolinarezende/antigravity-awesome-skills",
       "clone": "iamanacarolinarezende_antigravity-awesome-skills",
-      "commit": "0f940c381c443916472d279449405a250e5e4f52",
+      "commit": "5c37983ed4473da870dab429e10686bcbeaf68fc",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/antigravity-awesome-skills-claude/skills/app-builder",
@@ -5212,7 +5216,7 @@
       "label": "AgentLogistics",
       "repo": "https://github.com/jeremylongworth-source/AgentLogistics",
       "clone": "jeremylongworth-source_AgentLogistics",
-      "commit": "509e6cf0429c5a2c2ae74a4043fea4e90d2386ee",
+      "commit": "cbad55b0edad5e9e3d827d0d10e351a23a5a1589",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/inbound-receiving",
@@ -5491,7 +5495,7 @@
       "label": "Claude Craft",
       "repo": "https://github.com/TheBeardedBearSAS/claude-craft",
       "clone": "TheBeardedBearSAS_claude-craft",
-      "commit": "a408cd303a75c7e368ccc311a147c895051023e7",
+      "commit": "445bc3c8e48a4924a67b159281d8483fd9b92425",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -5577,7 +5581,7 @@
       "label": "AGI Super Skills",
       "repo": "https://github.com/aAAaqwq/AGI-Super-Skills",
       "clone": "aAAaqwq_AGI-Super-Skills",
-      "commit": "b726dc0540b6104078b545cc00df0c3e40339763",
+      "commit": "450aecb9e7ce6031e547da7ff171abaedac82bc5",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/agi-super-team-claudecode/.claude/skills",
@@ -5627,7 +5631,7 @@
       "label": "Skills",
       "repo": "https://github.com/The-Utopia-Studio/skills",
       "clone": "The-Utopia-Studio_skills",
-      "commit": "d4c422b566f5ef7360ab210781a00f6131105b23",
+      "commit": "af7e55781bc5f239fe83291d237791487f089563",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/utopia-founder-productivity/skills",
@@ -5653,7 +5657,7 @@
       "label": "All Skills",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -5727,7 +5731,7 @@
       "label": "Skills",
       "repo": "https://github.com/CaseMark/skills",
       "clone": "CaseMark_skills",
-      "commit": "f6446270e398d005cf996c6953d02667d534b48a",
+      "commit": "e59de9fef1d36bb567b616ab38daf82833631599",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills/legal"
@@ -5739,7 +5743,7 @@
       "label": "Qaskills",
       "repo": "https://github.com/PramodDutta/qaskills",
       "clone": "PramodDutta_qaskills",
-      "commit": "8d6cf5f6db54e56d14bd0ea2c9cfe7a097fb07ee",
+      "commit": "880116f8d846643248643dd2828b4bc26ceaeb7b",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -5753,7 +5757,7 @@
       "label": "DDC Skills For AI Agents In Construction",
       "repo": "https://github.com/datadrivenconstruction/DDC_Skills_for_AI_Agents_in_Construction",
       "clone": "datadrivenconstruction_DDC_Skills_for_AI_Agents_in_Construction",
-      "commit": "410ed1e71e4a5c6fd231afd0c8d1e586a9f546e8",
+      "commit": "f68ebf22369f9d3d9ddd86e559fd4c6e54718940",
       "spdx": "MIT",
       "skillsDirs": [
         "1_DDC_Toolkit/Analytics",
@@ -5813,7 +5817,7 @@
       "label": "templates 2",
       "repo": "https://github.com/davila7/claude-code-templates",
       "clone": "davila7_claude-code-templates",
-      "commit": "d3a29567e1d4707db3377e5521a62f8ae5288aab",
+      "commit": "5f9af00cc8687559e405dcab2e6062e3f738b0fb",
       "spdx": "MIT",
       "skillsDirs": [
         "cli-tool/components/skills/ai-research",
@@ -5851,7 +5855,7 @@
       "label": "templates 3",
       "repo": "https://github.com/davila7/claude-code-templates",
       "clone": "davila7_claude-code-templates",
-      "commit": "d3a29567e1d4707db3377e5521a62f8ae5288aab",
+      "commit": "5f9af00cc8687559e405dcab2e6062e3f738b0fb",
       "spdx": "MIT",
       "skillsDirs": [
         "cli-tool/components/skills/web-data",
@@ -5866,7 +5870,7 @@
       "label": "alirez 2",
       "repo": "https://github.com/alirezarezvani/claude-skills",
       "clone": "alirezarezvani_claude-skills",
-      "commit": "f8593c4941210a621a6629ce1da9e07897976d5f",
+      "commit": "7c0ac67af0f9f4043685519f9913c84b31fc658e",
       "spdx": "MIT",
       "skillsDirs": [
         "engineering-team/skills",
@@ -5971,7 +5975,7 @@
       "label": "aas 2",
       "repo": "https://github.com/sickn33/agentic-awesome-skills",
       "clone": "sickn33_agentic-awesome-skills",
-      "commit": "12c0d66d3c007b8109edb0e7211812119be09d84",
+      "commit": "b9a683fb819b240102835734910dc1f78e015c09",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/agentic-awesome-skills-claude/skills"
@@ -5983,7 +5987,7 @@
       "label": "aas 4",
       "repo": "https://github.com/sickn33/agentic-awesome-skills",
       "clone": "sickn33_agentic-awesome-skills",
-      "commit": "12c0d66d3c007b8109edb0e7211812119be09d84",
+      "commit": "b9a683fb819b240102835734910dc1f78e015c09",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/agentic-awesome-skills/skills"
@@ -5995,7 +5999,7 @@
       "label": "aas 6",
       "repo": "https://github.com/sickn33/agentic-awesome-skills",
       "clone": "sickn33_agentic-awesome-skills",
-      "commit": "12c0d66d3c007b8109edb0e7211812119be09d84",
+      "commit": "b9a683fb819b240102835734910dc1f78e015c09",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -6007,7 +6011,7 @@
       "label": "heygen 3",
       "repo": "https://github.com/heygen-com/hyperframes",
       "clone": "heygen-com_hyperframes",
-      "commit": "b8bb8b38039aabb11837151790031d43be46d801",
+      "commit": "d4f52d7c965bf3d2498e54a67f3e7c8ed4763a6e",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -6020,7 +6024,7 @@
       "label": "Awesome Skills Cn 2",
       "repo": "https://github.com/lingxling/awesome-skills-cn",
       "clone": "lingxling_awesome-skills-cn",
-      "commit": "68105dd992f140fd3b2f744216bd7ab8ec442efe",
+      "commit": "b4c7a33540f8b26957cbbf9b30a290daf6b88ab5",
       "spdx": "MIT",
       "skillsDirs": [
         "claude-scientific-skills/skills",
@@ -6056,7 +6060,7 @@
       "label": "All Skills 2",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/consulting",
@@ -6099,7 +6103,7 @@
       "label": "All Skills 3",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/ecommerce"
@@ -6111,7 +6115,7 @@
       "label": "All Skills 4",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/finance",
@@ -6125,7 +6129,7 @@
       "label": "All Skills 5",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/humanities",
@@ -6275,7 +6279,7 @@
       "label": "All Skills 6",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/development",
@@ -6419,7 +6423,7 @@
       "label": ".Claude",
       "repo": "https://github.com/travisjneuman/.claude",
       "clone": "travisjneuman_.claude",
-      "commit": "5ed98f2833450eebd6b0d251b4467be0543688e2",
+      "commit": "1aa83f114547de20cb649bed1a218b867d0ae9db",
       "spdx": "MIT",
       "skillsDirs": [
         "skills",
@@ -6468,7 +6472,7 @@
       "label": "Vexjoy Agent",
       "repo": "https://github.com/notque/vexjoy-agent",
       "clone": "notque_vexjoy-agent",
-      "commit": "56b20340037f30ace1ff829ee20934371cfefadd",
+      "commit": "13e2b96a9c2e726fe2745cab44eed27145086284",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/analysis",
@@ -6494,7 +6498,7 @@
       "label": "Skills",
       "repo": "https://github.com/TerminalSkills/skills",
       "clone": "TerminalSkills_skills",
-      "commit": "42289059901710441bfa8081c08c3a9f36b93f9c",
+      "commit": "7e76370418c652bea0e656b351cdc1644b446fee",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -6506,7 +6510,7 @@
       "label": "Claude Cortex",
       "repo": "https://github.com/NickCrew/claude-cortex",
       "clone": "NickCrew_claude-cortex",
-      "commit": "bb47af79ad3befe01ae01940fcf5f16e30a1b6df",
+      "commit": "2df69fdb141ecf39a41c157071551193d2081d6d",
       "spdx": "MIT",
       "skillsDirs": [
         "codex/skills",
@@ -6522,7 +6526,7 @@
       "label": "ProjectOdyssey",
       "repo": "https://github.com/mvillmow/ProjectOdyssey",
       "clone": "mvillmow_ProjectOdyssey",
-      "commit": "a0044bd5576a2f8b6e331eb3dd6c2d7b7214f6be",
+      "commit": "7da206148e4f0cb042e474532eba8de52b747854",
       "spdx": "BSD-3-Clause",
       "skillsDirs": [
         ".agents/skills",
@@ -6539,7 +6543,7 @@
       "label": "Ai Rulez",
       "repo": "https://github.com/Goldziher/ai-rulez",
       "clone": "Goldziher_ai-rulez",
-      "commit": "fa7efad1c1b7184c1e824f299a0e90258cd89b87",
+      "commit": "00d8f72609106be5f141651de2d684b8e0116709",
       "spdx": "MIT",
       "skillsDirs": [
         ".ai-rulez/skills",
@@ -6749,7 +6753,7 @@
       "label": "Dotfiles",
       "repo": "https://github.com/zenobi-us/dotfiles",
       "clone": "zenobi-us_dotfiles",
-      "commit": "4e9329c996c9344ba9c8614bcb772a6bd118e820",
+      "commit": "df31963aad9f974fcf56a81c5b85ff1f0236fd44",
       "spdx": "MIT",
       "skillsDirs": [
         "mise/conf.d/devtools-agent/bundles/agent-core/skills",
@@ -6777,7 +6781,7 @@
       "label": "Pcl",
       "repo": "https://github.com/personamanagmentlayer/pcl",
       "clone": "personamanagmentlayer_pcl",
-      "commit": "79ccaa9820486121fa33aaa696ec16fa1607bf02",
+      "commit": "c7a94105750d8d8446326b9ed9efb1d033677360",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "stdlib/ai",
@@ -6830,7 +6834,7 @@
       "label": "Ai Agents",
       "repo": "https://github.com/rjmurillo/ai-agents",
       "clone": "rjmurillo_ai-agents",
-      "commit": "cb1647aafefa9a77d455cfccce3247726ae14d76",
+      "commit": "8d25dc7edc5a6b79cb1d824e169e99aac7a4b5d2",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -6869,7 +6873,7 @@
       "label": "Runx",
       "repo": "https://github.com/runxhq/runx",
       "clone": "runxhq_runx",
-      "commit": "f61dc42fa5b06efd35871b388bd96064c3192258",
+      "commit": "3a21fd877e6f93b88038f803530ba7e31ad92bf5",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills/research/workflow"
@@ -7887,7 +7891,7 @@
       "label": "Cursor Rules Java",
       "repo": "https://github.com/jabrena/cursor-rules-java",
       "clone": "jabrena_cursor-rules-java",
-      "commit": "ef907871d4bd09825bba56f6585ed227a9179727",
+      "commit": "f7fcdbcec3614b868ab170d3e0beed477c450eff",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills"
@@ -7899,7 +7903,7 @@
       "label": "Legal Skills Open",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "de/real-estate/skills",
@@ -7914,7 +7918,7 @@
       "label": "Awesome Codex Plugins",
       "repo": "https://github.com/hashgraph-online/awesome-codex-plugins",
       "clone": "hashgraph-online_awesome-codex-plugins",
-      "commit": "e4c7b903fa76c0ce4b693a0e0cbfd5927e4af262",
+      "commit": "19bca122ae9edca2e9b2a067d8a5d78bf2e74eca",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/RBraga01/Quality-Engineering-Skills/skills/problem-solving",
@@ -8039,7 +8043,7 @@
       "label": "Agentic Qe",
       "repo": "https://github.com/proffesor-for-testing/agentic-qe",
       "clone": "proffesor-for-testing_agentic-qe",
-      "commit": "62eab1856ac23db18946e6a77a5ad3085fcaa3c9",
+      "commit": "8ada7398284a76d7e9711e7170f9f128c9e1536d",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -8055,7 +8059,7 @@
       "label": "Thinkwithblack Skill",
       "repo": "https://github.com/backtrue/thinkwithblack-skill",
       "clone": "backtrue_thinkwithblack-skill",
-      "commit": "7cc5b96d371e99ed6afa09caa22128eaf2e92f94",
+      "commit": "602ba2644670db3a8f3eaa61d74918f8f7575597",
       "spdx": "MIT",
       "skillsDirs": [
         "en/extensions",
@@ -8072,7 +8076,7 @@
       "label": "Tasktrooper",
       "repo": "https://github.com/makifbaysal/tasktrooper",
       "clone": "makifbaysal_tasktrooper",
-      "commit": "53b581ba7d53eeaad9fae69750eed03eed674d6a",
+      "commit": "de3837163169560714940273afed3624895b5b55",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "catalog/agents/backend-developer/skills",
@@ -10588,7 +10592,7 @@
       "label": "Skills",
       "repo": "https://github.com/ellmos-ai/skills",
       "clone": "ellmos-ai_skills",
-      "commit": "d0482c435a8ee28480695b03b8abe7419ba2f2f0",
+      "commit": "5608b3bf86d2643515f9e0552fb305a4bcb7bc28",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -10611,7 +10615,7 @@
       "label": "Codex Game Studios",
       "repo": "https://github.com/hongyuanc/codex-game-studios",
       "clone": "hongyuanc_codex-game-studios",
-      "commit": "9ee0fe3f6cd3da20589193ad27d914389b53008a",
+      "commit": "90b71ef591b59ef2116b1328fccd9d6db5015302",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -10624,7 +10628,7 @@
       "label": "Claude Skills",
       "repo": "https://github.com/oaustegard/claude-skills",
       "clone": "oaustegard_claude-skills",
-      "commit": "e2a403c47266e27737986f1d144f0fa585973c3b",
+      "commit": "7b6b657bde4fc9a7373ec9edabdbd572ae68ad31",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -10650,7 +10654,7 @@
       "label": "Jarvis",
       "repo": "https://github.com/TanNhatCMS/jarvis",
       "clone": "TanNhatCMS_jarvis",
-      "commit": "af388a77c2fe5e0b4fd879cca4300a0ffa9a6579",
+      "commit": "3a54debd78ae6ce5b231e1274c1ca619f285b586",
       "spdx": "MIT",
       "skillsDirs": [
         "connectors",
@@ -10672,7 +10676,7 @@
       "label": "Superpowers Sage",
       "repo": "https://github.com/hekivo/superpowers-sage",
       "clone": "hekivo_superpowers-sage",
-      "commit": "84be1e2d725b6a1f53b708d99661102d67e834f0",
+      "commit": "a343350d81e00d0574c05c3b7678d6d7d971bc12",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/kivo-creator/skills",
@@ -10692,7 +10696,7 @@
       "label": "Frontend Craft",
       "repo": "https://github.com/bovinphang/frontend-craft",
       "clone": "bovinphang_frontend-craft",
-      "commit": "54a7f70673b19804b319782edc8c105503495046",
+      "commit": "f48f72b47ed39f5eea62ff5911ee5624706bbe72",
       "spdx": "MIT",
       "skillsDirs": [
         "localized/zh-CN/skills",
@@ -10717,7 +10721,7 @@
       "label": "Claude Codex Settings",
       "repo": "https://github.com/fcakyon/claude-codex-settings",
       "clone": "fcakyon_claude-codex-settings",
-      "commit": "18250de0945fbf3a2c373dbfb35a94b1435becd6",
+      "commit": "36d667c85e583bdfaf4d0f0d44158ad358a10c2e",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/adhd-output-style/skills",
@@ -10817,7 +10821,7 @@
       "label": "Power Platform Skills",
       "repo": "https://github.com/microsoft/power-platform-skills",
       "clone": "microsoft_power-platform-skills",
-      "commit": "cbbeec63dc117835e37fa7dad0aa6faa5dd84377",
+      "commit": "8f376dd3f5c7847d2feba131b1b828dfa788654f",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/canvas-apps/skills",
@@ -10838,7 +10842,7 @@
       "label": "Claude Mods",
       "repo": "https://github.com/0xDarkMatter/claude-mods",
       "clone": "0xDarkMatter_claude-mods",
-      "commit": "25a03abe26f6c595243a81104e831ab8c597bdbf",
+      "commit": "d15079fc3345d228f916de98cd7b9e1be68ce5f9",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -10850,7 +10854,7 @@
       "label": "Konoha",
       "repo": "https://github.com/andycungkrinx91/konoha",
       "clone": "andycungkrinx91_konoha",
-      "commit": "da0712e6f0338e56aa08b6fb636a19bd2989bbee",
+      "commit": "8705e330204eaa9cae7381681896141261af02a0",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -10863,7 +10867,7 @@
       "label": "Aibox",
       "repo": "https://github.com/projectious-work/aibox",
       "clone": "projectious-work_aibox",
-      "commit": "70a750f467cc4180224498a57da278ec335ccf12",
+      "commit": "b47ef0dc870efcbd1229787ddf13ac71984082fa",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -11110,7 +11114,7 @@
       "label": "Harness Skills",
       "repo": "https://github.com/harness/harness-skills",
       "clone": "harness_harness-skills",
-      "commit": "62e2c3666d76a9d6afa11af60fc3ce3508ecfed6",
+      "commit": "b5007a528bb866d4632e3454a45156ba6b4a2b31",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills/access-control",
@@ -11143,7 +11147,7 @@
       "label": "Oh My Agent",
       "repo": "https://github.com/first-fluke/oh-my-agent",
       "clone": "first-fluke_oh-my-agent",
-      "commit": "8f9e4f1228d756d047195634bea35ba40c99152a",
+      "commit": "0da8b6ddd64a07b9dd04011106889b841e74230f",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -11162,7 +11166,7 @@
       "label": "Vibes Plug",
       "repo": "https://github.com/roedyrustam/vibes-plug",
       "clone": "roedyrustam_vibes-plug",
-      "commit": "83218abc6864436f1ae2a1019d2bc3cfc0589011",
+      "commit": "21d026ff0166d280cdc2de7afd0fdc6654802e7a",
       "spdx": "MIT",
       "skillsDirs": [
         ".cursor/skills",
@@ -11226,7 +11230,7 @@
       "label": "Ai Hive Agent Skills",
       "repo": "https://github.com/wubin1836/ai-hive-agent-skills",
       "clone": "wubin1836_ai-hive-agent-skills",
-      "commit": "769b697f97059bfe1ff4b5a5202499946b4aa2de",
+      "commit": "cc65e8010f1d211c6694cc4beaf63ac38699f928",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -11238,7 +11242,7 @@
       "label": "Spellbook",
       "repo": "https://github.com/majiayu000/spellbook",
       "clone": "majiayu000_spellbook",
-      "commit": "2cddb3d6b66e277981e40b5c5f4d984f436fb4cd",
+      "commit": "1159b0884bcb6d4bd74fedf3e14361d91cea561b",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/idea-coach/skills",
@@ -11252,7 +11256,7 @@
       "label": "Webhook Skills",
       "repo": "https://github.com/hookdeck/webhook-skills",
       "clone": "hookdeck_webhook-skills",
-      "commit": "f8ef991912a3ffd96ce4e650f7736abae3f9cf37",
+      "commit": "fcd2543bbb3efe7f7db04e6f65bc5ad64db8fe27",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -11264,7 +11268,7 @@
       "label": "Agent Skills",
       "repo": "https://github.com/ValentinNikolaev/agent-skills",
       "clone": "ValentinNikolaev_agent-skills",
-      "commit": "73e7bd04cf652f8e85efd22ab8de4cd4917f1498",
+      "commit": "d2b8ca08c147b3e3415787583b36e96abe474422",
       "spdx": "MIT",
       "skillsDirs": [
         "agent-plugins/skills",
@@ -11278,7 +11282,7 @@
       "label": "NgAutoPilot",
       "repo": "https://github.com/janpereira-dev/ngAutoPilot",
       "clone": "janpereira-dev_ngAutoPilot",
-      "commit": "10fb3bd5258977a9b0c98d5c1d2f3f2b62a5cf5d",
+      "commit": "b5522359c0ac92cf4e2e5b6a976f8fbef9f5e7f9",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -11387,7 +11391,7 @@
       "label": "Agentic Commerce Claude Plugins",
       "repo": "https://github.com/OrcaQubits/agentic-commerce-claude-plugins",
       "clone": "OrcaQubits_agentic-commerce-claude-plugins",
-      "commit": "e7a890ae7b8eb87e6dab972a46ff85752ed077ff",
+      "commit": "f257557e6fb5b17748ab4d843cc10cc5d6b01457",
       "spdx": "MIT",
       "skillsDirs": [
         "a2a-multi-agent/skills",
@@ -11539,7 +11543,7 @@
       "label": "Skill MCP Claude",
       "repo": "https://github.com/Bbeierle12/Skill-MCP-Claude",
       "clone": "Bbeierle12_Skill-MCP-Claude",
-      "commit": "d11bbb8a25efbf5a8f8fc7017cde89f7c4e0cf80",
+      "commit": "474f6a9c7bbbef7c3ffb18c0ad4578c9e23bc13c",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -11551,7 +11555,7 @@
       "label": "Agentic Coding Lab",
       "repo": "https://github.com/marcoemrich/agentic_coding_lab",
       "clone": "marcoemrich_agentic_coding_lab",
-      "commit": "8453d88bc2722ffeea86e5cf9ecc524547057532",
+      "commit": "3e2e91547d5a1aa6d17b6912c0ac141440cafd87",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills",
@@ -12444,7 +12448,7 @@
       "label": "Claude Code Workflows",
       "repo": "https://github.com/shinpr/claude-code-workflows",
       "clone": "shinpr_claude-code-workflows",
-      "commit": "e9118a0d7cc741abfce9e9f010d23ae739e18ecf",
+      "commit": "55ebf949aeec91334645f25777e90a738d5e7412",
       "spdx": "MIT",
       "skillsDirs": [
         "dev-skills/skills",
@@ -12460,7 +12464,7 @@
       "label": "Jeo Skills",
       "repo": "https://github.com/akillness/jeo-skills",
       "clone": "akillness_jeo-skills",
-      "commit": "a994d2256a6744f481bc67f2784c5ed4ffb55663",
+      "commit": "d720656bae1af161dbdc0df7eaa876a6a5a2f2f8",
       "spdx": "MIT",
       "skillsDirs": [
         ".agent-skills/shopping-shorts/templates/harness/.claude/skills"
@@ -12623,7 +12627,7 @@
       "label": "Aos",
       "repo": "https://github.com/hybridlabor-api/aos",
       "clone": "hybridlabor-api_aos",
-      "commit": "fbcad59932212eaf09048322654d9be61de34efc",
+      "commit": "12ba4dc81eb6ef03d35cade76e49f69993de3427",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "mcps/RhinoMCP/cc-plugin/skills",
@@ -12659,7 +12663,7 @@
       "label": "Skills",
       "repo": "https://github.com/wondelai/skills",
       "clone": "wondelai_skills",
-      "commit": "c5265583b1a9740f06831e1d3e89b35bba3eb430",
+      "commit": "b42b7c3fe20682c33d7153d81cfb7eb880394479",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -12740,7 +12744,7 @@
       "label": "Bounty Reaper",
       "repo": "https://github.com/node011/Bounty-Reaper",
       "clone": "node011_Bounty-Reaper",
-      "commit": "717ab716b4754397e21dedc3d3ee39c926086aa0",
+      "commit": "2f835b9adfaf6eca8cbd5c04b6eef2f7e74fbb2f",
       "spdx": "MIT",
       "skillsDirs": [
         ".bountyreaper/skill/CIS_benchmarks/Cloud_Providers/AWS/cis-amazon-web-services-foundations",
@@ -12903,7 +12907,7 @@
       "label": "Tonone",
       "repo": "https://github.com/tonone-ai/tonone",
       "clone": "tonone-ai_tonone",
-      "commit": "117b48ffd82ffc8429954da42f2bf062e84e1b26",
+      "commit": "8c59941304a95ec70dd6f79cb3701b71504967db",
       "spdx": "MIT",
       "skillsDirs": [
         "bundle/engineering-team/skills",
@@ -13060,7 +13064,7 @@
       "label": "Claude Skills",
       "repo": "https://github.com/glebis/claude-skills",
       "clone": "glebis_claude-skills",
-      "commit": "4d37d3b0af1f98cb4ac820d9abbce95e38e909fb",
+      "commit": "faf36db8254247226cb8a185db01a3f963b76295",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -13075,7 +13079,7 @@
       "label": "Claude Code Apple Skills",
       "repo": "https://github.com/rshankras/claude-code-apple-skills",
       "clone": "rshankras_claude-code-apple-skills",
-      "commit": "f9589828e222113d49c7bff417c33038802856ff",
+      "commit": "4ce46630557040c835baa49b6344de80e343f73f",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/app-store",
@@ -13105,7 +13109,7 @@
       "label": "TheAngrySkills",
       "repo": "https://github.com/TheAngryPit/TheAngrySkills",
       "clone": "TheAngryPit_TheAngrySkills",
-      "commit": "e277faaaecfa3e52a4af336d53d14874cdabad65",
+      "commit": "a7bb33ab3c175563e80b7ed2051c17eacfbde2a0",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/core",
@@ -13182,7 +13186,7 @@
       "label": "Claude Code Minoan",
       "repo": "https://github.com/tdimino/claude-code-minoan",
       "clone": "tdimino_claude-code-minoan",
-      "commit": "634a7057c0776806115f91a418bdc3862cc8d53c",
+      "commit": "b5d1d12c99cf8add76b11a04d83ed8691bd8f7f7",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/core-development",
@@ -13240,7 +13244,7 @@
       "label": "CloudBase AI Toolkit",
       "repo": "https://github.com/TencentCloudBase/CloudBase-AI-Toolkit",
       "clone": "TencentCloudBase_CloudBase-AI-Toolkit",
-      "commit": "a2ced360d4c61b6249223a747348f6c9a71f00a2",
+      "commit": "1cd58dfdf66ec45c75eb40fa7988566cecdc9b0a",
       "spdx": "MIT",
       "skillsDirs": [
         "config/.claude/skills",
@@ -13274,7 +13278,7 @@
       "label": "Dex",
       "repo": "https://github.com/davekilleen/Dex",
       "clone": "davekilleen_Dex",
-      "commit": "a74e5cc8b7f04d8e30756ada07909f0b6b6287ab",
+      "commit": "f6c4172d9e958feaadda01e6b05b627a28694ec7",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills/_available/capabilities/career/skills",
@@ -13319,7 +13323,7 @@
       "label": "Claude Skills Journalism",
       "repo": "https://github.com/jamditis/claude-skills-journalism",
       "clone": "jamditis_claude-skills-journalism",
-      "commit": "a6383bd0c4cb22cc04056875f4d50603489b003b",
+      "commit": "d58f2afaa80e81ec468c9ec7c50885f7f22b7190",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -13355,7 +13359,7 @@
       "label": "Skills",
       "repo": "https://github.com/longbridge/skills",
       "clone": "longbridge_skills",
-      "commit": "38900e9884027782c1f4e480b451d5f55a479d95",
+      "commit": "5c7db3e61072e9e17f7346c092392a4178b01615",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -13367,7 +13371,7 @@
       "label": "Agent Skills",
       "repo": "https://github.com/magnus919/agent-skills",
       "clone": "magnus919_agent-skills",
-      "commit": "3d56c09c5218b066a735925fbfce8d97851bb992",
+      "commit": "2270c35abcb2247f8ec45abe8ce8543eb25cbe2f",
       "spdx": "MIT",
       "skillsDirs": [
         "",
@@ -13421,7 +13425,7 @@
       "label": "Ai Native Storage Certus",
       "repo": "https://github.com/AI-native-Systems-Research/ai-native-storage-certus",
       "clone": "AI-native-Systems-Research_ai-native-storage-certus",
-      "commit": "94e19b22425321e472ae50e8aa72f55506ee56d4",
+      "commit": "3be76c5316b4ee341b64c5d985f4a26b58b6e61a",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         ".agents/skills",
@@ -13465,7 +13469,7 @@
       "label": "Toolkit",
       "repo": "https://github.com/youdede/toolkit",
       "clone": "youdede_toolkit",
-      "commit": "bba6bf933400e9fa6c71b58f1d48ecc8dd8907e7",
+      "commit": "572f419dad2ab06664c07d085d9cc80d252ab310",
       "spdx": "MIT",
       "skillsDirs": [
         "artifacts/skills/data/analytics",
@@ -13546,7 +13550,7 @@
       "label": "COG Second Brain",
       "repo": "https://github.com/huytieu/COG-second-brain",
       "clone": "huytieu_COG-second-brain",
-      "commit": "144c7a3a959cc99538b7dfee9c22c4b065a0e156",
+      "commit": "d9b07bbafb03e43a6b7fb69690d834da2982fc2d",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -13560,7 +13564,7 @@
       "label": "Marketing Skills",
       "repo": "https://github.com/kostja94/marketing-skills",
       "clone": "kostja94_marketing-skills",
-      "commit": "ac823a127782355339f21aef6c87f1ccff751c84",
+      "commit": "c0aa765e119598b3bb00c8f1d0f8c9b935066b27",
       "spdx": "MIT",
       "skillsDirs": [
         "skills/analytics/seo",
@@ -13601,7 +13605,7 @@
       "label": "Libr Agent",
       "repo": "https://github.com/fritzprix/libr-agent",
       "clone": "fritzprix_libr-agent",
-      "commit": "0679557c88a47a5b14b020b9785e0de95e0a1f94",
+      "commit": "b3342513363bf4066dd723c33747e04ebf0dc222",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -13617,7 +13621,7 @@
       "label": "CS2 VibeSignatures",
       "repo": "https://github.com/mrc4tt/CS2_VibeSignatures",
       "clone": "mrc4tt_CS2_VibeSignatures",
-      "commit": "2ab965479b417e88a0b61170f8facbcefe12eff3",
+      "commit": "07996035d43d204e6613eea7f95751da02b56283",
       "spdx": "MIT",
       "skillsDirs": [
         ".claude/skills"
@@ -13646,7 +13650,7 @@
       "label": "Skillhub Main",
       "repo": "https://github.com/Solizardking/skillhub-main",
       "clone": "Solizardking_skillhub-main",
-      "commit": "be3de0244dc1a57e323d8160787ebb40fb64930e",
+      "commit": "552b75bd96ac0b53cc4d8c78a68b430af7fd9542",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -13704,7 +13708,7 @@
       "label": "Aiwg",
       "repo": "https://github.com/jmagly/aiwg",
       "clone": "jmagly_aiwg",
-      "commit": "07d442805794e2350414c044a71680d706625cc6",
+      "commit": "a5bc7125d5f2ff87177144ddd4638a5e11f121e8",
       "spdx": "MIT",
       "skillsDirs": [
         "agentic/code/addons/agent-loop/skills",
@@ -13806,7 +13810,7 @@
       "label": "Human Skills",
       "repo": "https://github.com/mdnaimul22/human-skills",
       "clone": "mdnaimul22_human-skills",
-      "commit": "1c3a5e1d7894fb6e3a473a45da896eb4a6550642",
+      "commit": "4f00a3a7022b6680be94fd6d7ba91627f2d56224",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills",
@@ -13828,7 +13832,7 @@
       "label": "Sf Skills",
       "repo": "https://github.com/forcedotcom/sf-skills",
       "clone": "forcedotcom_sf-skills",
-      "commit": "788b83fb9f5effb4f1548e3090df415704d3ec64",
+      "commit": "fab973be4785b7f18d776479b74636c62490bb04",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/builder/agentforce-adlc/skills",
@@ -13861,7 +13865,7 @@
       "label": "Ystack",
       "repo": "https://github.com/yandy-r/ystack",
       "clone": "yandy-r_ystack",
-      "commit": "22671a4a569fe17d31e73599d4edfd29592f998e",
+      "commit": "25558d52432b92a5204ca1012fa4a296a33bc670",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents-plugin/skills",
@@ -13879,7 +13883,7 @@
       "label": "Agent Skills Standard",
       "repo": "https://github.com/HoangNguyen0403/agent-skills-standard",
       "clone": "HoangNguyen0403_agent-skills-standard",
-      "commit": "11c8bd1a72be5935bafbd45c63d8236baab804fb",
+      "commit": "6d53bb8c59243cd43f4807c17754f90d81177efa",
       "spdx": "MIT",
       "skillsDirs": [
         ".agents/skills/common",
@@ -13944,7 +13948,7 @@
       "label": "Ruby Agent Skills",
       "repo": "https://github.com/shubhamtaywade82/ruby-agent-skills",
       "clone": "shubhamtaywade82_ruby-agent-skills",
-      "commit": "e929f5aea5c878c06576bb6d392e265f07ec5b9f",
+      "commit": "db6bf4a217e5b4fa0cef62d54bfd43ddef5d6778",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -14139,7 +14143,7 @@
       "label": "Legal Skills Open 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "us/litigation/skills"
@@ -14151,7 +14155,7 @@
       "label": "Legal Skills Open 3",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "cross-jurisdiction/data-protection/skills",
@@ -14190,7 +14194,7 @@
       "label": "Legal Skills Open 4",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "gb/general/skills",
@@ -14359,7 +14363,7 @@
       "label": "Legal Skills Open 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "de/ip/skills",
@@ -14380,7 +14384,7 @@
       "label": "Skills 2",
       "repo": "https://github.com/CaseMark/skills",
       "clone": "CaseMark_skills",
-      "commit": "f6446270e398d005cf996c6953d02667d534b48a",
+      "commit": "e59de9fef1d36bb567b616ab38daf82833631599",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "skills/med",
@@ -14393,7 +14397,7 @@
       "label": "All Skills 4 2",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/engineering"
@@ -14405,7 +14409,7 @@
       "label": "All Skills 4 3",
       "repo": "https://github.com/Mr-Nobody-Anonymous/All-skills",
       "clone": "Mr-Nobody-Anonymous_All-skills",
-      "commit": "d2ef938c49292550079ceb36633962bb6b50218d",
+      "commit": "19a7ca6e2556a9bb9d507c35cb7d85d72def50a7",
       "spdx": "MIT",
       "skillsDirs": [
         "awesome_skills/gaming",
@@ -14585,7 +14589,7 @@
       "label": "Legal Skills Open 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "general/contracts/skills",
@@ -14603,7 +14607,7 @@
       "label": "Awesome Codex Plugins 2",
       "repo": "https://github.com/hashgraph-online/awesome-codex-plugins",
       "clone": "hashgraph-online_awesome-codex-plugins",
-      "commit": "e4c7b903fa76c0ce4b693a0e0cbfd5927e4af262",
+      "commit": "19bca122ae9edca2e9b2a067d8a5d78bf2e74eca",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "plugins/cometchat/cometchat-skills/skills",
@@ -15375,7 +15379,7 @@
       "label": "Legal Skills Open 2 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "es/corporate/skills",
@@ -15396,7 +15400,7 @@
       "label": "Legal Skills Open 3 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "mx/employment/skills",
@@ -15480,7 +15484,7 @@
       "label": "Legal Skills Open 3 3",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "br/data-protection/skills",
@@ -15503,7 +15507,7 @@
       "label": "Legal Skills Open 4 2",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "cross-jurisdiction/criminal/skills",
@@ -15771,7 +15775,7 @@
       "label": "Legal Skills Open 4 3",
       "repo": "https://github.com/ThomasMoreAI/legal-skills-open",
       "clone": "ThomasMoreAI_legal-skills-open",
-      "commit": "2896ce4c0ca1632b43efb29647c2811eadc89247",
+      "commit": "43e01b0ac42df84e550a3e54219fb33106bdc246",
       "spdx": "Apache-2.0",
       "skillsDirs": [
         "ar/employment/skills",
@@ -15866,7 +15870,7 @@
       "label": "Social Media Research",
       "repo": "https://github.com/ScrapeCreators/social-media-research-skills",
       "clone": "ScrapeCreators_social-media-research-skills",
-      "commit": "64ba7b4dea71e130d2712ffb6c1c1024b3b7c4b2",
+      "commit": "20905eda7cf7f77c806479e74f0cc7f98be41258",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -15878,7 +15882,7 @@
       "label": "Makerskills",
       "repo": "https://github.com/coreyhaines31/makerskills",
       "clone": "coreyhaines31_makerskills",
-      "commit": "402942cc80d7cf8d51b500e431f9177e4b7160bc",
+      "commit": "d1ca17e61d017b2c68570e7b5261546efcda88d2",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -15974,7 +15978,7 @@
       "label": "Claude SEO",
       "repo": "https://github.com/AgriciDaniel/claude-seo",
       "clone": "AgriciDaniel_claude-seo",
-      "commit": "b209a0976b2bf5b1363c537c2505a53c2680316f",
+      "commit": "16d479239eaa83f1e2da6a2c8ad088f673c7a280",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"
@@ -16002,7 +16006,7 @@
       "label": "Sushegaad GRC",
       "repo": "https://github.com/Sushegaad/Claude-Skills-Governance-Risk-and-Compliance",
       "clone": "Sushegaad_Claude-Skills-Governance-Risk-and-Compliance",
-      "commit": "c4289cbb9c33b3536ae86a9701c6723f5090863d",
+      "commit": "f6442e929cb86f56649104d8e6e09949193e32b8",
       "spdx": "MIT",
       "skillsDirs": [
         "plugins/ccpa/skills",
@@ -16049,7 +16053,7 @@
       "label": "Vercel Skills CLI",
       "repo": "https://github.com/vercel-labs/skills",
       "clone": "vercel-labs_skills",
-      "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+      "commit": "d39719a60cc463f507bec94c362b15b2bdd08a4e",
       "spdx": "MIT",
       "skillsDirs": [
         "skills"

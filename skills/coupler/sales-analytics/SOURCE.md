@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `sales/sales-analytics` from https://github.com/coupler-io/skills
-at commit 1b940388c285ad52cc1362ac645a7da01ee94d12 (2026-11-16), under the MIT licence.
+at commit 53d1504f2f07d97d3efce5a7c4bc334d30c33542 (2026-12-18), under the MIT licence.
 
 Copyright (c) 2026 Coupler.io
 

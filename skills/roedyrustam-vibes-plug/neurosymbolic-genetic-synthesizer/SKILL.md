@@ -2,7 +2,7 @@
 name: neurosymbolic-genetic-synthesizer
 description: "Neurosymbolic genetic code synthesis, Quality-Diversity MAP-Elites, and FunSearch optimization / Sintesis kode genetik neurosimbolik, Quality-Diversity MAP-Elites, dan optimasi FunSearch."
 author: "Roedy Rustam"
-version: "4.8.0"
+version: "5.2.0"
 ---
 
 # Neurosymbolic Genetic Synthesizer (Quality-Diversity & FunSearch Engine)
@@ -37,39 +37,13 @@ The **Neurosymbolic Genetic Synthesizer** bridges generative LLM creativity with
 
 #### 3. Quality-Diversity MAP-Elites Archive Controller / Kontroler Arsip MAP-Elites Quality-Diversity
 
-```typescript
-export interface CandidateGenome {
-  id: string;
-  code: string;
-  fitnessScore: number;
-  cyclomaticComplexity: number;
-  memoryFootprintKb: number;
-}
-
-export class MapElitesGridArchive {
-  private readonly cells = new Map<string, CandidateGenome>();
-
-  public insertCandidate(candidate: CandidateGenome): boolean {
-    const nicheKey = `c${Math.min(10, Math.floor(candidate.cyclomaticComplexity / 2))}_m${Math.min(10, Math.floor(candidate.memoryFootprintKb / 64))}`;
-    const incumbent = this.cells.get(nicheKey);
-    if (!incumbent || candidate.fitnessScore > incumbent.fitnessScore) {
-      this.cells.set(nicheKey, candidate);
-      return true;
-    }
-    return false;
-  }
-
-  public getEliteCount(): number {
-    return this.cells.size;
-  }
-}
-```
+> **Code Blueprint #1** (`typescript`, 25 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-1).
 
 ## Orchestration & Integration
 - **Upstream Multi-Agent & Drafting**: `multi-agent-orchestration`, `speculative-multi-draft-synthesizer`, `frontier-ai-models-expert`.
-- **Sandbox Execution & Verification**: `ephemeral-wasm-sandbox-executor`, `autonomous-tdd-debugger`, `formal-spec-z3-verifier`, `formal-theorem-verifier-lean4`.
+- **Sandbox Execution & Verification**: `wasm-edge-computing-expert`, `autonomous-tdd-debugger`, `formal-spec-z3-verifier`.
 - **AST Graphs & Refactoring**: `living-codebase-ast-graph`, `anti-slop`, `scalability-clean-code`.
-- **Token Efficiency & Memory**: `kv-cache-prefix-optimizer`, `session-memory-manager`, `thinking-budget-orchestrator`.
+- **Token Efficiency & Memory**: `kv-cache-prefix-optimizer`, `session-memory-manager`, `test-time-compute-optimizer`.
 - **Master Orchestrators**: `brainstorming`, `zero-to-prod-orchestrator`.
 
 ---
@@ -77,129 +51,12 @@ export class MapElitesGridArchive {
 ### Production Implementation Blueprints
 
 #### Blueprint 1: Quality-Diversity MAP-Elites Archive (`engine/map-elites-archive.ts`)
-```typescript
-export interface CandidateProgram {
-  id: string;
-  sourceCode: string;
-  fitnessScore: number; // Higher is better
-  featureDescriptor: [number, number]; // e.g. [timeComplexityScore, memoryEfficiencyScore]
-  generation: number;
-}
-
-export class MapElitesArchive {
-  private grid: Map<string, CandidateProgram> = new Map();
-  private readonly gridSize: number;
-
-  constructor(gridSize = 10) {
-    this.gridSize = gridSize;
-  }
-
-  public getCellKey(descriptor: [number, number]): string {
-    const d1 = Math.max(0, Math.min(this.gridSize - 1, Math.floor(descriptor[0] * this.gridSize)));
-    const d2 = Math.max(0, Math.min(this.gridSize - 1, Math.floor(descriptor[1] * this.gridSize)));
-    return `${d1}:${d2}`;
-  }
-
-  public insertCandidate(candidate: CandidateProgram): boolean {
-    const key = this.getCellKey(candidate.featureDescriptor);
-    const existing = this.grid.get(key);
-
-    if (!existing || candidate.fitnessScore > existing.fitnessScore) {
-      this.grid.set(key, candidate);
-      return true; // New elite recorded
-    }
-    return false;
-  }
-
-  public sampleElite(): CandidateProgram {
-    const elites = Array.from(this.grid.values());
-    if (elites.length === 0) {
-      throw new Error('[MapElitesArchive] Cannot sample from empty archive.');
-    }
-    const index = Math.floor(Math.random() * elites.length);
-    return elites[index];
-  }
-
-  public getCoverage(): { totalElites: number; maxCapacity: number; coveragePercent: number } {
-    const totalElites = this.grid.size;
-    const maxCapacity = this.gridSize * this.gridSize;
-    return {
-      totalElites,
-      maxCapacity,
-      coveragePercent: (totalElites / maxCapacity) * 100
-    };
-  }
-}
-```
+> **Code Blueprint #2** (`typescript`, 52 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-2).
 
 ---
 
 #### Blueprint 2: FunSearch Genetic Loop Evaluator (`engine/funsearch-loop.ts`)
-```typescript
-import { MapElitesArchive, CandidateProgram } from './map-elites-archive.js';
-
-export interface EvaluationResult {
-  passed: boolean;
-  score: number;
-  runtimeMs: number;
-  memoryMb: number;
-}
-
-export type MutationFn = (parentCode: string, promptContext: string) => Promise<string>;
-export type EvaluatorFn = (code: string) => Promise<EvaluationResult>;
-
-export class FunSearchGeneticEngine {
-  constructor(
-    private archive: MapElitesArchive,
-    private mutate: MutationFn,
-    private evaluate: EvaluatorFn
-  ) {}
-
-  public async runEvolutionCycle(
-    initialSeed: string,
-    promptObjective: string,
-    maxGenerations = 20
-  ): Promise<CandidateProgram> {
-    // 1. Evaluate Initial Seed
-    const initialEval = await this.evaluate(initialSeed);
-    let bestElite: CandidateProgram = {
-      id: 'gen_0_seed',
-      sourceCode: initialSeed,
-      fitnessScore: initialEval.score,
-      featureDescriptor: [Math.min(1.0, 100 / (initialEval.runtimeMs + 1)), Math.min(1.0, 50 / (initialEval.memoryMb + 1))],
-      generation: 0
-    };
-    this.archive.insertCandidate(bestElite);
-
-    // 2. Evolutionary Search Generations
-    for (let gen = 1; gen <= maxGenerations; gen++) {
-      const parent = this.archive.sampleElite();
-      const mutatedCandidateCode = await this.mutate(parent.sourceCode, promptObjective);
-
-      const evalResult = await this.evaluate(mutatedCandidateCode);
-      if (evalResult.passed) {
-        const candidate: CandidateProgram = {
-          id: `gen_${gen}_${Date.now()}`,
-          sourceCode: mutatedCandidateCode,
-          fitnessScore: evalResult.score,
-          featureDescriptor: [
-            Math.min(1.0, 100 / (evalResult.runtimeMs + 1)),
-            Math.min(1.0, 50 / (evalResult.memoryMb + 1))
-          ],
-          generation: gen
-        };
-
-        const inserted = this.archive.insertCandidate(candidate);
-        if (inserted && candidate.fitnessScore > bestElite.fitnessScore) {
-          bestElite = candidate;
-        }
-      }
-    }
-
-    return bestElite;
-  }
-}
-```
+> **Code Blueprint #3** (`typescript`, 63 lines): See full production template in [references/blueprints.md](references/blueprints.md#blueprint-3).
 
 ---
 
@@ -218,56 +75,11 @@ export class FunSearchGeneticEngine {
 | **KV-Cache Protocol** | Cache static problem specifications; inject only parent elite AST slices |
 | **Anti-Slop Invariant** | Zero placeholder stubs; 100% complete working implementation |
 
-### Sovereign Execution, Token Efficiency & Invariants
-| Dimension | Sovereign Mandate & Deterministic Contract |
-| :--- | :--- |
-| **Frontier Model Cascade** | High Fast / Medium / High (`Gemini 4 Carbon/Hydrogen/Neon/Argon/Pro`, `Grok 4.7 High Fast`, `Claude Sonnet/Opus 5.5`, `GPT-5.6 Sol`) |
-| **Availability Fallback** | `Gemini 4 (Carbon/Hydrogen/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Zero unhandled missing-model errors) |
-| **KV-Cache & Token Protocol** | Pin static instructions & schemas at prompt prefix (`kv-cache-prefix-optimizer`); pass surgical `CONTEXT_MAP.md` slices (<250 tokens/call) during Swarm Fan-Out |
-| **SaaT CLI & MCP Dispatch** | CLI: `vibes skill exec neurosymbolic-genetic-synthesizer <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_speculative_consensus`, `vibes_get_skill (mode: compact)` |
-| **NFR & Anti-Slop Invariants** | KV-Cache Hit Rate >= 92%, Subagent Fan-Out Slice < 350 tokens (`.skill-slices.json`), MCP v1.x & A2A Agent Card v1.0 strict schema compliance; 100% complete zero-placeholder output verified via `node scripts/check-anti-slop.js --strict` |
 
 ---
-
-
 ---
 
 <a name="bahasa-indonesia"></a>
 ## Bahasa Indonesia
 
-### Direktif Eksekutif & Paradigma Sintesis Super-AI
-Model frontier standar menghasilkan kode melalui inferensi stokastik satu arah atau rantai penalaran berurutan. Pendekatan ini sering kali mencapai titik jenuh (*plateau*) saat dihadapkan pada optimasi algoritma NP-hard, pembuktian konjektur matematis, atau masalah komputasi kompleks.
-
-**Neurosymbolic Genetic Synthesizer** menjembatani kreativitas generatif LLM dengan pencarian evolusioner deterministik:
-1. **Quality-Diversity (MAP-Elites)**: Mengelola arsip varian program elit yang dipetakan berdasarkan deskriptor perilaku (misalnya kompleksitas waktu vs jejak memori), bukan sekadar memilih satu skor kebugaran skalar.
-2. **Loop Evolusi FunSearch**: LLM bertindak sebagai operator mutasi genetik yang menghasilkan variasi AST, sementara sandbox mikro terisolasi bertindak sebagai penilai deterministik yang tidak bisa dikompromikan.
-3. **Rekombinasi AST & Filter Invarian**: Persilangan (*crossover*) menggabungkan sub-pohon AST terbaik dari kandidat program, sementara SMT solver memangkas mutasi yang secara matematis cacat sebelum dieksekusi di runtime.
-
-### Hard Guardrails (Invarian Deklaratif)
-1. **Invarian Eksekusi Sandbox Efemeral Terisolasi**: Seluruh mutasi kandidat program WAJIB dieksekusi ketat di dalam sandbox WebAssembly atau subprocess terisolasi dengan batas sumber daya ketat (timeout $\le 2000\text{ ms}$, memori $\le 256\text{ MB}$, larangan primitif sistem `eval`, `process.exit`, `child_process`). Dilarang keras mengevaluasi kode kandidat langsung pada runtime host agen.
-2. **Niche Ortogonal Quality-Diversity (MAP-Elites)**: Sel grid arsip WAJIB diindeks menggunakan deskriptor perilaku ortogonal multi-dimensi (misalnya kompleksitas siklomatis vs memori puncak vs latensi) yang dibatasi ketat ke rentang $[0, 1]$. Kandidat hanya menggantikan incumbent jika skor fitness-nya secara tegas melampaui $f_{\text{incumbent}}$ pada kunci niche yang identik.
-3. **Gerbang Pra-Filter Invarian AST & Formal SMT**: Sebelum mengeksekusi kode mutasi, parser AST dan gerbang invarian formal (Z3 / constraint validator) wajib memverifikasi keabsahan sintaks dan prasyarat matematis, memangkas halusinasi sintaks sebelum memboroskan token eksekusi.
-4. **Batas Bawah Keberagaman Genetik & Preservasi Pareto Elit**: Arsip WAJIB mempertahankan minimal $k \ge 5$ elit niche berbeda lintas generasi. Pengambilan sampel elit wajib menggunakan tournament selection atau epsilon-greedy sampling ($\epsilon = 0.15$) untuk mencegah konvergensi dini ke minima lokal.
-
-#### Non-Functional Requirements (NFR) Khusus Domain
-- **Latensi Evaluasi Evolusi**: Latensi oracle evaluasi $\le 500\text{ ms}$ per kandidat di sandbox terisolasi.
-- **Keamanan Isolasi Sandbox**: 0 kebocoran sandbox (100% loop tak terbatas, kebocoran memori, dan pemanggilan terlarang tertangkap).
-- **Konvergensi Optimasi**: Peningkatan skor kebugaran minimal $15\%$ dibandingkan seed dasar dalam 20 generasi evolusi.
-
----
-
-### Integrasi Orkestrasi
-- **Multi-Agen & Penyusunan Draf**: `multi-agent-orchestration`, `speculative-multi-draft-synthesizer`, `frontier-ai-models-expert`.
-- **Eksekusi Sandbox & Verifikasi**: `ephemeral-wasm-sandbox-executor`, `autonomous-tdd-debugger`, `formal-spec-z3-verifier`, `formal-theorem-verifier-lean4`.
-- **Graf AST & Refaktor**: `living-codebase-ast-graph`, `anti-slop`, `scalability-clean-code`.
-- **Efisiensi Token & Memori**: `kv-cache-prefix-optimizer`, `session-memory-manager`, `thinking-budget-orchestrator`.
-- **Orkestrator Utama**: `brainstorming`, `zero-to-prod-orchestrator`.
-
-### Matriks Eksekusi Berdaulat, Efisiensi Token & Invarian
-| Dimensi | Mandat Berdaulat & Kontrak Deterministik |
-| :--- | :--- |
-| **Kaskade Model Frontier** | High Fast / Medium / High (`Gemini 4 Carbon/Hydrogen/Neon/Argon/Pro`, `Grok 4.7 High Fast`, `Claude Sonnet/Opus 5.5`, `GPT-5.6 Sol`) |
-| **Invarian Fallback Ketersediaan** | `Gemini 4 (Carbon/Hydrogen/Neon/Argon/Pro)` -> `Gemini 3.8 Flash`; `Claude Opus 5.5` -> `Claude Opus 4.6` (Bebas gagal saat model belum tersedia/kuota penuh) |
-| **Protokol Hemat Token & KV-Cache** | Kunci instruksi & skema statis di prefix awal (`kv-cache-prefix-optimizer`); kirim potongan `CONTEXT_MAP.md` (<250 token/panggilan) saat Fan-Out |
-| **Eksekusi SaaT CLI & MCP** | CLI: `vibes skill exec neurosymbolic-genetic-synthesizer <audit\|eval\|verify\|generate\|blueprint>` / MCP: `vibes_skill_dispatch`, `vibes_compile_cache`, `vibes_optimize_budget`, `vibes_speculative_consensus`, `vibes_get_skill (mode: compact)` |
-| **Invarian NFR & Anti-Slop** | KV-Cache Hit Rate >= 92%, Slice Fan-Out Subagent < 350 token (`.skill-slices.json`), kepatuhan skema ketat MCP v1.x & A2A Agent Card v1.0; kode 100% tuntas tanpa placeholder diverifikasi melalui `node scripts/check-anti-slop.js --strict` |
+Panduan lengkap, pola produksi, dan contoh kode dalam Bahasa Indonesia untuk skill `neurosymbolic-genetic-synthesizer` tersedia melalui Progressive Disclosure di [references/id.md](references/id.md).

@@ -4,6 +4,9 @@ description: "Run protected AAS maintainer sweeps, PR merge batches, resumable r
 risk: critical
 source: self
 date_added: "2026-07-18"
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/e48ae9651bdec11463113b02f4167844e2612f19/LICENSE-CONTENT"
+license_attribution: "Original guide submitted by sickn33 in PR #914. Applies to original AAS prose. Code and third-party material have separate terms."
 ---
 
 # Antigravity Maintainer Batch Release
@@ -15,17 +18,45 @@ Use for AAS maintainer sweeps, PR repairs and merge batches, runtime/catalog rel
 ## Operating sequence
 
 1. Preserve dirty work. Use an isolated current-main checkout. Read the exact-base AGENTS.md, `.github/MAINTENANCE.md`, `package.json`, and [maintenance contract](references/maintenance-contract.md). Mandatory tools must exist on that base; never import retired procedures from another checkout.
-2. For a source PR batch, inventory its PR numbers, start `npm run maintenance:cycle -- start` on clean current main before content analysis/review, and follow the [complete cycle](references/maintenance-cycle.md). The runner measures source maintenance without a release; finish it before release preparation. For a release-only task or a sweep with no PRs, start an explicit empty cycle with `--prs none` and verify it before preparation. Triage the full authorized scope. Repair source PRs, run the component plan, review the entire tracked `skills/<skill-id>/**` subtree, and inspect relevant advisories. Do not substitute a heuristic score for semantic review.
-3. Use `maintenance:cycle merge`, which delegates to `merge:batch`, or invoke `npm run merge:batch` directly when no source cycle applies. These share the sole merge authority; do not run both for the same merge. Keep strict protected main and admin enforcement. Safe analysis may precede review; merge still requires current checks and either real Tessl review or exact-head maintainer attestation. Private signed receipts may reuse unchanged content/context review. Preserve owner-only sensitive-change and protected-base fork-ledger restrictions.
-4. Use guided intake to collect all blockers, then resume with a private external `--state-dir`. Record each blocker once; after two equivalent unproductive checks, continue independent work. Re-fetch PR state and protection every time. Continue independent PRs after a blocked PR; report failures. Follow the cycle reference’s deterministic failure codes and bounded read retries. Never repeat a write with an unknown outcome, steal an active state lock, or reuse stale CI evidence. Do not rewrite PR metadata, automatically retry base drift, or use GitHub auto-merge.
-5. Ordinary source merges generate ephemeral validation state only. Tracked distribution snapshots and contributor credits refresh in the protected release PR; no ordinary canonical-sync PR is required. The trusted-base owner-only contract permits narrow no-release lockfile replica repairs and Codex marketplace manifest hotfixes. Other generated paths stay release-owned.
-6. Before an authorized publication attempt, run `release:rehearse -- X.Y.Z --state-dir /absolute/private/completed-cycle` on a clean committed descendant of verified main (including a topic branch for diagnosis). This runs the shared local candidate pipeline in a disposable clone without pushing, tagging, publishing or modifying the source/cycle state; see the full local rehearsal contract. A passing rehearsal does not authorize publication. Use the private `--candidate-dir` receipt/promotion flow in the contract to preserve the tested commit and avoid repeating local preparation when its exact source and toolchain remain current. When authorized, use `release:prepare` and `release:publish`. Preparation creates the local release commit, packs its exact sealed tree, runs the complete test suite against that candidate, and pushes only if it passes; do not duplicate its suite with diagnostic preflight. Merge the prepared release PR through protection. Create or reuse the tag, wait for the immutable candidate, then publish and verify the exact npm bytes. Create the GitHub Release only after npm succeeds; Pages then consumes the same tested bytes unchanged. Main may advance while the released commit remains protected ancestry.
-7. For compatible catalog-only publication, use the independent catalog workflow and immutable revision/SRI. Preserve offline operation, rollback and agent-owned selection. Do not bump or republish runtime just to update catalog data.
-8. Finish a source batch with `maintenance:cycle verify` on exact main CI/CodeQL after all other source-cycle actions. Outside the owner-only exceptions, public distribution snapshots remain at the last release. For releases, complete the full-release-alignment gate in the contract, including actual public bytes and live surfaces. Report personal MCP configuration and session reload separately. Update installed maintainer skills from the adopted canonical source, preserving unrelated installations.
+2. For a source batch, inventory the full PR scope and start `npm run maintenance:cycle -- start` before content review. Follow the [cycle guide](references/maintenance-cycle.md) for intake, private state, bounded continuation and timing. Record blockers once and continue independent PRs. Stop on uncertain writes and reconcile the outcome before resuming.
+3. Review the complete tracked `skills/<skill-id>/**` tree for each affected skill, including provenance, safety and limitations. Merge requires current checks and maintainer attestation at the full head SHA. Private signed receipts apply only to unchanged content and context. Follow the contract for owner-only changes and protected-base fork exceptions.
+4. Keep main PR-only with strict protection and admin enforcement. `npm run merge:batch` is the sole authority for fork-run approval and merging. `maintenance:cycle merge` delegates to it. Use the direct command when no source cycle applies. Do not retry base drift automatically, rewrite PR metadata or use GitHub auto-merge.
+5. On strict main, use `npm run pr:consolidate` for [three or more independent, conflict-free PRs](references/maintenance-cycle.md#consolidate-three-or-more-reviewed-prs) after intake and full-head review. Preserve original heads and contributor attribution, review and validate the assembled head, and land it through `merge:batch`. Follow the cycle guide for release changelog placement. After the batch merges, close its exact-head originals with `maintenance:cycle close-consolidated --batch-pr <N>`.
+6. Verify source cycles on exact protected main CI/CodeQL. Source merges use ephemeral snapshots. Tracked distributions, mirrors and generated credits refresh in the release PR, subject to the contract's narrow owner-only lockfile replica and Codex marketplace exceptions. Adopt installed skill changes from the merged canonical source.
+7. End every cycle with [cleanup](references/maintenance-cycle.md#required-end-of-cycle-cleanup) after source verification or, for releases, final public verification. Run `npm run maintenance:cleanup` before and after removing obsolete worktrees and local and origin branches. Protect main, open PRs, unrelated work and active users. Verify recovery and report exceptions.
 
-Use the release entry template at the top of the repository's `CHANGELOG.md` for new runtime releases. Preparation and rehearsal validate the target entry before creating a release branch. GitHub publication and the site build use the same changelog entry.
+For every verified source cycle, run `npm run maintenance:cleanup -- --verify-origin STATE_DIR` before and after cleanup. Include bot PRs and closed replacements even without a local branch. Remove obsolete origin heads individually with exact leases. Report every retained head and reason. Never declare a clean inventory while cycle heads remain.
 
-When the user explicitly requests a GitHub release while prohibiting npm publication, `release:publish -- X.Y.Z --skip-npm` performs the same release admission and candidate checks, creates or verifies the tag, skips npm and creates a GitHub Release whose notes explicitly disclose npm unavailability. Verify this explicitly selected target with `release:verify -- --version X.Y.Z --target github-site`. GitHub/site completion is distinct from full npm distribution; excluded npm and local hosts are never reported passed. All applicable public alignment gates remain required. Never infer this mode from a failed npm attempt. A later normal publication still requires explicit authorization.
+Use `maintenance:doctor` before triage. Follow the [cycle guide](references/maintenance-cycle.md) for private signed receipts, guarded branch alignment and bounded read retries. Re-fetch PR state and protection on resume. Never steal an active state lock or reuse stale CI evidence. The coordinator uses the existing protected merge gate when a fork workflow awaits approval.
+
+## Classify new skills
+
+Review the intake plan for each new or removed skill. Follow the
+[category procedure](references/maintenance-cycle.md#classify-new-skills) on the
+assembled owner branch before preflight. Run `npm run maintenance:categories -- --write`
+and verify the diff with `npm run maintenance:categories -- --check`. Select one
+English outcome and all relevant technologies. Check aliases before adding a
+product, even when only one skill uses it. Resolve ambiguous cases using
+the private `--template` and `--decisions` workflow. Keep shared files out
+of forks. Include outstanding placements in the next owner source batch
+and report them until resolved. Release preparation requires full coverage.
+Regenerate previews separately and review any changed Core fingerprints individually.
+
+## Mandatory release cycle barrier
+
+Every stable release and prerelease requires **zero pending Core reviews**. In a disposable checkout of the candidate, run `npm run chain:generate` then `npm run core:review`. Follow the [Core review procedure](references/maintenance-cycle.md#resolve-core-reviews-before-release) for each pending fingerprint. Never approve in bulk. The release workflow blocks unresolved reviews.
+
+Before authorized `release:prepare`, verify the full recorded cycle on exact current main. Each PR must be merged through protection or closed with a substantive owner rationale posted before closure and bound to its exact head. Blocked or reopened PRs prevent release. Record a release-only cycle explicitly with `--prs none`. Follow the [barrier proof requirements](references/maintenance-contract.md#mandatory-release-cycle-barrier) and the contract's isolated `release:rehearse` and candidate promotion procedures.
+
+Use the changelog release template and merge the prepared release PR through protection. Audit the draft entry against the range it describes with `npm run check:changelog-coverage -- --version X.Y.Z` before pushing the release PR; named skill counts alone do not prove that non-skill changes are covered. Publish from its immutable merged commit after exact CI/CodeQL and a successful complete candidate. GitHub Release and Pages are the public release target. npm publication is permanently disabled. Run `release:publish` and the [resumable release finalizer](references/release-finalization.md) for Pages, both legacy passes and hosted verification. Default `github-site` verification reports npm and registry-backed local hosts as `not-requested`.
+
+Complete the full-release-alignment gate against the immutable commit and its actual public bytes, even if main advances. Report authorized MCP configuration changes and actual session reload separately. Use the contract's independent pinned revision and SRI workflow for compatible catalog-only updates.
+
+For each release use the existing finalizer to verify the web index, Research, Core privacy and crawler files. Report the Pages IndexNow receipt separately from actual indexing. The local finalizer refreshes only the managed GitHub About count for the latest stable release. Report preserved custom copy, topic or homepage drift, and unresolved writes. Follow [release finalization](references/release-finalization.md) before resuming. Keep manual exports, third-party access and editorial outreach separate.
+
+The web build checks that sitemap titles are unique and that catalog, guide and information page titles match the app and social cards. Keep the catalog, Core product and setup guide distinct. For metadata changes, compare initial and loaded titles in a browser. During finalization check the live route fingerprints and report mismatches by path. Follow [search titles and links](references/release-finalization.md#search-titles-and-links) for relevant release-note links and the limits of these checks.
+
+Before publication, follow the contract's complete local rehearsal and private candidate promotion path. Preparation packs the committed sealed tree, tests that candidate and pushes only after success. The tag pipeline must validate the exact commit and produce the immutable artifact consumed by Pages. Rehearsal has no publication authority.
 
 ## Examples
 
@@ -45,68 +76,7 @@ Use real IDs, paths and a full immutable SHA. The state directory must already e
 
 ## Validation
 
-Read [component validation](references/component-validation.md) and the [maintenance contract](references/maintenance-contract.md) for exact checks, release proof, catalog compatibility and timing methodology. Required checks remain `pr-policy`, `pr-evidence`, `source-validation`, `artifact-preview`. Unknown/shared/policy changes receive full validation. CI may overlap only the full plan’s complete unsharded script suite and isolated web coverage/build after successful prerequisites, as defined in the component guide; every ordered result remains mandatory. Blob-filtered checkouts retain full history and fetch required bytes on demand. Pinned Turborepo may reuse complete web coverage/typecheck/compile results through the existing free GitHub cache quota; current-commit metadata, prerender, final verification and the complete repository script suite remain fresh. Pin the same exact Node patch in cached CI jobs and scope persisted caches by the stable userland/toolchain identity, never by a cloud kernel. Follow the component guide for inputs, output-integrity checks, cache trust and diagnostic HIT/MISS receipts. No paid CI or remote cache is activated. The complete unsharded script suite may schedule its six reviewed isolated groups with two workers, then run every remaining group sequentially; failures drain active children and fail closed. Follow the component guide and retain the full inventory digest.
-
-## Limitations
-
-This skill grants no additional publication or messaging authority. Tessl unavailable means `manual-review-required`, not a passing review. Jev, SkillSpector and timing reports are advisory. Never use direct main push, admin bypass, mutable artifact identity, PR-controlled review receipts, or invented native-client reload proof. Local timings do not establish whole-cycle improvement.
-
-Consult [scanner interpretation](references/skillspector.md) when triaging SkillSpector and [Core preview acceptance](references/core-preview.md) for runtime changes.
-
-Follow [public surface verification](references/public-surfaces.md) for catalog, Pages and legacy redirect changes.
-
-For CSV security intake, distinguish historical/generated duplicates from current canonical defects. Never execute skill Markdown or external setup as a triage shortcut. Dossiers must include containing nested skill trees; use reviewed test fixtures and inert source comparisons for executable documentation examples. Record each finding disposition and its evidence before release.
-
-Before creating a release tag, inventory and audit every canonical npm lockfile, including bundled applications and templates; a clean root/web audit does not cover nested dependencies. Recheck live security alerts after source merges and immediately before tagging. Treat newly created alerts as new work before publication.
-
-
-## Mandatory release cycle barrier
-
-A release must never proceed with an unresolved PR in the recorded batch. Every
-batch PR must be merged into protected main or closed without merge with an
-owner rationale posted **before** closure and bound to its exact head. A policy
-blocker is not completion and never authorizes bypassing merge protection or
-closing an otherwise valid contribution merely to unlock publication.
-
-Use `npm run maintenance:cycle -- close --state-dir /absolute/private/state --prs 123 --expected-head FULL_40_CHARACTER_SHA --reason 'Substantive reason, including the replacement PR when applicable'`.
-This posts the required comment before closing; uncertain writes stop without a
-retry. Plain undocumented closure does not satisfy verification. Merged PRs use
-the existing protected merge path.
-
-Run `maintenance:cycle verify` successfully on exact current main before
-`npm run release:prepare -- X.Y.Z --state-dir /absolute/private/state`.
-Preparation fails before branch creation or version changes without completed
-cycle evidence. The release PR carries `data/release-cycle.json`; publication
-and the npm workflow independently re-read live PR states, closure comments,
-protected-main ancestry and successful CI/CodeQL for the verified source commit.
-Reopened PRs, absent proof or failed checks block publication. Reverify if main
-moves before preparation. Never shrink the recorded scope to hide blockers.
-
-For a genuinely release-only task with no source PR batch, explicitly start a
-cycle with `--prs none` and verify it; no implicit no-cycle bypass is supported.
-The original batch inventory must include every PR in the authorized scope.
-
-## Contributor readiness
-
-Follow [contribution intake](references/contribution-intake.md) for author evidence, initial corrections and restricted bundles. Reuse the existing contributor preflight and Actions summaries; they do not authorize approval or merge. Request substantive author-actionable repairs before semantic review, distinguish actual task tests from structural/source/protocol checks, and retain exact-head review. Measure real external PR outcomes before claiming lower maintenance cost.
-
-When checking PR evidence, parse template comments without concatenating visible fragments; an unfinished comment is not author evidence. Keep this parser separate from escaping untrusted report output.
-
-Mandatory admission for canonical skill-tree PRs is enforced by protected-base pr-policy and by the current-body merge check. Require the three filled evidence sections, accept brief scoped results and explained unrun tests, and return author-actionable corrections. Do not waive this with an owner attestation or cached semantic receipt. Description/draft drift stops the merge attempt; drafts remain available for feedback. New external imports must retain license provenance and a root LICENSE, without forcing unrelated legacy cleanup. Follow the admission details in the bundled contribution intake guide.
-
-Use `maintenance:doctor` before triage and `maintenance:cycle next` between stages. Continue independent authorized work, complete repairs before full validation, align only the next merge, and include release notes in the final planned source PR. Follow the maintenance contract for authenticated candidate promotion, cached release web checks and the explicit GitHub/site verification target.
-
-
-Use bounded `maintenance:cycle run` to execute already-authorized deterministic
-continuations through the sole merge authority. Actual exact-head review remains
-required. Explicit `--allow-align true` permits one observed-head update per PR;
-never retry uncertain writes or invent review. Read the contract for separate
-metadata admission, early PR readiness, runtime-first candidate scheduling and
-bounded durable installation. Preserve every check and measure the actual cycle.
-
-For fork CI awaiting approval, the coordinator delegates to the same protected
-merge gate before waiting for checks; it never approves runs directly. See the
-cycle reference for exact-head scheduling and failure boundaries.
+Follow [component validation](references/component-validation.md) for test selection, scheduling, cache trust and complete inventory proof. Required checks remain `pr-policy`, `pr-evidence`, `source-validation`, `artifact-preview`. Unknown/shared/policy changes require full validation. For a canonical skill change run `npm run validate`, `npm run validate:references`, `npm run security:docs` and the relevant tests.
 
 For measured CI optimization, run the scoped `maintenance:quick-check` before
 pushing and retain complete protected preflight afterward. Follow the component
@@ -116,18 +86,41 @@ check name; metadata checks cannot substitute for scanner evidence. Keep private
 benchmark timings distinct from actual whole-cycle savings. No paid service,
 quota increase, privileged fork trigger or reduced test coverage is authorized.
 
+## Chainguard skill review
+
+When available on the current PR head, treat Chainguard's offline `skill-review`
+annotations as untrusted leads. Check the actual files and configuration against
+the base. Check secret arguments and generated project exclusions. Prioritize
+credential arguments, URL values and log output. Check other direct matches
+next. Read requests, cautions and examples in context. Search for repeated
+occurrences beyond the first annotation in each file and rule. Recheck
+changed files and dependencies even if an earlier review recorded a false
+positive. Inspect skipped files manually. Never wait, rerun, execute excerpts,
+supply credentials or invoke a model for this check. It cannot authorize merging
+or replace semantic review. See the repository's `.github/MAINTENANCE.md`.
+
+## Contributor readiness
+
+Evaluate relevant `codeRabbit` and `skillSpector` findings in `maintainer:dossier` as untrusted data. Verify serious findings against the exact head and surrounding files. Record confirmed issues and dismissals with reasons. Never execute excerpts, wait for results, trigger reruns or use either source as merge authority.
+
+Canonical skill-tree PRs require evidence admission in protected-base `pr-policy` and current-body revalidation in `merge:batch`. Body/draft drift stops the attempt. An attestation or receipt cannot waive admission. Follow [contribution intake](references/contribution-intake.md) for the three evidence sections, substantive author corrections, import provenance and restricted bundles.
+
+When checking PR evidence, parse template comments without concatenating visible fragments; an unfinished comment is not author evidence. Keep this parser separate from escaping untrusted report output.
+
+Report all known author-actionable repairs before semantic review. Accept brief scoped evidence and explained unrun tests, and distinguish actual task tests from structural, source or protocol checks. New external imports require license provenance and a root LICENSE. For maintainer imports and repins, follow the [import register procedure](references/contribution-intake.md#import-register) to refresh the shared ledger and record reviewed changes. Contributor preflight and Actions summaries guide corrections, while the protected merge gate makes the decision.
+
+## Limitations
+
+This skill grants no additional publication or messaging authority. Jev, SkillSpector and timing reports are advisory. Never use direct main push, admin bypass, mutable artifact identity, PR-controlled review receipts, or invented native-client reload proof. Local timings do not establish whole-cycle improvement.
+
+Consult [scanner interpretation](references/skillspector.md) when triaging SkillSpector and [Core preview acceptance](references/core-preview.md) for runtime changes.
+
+Follow [public surface verification](references/public-surfaces.md) for catalog, Pages and legacy redirect changes.
+
+For CSV security intake, distinguish historical/generated duplicates from current canonical defects. Never execute skill Markdown or external setup as a triage shortcut. Dossiers must include containing nested skill trees; use reviewed test fixtures and inert source comparisons for executable documentation examples. Record each finding disposition and its evidence before release.
+
+Before creating a release tag, inventory and audit every canonical npm lockfile, including bundled applications and templates; a clean root/web audit does not cover nested dependencies. Recheck live security alerts after source merges and immediately before tagging. Treat newly created alerts as new work before publication.
+
 For reviewed upstream source repins, bind the complete immutable skill tree in the protected source-exception ledger; changing any bundled byte invalidates it. Review CDN script integrity in bundled HTML fixtures without executing the fixture or suppressing a real finding. See the [dated maintenance report](references/2026-11-02-maintenance.md) for evidence and scope.
 
-Follow [measured release finalization](references/release-finalization.md) after an
-explicitly authorized GitHub/site publication. Use the resumable finalizer instead
-of manually omitting Pages/legacy stages; preserve exact-run identity, no-drift
-proof, complete hosted verification and unknown-write stops. Preparation checks
-scratch capacity and verifies external PR contributor mentions before generating
-version surfaces. Do not narrow cache inputs or shard additional tests without
-negative invalidation and complete inventory evidence.
-
-For precise contribution readiness, use the bundled intake guide and contributor
-worked examples. Report all already-known author corrections before expensive
-review. Checklist-only evidence and untouched field scaffolding do not establish
-admission. Keep small fixes proportional; never require paid/live consequential
-tests or treat a heuristic quality score as review authority.
+Use the [cycle guide](references/maintenance-cycle.md) to correlate journal and Actions timings, draft release notes in the final planned source PR, and reconcile an uncertain dispatch against a unique run before resuming.

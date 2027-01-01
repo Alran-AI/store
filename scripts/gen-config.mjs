@@ -44,6 +44,11 @@ const packagePlugins = packages.map((pkg) => {
   };
 });
 
+// A source can end up without any Skill (upstream removed them, or they now carry scripts and are
+// left out). It gets no Plugin: one empty source must not fail the whole build.
+const empty = sources.filter((source) => !counts[source.id]);
+if (empty.length > 0) console.warn(`gen-config: no Plugin for sources without Skills: ${empty.map((source) => source.id).join(", ")}`);
+
 const config = {
   schema: "alran.store.build/v1",
   name: "Alran Curated Store",
@@ -53,7 +58,7 @@ const config = {
     groups: Object.fromEntries(sources.map((source) => [source.id, source.label])),
     versions,
   },
-  plugins: [...sources.map((source) => {
+  plugins: [...sources.filter((source) => counts[source.id]).map((source) => {
     const entry = bySource.get(source.id);
     const n = counts[source.id];
     return {

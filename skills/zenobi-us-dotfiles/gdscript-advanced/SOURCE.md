@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `mise/conf.d/devtools-agent/bundles/developer/skills/game-dev/godot/gdscript-advanced` from https://github.com/zenobi-us/dotfiles
-at commit 4e9329c996c9344ba9c8614bcb772a6bd118e820 (2026-11-20), under the MIT licence.
+at commit df31963aad9f974fcf56a81c5b85ff1f0236fd44 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2014 Zenobius Jiricek
 

@@ -5,6 +5,6 @@ Published skill: vercel-agent-writing-guidelines
 Source: https://github.com/vercel-labs/agent-skills.git
 Source path: skills/writing-guidelines
 Branch: main
-Commit: 1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62
+Commit: 18e8440f8e9eebe072fe1617bf19af957e942a97
 
 This skill is vendored from upstream with a `vercel-agent-` prefix to avoid global skill-name collisions. The mirrored frontmatter name and references to sibling skill paths are adapted to the published names; upstream scripts, assets, instructions, licensing, and workflow logic otherwise remain upstream material.

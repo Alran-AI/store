@@ -14,7 +14,7 @@ Has your type...
 ├─ Needs to exclude properties? → CodingKeys customization
 ├─ Enum with associated values? → Check enum synthesis patterns
 ├─ Needs structural transformation? → Manual implementation + bridge types
-├─ Needs data not in JSON? → DecodableWithConfiguration (iOS 15+)
+├─ Needs data not in JSON? → DecodableWithConfiguration
 └─ Complex nested JSON? → Manual implementation + nested containers
 ```
 
@@ -121,7 +121,7 @@ Automatic synthesis fails when:
 
 A wrapper whose own type conforms to Codable does synthesize — but the synthesized form encodes the wrapper object, so `@Clamped var retries: Int` comes out as `{"retries":{"wrappedValue":3}}`. Flat keys need manual `init(from:)`/`encode(to:)`.
 
-**Class inheritance** is the opposite failure: nothing errors and no synthesis happens. A subclass inherits the superclass's conformance, so its own properties are silently dropped in both directions — encoding writes only the superclass's keys, and decoding never restores the rest. Override both directions and call `super`:
+**Class inheritance** is the opposite failure when every property a subclass adds has a default value: nothing errors and no synthesis happens. The subclass inherits the superclass's conformance, so its own properties are silently dropped in both directions — encoding writes only the superclass's keys, and decoding never restores the rest. (A subclass property without a default fails to compile instead: `'required' initializer 'init(from:)' must be provided by subclass of 'Base'`.) Override both directions and call `super`:
 
 ```swift
 class Base: Codable {
@@ -520,7 +520,7 @@ struct FlexibleValue: Codable {
 
 ## Part 6: Advanced Patterns
 
-### DecodableWithConfiguration (iOS 15+)
+### DecodableWithConfiguration
 
 For types that need data unavailable in JSON:
 
@@ -542,41 +542,13 @@ struct User: Encodable, DecodableWithConfiguration {
     }
 }
 
-// Usage (iOS 17+)
+// Usage
 let favorites = try await fetchFavorites()
 let user = try JSONDecoder().decode(
     User.self,
     from: data,
     configuration: favorites
 )
-```
-
-### userInfo Workaround (iOS 15-16)
-
-```swift
-extension JSONDecoder {
-    private struct ConfigurationDecodingWrapper<T: DecodableWithConfiguration>: Decodable {
-        var wrapped: T
-
-        init(from decoder: Decoder) throws {
-            let config = decoder.userInfo[configurationUserInfoKey] as! T.DecodingConfiguration
-            wrapped = try T(from: decoder, configuration: config)
-        }
-    }
-
-    func decode<T: DecodableWithConfiguration>(
-        _ type: T.Type,
-        from data: Data,
-        configuration: T.DecodingConfiguration
-    ) throws -> T {
-        let decoder = JSONDecoder()
-        decoder.userInfo[configurationUserInfoKey] = configuration
-        let wrapper = try decoder.decode(ConfigurationDecodingWrapper<T>.self, from: data)
-        return wrapper.wrapped
-    }
-}
-
-private let configurationUserInfoKey = CodingUserInfoKey(rawValue: "configuration")!
 ```
 
 ### Partial Decoding
@@ -650,9 +622,9 @@ print(json)  // See actual structure
 | **Manual JSON string building** | Injection vulnerabilities, escaping bugs, no type safety | Use `JSONEncoder` |
 | **`try?` swallowing DecodingError** | Silent failures, debugging nightmares, data loss | Handle specific error cases |
 | **Optional properties to avoid decode errors** | Runtime crashes, nil checks everywhere, masks structural issues | Fix JSON/model mismatch or use `DecodableWithConfiguration` |
-| **Duplicating partial models** | 2-5 hours maintenance per change, sync issues, fragile | Use bridge types or configuration |
+| **Duplicating partial models** | Every change made in several places, sync issues, fragile | Use bridge types or configuration |
 | **Ignoring date timezone** | Intermittent bugs across regions, data corruption | Always use ISO8601 with timezone or explicit UTC |
-| **`JSONSerialization` for Codable types** | 3x more boilerplate, manual type casting, error-prone | Use `JSONDecoder`/`JSONEncoder` |
+| **`JSONSerialization` for Codable types** | More boilerplate, manual type casting, error-prone | Use `JSONDecoder`/`JSONEncoder` |
 | **No locale on DateFormatter** | Parsing fails in non-US locales | Set `locale = Locale(identifier: "en_US_POSIX")` |
 
 ### Why try? is Dangerous
@@ -689,14 +661,14 @@ do {
 **What Actually Happens**:
 - Silent data loss for that 1%
 - No logs, so you can't debug in production
-- Customer complaints 3 months later
+- You hear about it from customers
 - You've forgotten the context by then
 
 **Discipline Response**:
 
-> "Using `try?` here means we'll lose data silently. Let me spend 5 minutes handling the specific error case. If it's truly rare, I'll log it so we can fix the root cause."
+> "Using `try?` here means we'll lose data silently. Let me handle the specific error case. If it's truly rare, I'll log it so we can fix the root cause."
 
-**5-Minute Fix**:
+**Fix**:
 
 ```swift
 do {
@@ -737,7 +709,7 @@ do {
 
 **Discipline Response**:
 
-> "Intermittent date failures are almost always timezone issues. Let me check whether the formatter pins a timezone."
+> "The same payload giving different times in different regions points to a timezone problem. Let me check whether the formatter pins a timezone."
 
 **Check**:
 
@@ -774,12 +746,12 @@ print(utcFormatter.date(from: "2024-12-14T10:00:00")!)   // 10:00 UTC everywhere
 **What Actually Happens**:
 - Field is actually required for the feature
 - You add `user.email ?? ""` everywhere
-- 3 months later: production crash because `email` was nil
+- Long after the change: production crash because `email` was nil
 - Now you can't remember why it was optional
 
 **Discipline Response**:
 
-> "Making it optional masks the real problem. Let me check if the API is wrong or our model is wrong. This will take 10 minutes."
+> "Making it optional masks the real problem. Let me check if the API is wrong or our model is wrong."
 
 **Investigation**:
 

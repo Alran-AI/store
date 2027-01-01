@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/fb-audience-insights` from https://github.com/sergebulaev/facebook-skills
-at commit 4e2b1fa8d3b0a7550a5b8e87ab8b7b3578980620 (2026-11-18), under the MIT licence.
+at commit e31fe615c2184a1ca7c9e1e5b4b5bed917172c17 (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026 Sergey Bulaev
 

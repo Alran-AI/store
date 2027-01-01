@@ -16,6 +16,8 @@ The judgment around calling the Pachca REST API from a script, a service, CI, an
 - Choosing a token and scopes for a new script or integration.
 - You do not know which method does the job.
 
+`@pachca/sdk` is for code on your own server. Code inside a Pachca app uses `@pachca/app-sdk` (→ `pachca-apps`).
+
 With MCP tools connected, a one-off action is just a tool call. The rules below still hold underneath: every tool call is an API request under the same token, scopes and limits.
 
 Bulk work belongs in a shell or a script, not in a chain of tool calls: a full list, an export to a file, a walk over thousands of records, a large attachment. Through MCP every page passes through your context and you would copy the records into the file yourself. List records come cut to main fields unless `view` is `full`, an answer has a size cap, and a file over the cap comes back as its size only. With a terminal, run `pachca users list --all -o csv > users.csv` or `pachca files get <id> --save <path>` and read only the result. The CLI signs in separately from MCP: check `pachca auth status`, else `pachca auth login`. Without a terminal, say that a full export needs one, or page through and keep only what the answer needs. A walk sees only what the token sees: its own chats and the open conversations and channels. The Owner on the «Корпорация» plan can also list every conversation and channel of the workspace, closed ones included (not direct chats or threads), but not read them: messages of closed chats the token is not in come only through the message export, which also needs the Owner and that plan → pachca-admin.
@@ -64,7 +66,7 @@ Personal token from the UI versus CLI browser login:
 
 A UI token carries its owner's rights wherever it is copied. Treat it as a password.
 
-A personal token works only while its owner's access does. Suspend the employee and every request on their tokens answers `403` with `errors[].code` `access_denied`. Restoring access brings the tokens back. A deleted employee's tokens never come back. Making an employee a guest revokes all their tokens: requests answer `401` `invalid_token`, and raising the role back does not restore them. Lower their role and the scopes the new role lacks answer `403` `role_forbidden`. A job that must keep running after one employee leaves or changes role runs on a bot token: it outlives whoever created it.
+A personal token works only while its owner may use the API. Suspending or deleting an employee, making them a guest, or switching **Кто может создавать персональные токены** to «Только администраторы» revokes all their tokens: requests answer `401` `invalid_token`, and undoing the change does not restore them. Lower their role and the scopes the new role lacks answer `403` `role_forbidden`. A job that must keep running after one employee leaves or changes role runs on a bot token: it outlives whoever created it.
 
 Scope rules that surprise:
 
@@ -131,7 +133,7 @@ In the CLI, `pachca upload <file>` does steps 1 and 2 and returns the `key`.
 Download:
 
 - A message attachment's `url` is a direct link that needs no auth, valid up to 7 days from issue and often less. Download right away; on `403` fetch the message again for a fresh link.
-- With encryption or the secure perimeter on, `url` points to the Download file method instead: it needs `Authorization` and `files:read`. The link itself tells you which case it is.
+- An encrypted file (encryption covers office documents up to 2 MB) or one sent from the secure perimeter has a `url` pointing to the Download file method instead: it needs `Authorization` and `files:read`. Other files keep a direct link, so tell the case by the link itself.
 - A protected file sent from the secure perimeter is served only to requests from a perimeter address. That is the address of your server, not of the employee whose token you use. Otherwise: `403` `confidential_download_denied`. The same code comes from any address for a file in which the antivirus found a virus (workspaces with the secure perimeter): another address does not help.
 - Download a file by its attachment `id`: `pachca_download_file` / `pachca files get <id> --save <path>`.
 
@@ -173,7 +175,7 @@ Token sources, auth diagnostics, output modes, error JSON and raw `pachca api` r
 
 - `401` is the token itself (missing, unknown, expired, revoked), not a permission.
 - `403` `role_forbidden`: neither a new token nor a re-login helps. Someone with the needed role does the action, or an admin changes the role; Owner-only scopes need the Owner.
-- `403` with an `errors` array (`ApiError`) is not about scopes. With code `access_denied` it is the token's owner: an employee whose access is suspended or deleted, and a new token will not help. Any other code is not about scopes either. Usually it is the object: a closed chat, a chat rule, a role in the chat or workspace. It can also be a feature the workspace plan lacks (`not_authorized`, which does not say which case it is: check membership before blaming the plan), `display_name` / `display_avatar_url` sent with a token that is not a bot token, or a protected file requested from outside the secure perimeter or a file the antivirus flagged (`confidential_download_denied`).
+- `403` with an `errors` array (`ApiError`) is not about scopes. With code `access_denied` it is the token's owner, who has no access to the workspace, such as a suspended bot, and a new token will not help. Any other code is not about scopes either. Usually it is the object: a closed chat, a chat rule, a role in the chat or workspace. It can also be a feature the workspace plan lacks (`not_authorized`, which does not say which case it is: check membership before blaming the plan), `display_name` / `display_avatar_url` sent with a token that is not a bot token, or a protected file requested from outside the secure perimeter or a file the antivirus flagged (`confidential_download_denied`).
 - Search has no `prev_page`: search results cannot be polled by cursor.
 - `limit` outside the allowed range is clamped silently; a non-integer gives `400` `invalid`.
 - A duplicate gives `409` `already_exists` with the field in `errors[].key`; a taken tag name gives `400` `taken`.

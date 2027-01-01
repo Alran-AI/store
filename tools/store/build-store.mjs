@@ -96,6 +96,13 @@ function listTree(root, keep, prefix) {
   return files;
 }
 
+/** An archive the client would refuse to read. */
+function tooBig(message) {
+  const error = fail(message);
+  error.tooBig = true;
+  return error;
+}
+
 function materialize(files, directory) {
   for (const file of files) {
     const target = join(directory, ...file.path.split("/"));
@@ -225,11 +232,11 @@ const inFileName = (version) => version.replaceAll("+", "-");
 
 function archiveRef(files, fileName) {
   const archive = buildArchive(files);
-  if (archive.length > MAX_ARCHIVE_BYTES) throw fail(`${fileName} is larger than the 64 MiB archive limit`);
+  if (archive.length > MAX_ARCHIVE_BYTES) throw tooBig(`${fileName} is larger than the 64 MiB archive limit`);
   // A Plugin of the store is a whole source of Skills, so it holds many files: the client reads an
   // archive of up to 16,384 entries, and the builder must not make one it would refuse.
   if (files.length > MAX_ARCHIVE_ENTRIES) {
-    throw fail(`${fileName} holds ${files.length} files, over the limit of ${MAX_ARCHIVE_ENTRIES}`);
+    throw tooBig(`${fileName} holds ${files.length} files, over the limit of ${MAX_ARCHIVE_ENTRIES}`);
   }
   const archiveSha256 = sha256Hex(archive);
   // The name of an archive carries a part of the hash of its bytes: the same content keeps the
@@ -311,7 +318,18 @@ export function buildStore({ source, config: configPath }) {
       ({ files, manifest } = assembleBundle(definition, skillsByName, skillsByPackage, configDirectory, sourceRoot, keep));
     }
     validateAssembled(definition, files);
-    const { bytes, ref } = archiveRef(files, `plugin-${definition.name}-${inFileName(definition.version)}.zip`);
+    let archived;
+    try {
+      archived = archiveRef(files, `plugin-${definition.name}-${inFileName(definition.version)}.zip`);
+    } catch (error) {
+      // A source can grow past what one Plugin may hold. Its Skills are still installable one by
+      // one, so the Plugin is left out. Skills that exist only inside a Plugin would be lost: fail.
+      const onlyInPlugin = (definition.packages ?? []).some((pkg) => pluginOnly.has(pkg));
+      if (!error.tooBig || definition.directory || onlyInPlugin) throw error;
+      console.warn(`build-store: no Plugin "${definition.name}", its Skills stay in the library: ${error.message}`);
+      continue;
+    }
+    const { bytes, ref } = archived;
     output.set(ref.url, bytes);
     pluginEntries.push({
       name: definition.name,

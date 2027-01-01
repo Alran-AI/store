@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/animate-expo` from https://github.com/emilkowalski/skills
-at commit 64eb3deb9a5fbfa041faf783e0bc3fd635872e9c (2026-11-15), under the MIT licence.
+at commit f5ea3bc7340940483154e298c5c30905bad43b94 (2027-01-01), under the MIT licence.
 
 Copyright (c) 2026 Emil Kowalski
 

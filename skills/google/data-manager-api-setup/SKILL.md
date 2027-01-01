@@ -10,14 +10,15 @@ description: >-
   UNAUTHENTICATED, PERMISSION_DENIED, or other errors from requests after setup
   (use the data-manager-api-troubleshooting skill).
 metadata:
-  version: "1.1.1"
+  version: "1.1.4"
+  publisher: google
   category: GoogleAds
 ---
 # Data Manager API Setup
 
 ## Setup Authentication
 
-Refer to [Set up API access](https://developers.google.com/data-manager/api/devguides/quickstart/set-up-access.md.txt)
+Refer to [Set up API access](https://developers.google.com/data-manager/api/devguides/quickstart/set-up-access.md)
 for more details.
 
 ### 1. Enable the API
@@ -57,7 +58,7 @@ Choose the method that matches the user's scenario:
     scopes are sensitive. During **Testing**, External test users still see it
     and can continue past it. Before other users can sign in, the app must
     complete
-    [OAuth app verification](https://developers.google.com/data-manager/api/devguides/concepts/oauth-verification.md.txt).
+    [OAuth app verification](https://developers.google.com/data-manager/api/devguides/concepts/oauth-verification.md).
     Service accounts don't need verification.
 *   **Service account** (API calls are made as an app identity instead of a
     person): For local development, use service account impersonation rather
@@ -93,11 +94,11 @@ or its manager account). For service accounts, also confirm the
 
 **Production**: For production authentication (workloads in or outside Google
 Cloud, apps that act on behalf of other users, or partner links), see
-[Deploy to production](https://developers.google.com/data-manager/api/devguides/concepts/deploy.md.txt).
+[Deploy to production](https://developers.google.com/data-manager/api/devguides/concepts/deploy.md).
 
 ## Install Client & Utility Libraries
 
-Refer to [Install a client library](https://developers.google.com/data-manager/api/devguides/quickstart/install-library.md.txt)
+Refer to [Install a client library](https://developers.google.com/data-manager/api/devguides/quickstart/install-library.md)
 for more details.
 
 The companion utility libraries provide pre-built helper classes
@@ -113,3 +114,21 @@ Select the language-specific installation guide below:
 *   [Node Setup Reference](references/node.md) (packages: `@google-ads/datamanager` and `@google-ads/datamanager-util`)
 *   [PHP Setup Reference](references/php.md) (packages: `googleads/data-manager` and `googleads/data-manager-util`)
 *   [.NET Setup Reference](references/dotnet.md) (packages: `Google.Ads.DataManager.V1` and `Google.Ads.DataManager.Util`)
+
+## Documentation Grounding
+
+To let an AI coding assistant search official public Data Manager API
+documentation on `developers.google.com`, pair this skill with the remote
+[Developer Knowledge MCP server](https://developers.google.com/knowledge/mcp#configure-ide)
+(`https://developerknowledge.googleapis.com/mcp`) and the
+[`retrieving-developer-knowledge`](https://developers.google.com/knowledge/mcp#agent-skill)
+agent skill.
+
+When Developer Knowledge MCP tools are connected, look up Data Manager API
+guides (such as API access setup, OAuth verification, production deployment, or
+client library installation) by calling `search_documents` with focused keywords
+and passing the returned `parent` resource name to `get_documents` only when
+full page context is needed (never pass raw URLs directly to `get_documents`).
+If Developer Knowledge MCP tools are unavailable, return empty results, omit the
+target guide, or return an error, fall back to live URL-reading or web-search
+tools.

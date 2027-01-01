@@ -10,6 +10,9 @@ author: Whoisabhishekadhikari
 tags: [seo, schema, json-ld, structured-data, rich-results, nextjs, technical-seo]
 tools: [claude, cursor, gemini, claude-code]
 version: 1.0.0
+license: CC-BY-4.0
+license_source: "https://github.com/sickn33/agentic-awesome-skills/blob/2533547eb0ea1f4f3bfee0489a50b406245c81b0/LICENSE-CONTENT"
+license_attribution: "Original AAS prose contributed in PR #638. Code and third-party material have separate terms."
 ---
 
 # Schema Markup Generator Skill
@@ -305,7 +308,7 @@ curl -s https://www.yourdomain.com/tools/keyword-density | grep -A 5 "applicatio
 - [ ] Homepage has `WebSite` schema
 - [ ] Tool/app pages have `SoftwareApplication` schema
 - [ ] Blog posts have `BlogPosting` / `Article` schema
-- [ ] FAQ sections have `FAQPage` schema
+- [ ] Any `FAQPage` markup matches the visible questions and answers
 - [ ] Step-by-step guides have `HowTo` schema
 - [ ] All non-homepage pages have `BreadcrumbList`
 - [ ] About/contact page has `Organization` schema
@@ -319,4 +322,4 @@ curl -s https://www.yourdomain.com/tools/keyword-density | grep -A 5 "applicatio
 - Generated examples must be adapted to the site's real content, legal entity details, ratings, pricing, and availability.
 - Always validate deployed HTML, not only source code, because frameworks and rendering modes can change the final markup.
 
-Google rich-result support is separate from Schema.org validity: sitelinks search box was removed in November 2024, HowTo rich results were deprecated in September 2023, and FAQ rich results are limited to eligible well-known authoritative government/health sites. Do not promise these enhancements for ordinary FAQ/how-to pages. Use only truthful visible content and real ratings; eligibility tests do not guarantee display. See [search-box removal](https://developers.google.com/search/blog/2024/10/sitelinks-search-box) and [FAQ/HowTo changes](https://developers.google.com/search/blog/2023/08/howto-faq-changes).
+Google retired the [sitelinks search box](https://developers.google.com/search/blog/2024/10/sitelinks-search-box) in November 2024 and [HowTo rich results](https://developers.google.com/search/blog/2023/08/howto-faq-changes) in September 2023. [Google stopped showing FAQ rich results on May 7, 2026](https://developers.google.com/search/updates#faq-deprecation) for all sites. Use `FAQPage` only for visible questions with publisher-provided answers. Valid Schema.org markup and genuine ratings do not guarantee any search enhancement.

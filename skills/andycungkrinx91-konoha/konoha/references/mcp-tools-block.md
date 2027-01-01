@@ -24,15 +24,18 @@ Every official Konoha subagent must follow this contract on every new, resumed, 
 | `mcp__konoha__token_efficient_grep` | Token-aware bounded line search |
 | `mcp__konoha__file_info` | Inspect file size and line count |
 | `mcp__konoha__get_file_structure` | Inspect file signatures |
-| `mcp__konoha__find_files_clean` | Find files while skipping build/VCS noise |
+| `mcp__konoha__find_files_clean` | Find files while skipping build/VCS noise (`dir="."` on `exists: false`) |
 | `mcp__konoha__get_resolved_task_dir` | Resolve an isolated task directory |
 | `mcp__konoha__sannin` | Return control to the orchestrator via structured task args |
 | `mcp__konoha__report_from_agent` | Submit the structured completion report the contract requires |
+| `mcp__konoha__vault_list` | List non-secret credential metadata (`kind`, allowed tools/hosts, approval) |
+| `mcp__konoha__vault_run` | Run brokered CLI or HTTP call with ephemeral secret injection (`docs/VAULT-GUIDE.md`) |
 
 ### Strict Tool Boundaries
 
 - Codebase search → `mcp__konoha__code_search` / `code_symbol` / `code_impact`.
 - Skill lookup and bounded file reads → `mcp__konoha__*` tools.
+- Credentials & secret execution → `mcp__konoha__vault_list` / `mcp__konoha__vault_run` only (never read `.env*`, `*.pem`, `*.key`, `~/.ssh/*`, `~/.aws/credentials`, `~/.kube/config`, or `~/.konoha/.vault_*`).
 - Shell output → `rtk <command>` when installed; never bypass the Konoha code tools or bounded file tools with native search/read tools.
 
 ### This Table Is a Curated Core, Not the Manifest

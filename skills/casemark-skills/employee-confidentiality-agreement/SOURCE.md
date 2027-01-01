@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/legal/employee-confidentiality-agreement` from https://github.com/CaseMark/skills
-at commit f6446270e398d005cf996c6953d02667d534b48a (2026-11-05), under the Apache-2.0 licence.
+at commit e59de9fef1d36bb567b616ab38daf82833631599 (2026-12-09), under the Apache-2.0 licence.
 
 Copyright 2025 CaseMark, Inc.
 

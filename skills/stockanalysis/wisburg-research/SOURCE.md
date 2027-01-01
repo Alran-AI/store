@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/wisburg-research` from https://github.com/Weaxs/stock-analysis-plugin
-at commit e648f9164f238c3b521dd80f5de50b5971a17384 (2026-11-18), under the MIT licence.
+at commit 056d9eb496cca4da7b99ad205b82e599770f2ac5 (2026-12-31), under the MIT licence.
 
 Copyright (c) 2026 Weaxs
 

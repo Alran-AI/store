@@ -1,6 +1,6 @@
 # Amp 的 GPT Image by Ace Data Cloud
 
-独立安装的 **GPT Image** 品牌 Skill，工具由 Ace Data Cloud 提供；不冒充服务方官方插件，也不新增 Amp 默认模型服务商。[English](README.md) · [当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_pricing)
+独立安装的 **GPT Image** 品牌 Skill，工具由 Ace Data Cloud 提供；不冒充服务方官方插件，也不新增 Amp 默认模型服务商。[English](README.md) · [当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)
 
 ## 1. 只安装本服务
 
@@ -14,14 +14,12 @@ amp skill add AceDataCloud/Skills/platforms/amp/skills/gpt-image-by-acedatacloud
 
 ## 2. 获取专用 API Token
 
-1. [注册或登录 Ace → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_api_key)，打开 **General application**；没有时先 **Initialize General Application**。
-2. 核对 GPT Image 权限、余额与[当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen&utm_content=gpt-image_amp_pricing)，复制 API Key，或 **Manage Keys → Create** 创建 `Amp GPT Image` 专用 Key。
+1. [注册或登录 Ace → Applications](https://platform.acedata.cloud/console/applications?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)，打开 **General application**；没有时先 **Initialize General Application**。
+2. 核对 GPT Image 权限、余额与[当前价格](https://platform.acedata.cloud/models?utm_source=amp&utm_medium=integration&utm_campaign=evergreen)，复制 API Key，或 **Manage Keys → Create** 创建 `Amp GPT Image` 专用 Key。
 3. 按需设到期、用量和 Allowed APIs；限制时放行所需生成/编辑和查询：`/openai/images/generations, /openai/images/edits, /openai/tasks`。是否有试用额度以账户显示为准。
 4. 仅复制 Key 本体，不带引号、空格或 `Bearer `；`platform-...` 管理 Token 不可替代。
 
 ![真实脱敏控制台：复制Key或管理Key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/get-api-key-en.png)
-
-![真实脱敏控制台：创建专用Key](https://raw.githubusercontent.com/AceDataCloud/SunoDify/8d3d03570e73324220f111f7fe343da0792a8071/_assets/tutorial/create-api-key-en.png)
 
 以上复用 Dify 教程的 Ace 控制台真图（源修订 `8d3d035`，2026-10-18 核）；图中示例名称并非 Amp 配置项。
 
@@ -37,11 +35,11 @@ macOS/Linux：`export ACEDATACLOUD_API_TOKEN='YOUR_API_TOKEN'`；PowerShell：`$
 
 来源 [Amp 官方快捷键文档](https://ampcode.com/docs/cli/keybindings)，2026-10-18 下载；原图拍摄日期/版本未注明，不是本服务真实使用图。`page logs` 只是日志，不能当工具入口。真实安装/加载/结果图待既有 Amp 会话验收。
 
-首次仅检查工具，**不生成内容**。可仅查询 openai_list_image_models 的信息；静态信息成功不证明 Key 权限或余额。 Amp 对话推理也可能收费，预算/订阅覆盖确认前只做配置和发现。
+首次仅检查工具，**不生成内容**。可仅查询 gpt_image_list_models 的信息；静态信息成功不证明 Key 权限或余额。 Amp 对话推理也可能收费，预算/订阅覆盖确认前只做配置和发现。
 
 ## 5. 请求一次生成，查询同一任务
 
-由你明确选择模型/参数、接受当前价格后才调用 `openai_generate_image` 一次，保存返回的 task ID。用 `openai_get_task(id="原ID")` 继续查同一任务；pending、超时或提前出现媒体链接都不等于完成，不能重提生成来查询进度。GPT Image 应显式选用户同意的 GPT Image 型号，不能依赖通用工具默认或切去其他系列。只有明确成功终态和真实媒体链接才报告完成；失败保留原错误并确认后续动作。核对同次请求的账单，Credits 不等于美元，不保证来源转化或仅凭安装称有收入。
+由你明确选择模型/参数、接受当前价格后才调用 `gpt_image_generate` 一次，保存返回的 task ID。用 `gpt_image_get_task(id="原ID")` 继续查同一任务；pending、超时或提前出现媒体链接都不等于完成，不能重提生成来查询进度。请显式选择用户同意的 GPT Image 型号。只有明确成功终态和真实媒体链接才报告完成；失败保留原错误并确认后续动作。核对同次请求的账单，Credits 不等于美元，不保证来源转化或仅凭安装称有收入。
 
 ## 常见问题
 

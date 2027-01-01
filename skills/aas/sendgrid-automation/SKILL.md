@@ -1,10 +1,13 @@
 ---
 name: sendgrid-automation
 description: Automate SendGrid email delivery workflows including marketing campaigns (Single Sends), contact and list management, sender identity setup, and email analytics through Composio's SendGrid toolkit.
+license: Apache-2.0
 metadata:
   aas-risk: critical
   aas-source: community
   aas-date-added: '2026-02-27'
+  aas-license-source: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/README.md
+  aas-license-attribution: 'Adapted for AAS from the Composio guide submitted by sohamganatra in PR #64. Matching publication: https://github.com/composiohq/awesome-claude-skills/blob/594368e801abaae38ced27706fb6d8387b08f98f/sendgrid-automation/SKILL.md. See LICENSE.'
 ---
 
 # SendGrid Automation via Rube MCP
@@ -229,7 +232,7 @@ Contact operations (`ADD_OR_UPDATE_A_CONTACT`, `IMPORT_CONTACTS`) are asynchrono
 | Duplicate template | `SENDGRID_DUPLICATE_A_TRANSACTIONAL_TEMPLATE` | `template_id`, `name` |
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use the SendGrid connection in Rube MCP to prepare a marketing campaign or review a recipient list. Confirm the account and scope before making changes.
 
 ## Example
 

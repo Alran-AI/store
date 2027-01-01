@@ -32,7 +32,9 @@ Grep for:
   - `.onOpenURL` — deep link entry points
   - `widgetURL` — widget entry points
   - `UNUserNotificationCenter` — notification entry points
-  - `func application\(` — URL/activity entry points (grep `open url` / `continue userActivity` to pick out the two delegate methods)
+  - `\.onContinueUserActivity` — SwiftUI user-activity entry points
+  - `func scene\(` — UIKit scene entry points: `openURLContexts`, `continue userActivity`, and the URL contexts and user activities in `willConnectTo`'s `connectionOptions` on cold launch
+  - `func application\(` — app-delegate URL/activity entry points, deprecated since iOS 26 in favor of the scene methods (grep `open url` / `continue userActivity` to pick out the two delegate methods)
 ```
 
 ### Step 2: Map Navigation Structure
@@ -43,7 +45,7 @@ Grep for:
   - `TabView`, `UITabBarController` — tab structure
   - `.sheet`, `.fullScreenCover` — modal presentations
   - `.navigationDestination` — navigation destinations
-  - `present(`, `pushViewController` — UIKit navigation
+  - `present\(`, `pushViewController` — UIKit navigation
 ```
 
 ### Step 3: Map State-Dependent Views
@@ -70,14 +72,14 @@ Run all 11 existing detection categories. For every grep match, use Read to veri
 ### 1. Dead-End Views (CRITICAL)
 
 **Pattern**: Views that are navigation destinations but have no actions, navigation, or completion state
-**Search**: Views in `.navigationDestination(for:)` or `NavigationLink(destination:)` — check if destination has any `Button`, `NavigationLink`, `.sheet`, `.fullScreenCover`, or dismiss action. UIKit: View controllers with no `IBAction`, no `addTarget`, no `pushViewController`/`present` calls
+**Search**: Views opened by `\.navigationDestination\(` (`for:`, `isPresented:`, or `item:`) or `NavigationLink\s*[({]` (a `destination:` argument or a trailing closure) — check if destination has any `Button`, `NavigationLink`, `.sheet`, `.fullScreenCover`, or dismiss action. UIKit: View controllers with no `IBAction`, no `addTarget`, no `pushViewController`/`present` calls
 **Issue**: Users land on a screen with nothing to do
 **Fix**: Add clear next action or completion path
 
 ### 2. Dismiss Traps (CRITICAL)
 
 **Pattern**: Modal presentations without escape
-**Search**: `.fullScreenCover` without `@Environment(\.dismiss)` or dismiss button; `.sheet` with `.interactiveDismissDisabled(true)` without alternative dismiss; `.alert`/`.confirmationDialog` without cancel action. UIKit: `present(_:animated:)` with `.fullScreen` where presented VC has no close button; `isModalInPresentation = true` without dismiss path
+**Search**: `.fullScreenCover` without `@Environment\(\\\.dismiss\)` or dismiss button; `.sheet` with `\.interactiveDismissDisabled\(` without alternative dismiss (Read the argument: it defaults to `true`, and a condition blocks swipe-to-dismiss while it's true); `.alert` whose only actions commit to something (an alert gets no default cancel action). Don't flag a `.confirmationDialog` for a missing cancel button: the system adds a standard dismiss action. UIKit: `present\(` with `.fullScreen` where presented VC has no close button; `isModalInPresentation = true` without dismiss path
 **Issue**: Users are trapped in a modal with no way out
 **Fix**: Add dismiss button or cancel action
 
@@ -91,7 +93,7 @@ Run all 11 existing detection categories. For every grep match, use Read to veri
 ### 4. Promise-Scope Mismatch (HIGH)
 
 **Pattern**: Labels/titles that don't match content
-**Search**: `.navigationTitle(` text vs view content; `NavigationLink` label vs destination content; `TabView` tab labels vs tab content
+**Search**: `\.navigationTitle\(` text vs view content; `NavigationLink` label vs destination content; `TabView` tab labels vs tab content
 **Issue**: Users expect one thing, get another
 **Fix**: Align title/label with actual content
 
@@ -112,7 +114,7 @@ Run all 11 existing detection categories. For every grep match, use Read to veri
 ### 7. Missing Loading/Error States (HIGH)
 
 **Pattern**: Async operations without user feedback
-**Search**: `.task { }` blocks without loading state (`@State var isLoading`); `try await` without error presentation; state enums missing `.loading`/`.error` cases. UIKit: `URLSession` calls without `UIActivityIndicatorView`; completion handlers that don't update UI on error
+**Search**: `\.task\b` blocks without loading state (such as `@State\s+(private\s+)?var\s+\w*[lL]oading`, or a loading case in a state enum); `try await` without error presentation; state enums missing `.loading`/`.error` cases. UIKit: `URLSession` calls without `UIActivityIndicatorView`; completion handlers that don't update UI on error
 **Issue**: Users don't know if something is loading or broken
 **Fix**: Add loading indicator and error presentation
 
@@ -142,9 +144,9 @@ Run all 11 existing detection categories. For every grep match, use Read to veri
 ### 11. Platform Parity Gaps (MEDIUM)
 
 **Pattern**: Missing iPad/landscape/Mac adaptivity
-**Search**: `NavigationStack` without `NavigationSplitView` for iPad; no `.horizontalSizeClass` usage in adaptive layouts; fixed heights that break in landscape
+**Search**: `NavigationStack` with no iPad structure around it, neither `NavigationSplitView` nor a `TabView`; no `.horizontalSizeClass` usage in adaptive layouts; fixed heights that break in landscape
 **Issue**: iPad/landscape users have degraded experience
-**Fix**: Use NavigationSplitView, check size classes
+**Fix**: Use a `TabView` (`.tabViewStyle(.sidebarAdaptable)` adds a sidebar) or `NavigationSplitView`, check size classes
 
 **Scan systematically**: When you find a pattern in one file, grep the entire codebase for the same pattern. A single instance usually indicates a codebase-wide habit. Report the full count and list all affected files.
 
@@ -171,7 +173,7 @@ Bump severity for these combinations:
 
 | Finding A | + Finding B | = Compound | Severity |
 |-----------|------------|-----------|----------|
-| Dead-end view | No NavigationPath management | User trapped with no programmatic exit | CRITICAL |
+| Dead-end view | No navigation state in code (path, `isPresented`/`item` binding or `dismiss`) | Code can't move the user on or back | CRITICAL |
 | Gesture-only action | No .accessibilityAction | Flow unreachable for VoiceOver users | CRITICAL |
 | Missing loading state | Unhandled async error | User sees blank screen on failure | CRITICAL |
 | Missing empty state | Deep link to list view | Deep link opens to blank screen | CRITICAL |
@@ -181,7 +183,7 @@ Bump severity for these combinations:
 | Broken data path | Critical flow (purchase, auth) | Core transaction silently broken | HIGH |
 
 Also note overlaps with other auditors:
-- Dead end + no NavigationPath → compound with swiftui-nav-auditor
+- Dead end + no navigation state in code → compound with swiftui-nav-auditor
 - Gesture-only + no accessibilityAction → compound with accessibility-auditor
 - Missing loading + unhandled error → compound with concurrency-auditor
 
@@ -200,10 +202,10 @@ Also note overlaps with other auditors:
 | **Health** | **SMOOTH / ROUGH EDGES / BROKEN JOURNEYS** |
 ```
 
-Scoring (the percentage cut-offs are house thresholds, not measured or platform-derived):
-- **SMOOTH**: No CRITICAL issues, all critical flows complete, >80% state handling coverage, all modals have dismiss paths
-- **ROUGH EDGES**: No CRITICAL issues, most critical flows complete, some missing states or entry point validation gaps
-- **BROKEN JOURNEYS**: Any CRITICAL issues (dead ends, dismiss traps), or critical flows incomplete, or <50% state handling
+Scoring (use the first grade that applies):
+- **BROKEN JOURNEYS**: Any CRITICAL issues (dead ends, dismiss traps), or any critical flow incomplete, or most data-dependent views missing a loading, empty or error state they need
+- **ROUGH EDGES**: Any HIGH issues, or a control wired to nothing (Pattern 10), or any needed state or entry point validation missing
+- **SMOOTH**: None of the above
 
 ## Output Format
 
@@ -227,9 +229,13 @@ Scoring (the percentage cut-offs are house thresholds, not measured or platform-
 
 ## Enhanced Rating Table (CRITICAL and HIGH only)
 
-| Finding | Urgency | Blast Radius | Fix Effort | ROI |
-|---------|---------|-------------|-----------|-----|
-| [description] | Ship-blocker/Next release/Backlog | All users/Specific flow/Edge case | [time] | Critical/High/Medium |
+[Sort rows by Urgency, then Blast Radius. Don't estimate hours.]
+
+Fix Effort: Small = the change stays in one view, Medium = several views or state they share, Large = restructured navigation or data flow.
+
+| Finding | Urgency | Blast Radius | Fix Effort |
+|---------|---------|-------------|-----------|
+| [description] | Ship-blocker/Next release/Backlog | All users/Specific flow/Edge case | Small/Medium/Large |
 
 ## Issues by Severity
 
@@ -255,6 +261,7 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details
 ## False Positives (Not Issues)
 
 - Views intentionally designed as static informational screens (About, Legal, Licenses)
+- Detail screens people only read, such as an article or a receipt, when Back or a close control works
 - `.fullScreenCover` with dismiss handled by parent view callback
 - Empty states handled by a shared container/wrapper view
 - Deep links not implemented by design choice (documented)

@@ -23,14 +23,14 @@ try engine.start()
 player.scheduleFile(audioFile, at: nil)
 player.play()
 
-// INPUT PICKER (iOS 26+)
+// INPUT PICKER
 import AVKit
 let picker = AVInputPickerInteraction()
 picker.delegate = self
 myButton.addInteraction(picker)
 // In button action: picker.present()
 
-// AIRPODS HIGH QUALITY (iOS 26+)
+// AIRPODS HIGH QUALITY
 try AVAudioSession.sharedInstance().setCategory(
     .playAndRecord,
     options: [.bluetoothHighQualityRecording, .allowBluetoothHFP]  // HFP is the fallback when the route lacks HQ recording
@@ -78,7 +78,7 @@ On 27, `engine.connect` and `player.play()` are **deprecated**, while `setActive
 // Bluetooth
 .allowBluetoothHFP      // HFP (calls); replaces deprecated .allowBluetooth
 .allowBluetoothA2DP     // High quality stereo — output-only routing, not a recording fallback
-.bluetoothHighQualityRecording  // iOS 26+ AirPods recording
+.bluetoothHighQualityRecording  // AirPods high-quality recording
 
 // Routing
 .defaultToSpeaker       // Route to speaker (not receiver); .playAndRecord only
@@ -179,7 +179,7 @@ func endPlayback() async throws {
 
 | API | Introduced | Notes |
 |---|---|---|
-| `activate(options:)` | iOS/tvOS/visionOS 27, watchOS 5 | Not new on watchOS. **On watchOS** under the long-form audio routing policy it may present a route picker and fail if the user cancels |
+| `activate(options:)` | iOS/tvOS/visionOS 27; baseline on watchOS | Not new on watchOS. **On watchOS** under the long-form audio routing policy it may present a route picker and fail if the user cancels |
 | `deactivate(options:)` | 27 | Async alternative to `setActive(false, options:)` (not deprecated) |
 | `AVAudioSessionDeactivationOptions.notifyOthersOnDeactivation` | 27 | Signals an interrupted app that it may resume |
 
@@ -482,7 +482,7 @@ try AVAudioSession.sharedInstance().setPreferredInput(usbPort)
 
 ---
 
-## iOS 26+ Input Selection
+## Input Selection
 
 ### AVInputPickerInteraction
 
@@ -523,7 +523,7 @@ extension RecordingViewController: AVInputPickerInteraction.Delegate {
 
 ---
 
-## iOS 26+ AirPods High Quality Recording
+## AirPods High Quality Recording
 
 LAV-microphone equivalent quality for content creators:
 
@@ -532,7 +532,7 @@ LAV-microphone equivalent quality for content creators:
 try AVAudioSession.sharedInstance().setCategory(
     .playAndRecord,
     options: [
-        .bluetoothHighQualityRecording,  // New in iOS 26
+        .bluetoothHighQualityRecording,
         .allowBluetoothHFP              // Fallback if the route lacks HQ recording
     ]
 )
@@ -549,7 +549,7 @@ captureSession.configuresApplicationAudioSessionForBluetoothHighQualityRecording
 
 ---
 
-## Spatial Audio Capture (iOS 26+)
+## Spatial Audio Capture
 
 ### First Order Ambisonics (FOA)
 
@@ -597,7 +597,7 @@ Spatial audio files contain:
 2. **APAC track** — Spatial audio (FOA)
 3. **Metadata track** — Audio Mix tuning parameters
 
-File formats: `.mov`, `.mp4`, `.qta` (QuickTime Audio, iOS 26+)
+File formats: `.mov`, `.mp4`, `.qta` (QuickTime Audio)
 
 ---
 
@@ -698,13 +698,16 @@ try AVAudioSession.sharedInstance().setCategory(.playback)
 
 // 3. Set Now Playing info (recommended)
 // Elapsed time is seconds as an NSNumber — a player node's node time is not playback time.
+// Player time counts from when the player started, and stop() resets it to 0, so after a
+// seek (stop, scheduleSegment from a new frame, play) add the segment's start, `segmentStart`,
+// in seconds: startingFrame / file.processingFormat.sampleRate.
 // playerTime(forNodeTime:) is nil whenever the player is not playing — paused, stopped, or never
 // started — and no API call tells those apart. So keep your own `lastKnownElapsed`: written as
 // playback advances, reset to 0 when a new item is loaded. Reading the lock screen's dictionary
 // instead would republish the previous item's elapsed on a track change, which starts at 0.
 let elapsed = player.lastRenderTime
     .flatMap { player.playerTime(forNodeTime: $0) }
-    .map { Double($0.sampleTime) / $0.sampleRate }
+    .map { segmentStart + Double($0.sampleTime) / $0.sampleRate }
     ?? lastKnownElapsed
 
 let nowPlayingInfo: [String: Any] = [
@@ -819,5 +822,5 @@ try AVAudioSession.sharedInstance().setActive(true)
 
 ---
 
-**Targets:** iOS 12+ (core), iOS 26+ (spatial features), iOS 27 (async activation, throwing engine APIs)
-**Frameworks:** AVFoundation, AVKit, Cinematic (iOS 26+)
+**Targets:** iOS 27 for async activation and throwing engine APIs
+**Frameworks:** AVFoundation, AVKit, Cinematic

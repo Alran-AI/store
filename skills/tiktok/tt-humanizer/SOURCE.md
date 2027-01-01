@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/tt-humanizer` from https://github.com/sergebulaev/tiktok-skills
-at commit ba2f7002620e63c81e40605f066e2b65d877c3c1 (2026-11-18), under the MIT licence.
+at commit 7922c85f4e66edc13f39b6534ca8e13e88e7d1af (2026-12-23), under the MIT licence.
 
 Copyright (c) 2026 Sergey Bulaev
 

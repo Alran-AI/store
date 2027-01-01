@@ -52,14 +52,10 @@ python -m memory_palace.garden_metrics path/to/garden.json --format brief
 - Connecting notes, skills, and palaces through bidirectional links
 - Incubating ideas before formalizing as documentation
 - Creating discovery paths for navigating information
-- Managing content lifecycle (seedling → growing → evergreen)
+- Managing content lifecycle (seedling to growing to evergreen)
 
 ## When NOT To Use
 
-- Creating memory palace
-  structures - use memory-palace-architect
-- Evaluating new knowledge
-  - use knowledge-intake
 - Creating memory palace
   structures - use memory-palace-architect
 - Evaluating new knowledge

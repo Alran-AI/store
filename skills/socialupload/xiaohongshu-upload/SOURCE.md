@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/xiaohongshu-upload` from https://github.com/dreammis/social-auto-upload
-at commit 3847fff01f5434a8a32829833163cd6723cabc59 (2026-10-23), under the MIT licence.
+at commit ea113097bd14956975129f0008ecccd221d02218 (2026-11-27), under the MIT licence.
 
 Copyright (c) 2023 dreammis
 

@@ -6,6 +6,7 @@ description: "Mautic is the world's largest open-source marketing automation pla
 github_stars: 9387
 verification: "security_reviewed"
 source: "https://github.com/mautic/mautic"
+author: "Mautic"
 category: "Calendar, Email & Productivity"
 framework: "Multi-Framework"
 tool_ecosystem:
@@ -19,17 +20,17 @@ Mautic is the world's largest open-source marketing automation platform. It prov
 
 ## Installation
 
-Requirements and caveats from upstream:
-- You must already have [Composer][composer] available on your computer because this is a development release and you'll need Composer to download the vendor packages.
-- If you must install from the zip file, it's a three-step process:
+Use the production-package route in the [official installation guide](https://docs.mautic.org/en/7.0/getting_started/how_to_install_mautic.html), not an incomplete checkout of the development repository.
 
-Basic usage or getting-started notes:
-- 🏠 Don't rely on third-party SaaS, run your own marketing automation
-- Marketing automation has historically been difficult to implement within organisations. The Mautic Community is an example of open source at its best, offering great software and a vibrant and caring community in whic...
-- [!WARNING]
+1. Select a supported stable release and check its PHP, extensions, database and web-server requirements. Prepare an isolated test host and a new database with a dedicated user; do not reuse a production contact database.
+2. Download the official production package linked by the guide, extract it into the intended web directory, and configure access to that directory. Keep the installer private and use HTTPS for remote access.
+3. Open the installation URL. Resolve the environment checks, enter the dedicated database credentials, and create an administrator with a unique password.
+4. Configure a local mail-capture service for the pilot, not customer-facing SMTP. Keep campaign processing disabled until a human approves recipients and sending permissions.
+5. Verify administrator login, create one fictional contact, and confirm any test email reaches only the capture service. Never import real contacts or enable production sending merely to test setup.
+
+Keep credentials outside shared artifacts. Record the selected release and backup plan before enabling scheduled processing or external integrations.
 
 - Source: https://github.com/mautic/mautic
-- Extracted from upstream docs: https://raw.githubusercontent.com/mautic/mautic/HEAD/README.md
 
 ## Source
 

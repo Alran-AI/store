@@ -4,6 +4,9 @@ description: Apple Human Interface Guidelines for content display components.
 risk: safe
 source: community
 date_added: '2026-02-27'
+license: MIT
+license_source: "https://github.com/raintree-technology/hig-doctor/blob/16fcffa2e8c1c41346a004fae0f7765c96bb7be1/LICENSE"
+license_attribution: "Adapted for AAS from raintree-technology/hig-doctor (.agents/skills/hig-components-content/SKILL.md). Apple HIG reference material is excluded from MIT. See LICENSE."
 ---
 
 # Apple HIG: Content Components
@@ -78,7 +81,7 @@ Check for `.claude/apple-design-context.md` before asking questions. Use existin
 *Built by [Raintree Technology](https://raintree.technology) · [More developer tools](https://raintree.technology)*
 
 ## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
+Use when choosing Apple interface components for presenting text, images or other media.
 
 ## Example
 

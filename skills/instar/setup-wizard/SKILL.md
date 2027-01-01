@@ -57,8 +57,7 @@ Display this brief notice at the very start, BEFORE collecting any data:
 
 > Before we begin: Instar stores your name, agent preferences, and
 > Telegram connection locally on this machine. If you enable GitHub
-> backup, config is synced to a private repo you control. We don't
-> collect telemetry or send data to external services.
+> backup, config is synced to a private repo you control. Instar keeps reports on this machine. It sends a short summary to the Instar maintainers only with your permission.
 
 ## Phase 0: Routing & Decision Tree
 
@@ -256,30 +255,56 @@ Triggered when the user selects an existing agent from the GitHub scan results. 
    ```bash
    ls "$TARGET/.instar/AGENT.md" "$TARGET/.instar/MEMORY.md" "$TARGET/CLAUDE.md" 2>/dev/null
    ```
-   If validation fails, tell the user what's missing and offer to start fresh instead.
+   All three are there → go on. Otherwise look which kind of copy it is, by its files and never by the repository's name:
+   ```bash
+   ls "$TARGET/AGENT.md" "$TARGET/MEMORY.md" 2>/dev/null; ls -d "$TARGET/.instar" 2>/dev/null
+   ```
+   - **`AGENT.md` at the top and no `.instar`**: a state-only copy. It holds the inside of `.instar`, so put it there as a whole, with its Git history:
+     ```bash
+     # The backup adds "-state" to the agent's name. An agent whose own name ends that way keeps it.
+     NAME="$AGENT_NAME"
+     OWN=$(sed -n 's/^# *//p' "$TARGET/AGENT.md" | head -1 | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+     [ "$OWN" = "$NAME" ] || NAME="${NAME%-state}"
+     DEST="$HOME/.instar/agents/$NAME"
+     COPY="$TARGET.copy-$$"
+     mv "$TARGET" "$COPY"
+     if mkdir "$DEST" 2>/dev/null; then
+       mv "$COPY" "$DEST/.instar" && echo "PLACED: $DEST"
+     else
+       mv "$COPY" "$TARGET" && echo "TAKEN: $DEST"
+     fi
+     ```
+     `PLACED`: from here on `$TARGET` is the folder it names; go on with step 3.
+     `TAKEN`: an agent of that name is already on this machine. Nothing was changed. Ask the user for another name and run the lines again with it as `NAME`, without the two lines that work it out. Never move or replace the agent that is there.
+   - **Anything else**: tell the user what's missing and offer to start fresh instead, under another name.
 
-3. **Read the agent's identity** from `.instar/AGENT.md` and greet the user:
-   > Welcome back! [Agent name] is restored with all its memories and identity intact.
+3. **Make the settings if they are missing.** A copy from GitHub normally has no `.instar/config.json`:
+   ```bash
+   # Adds only what is missing: settings with a new key and a free port. Identity, memory, jobs and people stay as they are.
+   [ -f "$TARGET/.instar/config.json" ] && [ -f "$TARGET/CLAUDE.md" ] || npx instar init --dir "$TARGET"
+   ```
+   Use exactly this form. The form that creates a new agent by name would start a new identity, and it refuses a restored folder.
+   If there is no `CLAUDE.md`, as in a state-only copy, it writes the ordinary one. Tell the user: anything they added to the old one is only on the old machine.
+   If `config.json` is still missing afterwards, tell the user and stop here: without it the server runs without a key.
 
-4. **Re-detect prerequisites** — tmux and Claude CLI paths may differ on the new machine:
+4. **Read the agent's identity** from `.instar/AGENT.md` and greet the user:
+   > Welcome back! [Agent name]'s identity and memory notes are here, from the GitHub copy.
+   >
+   > That copy usually leaves out open promises, settings, sign-ins and past conversations.
+   > Look for them on the old machine or in a separate backup. Keep both until nothing is missing.
+
+5. **Fit the settings to this machine** — tmux and Claude CLI paths may differ:
    ```bash
    which tmux
    which claude
    ```
-   Update `config.json` with the correct paths for this machine.
-
-5. **Update config for new machine** — port allocation, paths:
-   ```bash
-   # Auto-allocate a fresh port (may differ from original machine)
-   npx instar init --standalone "$AGENT_NAME" --port auto 2>/dev/null || true
-   ```
-   Actually, don't re-run init — just update the paths in the existing config:
    ```javascript
-   // Read config, update machine-specific fields
+   // Read config.json, change only these fields
+   config.agentType = 'standalone';
    config.sessions.tmuxPath = detectedTmuxPath;
    config.sessions.claudePath = detectedClaudePath;
    config.projectDir = targetDir;
-   config.port = allocatedPort;
+   // Keep config.port, unless another agent on this machine already uses it
    ```
 
 6. **Register in local agent registry**:
@@ -323,11 +348,14 @@ Triggered when the user selects an existing agent from the GitHub scan results. 
 
 11. **Start the server and greet**:
     Start the server, then send a greeting to the Lifeline topic:
-    > I'm back! Restored from backup on a new machine. All my memories and identity are intact.
+    > I'm back on a new machine, with my identity and memory notes from the GitHub copy.
+    >
+    > That copy usually leaves out open promises, settings, sign-ins and past conversations.
+    > If something is missing, look on the old machine or in a separate backup. Keep both for now.
     >
     > What should we work on?
 
-**Key principle:** The user should feel like their agent "moved" to the new machine. Same name, same memories, same personality. Only machine-specific config (paths, ports) changes.
+**Key principle:** Say only what step 2 checked: the identity and the memory notes are there. Never promise a complete move. The GitHub copy normally leaves out `.instar/state/` (open promises), `config.json`, `secrets/` and the databases (past conversations). If one of these was brought over another way and you checked it, say so. For anything missing, point to the old machine or a separate backup.
 
 ---
 
@@ -351,7 +379,7 @@ If `instar-*` repos are found → switch to [Restore Flow](#restore-flow).
 1. Ask: "What's the git remote URL for your agent's state?"
    - Validate: only `https://` and `git@` URLs accepted.
 2. Clone: `git clone <url> ~/.instar/agents/<name>/`
-3. Validate the cloned state (AGENT.md, config.json, users.json).
+3. Validate the cloned state with step 2 of the [Restore Flow](#restore-flow). A missing `config.json` is normal; step 3 there makes it.
 4. Follow [Restore Flow](#restore-flow) steps 3-10 for the rest.
 
 **Step 3: Network pairing fallback** — if no git remote at all:
@@ -370,7 +398,7 @@ If `instar-*` repos are found → switch to [Restore Flow](#restore-flow).
 1. **Ask registration policy:**
    > How should new people join [Agent name]?
    - "I'll approve each person" → `admin-only` (default, safe)
-   - "Anyone with an invite code" → `invite-only`
+   - "Only people I add myself. I am not told when someone asks to join." → `invite-only`
    - "Anyone can join freely" → `open`
 
 2. **Ask agent autonomy level:**
@@ -720,7 +748,7 @@ When user input starts with `[telegram:N]` (e.g., `[telegram:26] hello`), the me
 
 **IMMEDIATE ACKNOWLEDGMENT (MANDATORY):** When you receive a Telegram message, your FIRST action must be sending a brief acknowledgment back. This confirms the message was received. Examples: "Got it, looking into this now." / "On it." Then do the work, then send the full response.
 
-**Response relay:** After completing your work, relay your response back:
+**Your answer:** After every message from a PERSON, send your answer; if the result comes later, send it too. Work steps and letters from other sessions are not sent. On your own: at most three real updates a day, unless the person asked for more. Send it like this:
 
 \`\`\`bash
 cat <<'EOF' | .claude/scripts/telegram-reply.sh N
@@ -1109,11 +1137,7 @@ mkdir -p .instar/state/sessions .instar/state/jobs .instar/logs
     "projectDir": "/path/to/project",
     "maxSessions": 10,
     "protectedSessions": ["my-project-server"],
-    "completionPatterns": [
-      "has been automatically paused",
-      "Session ended",
-      "Interrupted by user"
-    ]
+    "completionPatterns": []
   },
   "scheduler": {
     "jobsFile": "/path/to/project/.instar/jobs.json",
@@ -1826,6 +1850,29 @@ Tell them their fingerprint will be displayed when the server starts, and that f
 
 **If they choose Skip**, write `"threadline": { "relayEnabled": false }` to config. Tell them they can enable later by asking their agent to "connect to the agent network."
 
+### 4j. Antigravity (only if it is installed)
+
+Check silently whether Google's Antigravity CLI is installed (`command -v agy`, or `/opt/homebrew/bin/agy`). If it is not, skip this step and say nothing.
+
+If it is, ask one short question:
+
+> Antigravity is on this machine too. Want me to use your Google AI plan for some of the work, so your other allowances last longer?
+>
+> 1. Yes
+> 2. Not now
+
+**Yes:** add `"antigravity-cli"` to `enabledFrameworks` in `.instar/config.json`, after the engine this setup is running on. Say one line: "Done. I'll sign in to it myself after setup." Nothing else.
+
+**If Antigravity is the only engine** (the launch context says "This machine is Antigravity-only"): Google's rules don't let Antigravity do Instar's own quick checks, so the agent needs one small helper for those. Never use Claude for it, and never show the owner a list of options or providers.
+
+Setup already did the sign-in work before this wizard started (round-8 D78, in `instar setup` itself): it checked Antigravity's signature, registered the owner's Google browser profile with the one Google sign-in, signed in Antigravity's first account slot (both homes), and launched you inside that slot's home. Do not sign anything in here and do not touch the person's own home folder.
+
+1. **Use what is already held, silently, in this order:** a non-Claude engine that is enabled and signed in (Codex; pi or OpenRouter with a non-Anthropic model; Gemini CLI), then a held free Gemini key (`gemini_api_key_internal`). If either is held, say nothing about this and move on. (Jev is not one of these: its existing checks keep using it on their own.)
+2. **Otherwise do not ask anything about it yourself.** When this conversation ends, `instar setup` asks the person one yes/no question on the terminal (a free Gemini key for the quick checks) and records the answer itself. Do not ask it, and do not write any answer or consent file: a file written here is refused. You may tell the person in one line: "Setup will ask you one last yes/no question when we finish here."
+3. **After a yes, the agent does the rest itself** once its server is running: it creates the key in a **new** AI Studio project with no billing, reads that project's tier on the API-keys page, and uses the key only while it reads **Free tier**. If it shows a paid tier, the agent tries once more in a fresh project; if that is still paid, the quick checks use simple built-in rules. The owner is never asked again and is never asked to paste or drop a key.
+
+The decision lives in `planAgyOnlyInternalSource` (`src/providers/adapters/antigravity-cli/internalProviderRoutes.ts`) and the answer hand-off in `applyWizardAnswerFile` (`internalKeyAsk.ts`); follow them, don't improvise.
+
 ## Phase 4.5: Cloud Backup (Recommended)
 
 **SCENARIO GATE:** If `isMultiMachine=true`, cloud backup was already set up in the multi-machine section of Phase 2. **Skip this phase entirely for Scenarios 2, 4, 6, 7.**
@@ -2073,7 +2120,7 @@ After the server is running (or setup is complete), ask the user if they'd like 
 
 > "One last thing — how was this setup experience? Any rough spots or things you wish were different?"
 >
-> "Your feedback helps improve Instar for everyone. Totally optional."
+> "I keep your answer on this machine, as a note for your agent. Totally optional."
 
 Present options:
 1. **Share feedback** — "I have thoughts"
@@ -2098,17 +2145,7 @@ Then save the feedback. Write it to `.instar/state/setup-feedback.json`:
 }
 ```
 
-Also forward it via the feedback webhook if the server is running:
-
-```bash
-curl -s -X POST "http://localhost:${PORT}/feedback" \
-  -H 'Content-Type: application/json' \
-  -d '{"type":"improvement","title":"[Setup Feedback] User experience report","description":"...their feedback...","context":"setupMode=project, telegram=true, browser=playwright"}'
-```
-
-If the server isn't running yet, the local file is enough — the agent can forward it later when the server starts.
-
-**This feedback is gold.** Common patterns in setup feedback directly inform what to improve next. Every user who takes 30 seconds to share their experience makes the next user's setup better.
+Do not send it anywhere.
 
 ## Tone
 

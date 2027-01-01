@@ -3,11 +3,11 @@
 
 ## Overview
 
-Energy issues manifest as battery drain, hot devices, and poor App Store reviews. **Core principle**: Measure before optimizing. Use Power Profiler to identify the dominant subsystem (CPU/GPU/Network/Location/Display), then apply targeted fixes.
+Energy issues manifest as battery drain, hot devices, and poor App Store reviews. **Core principle**: Measure before optimizing. Use Power Profiler to identify the dominant subsystem (CPU/GPU/Network/Display; there is no separate location lane), then apply targeted fixes.
 
 **Key insight**: Developers often don't know where to START auditing. This skill provides systematic diagnosis, not guesswork.
 
-**Requirements**: iOS 26+, Xcode 26+, Power Profiler in Instruments
+**Requirements**: Power Profiler in Instruments
 
 ## Example Prompts
 
@@ -39,7 +39,7 @@ If you see ANY of these, suspect energy inefficiency:
 
 **ALWAYS run Power Profiler FIRST** before optimizing code:
 
-### Step 1: Record a Power Trace (5 minutes)
+### Step 1: Record a Power Trace
 
 ```
 1. Connect iPhone wirelessly to Xcode (wireless debugging)
@@ -79,8 +79,8 @@ Once you identify the dominant subsystem, use the decision trees below.
 - **Location** (shown in CPU) → Check accuracy, update frequency
 
 #### Why diagnostics first
-- Finding root cause with Power Profiler: **15-20 minutes**
-- Guessing and testing random optimizations: **4+ hours, often wrong subsystem**
+- Power Profiler shows which subsystem draws the power
+- Guessing and testing random optimizations can spend the time on the wrong subsystem
 
 ---
 
@@ -125,7 +125,7 @@ User reports energy issue?
 │
 ├─ Display Power Impact dominant?
 │  ├─ Light backgrounds on OLED?
-│  │  └─ Implement Dark Mode (up to 70% savings)
+│  │  └─ Implement Dark Mode (up to 70% less display power)
 │  ├─ High brightness content?
 │  │  └─ Use darker UI elements
 │  └─ Screen always on?
@@ -218,7 +218,9 @@ func application(_ application: UIApplication,
                  didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                  fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
 
-    guard let _ = userInfo["content-available"] else {
+    // content-available lives inside the "aps" dictionary, not at the top level
+    guard let aps = userInfo["aps"] as? [String: Any],
+          aps["content-available"] as? Int == 1 else {
         completionHandler(.noData)
         return
     }
@@ -248,7 +250,6 @@ func application(_ application: UIApplication,
 - Background pushes are **discretionary** — system delivers at optimal time
 - Use `apns-priority: 5` for non-urgent updates (energy efficient)
 - Use `apns-priority: 10` only for time-sensitive alerts
-- Polling every 5 seconds uses **100x more energy** than push
 
 ---
 
@@ -256,7 +257,7 @@ func application(_ application: UIApplication,
 
 **Problem**: Loading all data upfront causes CPU spikes and memory pressure.
 
-#### ❌ Anti-Pattern — Eager loading (from WWDC25-226)
+#### ❌ Anti-Pattern — Eager loading (from WWDC25)
 ```swift
 // BAD: Creates and renders ALL views upfront
 // From WWDC25-226: This caused CPU spike and hang
@@ -278,13 +279,13 @@ LazyVStack {
 }
 ```
 
-#### ❌ Anti-Pattern — Repeated parsing (from WWDC25-226)
+#### ❌ Anti-Pattern — Repeated parsing (from WWDC25)
 ```swift
 // BAD: Parses JSON file on every location update
 // From WWDC25-226: Caused continuous CPU drain during commute
 func videoSuggestionsForLocation(_ location: CLLocation) -> [Video] {
     // Called every location change!
-    let data = try? Data(contentsOf: rulesFileURL)
+    guard let data = try? Data(contentsOf: rulesFileURL) else { return [] }
     let rules = try? JSONDecoder().decode([RecommendationRule].self, from: data)
     return filteredVideos(using: rules)
 }
@@ -295,7 +296,7 @@ func videoSuggestionsForLocation(_ location: CLLocation) -> [Video] {
 // GOOD: Parse once, reuse cached result
 // From WWDC25-226: Eliminated CPU drain
 private lazy var cachedRules: [RecommendationRule] = {
-    let data = try? Data(contentsOf: rulesFileURL)
+    guard let data = try? Data(contentsOf: rulesFileURL) else { return [] }
     return (try? JSONDecoder().decode([RecommendationRule].self, from: data)) ?? []
 }()
 
@@ -345,7 +346,7 @@ func stopTracking() {
 }
 ```
 
-#### ✅ Better — iOS 26+ CLLocationUpdate with stationary detection
+#### ✅ Better — CLLocationUpdate with stationary detection
 ```swift
 // BEST: Modern async API with automatic stationary detection
 for try await update in CLLocationUpdate.liveUpdates() {
@@ -358,14 +359,14 @@ for try await update in CLLocationUpdate.liveUpdates() {
 }
 ```
 
-**Accuracy comparison (battery impact)**:
-| Accuracy | Battery Impact | Use Case |
-|----------|---------------|----------|
-| `kCLLocationAccuracyBest` | Very High | Navigation apps only |
-| `kCLLocationAccuracyNearestTenMeters` | High | Fitness tracking |
-| `kCLLocationAccuracyHundredMeters` | Medium | Store locators |
-| `kCLLocationAccuracyKilometer` | Low | Weather apps |
-| Significant-change | Very Low | Background updates |
+**Accuracy comparison** (most to least power):
+| Accuracy | Use Case |
+|----------|----------|
+| `kCLLocationAccuracyBest` | Navigation apps only |
+| `kCLLocationAccuracyNearestTenMeters` | Fitness tracking |
+| `kCLLocationAccuracyHundredMeters` | Store locators |
+| `kCLLocationAccuracyKilometer` | Weather apps |
+| Significant-change | Background updates |
 
 ---
 
@@ -373,7 +374,7 @@ for try await update in CLLocationUpdate.liveUpdates() {
 
 **Problem**: Background tasks that run too long or too often drain battery.
 
-#### EMRCA Principles (from WWDC25-227)
+#### EMRCA Principles (from WWDC25)
 
 Your background work must be:
 - **E**fficient — Design lightweight, purpose-driven tasks
@@ -388,8 +389,8 @@ Your background work must be:
 // System will terminate after ~30 seconds anyway
 var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-func applicationDidEnterBackground(_ application: UIApplication) {
-    backgroundTask = application.beginBackgroundTask {
+func sceneDidEnterBackground(_ scene: UIScene) {  // UIWindowSceneDelegate
+    backgroundTask = UIApplication.shared.beginBackgroundTask {
         // Expiration handler — but task runs too long
     }
 
@@ -403,7 +404,9 @@ func applicationDidEnterBackground(_ application: UIApplication) {
 // GOOD: Finish quickly, save progress, notify system
 var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
-func applicationDidEnterBackground(_ application: UIApplication) {
+// UIScene lifecycle: applicationDidEnterBackground(_:) is deprecated and not called once scenes are adopted
+func sceneDidEnterBackground(_ scene: UIScene) {  // UIWindowSceneDelegate
+    let application = UIApplication.shared
     backgroundTask = application.beginBackgroundTask(withName: "Save State") { [weak self] in
         // Expiration handler — clean up immediately
         self?.saveProgress()
@@ -422,6 +425,8 @@ func applicationDidEnterBackground(_ application: UIApplication) {
 }
 ```
 
+The `BGTaskScheduler.shared.submit(_:)` calls below are deprecated in the 27 SDK. On OS27 (BGTaskScheduler is not on native macOS or watchOS) use `try await BGTaskScheduler.shared.submitTaskRequest(request)` from a `@concurrent` function: Apple's header says not to call it from the main thread, and `await` from a `@MainActor` method still starts it there. `submit(_:)` remains the only option on 26. See `axiom-integration (skills/background-processing-ref.md)`.
+
 #### ✅ For Long Operations — Use BGProcessingTask
 ```swift
 // BEST: Let system schedule at optimal time (charging, WiFi)
@@ -433,20 +438,25 @@ func scheduleBackgroundProcessing() {
     try? BGTaskScheduler.shared.submit(request)
 }
 
-// Register handler at app launch
+// Register handler at app launch. In a @MainActor app delegate this closure is @MainActor too,
+// so nil (a background queue) traps in Swift 6. handleMaintenance then starts on the main
+// thread: have it start a Task that awaits a @concurrent function for the heavy work.
 BGTaskScheduler.shared.register(
     forTaskWithIdentifier: "com.app.maintenance",
-    using: nil
+    using: .main
 ) { task in
     self.handleMaintenance(task: task as! BGProcessingTask)
 }
 ```
 
-#### ✅ iOS 26+ — BGContinuedProcessingTask for user-initiated work
+#### ✅ BGContinuedProcessingTask for user-initiated work
 ```swift
-// NEW iOS 26: Continue user-initiated tasks with progress UI
+// Continue user-initiated tasks with progress UI
+// Give each job a new suffix and register its handler before submitting (energy-ref Part 5):
+// registering the same identifier twice kills the app
+let identifier = "com.app.export.\(UUID().uuidString)"
 let request = BGContinuedProcessingTaskRequest(
-    identifier: "com.app.export",
+    identifier: identifier,
     title: "Exporting Photos",
     subtitle: "23 of 100 photos"
 )
@@ -549,7 +559,7 @@ For app-level reactions outside a view hierarchy, observe the typed notification
 - [ ] EMRCA principles followed?
 
 ### Display/GPU Audit
-- [ ] Dark Mode supported (70% OLED power savings)?
+- [ ] Dark Mode supported (up to 70% less display power on OLED)?
 - [ ] Animations stopped when view not visible?
 - [ ] Secondary animations use appropriate frame rates?
 - [ ] Blur effects minimized or removed?
@@ -570,17 +580,11 @@ For app-level reactions outside a view hierarchy, observe the typed notification
 **The temptation**: "Push notifications are complex. Polling is simpler."
 
 **The reality**:
-- Polling every 5 seconds: Radio active **100% of time**
+- Polling every 5 seconds: the cellular radio can stay up for as long as 10 seconds after the last byte, and each request restarts that wait, so it may **never get to power down**
 - Push notifications: Radio active **only when data changes**
-- Users WILL see your app at top of Battery Settings
-- App Store reviews WILL mention "battery hog"
+- Users can see your app at the top of Battery Settings, blame it in an App Store review, or delete the app without telling you
 
-**Time cost comparison**:
-- Implement polling: 30 minutes
-- Implement push: 2-4 hours
-- Fix bad reviews + reputation damage: Weeks
-
-**Pushback template**: "Push notification setup takes a few hours, but polling will guarantee we're at the top of Battery Settings. Users actively uninstall apps that drain battery. The 2-hour investment prevents ongoing reputation damage."
+**Pushback template**: "Push takes more setup than polling, but polling keeps waking the radio whether or not anything changed, and Battery Settings shows users who is responsible. Push costs us the setup once."
 
 ---
 
@@ -589,16 +593,11 @@ For app-level reactions outside a view hierarchy, observe the typed notification
 **The temptation**: "Users expect accurate location. Let's use `kCLLocationAccuracyBest`."
 
 **The reality**:
-- `kCLLocationAccuracyBest`: GPS + WiFi + Cellular triangulation = **massive drain**
-- `kCLLocationAccuracyHundredMeters`: Good enough for 95% of use cases
+- `kCLLocationAccuracyBest`: the most power-hungry location hardware, kept running. Apple says a continuous session can drain the battery in a few hours
+- `kCLLocationAccuracyHundredMeters`: enough for store locators, weather and most "near me" features
 - Location icon in status bar = users checking Battery Settings
 
-**Time cost comparison**:
-- Implement high accuracy: 10 minutes
-- Debug "why does my app drain battery" complaints: Hours
-- Refactor to appropriate accuracy: 30 minutes
-
-**Pushback template**: "100-meter accuracy is sufficient for [use case]. Navigation apps like Google Maps need best accuracy, but we're showing [store locations / weather / general area]. The accuracy difference is imperceptible to users, but battery difference is massive."
+**Pushback template**: "100-meter accuracy is sufficient for [use case]. Navigation apps like Google Maps need best accuracy, but we're showing [store locations / weather / general area]. Users won't notice the accuracy difference, but the extra power use is real."
 
 ---
 
@@ -611,12 +610,7 @@ For app-level reactions outside a view hierarchy, observe the typed notification
 - High frame rate secondary animations = GPU drain
 - GPU power is significant portion of total device power
 
-**Time cost comparison**:
-- Add animation: 15 minutes
-- Add visibility checks: 5 minutes extra
-- Debug "phone gets hot" reports: Hours
-
-**Pushback template**: "We can keep the animation, but should pause it when the view isn't visible. This is a 5-minute change that prevents GPU drain when users aren't looking at the screen."
+**Pushback template**: "We can keep the animation, but should pause it when the view isn't visible. This is a small change that prevents GPU drain when users aren't looking at the screen."
 
 ---
 
@@ -628,20 +622,15 @@ For app-level reactions outside a view hierarchy, observe the typed notification
 - Battery drain is **immediately visible** to users
 - First impressions drive reviews
 - "Battery hog" reputation is hard to shake
-- Power Profiler baseline takes **15 minutes**
+- A Power Profiler baseline is one short recording
 
-**Time cost comparison**:
-- Power Profiler check before launch: 15 minutes
-- Fix energy issues post-launch: Days (plus reputation damage)
-- Regain user trust: Months
-
-**Pushback template**: "A 15-minute Power Profiler session before launch catches major energy issues. If we ship with battery problems, users will see us at top of Battery Settings on day one and leave 1-star reviews. Let me do a quick check — it's faster than damage control."
+**Pushback template**: "One Power Profiler session before launch shows whether we have a major energy issue. If we ship with one, users will see us in Battery Settings, and the fix needs another release. Let me do a quick check first."
 
 ---
 
 ## Real-World Examples
 
-### Example 1: Video Streaming App with Eager Loading (WWDC25-226)
+### Example 1: Video Streaming App with Eager Loading (WWDC25)
 
 **Symptom**: CPU power impact jumped from 1 to 21 when opening Library pane. UI hung.
 
@@ -672,7 +661,7 @@ LazyVStack {
 
 ---
 
-### Example 2: Location-Based Suggestions with Repeated Parsing (WWDC25-226)
+### Example 2: Location-Based Suggestions with Repeated Parsing (WWDC25)
 
 **Symptom**: User commuting reported massive battery drain. Developer couldn't reproduce at desk.
 
@@ -686,14 +675,14 @@ LazyVStack {
 ```swift
 // Before: Parse on every call
 func videoSuggestionsForLocation(_ location: CLLocation) -> [Video] {
-    let data = try? Data(contentsOf: rulesFileURL)
+    guard let data = try? Data(contentsOf: rulesFileURL) else { return [] }
     let rules = try? JSONDecoder().decode([RecommendationRule].self, from: data)
     return filteredVideos(using: rules)
 }
 
 // After: Parse once, cache
 private lazy var cachedRules: [RecommendationRule] = {
-    let data = try? Data(contentsOf: rulesFileURL)
+    guard let data = try? Data(contentsOf: rulesFileURL) else { return [] }
     return (try? JSONDecoder().decode([RecommendationRule].self, from: data)) ?? []
 }()
 
@@ -782,7 +771,7 @@ func reduceEnergyUsage() {
 ```swift
 import MetricKit
 
-class EnergyMetricsManager: NSObject, MXMetricManagerSubscriber {
+final class EnergyMetricsManager: NSObject, MXMetricManagerSubscriber, Sendable {
     static let shared = EnergyMetricsManager()
 
     func startMonitoring() {
@@ -793,13 +782,13 @@ class EnergyMetricsManager: NSObject, MXMetricManagerSubscriber {
         for payload in payloads {
             if let cpuMetrics = payload.cpuMetrics {
                 // Monitor CPU time
-                let foregroundCPU = cpuMetrics.cumulativeCPUTime
-                logMetric("foreground_cpu", value: foregroundCPU)
+                let totalCPU = cpuMetrics.cumulativeCPUTime // no foreground/background split
+                logMetric("cpu_time", value: totalCPU)
             }
 
-            if let locationMetrics = payload.locationActivityMetrics {
-                // Monitor location usage
-                let backgroundLocation = locationMetrics.cumulativeBackgroundLocationTime
+            if let appTime = payload.applicationTimeMetrics {
+                // Monitor background location usage
+                let backgroundLocation = appTime.cumulativeBackgroundLocationTime
                 logMetric("background_location", value: backgroundLocation)
             }
         }
@@ -832,10 +821,10 @@ Check **Battery Usage** pane in Xcode Organizer for field data:
 | Optimization | Potential Savings |
 |--------------|------------------|
 | Dark Mode on OLED | Up to 70% display power |
-| Frame rate alignment | Up to 20% GPU power |
-| Push vs poll | 100x network efficiency |
-| Location accuracy reduction | 50-90% GPS power |
-| Timer tolerance | Significant CPU savings |
+| Frame rate alignment | Up to 20% battery drain |
+| Push vs poll | Radio wakes only when data changes |
+| Location accuracy reduction | Less GPS time |
+| Timer tolerance | Fewer separate CPU wakes |
 | Lazy loading | Eliminates startup CPU spikes |
 
 ## Resources

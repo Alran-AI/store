@@ -43,7 +43,7 @@ The retained log is the primary compiler source; test results and validated Swif
 1. Discover available test schemes and targets
 2. Run tests with proper result bundle configuration
 3. Parse test results for failures
-4. Export failure attachments (screenshots, videos)
+4. Export failed tests' attachments (UI hierarchy, query descriptions, recordings)
 5. Provide actionable analysis
 
 ## Mandatory First Steps
@@ -58,26 +58,25 @@ ls -la | grep -E "\.xcodeproj|\.xcworkspace"
 pgrep -lx xcodebuild; echo "pgrep exit=$?"
 SCHEMES=$(mktemp "${TMPDIR:-/tmp}/axiom-schemes.XXXXXX")
 xcodebuild -list -json > "$SCHEMES"
-jq '{schemes: .project.schemes, targets: .project.targets}' "$SCHEMES"
+jq '{schemes: (.workspace.schemes // .project.schemes), targets: .project.targets}' "$SCHEMES"
 
-# 3. Check for booted simulator
-BOOTED_UDID=$(xcrun simctl list devices -j | jq -r '.devices | to_entries[] | .value[] | select(.state == "Booted") | .udid' | head -1)
-if [ -z "$BOOTED_UDID" ]; then
-  echo "No simulator booted. Boot one first:"
-  xcrun simctl list devices -j | jq '.devices | to_entries[] | .value[] | select(.isAvailable == true) | {name, udid}' | head -20
-else
-  echo "Using booted simulator: $BOOTED_UDID"
-fi
+# 3. List booted iOS simulators (another session's may be among them)
+xcrun simctl list devices -j | jq -r '.devices | to_entries[] | select(.key | contains("SimRuntime.iOS-")) | .value[] | select(.state == "Booted") | "\(.name)  \(.udid)"'
 ```
+
+If step 1 lists a `.xcworkspace` (a CocoaPods folder has both), pass `-workspace <Name>.xcworkspace` to `xcodebuild -list -json` and to every `xcodebuild test` below: with a project in the same folder, xcodebuild uses the project unless given `-workspace`.
+
+`<SCHEME>` below is a scheme name exactly as step 2 lists it, and `<TARGET>` a test target's name. UI tests often run under the app's scheme rather than one of their own, so if the user names a target that isn't a listed scheme, use the scheme that tests it with `-only-testing:"<TARGET>"`. For a workspace, step 2 lists no targets: get them from `xcodebuild -list -json -project <Name>.xcodeproj`.
+
+Test on the simulator the user named. Otherwise use the booted one only if it is the only booted iOS simulator, and say which; with none or several, list the available ones (`xcrun simctl list devices available`) and ask. Later steps call its UUID `BOOTED_UDID`.
 
 ## Running Tests
 
 ### Basic Test Execution
 
 ```bash
-# Get the booted simulator UDID
-BOOTED_UDID=$(xcrun simctl list devices -j | jq -r '.devices | to_entries[] | .value[] | select(.state == "Booted") | .udid' | head -1)
-echo "BOOTED_UDID=$BOOTED_UDID"   # reuse this value in later calls
+# The simulator chosen in step 3; reuse this value in later calls
+BOOTED_UDID='REPLACE_WITH_CHOSEN_SIMULATOR_UUID'
 
 # Fresh run directory for EVERY test run: xcodebuild refuses an existing result bundle,
 # and concurrent runs must not share files. Shell variables do not persist between
@@ -85,10 +84,11 @@ echo "BOOTED_UDID=$BOOTED_UDID"   # reuse this value in later calls
 RUN_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-tests.XXXXXX")
 RESULT_PATH="$RUN_DIR/result.xcresult"
 
-# Run tests with result bundle
+# Run the UI-test target with a result bundle (without -only-testing, every test in the scheme runs)
 "$AXBUILD" xcodebuild test \
-  -scheme "<SCHEME_NAME>UITests" \
+  -scheme "<SCHEME>" \
   -destination "platform=iOS Simulator,id=$BOOTED_UDID" \
+  -only-testing:"<TARGET>" \
   -resultBundlePath "$RESULT_PATH" \
   -enableCodeCoverage YES \
   > "$RUN_DIR/report.json" 2> "$RUN_DIR/axbuild.stderr"
@@ -107,21 +107,21 @@ RUN_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-tests.XXXXXX")
 
 # Run a single test class
 "$AXBUILD" xcodebuild test \
-  -scheme "<SCHEME_NAME>UITests" \
+  -scheme "<SCHEME>" \
   -destination "platform=iOS Simulator,id=$BOOTED_UDID" \
   -resultBundlePath "$RUN_DIR/class.xcresult" \
   -only-testing:"<TARGET>/LoginTests"
 
 # Run a single test method
 "$AXBUILD" xcodebuild test \
-  -scheme "<SCHEME_NAME>UITests" \
+  -scheme "<SCHEME>" \
   -destination "platform=iOS Simulator,id=$BOOTED_UDID" \
   -resultBundlePath "$RUN_DIR/method.xcresult" \
   -only-testing:"<TARGET>/LoginTests/testLoginWithValidCredentials"
 
 # Skip specific tests
 "$AXBUILD" xcodebuild test \
-  -scheme "<SCHEME_NAME>UITests" \
+  -scheme "<SCHEME>" \
   -destination "platform=iOS Simulator,id=$BOOTED_UDID" \
   -resultBundlePath "$RUN_DIR/skip.xcresult" \
   -skip-testing:"<TARGET>/SlowTests"
@@ -136,15 +136,10 @@ RUN_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-tests.XXXXXX")
 xcrun xcresulttool get test-results summary --path "$RESULT_PATH"
 ```
 
-Output format:
+It prints JSON (`--schema` shows the format). The fields to read:
 ```
-Test Results Summary:
-  Start Time: 2026-01-11 10:30:00
-  End Time: 2026-01-11 10:35:00
-  Tests: 42
-  Passed: 39
-  Failed: 3
-  Skipped: 0
+result, totalTestCount, passedTests, failedTests, skippedTests, expectedFailures,
+startTime, finishTime (UNIX seconds), testFailures[] (testName, targetName, failureText, testIdentifierString)
 ```
 
 ### Get All Test Details
@@ -158,7 +153,7 @@ xcrun xcresulttool get test-results tests --path "$RESULT_PATH"
 
 ```bash
 # First, get test IDs from the tests list
-xcrun xcresulttool get test-results tests --path "$RESULT_PATH" | grep -E "testId|name"
+xcrun xcresulttool get test-results tests --path "$RESULT_PATH" | jq -r '.. | objects | select(.nodeType? == "Test Case") | "\(.nodeIdentifier)  \(.result)"'
 
 # Then get details for a specific test
 xcrun xcresulttool get test-results test-details \
@@ -169,28 +164,35 @@ xcrun xcresulttool get test-results test-details \
 ### Export Failure Attachments
 
 ```bash
-# Create output directory
-ATTACHMENTS_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-test-failures.XXXXXX")
+# Each failed test's nodeIdentifier (e.g. MyAppUITests/testMissingElement())
+xcrun xcresulttool get test-results tests --path "$RESULT_PATH" | jq -r '.. | objects | select(.nodeType? == "Test Case" and .result? == "Failed") | .nodeIdentifier'
 
-# Export only failure attachments (screenshots, videos)
+# Export one failed test's attachments by its nodeIdentifier, into a new directory per test: a second
+# export into the same directory left the first test's manifest.json in place (measured). Not
+# --only-failures: on Xcode 27.3 it exported nothing for a failed UI test, because none of the
+# test's attachments was marked as the failure's (measured).
+ATTACHMENTS_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-test-failures.XXXXXX")
+echo "ATTACHMENTS_DIR=$ATTACHMENTS_DIR"
 xcrun xcresulttool export attachments \
   --path "$RESULT_PATH" \
   --output-path "$ATTACHMENTS_DIR" \
-  --only-failures
+  --test-id "<nodeIdentifier>"
 
-# Read the manifest to understand what was exported
-cat "$ATTACHMENTS_DIR/manifest.json" | jq '.attachments[] | {name, testName, uniformTypeIdentifier}'
-
-echo "Failure attachments exported to: $ATTACHMENTS_DIR"
+# List the exported files: test, attachment name, file
+jq -r '.[] | .testIdentifier as $t | .attachments[] | "\($t)  \(.suggestedHumanReadableName)  ->  \(.exportedFileName)"' "$ATTACHMENTS_DIR/manifest.json"
 ```
+
+With the default capture format, a failed UI test on Xcode 27.3 exported no screenshot (measured; a test plan can prefer screenshots to video). It exported a screen recording (`.mp4`, which you can't read), the app's UI hierarchy if the app was still running (`App UI hierarchy for …`, a `.txt` listing every element with its type, identifier, label and frame), and, for a query that found nothing, a `Debug description for …` `.txt` with the query chain. Read those two text files and any exported `.png` or `.jpeg` (convert a `.heic` first: `sips -s format jpeg <file>.heic --out <file>.jpeg`).
 
 ### Export All Attachments
 
 ```bash
-# Export all attachments (not just failures)
+# Export all attachments (not just failures), into a new directory
+ALL_ATTACHMENTS_DIR=$(mktemp -d "${TMPDIR:-/tmp}/axiom-test-attachments.XXXXXX")
+echo "ALL_ATTACHMENTS_DIR=$ALL_ATTACHMENTS_DIR"
 xcrun xcresulttool export attachments \
   --path "$RESULT_PATH" \
-  --output-path "$ATTACHMENTS_DIR"
+  --output-path "$ALL_ATTACHMENTS_DIR"
 ```
 
 ### Export Code Coverage
@@ -212,11 +214,13 @@ echo "Coverage data exported to: $COVERAGE_DIR"
 xcrun xcresulttool get log --path "$RESULT_PATH" --type console
 ```
 
+For UI tests this printed `No console log available` on Xcode 27.3 (measured): the app runs in its own process, so its output, including a Swift trap's `Fatal error:` line, is only in the simulator's log: `xcrun simctl spawn <UDID> log show --start "<YYYY-MM-DD HH:MM:SS before the run>" --predicate 'process == "<App>"' --style compact`, where `<UDID>` is the `BOOTED_UDID` chosen in step 3 and `<App>` is the app's `CFBundleExecutable` (`xcrun simctl appinfo <UDID> <bundle-id>`).
+
 ## Common Failure Patterns
 
 ### Element Not Found
 
-**Symptom**: `Failed to find element: Button with identifier 'loginButton'`
+**Symptom**: `No matches found for …` when the test acts on the element, or `XCTAssertTrue failed` on a `waitForExistence(timeout:)` check; the `Debug description for …` attachment shows the query, such as `Elements matching predicate '"loginButton" IN identifiers'`
 
 **Diagnosis**:
 1. Missing accessibilityIdentifier
@@ -227,7 +231,7 @@ xcrun xcresulttool get log --path "$RESULT_PATH" --type console
 
 ### Timeout Waiting for Element
 
-**Symptom**: `Timed out waiting for element to exist`
+**Symptom**: `XCTAssertTrue failed` on a `waitForExistence(timeout:)` check (it returns false rather than failing), or `Asynchronous wait failed: Exceeded timeout of … seconds` from an expectation wait
 
 **Diagnosis**:
 1. App is slow (network, animation)
@@ -238,7 +242,7 @@ xcrun xcresulttool get log --path "$RESULT_PATH" --type console
 
 ### State Mismatch
 
-**Symptom**: `Expected true, got false` or `Element exists but not hittable`
+**Symptom**: `XCTAssertEqual failed: ("…") is not equal to ("…")`, `Expectation failed:` (Swift Testing), or `Not hittable: …`
 
 **Diagnosis**:
 1. Race condition (UI updated between check and action)
@@ -271,7 +275,7 @@ Provide structured test results:
 #### 1. [TestClass/testMethod]
 - **File**: [file:line]
 - **Error**: [error message]
-- **Screenshot**: [path to failure screenshot]
+- **Attachments**: [paths to the UI hierarchy, debug description, or screenshots]
 - **Analysis**: [what likely went wrong]
 - **Suggested Fix**: [actionable fix]
 
@@ -279,6 +283,7 @@ Provide structured test results:
 ...
 
 ### Attachments Exported
+- UI hierarchies and debug descriptions: [count]
 - Screenshots: [count]
 - Videos: [count]
 - Location: [directory path]
@@ -294,7 +299,7 @@ Provide structured test results:
 User wants to run tests
 ↓
 ├─ No scheme specified → Discover schemes with xcodebuild -list -json
-├─ No simulator booted → List available simulators, suggest boot command
+├─ No iOS simulator booted, or several → List available simulators and ask which to use
 ├─ Scheme found + simulator ready → Run xcodebuild test
 ↓
 Tests complete
@@ -305,15 +310,15 @@ Tests complete
 │   ├─ Analyze each failure
 │   ├─ Categorize by pattern (element not found, timeout, state)
 │   └─ Provide specific fix suggestions
-└─ Build failed before tests → Delegate to build-fixer agent
+└─ Build failed before tests → Stop and report the build failure; recommend the build-fixer agent
 ```
 
 ## Guidelines
 
-1. **ALWAYS use JSON output** for xcodebuild -list and simctl commands
-2. **ALWAYS create timestamped result bundles** to preserve history
-3. **Export attachments on failure** - screenshots are invaluable for diagnosis
-4. **Read failure screenshots** - you're multimodal, analyze them
+1. **ALWAYS use JSON output** when parsing xcodebuild -list and simctl output
+2. **ALWAYS write each run to a new result bundle** in a fresh `mktemp -d` directory, to preserve history
+3. **Export attachments on failure** - the UI hierarchy and query descriptions are invaluable for diagnosis
+4. **Read the UI hierarchy** - and any exported image; you're multimodal
 5. **Provide actionable fixes** - don't just report failures
 6. **Suggest rerun commands** - make it easy to verify fixes
 
@@ -325,7 +330,7 @@ Tests complete
 
 ## Integration with Other Agents
 
-- **build-fixer**: If tests fail to build, delegate to build-fixer
+- **build-fixer**: If tests fail to build, stop and recommend build-fixer
 - **simulator-tester**: For visual verification and manual testing scenarios
 - **test-debugger**: For closed-loop debugging of persistent failures
 
@@ -333,17 +338,17 @@ Tests complete
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `xcodebuild: error: Could not find scheme` | Wrong scheme name | Run `xcodebuild -list -json` |
-| `Unable to boot simulator` | Simulator stuck | Shutdown all, try again |
-| `Test target not found` | Missing test target | Check scheme has test action |
-| `Code signing error` | Provisioning issue | Use automatic signing |
-| `xcresulttool: error: Invalid result bundle` | Corrupt or incomplete | Rerun tests |
+| `does not contain a scheme named` | Wrong scheme name | Run `xcodebuild -list -json` |
+| `Unable to boot the Simulator` or `Unable to boot device …` | Simulator stuck | Shut down that simulator (`xcrun simctl shutdown <UDID>`), never `all`, and try again |
+| `There are no test bundles available to test.`, `Scheme … is not currently configured for the … action.` or `Scheme "…" is not configured for …` | Missing test target | Check scheme has test action |
+| `Signing for "…" requires a development team.` | No development team selected | Select a development team (`DEVELOPMENT_TEAM`) |
+| `… the result bundle might be corrupted or the provided path is not a result bundle` | Corrupt or incomplete | Rerun tests |
 
 ## Resources
 
 **WWDC**: 2019-413 (Testing in Xcode)
 
-**Docs**: /xcode/xcresulttool
+**Docs**: /xcode/running-tests-and-interpreting-results
 
 **Skills**: axiom-testing
 
@@ -362,7 +367,7 @@ assistant: [Launches test-runner agent]
 </example>
 
 <example>
-user: "Export the failure screenshots from my last test run"
+user: "Export the failure attachments from my last test run"
 assistant: [Launches test-runner agent]
 </example>
 

@@ -43,10 +43,10 @@ Grep for:
 ```
 Grep for:
   - `for `, `while `, `forEach` — loops (potential hot paths)
-  - `func.*(_ .*:` — functions with value-type parameters (copy candidates)
+  - `func.*[(]_ .*:` — functions with value-type parameters (copy candidates)
   - `await ` inside loops — actor hop overhead
-  - `.append(`, `.reserveCapacity` — collection growth patterns
-  - `weak var`, `[weak self]` — ARC overhead points
+  - `\.append[(]`, `.reserveCapacity` — collection growth patterns
+  - `weak var`, `\[weak self\]` — ARC overhead points
 ```
 
 ### Step 3: Identify Performance-Sensitive Code
@@ -74,46 +74,47 @@ Run all 8 existing detection patterns. For every grep match, use Read to verify 
 
 ### 1. Unnecessary Copies (HIGH)
 
-**Pattern**: Large structs passed by value without ownership annotations
-**Search**: Structs with >5 stored properties or containing Array/Dictionary — check functions that take them as parameters without `borrowing`, `consuming`, or `inout`. For custom COW types, check for missing `isKnownUniquelyReferenced` before mutation.
-**Issue**: Expensive implicit copies on every function call; COW types without uniqueness check copy on every mutation
-**Fix**: Use `borrowing` for read-only, `consuming` for ownership transfer; add `isKnownUniquelyReferenced` guard in COW mutating methods
+**Pattern**: Large struct parameters that the callee stores or mutates; COW types without a uniqueness check
+**Search**: Structs with >5 stored properties or containing Array/Dictionary — find ordinary functions and methods that take one as a parameter and then store it (`self.x = param`, appending it to a collection) or copy it into a `var` to mutate, with no `consuming` or `inout`. For custom COW types, check for missing `isKnownUniquelyReferenced` before mutation.
+**Issue**: Ordinary function parameters are already borrowed (+0), so passing a large struct costs nothing until the callee stores or mutates it. Storing it then retains every reference field, and mutating a copy whose COW buffer is still shared copies the storage. COW types without a uniqueness check copy on every mutation.
+**Fix**: `consuming` on a parameter the callee stores or mutates, so a caller passing its last use moves the value instead of copying it; `inout` when the caller wants the mutation back; add an `isKnownUniquelyReferenced` guard in COW mutating methods. Never flag a read-only parameter for lacking `borrowing`: that is the default and generates identical code. Initializer and setter parameters are already owned (`consuming`), so don't flag those either.
 **Note**: Only flag for large types. Small structs (2-3 fields, no collections) are fine by value.
 
-### 2. Excessive ARC Traffic (CRITICAL)
+### 2. Excessive ARC Traffic (MEDIUM, HIGH in a hot path)
 
 **Pattern**: Unnecessary weak references, gratuitous self captures
-**Search**: `weak var` where child lifetime < parent lifetime (unowned would work); `[weak self]` that immediately `guard let self` with no early return; closure captures of entire `self` when only one property is needed
-**Issue**: Atomic operations for weak ~2x slower than unowned; full self captures retain unnecessarily
-**Fix**: Use `unowned` when lifetime guarantees exist; capture specific properties
+**Search**: `weak var` where child lifetime < parent lifetime (unowned would work); `\[weak self\]` that immediately `guard let self` with no early return; closure captures of entire `self` when only one property is needed
+**Issue**: `weak` goes through a side table on every read; `unowned` avoids the side table but still does atomic reference counting; full self captures retain unnecessarily
+**Fix**: Capture specific properties; use `unowned` only when the lifetime is guaranteed, because reading it after the object is gone crashes
 
 ### 3. Unspecialized Generics (HIGH)
 
 **Pattern**: Existential types where concrete or opaque types would work
-**Search**: `any ` in function signatures, property types, and collections (`[any Protocol]`); generic functions in hot paths without `@_specialize` hints for common concrete types
-**Issue**: Witness table overhead, heap allocation for existential containers, ~10x slower than specialized
-**Fix**: Use `some` instead of `any` where possible; use generic constraints instead of existential collections; add `@_specialize(where T == ConcreteType)` for hot-path generics called with few concrete types
+**Search**: `any ` in function signatures, property types, and collections (`\[any `); generic functions in hot paths without `@specialized` hints for common concrete types
+**Issue**: Witness table overhead, a heap allocation for any value too large for the existential container's 3-word inline buffer, and no static dispatch or inlining as in specialized code
+**Fix**: Use `some` instead of `any` where possible; use generic constraints instead of existential collections; add `@specialized(where T == ConcreteType)` for hot-path generics called with few concrete types
 
 ### 4. Collection Inefficiencies (MEDIUM)
 
 **Pattern**: Missing capacity reservation, suboptimal collection types
-**Search**: Loops with `.append(` without prior `reserveCapacity`; `Array<T>` that could be `ContiguousArray<T>` (no ObjC interop); `for element in array` where `array.lazy.filter` would short-circuit; `func hash(into` with expensive computations (string concatenation, nested hashing)
+**Search**: Loops with `\.append[(]` without prior `reserveCapacity`; `Array<T>` that could be `ContiguousArray<T>` (no ObjC interop; only when `T` is a class or `@objc` protocol type, since an `Array` of any other element type is already contiguous); `for element in array` where `array.lazy.filter` would short-circuit; `func hash[(]into` with expensive computations (string concatenation, nested hashing)
 **Issue**: Multiple reallocations, NSArray bridging, unnecessary full iteration, expensive hash functions in hot-path dictionaries
 **Fix**: Reserve capacity, use ContiguousArray for pure Swift, use lazy for short-circuit, optimize `hash(into:)` implementations
 
 ### 5. Actor Isolation Overhead (HIGH)
 
 **Pattern**: Fine-grained actor calls in loops, async without suspension
-**Search**: `await actorMethod()` inside `for`/`while` loops; `async func` that contains no `await`; actor methods accessing only immutable state (could be `nonisolated`)
-**Issue**: Each actor hop costs ~100μs; async overhead for operations that never suspend
-**Fix**: Batch actor operations, remove unnecessary async, mark immutable access as nonisolated, use `@concurrent` (Swift 6.2+) for CPU work that should run off the actor
+**Search**: `await actorMethod()` inside `for`/`while` loops; functions declared `async` (`func .*[)] async`, which also matches a synchronous function taking an `async` closure parameter, so Read to confirm the function itself is `async`; add `^\s*\)\s*async\b` for signatures wrapped across lines) that contain no `await`; actor methods accessing only immutable state (could be `nonisolated`)
+**Issue**: A loop pays for an actor hop, and often a suspension, on every iteration; async overhead for operations that never suspend
+**Fix**: Batch actor operations, remove `async` from functions that never await and do little work, mark immutable access as nonisolated, use `@concurrent` (Swift 6.2+) for CPU work that should run off the actor
+**Note**: Don't flag a `@concurrent` function for having no `await`: it must be `async`, and that is what runs it off the caller's actor. Don't remove `async` from a `nonisolated` async function that does significant CPU work either: without `NonisolatedNonsendingByDefault` it already runs off the caller's actor, and a synchronous version would run on it (the main thread, from UI code). With that setting it runs on the caller's actor, so the fix is to add `@concurrent`.
 
 ### 6. Large Value Types (MEDIUM)
 
 **Pattern**: Structs with collections or many properties passed by value
 **Search**: Structs containing `var.*: \[`, `var.*: Dictionary`, `var.*: Set` — structs with Array/Dictionary/Set as stored properties
-**Issue**: COW copy-on-write semantics mean sharing is cheap, but mutation triggers full copy
-**Fix**: Use `borrowing`/`consuming`, or switch to class for frequently-mutated large types
+**Issue**: Copy-on-write makes sharing cheap, but the first mutation of a copy whose storage is still shared copies the whole buffer; later mutations of that now-unique copy happen in place
+**Fix**: `consuming` or `inout` where a callee mutates a parameter, so the buffer stays unique; or switch to a class for frequently-mutated large types
 
 ### 7. Inlining Issues (LOW)
 
@@ -135,13 +136,13 @@ Using the Performance Hotspot Map from Phase 1 and your domain knowledge, check 
 
 | Question | What it detects | Why it matters |
 |----------|----------------|----------------|
-| Are any of the Phase 2 patterns inside tight loops or data processing pipelines? | Anti-patterns amplified by iteration | An unnecessary copy in a one-shot function costs microseconds; the same copy in a loop processing 10K items costs milliseconds |
-| Are there actor calls inside loops that could be batched into a single call? | Unbatched actor access | 100 individual actor hops at 100μs each = 10ms; one batched call = 100μs total |
-| Are there large structs mutated inside loops (triggering COW copy per iteration)? | COW thrashing | Each mutation of a shared-reference struct triggers a full copy — in a loop, this is N copies |
+| Are any of the Phase 2 patterns inside tight loops or data processing pipelines? | Anti-patterns amplified by iteration | An unnecessary copy in a one-shot function is paid once; the same copy in a loop processing 10K items is paid 10K times |
+| Are there actor calls inside loops that could be batched into a single call? | Unbatched actor access | 100 individual calls can cost 100 actor hops; one batched call costs one |
+| Are there large structs mutated inside loops (triggering COW copy per iteration)? | COW thrashing | A loop that re-shares the buffer every iteration (copy out, mutate, write back, or a copy kept elsewhere) copies it on every mutation — N full copies. A uniquely owned value copies at most once |
 | Do generic functions in hot paths get called with only 1-2 concrete types? | Missed specialization opportunity | The compiler may not specialize across module boundaries without hints |
 | Are there closures created inside loops that capture class references? | Per-iteration ARC traffic | Each closure capture increments/decrements reference counts — N iterations = 2N atomic ops |
-| Are `any` protocol types used in collections that are iterated frequently? | Existential overhead in hot path | Each element access goes through witness table — 10x slower than concrete type access |
-| Are there functions marked async that are called in synchronous contexts via Task {}? | Unnecessary async overhead | Task creation + context switch for code that could run synchronously |
+| Are `any` protocol types used in collections that are iterated frequently? | Existential overhead in hot path | Each protocol call on an element goes through the witness table, which can block inlining |
+| Are there functions marked async that never await and do little work, called in synchronous contexts via Task {}? | Unnecessary async overhead | Task creation + context switch for code that could run synchronously |
 
 For each finding, explain the context that makes it a performance problem. Require evidence from the Phase 1 map — don't flag a large struct copy in a one-shot initialization function.
 
@@ -152,12 +153,12 @@ Bump severity for these combinations:
 | Finding A | + Finding B | = Compound | Severity |
 |-----------|------------|-----------|----------|
 | Large struct copy | Inside tight loop | N copies per iteration | CRITICAL |
-| Actor hop in loop | No batching alternative | 100μs × N per loop iteration | CRITICAL |
+| Actor hop in loop | No batching alternative | An actor hop on every iteration | CRITICAL |
 | `any` protocol collection | Iterated in hot path | Witness table lookup per element per iteration | CRITICAL |
 | Weak self capture | In closure created per-loop-iteration | 2N atomic ops per loop | HIGH |
-| Missing reserveCapacity | Loop appends >100 items | ~14 reallocations for 10K items | HIGH |
-| Async function | Never awaits internally | Unnecessary Task overhead on every call | HIGH |
-| Large struct mutation | Shared reference (COW) | Full copy on each mutation | HIGH |
+| Missing reserveCapacity | In a hot path, and the final count is known before the loop (rule of thumb: over about 100 items) | ~14 reallocations for 10K items | HIGH |
+| Async function doing little work (see the Pattern 5 note) | Never awaits internally | Async calling convention and a possible executor hop on every call | HIGH |
+| Large struct mutation | Buffer re-shared before each mutation (COW) | Full copy on each mutation | HIGH |
 | Unspecialized generic | Called from only 1-2 concrete types | Missed optimization in performance-critical code | MEDIUM |
 
 Also note overlaps with other auditors:
@@ -173,7 +174,7 @@ Also note overlaps with other auditors:
 
 | Metric | Value |
 |--------|-------|
-| Value type efficiency | N large structs, M with ownership annotations (Z%) |
+| Value type efficiency | N large-struct parameters stored or mutated by the callee, M taken `consuming`/`inout` (Z%) |
 | ARC discipline | N weak references, M appropriate (Z% correct weak/unowned) |
 | Generic specialization | N `any` usages, M that could be `some` or concrete (Z% specialized) |
 | Collection efficiency | N append loops, M with reserveCapacity (Z%) |
@@ -182,10 +183,10 @@ Also note overlaps with other auditors:
 | **Health** | **OPTIMIZED / OVERHEAD / BOTTLENECKED** |
 ```
 
-Scoring:
-- **OPTIMIZED**: No CRITICAL issues, hot paths free of amplified anti-patterns, >80% appropriate ownership/ARC, no `any` in hot paths
-- **OVERHEAD**: No CRITICAL issues in hot paths, but some unnecessary copies, missing reserveCapacity, or gratuitous ARC traffic
+Scoring (use the first grade that applies):
 - **BOTTLENECKED**: Any CRITICAL issues in hot paths, or actor hops in tight loops, or large struct copies in iteration
+- **OVERHEAD**: Any other HIGH or MEDIUM issue in a hot path, such as unnecessary copies, missing reserveCapacity, or gratuitous ARC traffic
+- **OPTIMIZED**: None of the above. Findings only in cold paths don't lower the grade
 
 ## Output Format
 
@@ -214,7 +215,7 @@ Scoring:
 **Phase**: [2: Detection | 3: Context | 4: Compound]
 **Context**: [hot path / one-shot / loop body — from Phase 1 map]
 **Issue**: What's wrong or suboptimal
-**Impact**: Estimated cost (e.g., "~100μs × N iterations")
+**Impact**: What is paid and how often (e.g., "N actor hops per call"); give a time only if it was measured in Instruments
 **Fix**: Code example showing the fix
 **Cross-Auditor Notes**: [if overlapping with another auditor]
 
@@ -241,7 +242,8 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details
 - `weak var delegate` that is genuinely optional (delegate may be deallocated first)
 - `any Protocol` in cold paths (configuration, setup, one-shot initialization)
 - Arrays that grow to <100 items without reserveCapacity
-- `async func` that wraps a single `await` call (legitimate async wrapper)
+- An `async` function that wraps a single `await` call (legitimate async wrapper)
+- A `@concurrent` or CPU-heavy `nonisolated` async function with no `await` (see the Pattern 5 note)
 - ContiguousArray not used when ObjC bridging is needed
 - @inlinable absent on internal (non-public) functions
 - Large structs that are created once and never copied (stored in @State, let binding)

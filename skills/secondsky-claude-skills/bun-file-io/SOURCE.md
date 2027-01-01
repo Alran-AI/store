@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `plugins/bun/skills/bun-file-io` from https://github.com/secondsky/claude-skills
-at commit 88378361314f558fb719aec0af9fd898ab36f0b2 (2026-09-26), under the MIT licence.
+at commit 2f4f79f84d87bb52fa492874e2584be67ad04196 (2026-12-18), under the MIT licence.
 
 Copyright (c) 2025 Claude Skills Maintainers
 

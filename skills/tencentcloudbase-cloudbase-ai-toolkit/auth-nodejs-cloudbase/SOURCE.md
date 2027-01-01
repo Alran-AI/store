@@ -1,7 +1,7 @@
 # Source
 
-Unmodified copy of `config/.claude/skills/auth-nodejs-cloudbase` from https://github.com/TencentCloudBase/CloudBase-AI-Toolkit
-at commit a2ced360d4c61b6249223a747348f6c9a71f00a2 (2026-11-19), under the MIT licence.
+Unmodified copy of `config/source/skills/auth-nodejs-cloudbase` from https://github.com/TencentCloudBase/CloudBase-AI-Toolkit
+at commit 1cd58dfdf66ec45c75eb40fa7988566cecdc9b0a (2027-01-01), under the MIT licence.
 
 Copyright (c) 2025 Tencent CloudBase
 

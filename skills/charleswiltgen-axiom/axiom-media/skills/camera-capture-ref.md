@@ -8,32 +8,31 @@
 import AVFoundation
 
 let session = AVCaptureSession()
+let photoOutput = AVCapturePhotoOutput()
 let sessionQueue = DispatchQueue(label: "camera.session")
+guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) else { return }
 
 sessionQueue.async {
     session.beginConfiguration()
     session.sessionPreset = .photo
 
-    guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
-          let input = try? AVCaptureDeviceInput(device: camera),
-          session.canAddInput(input) else { return }
-    session.addInput(input)
-
-    let photoOutput = AVCapturePhotoOutput()
+    if let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input) {
+        session.addInput(input)
+    }
     if session.canAddOutput(photoOutput) {
         session.addOutput(photoOutput)
     }
 
-    session.commitConfiguration()
+    session.commitConfiguration()  // every beginConfiguration() needs one, on every path
     session.startRunning()
 }
 
 // CAPTURE PHOTO
-var settings = AVCapturePhotoSettings()
+let settings = AVCapturePhotoSettings()
 settings.photoQualityPrioritization = .balanced
 photoOutput.capturePhoto(with: settings, delegate: self)
 
-// ROTATION (iOS 17+)
+// ROTATION
 let coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: previewLayer)
 previewLayer.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
 ```
@@ -49,9 +48,10 @@ Central coordinator for capture data flow.
 | Preset | Resolution | Use Case |
 |--------|------------|----------|
 | `.photo` | Optimal for photos | Photo capture |
-| `.high` | Highest device quality | Video recording |
-| `.medium` | VGA quality | Preview, lower storage |
-| `.low` | CIF quality | Minimal storage |
+| `.high` | High-quality video and audio (the default) | Video recording |
+| `.medium` | Varies by device; bitrates suited to sharing over Wi-Fi | Lower storage |
+| `.low` | Varies by device; bitrates suited to sharing over cellular | Minimal storage |
+| `.vga640x480` | 640×480 | Fixed VGA |
 | `.hd1280x720` | 720p | HD video |
 | `.hd1920x1080` | 1080p | Full HD video |
 | `.hd4K3840x2160` | 4K | Ultra HD video |
@@ -97,20 +97,25 @@ session.isRunning      // true/false
 session.isInterrupted  // true during phone calls, etc.
 ```
 
-### Deferred Start (iOS 26+)
+### Deferred Start
 
-Postpones output initialization until after the first preview frame, cutting launch time roughly in half (WWDC 2026-303). Not on visionOS/watchOS.
+Postpones output initialization until after the first preview frame; that cut launch time roughly in half in Apple's demo app (WWDC 2026-303). Not on visionOS/watchOS.
 
 ```swift
 session.beginConfiguration()
-session.automaticallyRunsDeferredStart = true  // default true when linked against iOS 26 SDK+
+session.automaticallyRunsDeferredStart = true  // the default
 
 let previewLayer = AVCaptureVideoPreviewLayer(session: session)
 previewLayer.isDeferredStartEnabled = false    // preview must NOT be deferred
 
 let photoOutput = AVCapturePhotoOutput()
-session.addOutput(photoOutput)
-photoOutput.isDeferredStartEnabled = true      // defer everything not needed for first frame
+session.addOutput(photoOutput)                 // photo and movie file outputs are deferred by default
+
+let videoDataOutput = AVCaptureVideoDataOutput()
+session.addOutput(videoDataOutput)             // other outputs are not: opt in if the first frame doesn't need them
+if videoDataOutput.isDeferredStartSupported {  // setting true while unsupported raises NSInvalidArgumentException
+    videoDataOutput.isDeferredStartEnabled = true
+}
 
 session.setDeferredStartDelegate(delegate, deferredStartDelegateCallbackQueue: sessionQueue)
 session.commitConfiguration()
@@ -119,11 +124,11 @@ session.startRunning()
 
 | API | Owner | Notes |
 |-----|-------|-------|
-| `isDeferredStartSupported` / `isDeferredStartEnabled` | `AVCaptureOutput`, `AVCaptureVideoPreviewLayer` | Set before `commitConfiguration()` — changing later forces a lengthy reconfiguration |
+| `isDeferredStartSupported` / `isDeferredStartEnabled` | `AVCaptureOutput`, `AVCaptureVideoPreviewLayer` | Defaults to `true` for photo and file outputs that support it (apps linked on iOS 26 or later), `false` for other outputs and the preview layer. Set before `commitConfiguration()` — changing later forces a lengthy reconfiguration |
 | `automaticallyRunsDeferredStart` | `AVCaptureSession` | `true` = system picks the moment (shortly after preview appears). Setting `false` raises `NSInvalidArgumentException` if `isManualDeferredStartSupported` is `false` |
 | `isManualDeferredStartSupported` | `AVCaptureSession` | Check before opting into manual mode |
-| `runDeferredStartWhenNeeded()` | `AVCaptureSession` | Manual mode only (raises otherwise). Call after your first frame is presented; once per configuration commit |
-| `setDeferredStartDelegate(_:deferredStartDelegateCallbackQueue:)` | `AVCaptureSession` | Delegate gets `sessionWillRunDeferredStart(_:)` (create background resources here) and `sessionDidRunDeferredStart(_:)` (all outputs ready) |
+| `runDeferredStartWhenNeeded()` | `AVCaptureSession` | Manual mode only (raises otherwise). Call after your first frame is presented, never from the main actor or main queue; once per configuration commit |
+| `setDeferredStartDelegate(_:deferredStartDelegateCallbackQueue:)` | `AVCaptureSession` | Delegate gets `sessionWillRunDeferredStart(_:)` (create background resources here; it doesn't block, so deferred start may already be running) and `sessionDidRunDeferredStart(_:)` (all outputs ready) |
 
 **Manual-mode trigger from a CAMetalLayer** — run deferred start after the first drawable is presented:
 
@@ -141,13 +146,15 @@ if !firstFramePresented {
 
 ```swift
 // After commitConfiguration(), before startRunning()
-session.hardwareCost          // target <= 1.0; > 1.0 = configuration can't run (iOS 16+)
+session.hardwareCost          // target <= 1.0; > 1.0 = configuration can't run
+// A plain AVCaptureSession reports 0 unless it has 2+ video data outputs, or a movie file
+// output plus a video data output. AVCaptureMultiCamSession always computes it.
 // Contributors: camera count, active formats (1080p vs 4K), format max frame rate
 // (cost assumes the format's max — set AVCaptureDeviceInput.videoMinFrameDurationOverride
 // to the reciprocal of the frame rate you actually use), binned formats
 
 // Multi-cam sessions also expose sustainability
-multiCamSession.systemPressureCost  // > 1.0 = unsustainable (AVCaptureMultiCamSession, iOS 13+)
+multiCamSession.systemPressureCost  // > 1.0 = unsustainable (AVCaptureMultiCamSession)
 
 // Adapt at runtime: KVO the device's pressure state
 let obs = device.observe(\.systemPressureState, options: [.initial, .new]) { device, _ in
@@ -203,9 +210,9 @@ NotificationCenter.default.addObserver(
 | `.videoDeviceNotAvailableInBackground` | 1 | App went to background |
 | `.audioDeviceInUseByAnotherClient` | 2 | Another app using audio |
 | `.videoDeviceInUseByAnotherClient` | 3 | Another app using camera |
-| `.videoDeviceNotAvailableWithMultipleForegroundApps` | 4 | Split View (iPad) |
+| `.videoDeviceNotAvailableWithMultipleForegroundApps` | 4 | Split View and other iPad multitasking, unless `isMultitaskingCameraAccessEnabled` |
 | `.videoDeviceNotAvailableDueToSystemPressure` | 5 | Thermal throttling |
-| `.sensitiveContentMitigationActivated` | 6 | Sensitive content detected by an `SCVideoStreamAnalyzer` on an input (iOS 26+); resume with the analyzer's `continueStream()` |
+| `.sensitiveContentMitigationActivated` | 6 | Sensitive content detected by an `SCVideoStreamAnalyzer` on an input; resume with the analyzer's `continueStream()` |
 
 ---
 
@@ -247,7 +254,7 @@ let cameras = discoverySession.devices
 | `.builtInTrueDepthCamera` | Front TrueDepth (Face ID) |
 | `.builtInLiDARDepthCamera` | LiDAR depth |
 
-iPhone Duo adds inner and outer ultra-wide front cameras and a virtual front camera; the individual cameras' device types ship in the iOS 27.1 SDK — see iPhone Duo Front Cameras below.
+iPhone Duo adds inner and outer ultra-wide front cameras and a virtual front camera; the individual cameras' device types are iOS 27.1 — see iPhone Duo Front Cameras below.
 
 ### Device Configuration
 
@@ -281,7 +288,7 @@ do {
 
 ### Lens Aperture and Exposure Priority Modes `OS27`
 
-iOS / Mac Catalyst / tvOS 27 — **not macOS, visionOS, or watchOS**. `AVCaptureDevice.lensAperture` (iOS 8) stays **read-only** in 27; what 27 adds is a setter *method* for devices with an adjustable diaphragm.
+iOS / Mac Catalyst / tvOS 27 — **not macOS, visionOS, or watchOS**. `AVCaptureDevice.lensAperture` stays **read-only** in 27; what 27 adds is a setter *method* for devices with an adjustable diaphragm.
 
 ```swift
 let format = device.activeFormat
@@ -399,9 +406,9 @@ case .denied, .restricted:
 }
 ```
 
-### Center Stage Front Camera (iOS 26+, iPhone 17 / iPhone Air / iPhone 17 Pro)
+### Center Stage Front Camera (iPhone 17 / iPhone Air / iPhone 17 Pro)
 
-The Center Stage front camera has a **square sensor** (any aspect ratio without rotating the phone) with a 95° field of view, exposed as the **front `.builtInUltraWideCamera`** (WWDC 2026-341). Three new iOS 26, iOS-only API families support it, alongside the existing Center Stage controls:
+The Center Stage front camera has a **square sensor** (any aspect ratio without rotating the phone) with a 95° field of view, exposed as the **front `.builtInUltraWideCamera`** (WWDC 2026-341). Three iOS-only API families support it, alongside the existing Center Stage controls:
 
 #### Dynamic Aspect Ratio
 
@@ -452,14 +459,19 @@ try camera.lockForConfiguration()
 monitor.enabledFramings = monitor.supportedFramings  // default: empty — nothing recommended
 camera.unlockForConfiguration()
 
+// Swift 6 mode needs `@preconcurrency import AVFoundation` here: AVCaptureDevice isn't Sendable
 observation = monitor.observe(\.recommendedFraming, options: [.new]) { monitor, _ in
     guard let framing = monitor.recommendedFraming else { return }
     Task {
-        try camera.lockForConfiguration()
-        defer { camera.unlockForConfiguration() }
-        // Apple recommends ratio first, then zoom, for a smooth preview transition
-        try await camera.setDynamicAspectRatio(framing.aspectRatio)
-        camera.videoZoomFactor = CGFloat(framing.zoomFactor)
+        do {
+            try camera.lockForConfiguration()
+            defer { camera.unlockForConfiguration() }
+            // Apple recommends ratio first, then zoom, for a smooth preview transition
+            try await camera.setDynamicAspectRatio(framing.aspectRatio)
+            camera.videoZoomFactor = CGFloat(framing.zoomFactor)
+        } catch {
+            print("Framing change failed: \(error)")
+        }
     }
 }
 
@@ -474,7 +486,7 @@ try monitor.startMonitoring()   // before or after session.startRunning()
 Historically front sensors are mounted landscape-left; the Center Stage front camera is mounted **portrait**. `AVCapturePhotoOutput` compensates by default — photos are physically rotated and EXIF-updated to landscape-left, so existing rotation code keeps working. Applies to HEIC/JPEG/uncompressed processed photos only — **never Bayer RAW or ProRAW**.
 
 ```swift
-photoOutput.isCameraSensorOrientationCompensationSupported  // iOS 26+, iOS-only
+photoOutput.isCameraSensorOrientationCompensationSupported  // iOS-only
 // Disabling skips the rotation pass (best performance) — verify orientation stays correct
 photoOutput.isCameraSensorOrientationCompensationEnabled = false
 ```
@@ -493,23 +505,23 @@ for format in camera.formats where format.isCenterStageSupported {
 AVCaptureDevice.centerStageControlMode = .cooperative  // or .app — set BEFORE enabling
 AVCaptureDevice.isCenterStageEnabled = true
 
-// Real-time low-latency stabilization for video calls (iOS 26+, off by default)
+// Real-time low-latency stabilization for video calls (off by default)
 connection.preferredVideoStabilizationMode = .lowLatency
 
 // Recording: .cinematicExtended / .cinematicExtendedEnhanced are face-aware on this camera
 ```
 
-Bonus (iOS 26+, iOS-only): `device.nominalFocalLengthIn35mmFilm` — nominal 35mm-equivalent focal length (`0` for virtual/external devices).
+Bonus (iOS-only): `device.nominalFocalLengthIn35mmFilm` — nominal 35mm-equivalent focal length (`0` for virtual/external devices).
 
 ### iPhone Duo Front Cameras (iOS 27.1+)
 
-From Apple's tech talk 111465. **These shipped in the iOS 27.1 SDK; the snippet below is compiled against it. Gate 27.1 calls at `@available(iOS 27.1, *)`. Below 27.1 the symbols don't exist — use the virtual front camera (existing discovery API) and don't write the rest as code. The SDK's spelling and signature win over this file. Don't call them fictional. Don't invent parameters, types, or cases this section doesn't give.**
+From Apple's tech talk 111465. **These are iOS 27.1 APIs; the snippet below compiles against the Xcode 27.3 SDK. Gate 27.1 calls at `@available(iOS 27.1, *)`; below iOS 27.1, fall back to the virtual front camera (existing discovery API). The SDK's spelling and signature win over this file. Don't call them fictional. Don't invent parameters, types, or cases this section doesn't give.**
 
 iPhone Duo has two front cameras, both square-sensor ultra-wides: one on the outer display and an under-display camera on the inner one. Direction replaces position as the question to ask — a `.front` camera can face away from the user, and a rear camera faces the user when the device is flipped open.
 
-#### The virtual front camera — works on any SDK
+#### The virtual front camera — every iOS version
 
-A discovery session for `.front` with the wide-angle or ultra-wide type returns the virtual front camera; there is no separate device type. It switches automatically — inner camera when the device is open, outer when closed — using "the most relevant front camera for your app". The talk doesn't say which it picks when the device is flipped open with the app on the outer display; don't assume either way. It offers only the cameras' shared capabilities: up to 1080p and 60 fps, no depth. (111465 0:57)
+A discovery session for `.front` with the wide-angle or ultra-wide type returns the virtual front camera; there is no separate device type. It switches automatically — inner camera when the device is open, outer when closed — using "the most relevant front camera for your app". The talk doesn't say which it picks when the device is flipped open with the app on the outer display; don't assume either way. It offers only the cameras' shared capabilities: up to 1080p and 60 fps, no depth. (111465 0:57) To see which physical camera it is using, read `activePrimaryConstituent`: KVO-observable, and nil until the session runs (or for a non-virtual device).
 
 #### The individual cameras — iOS 27.1
 
@@ -517,9 +529,9 @@ A discovery session for `.front` with the wide-angle or ultra-wide type returns 
 
 #### Direction, not position — iOS 27.1
 
-`position` can't tell two front cameras apart, and a `.front` camera can face away from the user. `AVCaptureDeviceDirectionCoordinator` (AVKit) reports which cameras face toward and away from the user relative to one view, and calls its handler when that view's display changes — as the device opens or closes, or as the app moves to the outer display while flipped open. It's main-actor; one coordinator per view, so two when you show UI on both displays. (111465 4:06) Platforms: iOS and Mac Catalyst 27.1; the Xcode 27.3 SDK adds tvOS 27.3 and visionOS 27.3 (still not macOS or watchOS).
+`position` can't tell two front cameras apart, and a `.front` camera can face away from the user. `AVCaptureDeviceDirectionCoordinator` (AVKit) reports which cameras face toward and away from the user relative to one view, and calls its handler when that view's display changes — as the device opens or closes, or as the app moves to the outer display while flipped open. It's main-actor; one coordinator per view, so two when you show UI on both displays. (111465 4:06) Platforms: iOS and Mac Catalyst 27.1, tvOS and visionOS 27.3 (not macOS or watchOS).
 
-**`cannot find … in scope` for `AVCaptureDeviceDirectionCoordinator`, `AVCaptureDeviceDescriptor` or `AVCaptureDeviceDirectionMap` means the wrong Xcode, not a removed API.** Xcode 27.2 beta 2 (`xcodebuild -version` prints `Build version 27B5028f`) lacks all three; Xcode 27.1 (`27A9275`) and 27.2 (RC `27B48`, release `27B52`) or later have them, and the snippet below compiles against 27.1 and 27.2. Don't rewrite it around `position`. For any other missing name, check the Xcode build, then for a rename, before calling it dropped.
+**`cannot find … in scope` for `AVCaptureDeviceDirectionCoordinator`, `AVCaptureDeviceDescriptor` or `AVCaptureDeviceDirectionMap` means a missing `import AVKit` (they live in AVKit, not AVFoundation), not a removed API.** The Xcode 27.3 SDK has all three, and the snippet below compiles against it. Don't rewrite it around `position`. For any other missing name, check for a rename before calling it dropped.
 
 ```swift
 // iOS 27.1: report camera direction relative to a view; hand descriptors to your camera actor
@@ -547,9 +559,9 @@ The handler receives an `AVCaptureDeviceDirectionMap`; `AVCaptureDeviceDescripto
 
 The coordinator calls its handler on the main actor — once soon after creation with the directions in effect, then on every change (`deviceDirections` returns an empty map until that first call); hold a strong reference for as long as the view stays onscreen. It reports only the built-in types you list — external, Continuity Camera, and Desk View cameras have no effect — and it leaves out the virtual front camera, because the system moves that one for you: list the two physical front cameras in its place. On a single-display iPhone it reports the same grouping in one call and never changes, so one code path runs everywhere.
 
-In your actor, resolve a descriptor with `AVCaptureDevice(uniqueID:)`, reconfigure a single video input rather than connecting both cameras in a multicam session, and handle a resolution that finds no device — the camera set can change again while the call is in flight. Mask the preview while the new camera starts and restore it once frames arrive.
+In your actor, resolve a descriptor with `AVCaptureDevice(uniqueID:)`, reconfigure a single video input rather than connecting both cameras in a multicam session, and handle a resolution that finds no device — the camera set can change again while the call is in flight. Don't switch on every map: keep the current camera while it's still in the group the user asked for. Serialize switches in that actor and act on the latest request — an earlier switch can finish after a newer direction change, so compare the latest request with the input actually installed. Mask the preview while the new camera starts and restore it once frames arrive.
 
-Mirroring follows direction, not `position`: a connection auto-mirrors any camera whose `position` is `.front`, which describes where the camera sits, not where it points. Take over only when the two disagree — a rear camera facing forward (mirror it, so people get the selfie they expect) or a front camera facing backward (present it unmirrored). Set `automaticallyAdjustsVideoMirroring = false` before assigning `isVideoMirrored`, and only when `isVideoMirroringSupported`, or AVFoundation raises an exception; leave automatic mirroring alone otherwise. Reapply after reconnecting an input — the new preview connection doesn't carry your override.
+Mirroring follows direction, not `position`: the preview connection auto-mirrors any camera whose `position` is `.front`, which describes where the camera sits, not where it points. Take over only when the two disagree — a rear camera facing forward (mirror it, so people get the selfie they expect) or a front camera facing backward (present it unmirrored). Set `automaticallyAdjustsVideoMirroring = false` before assigning `isVideoMirrored`, and only when `isVideoMirroringSupported`, or AVFoundation raises an exception; leave automatic mirroring alone otherwise. Reapply after reconnecting an input — the new preview connection doesn't carry your override.
 
 Today's APIs that still apply on Duo: `videoGravity` to fit or fill the preview on the inner display (a full-field-of-view rear-camera stream leaves room around it for controls), `setDynamicAspectRatio(_:)` for a landscape crop from the square sensor (see Dynamic Aspect Ratio above), a rotation coordinator per camera — create a new one each time you switch cameras, and on Duo the angles change as the app moves between displays — and sensor-orientation compensation: on by default for every Duo front camera, disable it once you apply the rotation coordinator's capture angle (see Sensor Orientation Compensation above).
 
@@ -557,14 +569,14 @@ Apple articles: "Choosing a Camera by the Direction it Faces", "Supporting Devic
 
 ---
 
-## AVCaptureDevice.RotationCoordinator (iOS 17+)
+## AVCaptureDevice.RotationCoordinator
 
 Automatically tracks device orientation and provides rotation angles.
 
 ### Setup
 
 ```swift
-// Create with device and preview layer
+// Create with device and preview layer; store it (and the observation below) in a property
 let coordinator = AVCaptureDevice.RotationCoordinator(
     device: captureDevice,
     previewLayer: previewLayer
@@ -581,14 +593,12 @@ let coordinator = AVCaptureDevice.RotationCoordinator(
 ### Observation
 
 ```swift
-// KVO observation for preview updates
+// KVO observation for preview updates (the coordinator delivers them on the main queue)
 let observation = coordinator.observe(
     \.videoRotationAngleForHorizonLevelPreview,
     options: [.new]
 ) { [weak previewLayer] coordinator, _ in
-    DispatchQueue.main.async {
-        previewLayer?.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
-    }
+    previewLayer?.connection?.videoRotationAngle = coordinator.videoRotationAngleForHorizonLevelPreview
 }
 
 // Set initial value
@@ -615,26 +625,32 @@ Output for capturing still photos.
 ### Configuration
 
 ```swift
-let photoOutput = AVCapturePhotoOutput()
+// Configure after adding the output to a session with a camera input, before startRunning().
+// The is…Supported flags depend on that configuration, and enabling an unsupported
+// feature raises NSInvalidArgumentException.
+session.addOutput(photoOutput)
 
-// High resolution (iOS 16+) — isHighResolutionCaptureEnabled is deprecated.
+// High resolution — isHighResolutionCaptureEnabled is deprecated.
 // Set the output's max dimensions to one of the active format's supported values.
-photoOutput.maxPhotoDimensions = camera.activeFormat.supportedMaxPhotoDimensions.last!
+if let largest = camera.activeFormat.supportedMaxPhotoDimensions.max(by: {
+    Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height)
+}) {
+    photoOutput.maxPhotoDimensions = largest
+}
 
 // Max quality prioritization
 photoOutput.maxPhotoQualityPrioritization = .quality
 
-// Deferred processing (iOS 17+)
-photoOutput.isAutoDeferredPhotoDeliveryEnabled = true
+// Deferred processing — once enabled, capturePhoto raises unless your delegate
+// implements didFinishCapturingDeferredPhotoProxy
+photoOutput.isAutoDeferredPhotoDeliveryEnabled = photoOutput.isAutoDeferredPhotoDeliverySupported
 
 // Live Photo
-photoOutput.isLivePhotoCaptureEnabled = true
+photoOutput.isLivePhotoCaptureEnabled = photoOutput.isLivePhotoCaptureSupported
 
-// Depth
-photoOutput.isDepthDataDeliveryEnabled = true
-
-// Portrait Effects Matte
-photoOutput.isPortraitEffectsMatteDeliveryEnabled = true
+// Depth, then Portrait Effects Matte
+photoOutput.isDepthDataDeliveryEnabled = photoOutput.isDepthDataDeliverySupported
+photoOutput.isPortraitEffectsMatteDeliveryEnabled = photoOutput.isPortraitEffectsMatteDeliverySupported
 ```
 
 ### Supported Features
@@ -648,18 +664,19 @@ photoOutput.isPortraitEffectsMatteDeliverySupported
 photoOutput.maxPhotoQualityPrioritization  // .speed, .balanced, .quality
 ```
 
-### Responsive Capture APIs (iOS 17+)
+### Responsive Capture APIs
 
 ```swift
-// Zero Shutter Lag - uses ring buffer for instant capture
+// Zero Shutter Lag - uses ring buffer for instant capture (.balanced and .quality only, not .speed)
 photoOutput.isZeroShutterLagSupported
-photoOutput.isZeroShutterLagEnabled  // true by default for iOS 17+ apps
+photoOutput.isZeroShutterLagEnabled  // true by default where supported
 
 // Responsive Capture - overlapping captures
 photoOutput.isResponsiveCaptureSupported
 photoOutput.isResponsiveCaptureEnabled
 
 // Fast Capture Prioritization - adapts quality for burst-like capture
+// (reports supported only while isResponsiveCaptureEnabled is true)
 photoOutput.isFastCapturePrioritizationSupported
 photoOutput.isFastCapturePrioritizationEnabled
 
@@ -681,12 +698,12 @@ Only the `.photo` session preset supports 24/48 MP. Resolution availability by q
 | 24 MP | | | ✓ | Multi-frame fused (12 MP HDR + 48 MP detail via Photonic Engine) |
 | 48 MP | | ✓ | ✓ | Single full-sensor frame |
 
-48 MP quad-sensor: iPhone 14 Pro+. 24 MP: iPhone 15+ (Camera-app default). 24/48 MP also on the telephoto (iPhone 16 Pro) and ultra-wide (iPhone 17) cameras. Deferred processing is what makes the multi-frame 18/24 MP resolutions practical — processing happens in the background without holding capture-session memory.
+48 MP quad-sensor: iPhone 14 Pro+. 24 MP: iPhone 15+ (Camera-app default). 24/48 MP also on the telephoto (iPhone 16 Pro) and ultra-wide (iPhone 17) cameras. Deferred processing is what makes the multi-frame 18/24 MP resolutions practical — processing happens in the background without holding capture-session memory. 24 MP requires it: a 24 MP request is delivered at 24 MP only when `isAutoDeferredPhotoDeliveryEnabled` is `true`. Your delegate must then implement `photoOutput(_:didFinishCapturingDeferredPhotoProxy:error:)`, or `capturePhoto` raises `NSInvalidArgumentException`.
 
 ```swift
 // 1. Configure the output for the largest dimensions you'll request (before commit —
 //    changing maxPhotoDimensions after commit triggers a lengthy reconfiguration)
-let dims = camera.activeFormat.supportedMaxPhotoDimensions  // [CMVideoDimensions], iOS 16+
+let dims = camera.activeFormat.supportedMaxPhotoDimensions  // [CMVideoDimensions]
 photoOutput.maxPhotoDimensions = dims.max { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }!
 photoOutput.maxPhotoQualityPrioritization = .quality
 
@@ -710,7 +727,7 @@ photoOutput.capturePhoto(with: settings, delegate: self)
 
 ---
 
-## AVCapturePhotoOutputReadinessCoordinator (iOS 17+)
+## AVCapturePhotoOutputReadinessCoordinator
 
 Provides synchronous shutter button state updates.
 
@@ -760,15 +777,22 @@ var settings = AVCapturePhotoSettings()
 // HEIF format
 settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
 
-// RAW
-settings = AVCapturePhotoSettings(rawPixelFormatType: kCVPixelFormatType_14Bayer_BGGR)
+// Bayer RAW — ask the output for the format; it varies by camera
+if let bayer = photoOutput.availableRawPhotoPixelFormatTypes.first(where: {
+    AVCapturePhotoOutput.isBayerRAWPixelFormat($0)
+}) {
+    settings = AVCapturePhotoSettings(rawPixelFormatType: bayer)
 
-// RAW + JPEG
-settings = AVCapturePhotoSettings(
-    rawPixelFormatType: kCVPixelFormatType_14Bayer_BGGR,
-    processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg]
-)
+    // RAW + JPEG
+    settings = AVCapturePhotoSettings(
+        rawPixelFormatType: bayer,
+        processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg]
+    )
+    settings.photoQualityPrioritization = .speed  // Bayer RAW requires .speed; the default is .balanced
+}
 ```
+
+Bayer RAW also requires a `videoZoomFactor` of 1.0. `capturePhoto(with:delegate:)` raises `NSInvalidArgumentException` when a RAW rule is broken. ProRAW has different rules (see Apple ProRAW and HDR below).
 
 ### Quality Prioritization
 
@@ -811,12 +835,12 @@ if photoOutput.isAppleProRAWSupported {
 settings.photoQualityPrioritization = .balanced  // HDR is automatic with .balanced or .quality — no separate toggle needed
 ```
 
-**Note**: ProRAW requires iPhone 12 Pro or later. HDR is automatic with quality prioritization — Apple's Deep Fusion and Smart HDR are controlled by the system based on the quality setting.
+**Note**: ProRAW requires iPhone 12 Pro or a later Pro model. HDR is automatic with quality prioritization — Apple's Deep Fusion and Smart HDR are controlled by the system based on the quality setting.
 
 ### Resolution
 
 ```swift
-// Per-shot max dimensions (iOS 16+) — isHighResolutionPhotoEnabled is deprecated.
+// Per-shot max dimensions — isHighResolutionPhotoEnabled is deprecated.
 // Must match one of camera.activeFormat.supportedMaxPhotoDimensions, and be no
 // larger than photoOutput.maxPhotoDimensions.
 settings.maxPhotoDimensions = CMVideoDimensions(width: 4032, height: 3024)
@@ -827,10 +851,11 @@ settings.maxPhotoDimensions = CMVideoDimensions(width: 4032, height: 3024)
 ### Preview/Thumbnail
 
 ```swift
-// Preview for immediate display
-settings.previewPhotoFormat = [
-    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
-]
+// Preview for immediate display — the type must come from the settings' own list,
+// which is sorted with the cheapest conversion first
+if let previewType = settings.availablePreviewPhotoPixelFormatTypes.first {
+    settings.previewPhotoFormat = [kCVPixelBufferPixelFormatTypeKey as String: previewType]
+}
 
 // Thumbnail
 settings.embeddedThumbnailPhotoFormat = [
@@ -887,13 +912,18 @@ extension CameraManager: AVCapturePhotoCaptureDelegate {
         }
     }
 
-    // Deferred processing proxy (iOS 17+)
+    // Deferred processing proxy — called INSTEAD of didFinishProcessingPhoto for deferred captures.
+    // It is not the final photo: save it to the library, which finishes the processing.
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishCapturingDeferredPhotoProxy deferredPhotoProxy: AVCaptureDeferredPhotoProxy?,
                      error: Error?) {
         guard error == nil, let deferredPhotoProxy,
               let data = deferredPhotoProxy.fileDataRepresentation() else { return }
-        replaceThumbnailWithFinal(data)
+        PHPhotoLibrary.shared().performChanges {   // import Photos
+            PHAssetCreationRequest.forAsset().addResource(with: .photoProxy, data: data, options: nil)
+        } completionHandler: { _, error in
+            if let error { print("Proxy save failed: \(error)") }
+        }
     }
 }
 ```
@@ -1042,7 +1072,7 @@ Guided adoption flow: camera-capture.md Pattern 9.
 |-----|------------|
 | `AVCaptureBroadcastVideoOutput` | Broadcast-quality video + ancillary data over the DisplayPort hardware interface (USB-C DP Alt Mode). Delegate reports dropped frames; `maxBufferedFrameCount` (default 0 = drop late frames) vs class `maxSupportedBufferedFrameCount`; `resetFrameBuffer()`; `droppedFrameReplacementPolicy` `.repeatPreviousFrame` (default) / `.blackFrame`; `videoSettings` reports the negotiated SMPTE ST 377 (MXF) format. Verify the format supports it via `AVCaptureDevice.Format.unsupportedCaptureOutputClasses` before adding. Not visionOS/watchOS |
 | `AVExternalStorageDevice.reasonsNotRecommendedForCaptureUse` | Typed reasons (`.encrypted`, `.unsupportedFileSystem`, `.slowWritingSpeed`, `.unknownWritingSpeed`) replacing the deprecated boolean `isNotRecommendedForCaptureUse` |
-| External-sync `AVError` cases (iOS only) | `.followExternalSyncFailed` (-11894), `.externalSyncDeviceFrequencyHigherThanSpecified` (-11895), `.externalSyncDeviceFrequencyLowerThanSpecified` (-11896) for the iOS 26 `AVExternalSyncDevice` frame-sync feature |
+| External-sync `AVError` cases (iOS only) | `.followExternalSyncFailed` (-11894), `.externalSyncDeviceFrequencyHigherThanSpecified` (-11895), `.externalSyncDeviceFrequencyLowerThanSpecified` (-11896) for the `AVExternalSyncDevice` frame-sync feature |
 | `AVCaptureBroadcastVideoOutput.ancillaryDataEncoder` | Vends an `AVCaptureAncillaryDataEncoder` (macOS / iOS / Mac Catalyst / tvOS 27) that sends per-frame lens, camera, and user-defined acquisition data with the broadcast video. `isEnabled` toggles encoding; `setRDD18AncillaryData(_:forTag:)` / `setRDD18AncillaryDataString(_:forTag:)` (SMPTE RDD 18 tags 0xE011–0xFFFF) and `setUserInstanceUID(_:forUserUDAMVersion:)` write the user portion; `currentUserDefinedAncillaryData` reads it back keyed by `AVCaptureAncillaryDataUserKey` (`.rdd18InstanceUID`, `.rdd18UDAMSetVersion`, `.rdd18UserItems`); `userDefinedAncillaryDataSizeRemaining` is the remaining byte budget |
 | `AVCaptureDevice.setPrimaryConstituentDeviceSwitchingBehaviorLockedWith(_:)` | Pins a virtual camera to one constituent device (macOS / iOS / Mac Catalyst / tvOS 27). Gate on `isPrimaryConstituentDeviceSwitchingBehaviorLockedWithDeviceSupported` — calling it unsupported throws `NSInvalidArgumentException` — and hold `lockForConfiguration()`. A `videoZoomFactor` outside the locked device's range is clamped to the nearest supported value |
 
@@ -1107,6 +1137,7 @@ class CameraManager: NSObject, ObservableObject {
     private let sessionQueue = DispatchQueue(label: "camera.session")
     private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     private var rotationObservation: NSKeyValueObservation?
+    private weak var previewLayer: AVCaptureVideoPreviewLayer?
 
     @Published var isSessionRunning = false
 
@@ -1158,8 +1189,22 @@ class CameraManager: NSObject, ObservableObject {
         }
     }
 
+    // Call once setup() has returned true and the preview layer is onscreen
+    func trackRotation(for previewLayer: AVCaptureVideoPreviewLayer) {
+        guard let device = (session.inputs.first as? AVCaptureDeviceInput)?.device else { return }
+        self.previewLayer = previewLayer
+        let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: previewLayer)
+        rotationObservation = coordinator.observe(
+            \.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]
+        ) { [weak self] coordinator, _ in
+            let angle = coordinator.videoRotationAngleForHorizonLevelPreview
+            Task { @MainActor in self?.previewLayer?.connection?.videoRotationAngle = angle }
+        }
+        rotationCoordinator = coordinator
+    }
+
     func capturePhoto() {
-        var settings = AVCapturePhotoSettings()
+        let settings = AVCapturePhotoSettings()
         settings.photoQualityPrioritization = .balanced
 
         if let connection = photoOutput.connection(with: .video),
@@ -1175,8 +1220,8 @@ extension CameraManager: AVCapturePhotoCaptureDelegate {
     nonisolated func photoOutput(_ output: AVCapturePhotoOutput,
                                   didFinishProcessingPhoto photo: AVCapturePhoto,
                                   error: Error?) {
-        guard let data = photo.fileDataRepresentation() else { return }
-        // Handle photo data
+        guard error == nil, let data = photo.fileDataRepresentation() else { return }
+        print("Captured \(data.count) bytes")  // save or display the photo here
     }
 }
 ```

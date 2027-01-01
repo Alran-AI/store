@@ -28,8 +28,8 @@ Skip: `*Tests.swift`, `*Previews.swift`, `*/Pods/*`, `*/Carthage/*`, `*/.build/*
 Glob: **/*.swift (excluding test/vendor paths)
 Grep for:
   - `Button`, `NavigationLink`, `Toggle`, `Picker`, `Slider` — standard interactive elements
-  - `.onTapGesture`, `.onLongPressGesture`, `DragGesture`, `MagnificationGesture` — gesture-based interactions
-  - `.swipeActions` — swipe actions (automatically VoiceOver-accessible)
+  - `\.onTapGesture`, `\.onLongPressGesture`, `DragGesture`, `MagnifyGesture|MagnificationGesture` — gesture-based interactions
+  - `\.swipeActions` — swipe actions (automatically VoiceOver-accessible)
   - `UIButton`, `UISwitch`, `UISlider`, `addTarget` — UIKit interactive elements
 ```
 
@@ -37,11 +37,12 @@ Grep for:
 
 ```
 Grep for:
-  - `Image("` — custom images (need labels or accessibilityHidden)
-  - `AsyncImage(` — network images (need labels or accessibilityHidden)
-  - `Image(systemName:` — SF Symbols (auto-labeled, usually safe)
-  - `.font(.system(size:`, `UIFont.systemFont(ofSize:` — explicit font sizing
-  - `.custom(` — custom fonts
+  - `Image\("` — custom images (default label is the asset name, its localization key; need a `label:` argument, a descriptive accessibilityLabel, or `decorative:`/accessibilityHidden)
+  - `Image\((\.|uiImage:|nsImage:)` — asset-catalog resources and platform images (need labels or accessibilityHidden)
+  - `AsyncImage\(` — network images (need labels or accessibilityHidden)
+  - `Image\(systemName:` — SF Symbols (default label names the glyph: fine beside text, not alone in a `Button`)
+  - `\.system\(size:`, `\.(bold|italic|monospaced|monospacedDigit)?[sS]ystemFont\(ofSize:` — explicit font sizing
+  - `\.custom\(` — custom fonts
 ```
 
 ### Step 3: Identify Accessibility Configuration
@@ -67,26 +68,27 @@ Present this map in the output before proceeding.
 
 Run all 8 existing detection categories. For every grep match, use Read to verify the surrounding context before reporting — grep patterns have high recall but need contextual verification.
 
-### 1. Missing VoiceOver Labels (CRITICAL)
+### 1. Missing VoiceOver Labels (CRITICAL or HIGH)
 
 **Pattern**: Interactive elements and images without accessibility labels
-**Search**: `Image("` without `accessibilityLabel` or `accessibilityHidden` in nearby lines; `Button` with only `systemName` without `accessibilityLabel`; `AsyncImage(` without `accessibilityLabel` or `accessibilityHidden`; `accessibilityLabel("Button")` or `accessibilityLabel("Image")` (generic labels)
+**Severity**: CRITICAL in a common task (defined in Phase 5), HIGH anywhere else
+**Search**: `Image\("` and `Image\((\.|uiImage:|nsImage:)` without a `label:` argument, `accessibilityLabel` or `accessibilityHidden` in nearby lines (`Image("name")` reads its asset name, rarely a useful label); `Button` with only `systemName` without `accessibilityLabel`; `AsyncImage\(` without `accessibilityLabel` or `accessibilityHidden`; `accessibilityLabel\("(Button|Image)"\)` (generic labels)
 **Issue**: VoiceOver users can't identify or interact with elements
 **Fix**: Add descriptive `.accessibilityLabel("Add to cart")`
-**Note**: `Image(systemName:)` auto-generates VoiceOver labels — don't flag
+**Note**: `Image(systemName:)` beside visible text, or hidden with `.accessibilityHidden(true)`, needs no label; an icon-only `Button` still does — its default label describes the glyph, not the action
 
 ### 2. Fixed Font Sizes — Dynamic Type (HIGH)
 
 **Pattern**: Hardcoded font sizes that won't scale with Dynamic Type
-**Search**: `.font(.system(size:` without `relativeTo:`; `UIFont.systemFont(ofSize:` without UIFontMetrics; `UIFont(name:` without UIFontMetrics; `.withSize(` without UIFontMetrics
+**Search**: `\.system\(size:` unless the size is an `@ScaledMetric` value (system fonts have no `relativeTo:`); `\.(bold|italic|monospaced|monospacedDigit)?[sS]ystemFont\(ofSize:` without UIFontMetrics; `UIFont\(name:` without UIFontMetrics; `\.withSize\(` without UIFontMetrics
 **Issue**: Text stays tiny when user enables larger text (WCAG 1.4.4)
 **Fix**: Use `.font(.body)`, or `@ScaledMetric(relativeTo: .body) var size = 17` with `.font(.system(size: size))`
-**Note**: Before flagging `.system(size: variable)`, check if the variable is `@ScaledMetric` — already scales
+**Note**: Before flagging `.system(size: variable)`, check if the variable is `@ScaledMetric` — already scales. macOS doesn't support Dynamic Type, so don't report native macOS code (AppKit's `NSFont`, or SwiftUI built only for macOS) in sections 2-4 or as a Phase 3 Dynamic Type gap; `UIFontMetrics` doesn't exist in AppKit
 
 ### 3. Custom Font Scaling (HIGH)
 
 **Pattern**: Custom fonts that never scale
-**Search**: `UIFont(name:` without UIFontMetrics; `UIFont(descriptor:` without UIFontMetrics; `.custom(` with `fixedSize:`
+**Search**: `UIFont\(name:` without UIFontMetrics; `UIFont\(descriptor:` without UIFontMetrics, unless the descriptor derives from a text style (`preferredFontDescriptor(withTextStyle:)`, or the `fontDescriptor` of a `preferredFont(forTextStyle:)` font) and the size is `0` or that descriptor's or font's own `pointSize` (already sized for the user's content size category; in a `UIFont` extension, check which fonts the callers use); `fixedSize:` (SwiftUI `.custom(_:fixedSize:)`)
 **Issue**: Custom fonts ignore Dynamic Type settings (WCAG 1.4.4)
 **Fix**: UIKit: `UIFontMetrics(forTextStyle: .body).scaledFont(for: customFont)`. SwiftUI: `.custom("FontName", size: X, relativeTo: .title2)`
 **Note**: `.custom(_:size:)` without `relativeTo:` already scales, relative to body. Report it LOW, not HIGH, and only when the font plays a different text style's role (a title or caption)
@@ -101,28 +103,28 @@ Run all 8 existing detection categories. For every grep match, use Read to verif
 ### 5. Color Contrast (HIGH)
 
 **Pattern**: Low contrast text/background combinations
-**Search**: `.foregroundColor(.gray)`, `.foregroundStyle(.secondary)` on small text; custom color definitions with low contrast pairs; missing `accessibilityDifferentiateWithoutColor`
+**Search**: `\.foreground(Color|Style)\((Color)?\.gray\)`, `\.foreground(Color|Style)\((Color)?\.(secondary|tertiary)\)` on small text; custom color definitions with low contrast pairs; missing `accessibilityDifferentiateWithoutColor`
 **Issue**: Text unreadable for low vision users (WCAG 1.4.3 — 4.5:1 for text, 3:1 for large text)
 **Fix**: Use semantic colors, verify contrast ratios, add differentiation without color
 
 ### 6. Touch Target Sizes (MEDIUM)
 
-**Pattern**: Interactive elements smaller than 44x44pt
-**Search**: `.frame(` with width or height under 44 on buttons/tappable elements
-**Issue**: Hard to tap for users with motor impairments (WCAG 2.5.5)
-**Fix**: Use `.frame(minWidth: 44, minHeight: 44)` or increase contentShape
+**Pattern**: Interactive elements smaller than the HIG default control size for the platform (44x44pt on iOS, iPadOS and watchOS; 28x28pt on macOS; 60x60pt on visionOS; 66x66pt on tvOS)
+**Search**: `\.frame\(` with width or height under that size on buttons/tappable elements
+**Issue**: Hard to tap for users with motor impairments (WCAG 2.5.5, Level AAA: 44x44 CSS px)
+**Fix**: Size the button's label, so the whole area belongs to the button: `.frame(minWidth: 44, minHeight: 44)` with the platform's size from the Pattern line, then `.contentShape(Rectangle())`. On a view with `.onTapGesture`, put both before the gesture
 
 ### 7. Reduce Motion Support (MEDIUM)
 
 **Pattern**: Animations without Reduce Motion check
-**Search**: `withAnimation` without `isReduceMotionEnabled` check; `.animation(` without motion check
+**Search**: `withAnimation`, `\.animation\(`, `[pP]haseAnimator\(`, `[kK]eyframeAnimator\(`, `UIView\.animate`, `UIViewPropertyAnimator(\(|\.runningPropertyAnimator)` without an `accessibilityReduceMotion` / `isReduceMotionEnabled` check
 **Issue**: Causes discomfort for users with vestibular disorders (WCAG 2.3.3)
-**Fix**: Check `UIAccessibility.isReduceMotionEnabled` or use `.animation(.default, value:)` which respects Reduce Motion
+**Fix**: Read `@Environment(\.accessibilityReduceMotion)` (UIKit: `UIAccessibility.isReduceMotionEnabled`) and replace large motion with a cross-fade or no animation
 
 ### 8. Keyboard Navigation (MEDIUM — iPadOS/macOS)
 
 **Pattern**: Missing keyboard shortcuts and focus management
-**Search**: Missing `.keyboardShortcut` on primary actions; non-focusable interactive elements; missing `.focusable()` on custom controls
+**Search**: Missing `\.keyboardShortcut` on primary actions; non-focusable interactive elements; missing `\.focusable\(` on custom controls
 **Issue**: Keyboard-only users can't navigate (iPadOS with external keyboard, macOS)
 **Fix**: Add keyboard shortcuts for primary actions, ensure focus traversal
 
@@ -135,7 +137,7 @@ Using the Accessibility Surface Map from Phase 1 and your domain knowledge, chec
 | Are there flows that are completely inaccessible via VoiceOver? (gesture-only interactions without accessibility equivalents) | Inaccessible critical paths | VoiceOver users can't complete core tasks, so VoiceOver support can't be declared in Accessibility Nutrition Labels |
 | Are there screens where the only way to perform an action is via a gesture (drag, long press, pinch) with no button alternative? | Gesture-only paths | Users who can't perform gestures (motor impairments, Switch Control) are blocked |
 | Do custom-drawn views (Canvas, UIView with drawRect) expose their content to assistive technologies? | Hidden custom content | Custom rendering is invisible to VoiceOver unless manually exposed |
-| Is there a consistent accessibility pattern across the app, or do some views have labels while others don't? | Inconsistent coverage | Partial accessibility is worse than none — users start trusting VoiceOver then hit a wall |
+| Is there a consistent accessibility pattern across the app, or do some views have labels while others don't? | Inconsistent coverage | Users start trusting VoiceOver, then hit a wall |
 | Do modal flows (sheets, alerts, full-screen covers) properly manage VoiceOver focus? | Focus management gaps | VoiceOver focus stays on the background view instead of the presented modal |
 | Are there information-conveying images that are marked as decorative (accessibilityHidden)? | Over-hidden content | Meaningful images hidden from VoiceOver users lose information |
 | Does the app support the full range of Dynamic Type sizes (up to AX5) without layout breakage? | Partial Dynamic Type support | Users at accessibility text sizes get clipped/overlapping content |
@@ -169,7 +171,7 @@ Also note overlaps with other auditors:
 
 | Metric | Value |
 |--------|-------|
-| VoiceOver label coverage | N interactive elements, M with labels (Z%) |
+| VoiceOver labels | N interactive elements, M unlabeled, K of those in common tasks |
 | Dynamic Type support | Semantic fonts: N, Fixed fonts: M, Scaling coverage: Z% |
 | Gesture accessibility | N gesture-based interactions, M with accessibilityAction equivalents (Z%) |
 | WCAG Level A | N violations |
@@ -178,10 +180,10 @@ Also note overlaps with other auditors:
 | **Health** | **COMPLIANT / GAPS / NON-COMPLIANT** |
 ```
 
-Scoring:
-- **COMPLIANT**: No CRITICAL issues, 0 Level A violations, >90% VoiceOver label coverage, all gestures have accessibility equivalents
-- **GAPS**: No CRITICAL issues, but Level A or AA violations present, or 70-90% label coverage, or some gesture-only paths
-- **NON-COMPLIANT**: Any CRITICAL issues, or multiple Level A violations, or <70% label coverage, or critical flows inaccessible
+Scoring (use the first grade that applies). Common tasks are what people come to the app to do, plus first launch, sign-in, purchase and settings:
+- **NON-COMPLIANT**: Any CRITICAL issues, or multiple Level A violations, or any unlabeled control in a common task, or critical flows inaccessible
+- **GAPS**: Any Level A or AA violation, or an unlabeled control anywhere else, or some gesture-only paths
+- **COMPLIANT**: None of the above
 
 ## Output Format
 
@@ -220,7 +222,7 @@ Scoring:
 3. [Long-term — accessibility improvements from Phase 3 findings]
 
 ## Testing Checklist
-- [ ] Test with VoiceOver on a physical device (it isn't available in Simulator)
+- [ ] Test VoiceOver navigation and interactions on a physical device
 - [ ] Test with Dynamic Type at AX5 (Settings → Accessibility → Display & Text Size → Larger Text)
 - [ ] Test with Reduce Motion (Settings → Accessibility → Motion → Reduce Motion)
 - [ ] Test with external keyboard on iPad (Tab, arrow keys, Enter)
@@ -234,17 +236,19 @@ If >100 total issues: Summarize by category, show only CRITICAL/HIGH details
 ## False Positives (Not Issues)
 
 - Decorative images with `.accessibilityHidden(true)`
+- `Image(_:label:)` with a descriptive `label:`, and `Image(decorative:)`
 - Spacer views without labels
 - Background images marked as decorative
 - `.swipeActions` on List rows — automatically exposed via VoiceOver Actions rotor
 - `.font(.system(size: variable))` where the variable is `@ScaledMetric`
-- `Image(systemName:)` — auto-generates VoiceOver labels
+- `UIFont(descriptor:size:)` with a descriptor derived from a text style (`preferredFontDescriptor(withTextStyle:)`, or a `preferredFont(forTextStyle:)` font's `fontDescriptor`) and a size of `0` or that descriptor's or font's own `pointSize`
+- Fixed font sizes or spacing in native macOS code (`NSFont`, macOS-only SwiftUI), where Dynamic Type isn't supported
+- `Image(systemName:)` beside visible text, or hidden with `.accessibilityHidden(true)` (an icon-only `Button` is still a finding)
 - Static/singleton formatters (not in view body)
-- `.animation(.default, value:)` — already respects Reduce Motion system setting
 
 ## Live Validation
 
-This agent scans source statically. To **run** accessibility checks on a booted simulator (set Dynamic Type / Increase Contrast / Reduce Motion / Reduce Transparency, then assert on the a11y tree), use the `simulator-tester` agent with `xcui` — see `axiom-tools (skills/xcui-ref.md)`.
+This agent scans source statically. For scoped simulator assertions, session accessibility overrides or a native XCTest audit, use `simulator-tester` with `axiom-tools (skills/axui-ref.md)`. Report static analysis separately from native findings and VoiceOver evidence.
 
 ## Related
 

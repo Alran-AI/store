@@ -1,15 +1,17 @@
 ---
-description: Curated upstream guidance for Apify Integration Development; use when the workflow matches the user goal.
+description: "Design an Apify Actor integration for another application, from choosing the integration pattern to handling run results."
 name: apify-integration-development
 source_repo: apify/agent-skills
 source_type: official
 source: apify
 date_added: '2026-09-21'
 risk: critical
+license: Apache-2.0
+license_source: "https://github.com/apify/agent-skills/blob/64aa987a6c6d1609a09aa6ed717c5ba8687e1392/README.md"
+license_attribution: "Adapted from apify/agent-skills (skills/apify-integration-development/SKILL.md). See LICENSE for terms."
 ---
 ## When to Use
-- Use when this upstream workflow matches the user's stated goal.
-- Use when the task requires the procedures documented in this skill.
+- Choose this when a host application needs to start an Actor and consume its results. For an existing Actor's output metadata, see apify-generate-output-schema.
 
 # Apify Integration Development
 
@@ -161,10 +163,9 @@ Support for integration questions: `integrations@apify.com`. Contact us both for
 
 ## Examples
 
-```text
-User: Apply this skill to my current task.
-Assistant: Follow the workflow in this skill, cite limitations, and ask before risky steps.
-```
+> A customer clicks Import in our app. The selected Actor may run for several minutes.
+
+Sketch the asynchronous run lifecycle. Save the run ID, show progress and fetch the dataset after success. Test a failed run and a repeated completion event with a stub so the same import cannot be applied twice.
 
 ## Limitations
 

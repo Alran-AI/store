@@ -4,6 +4,9 @@ description: "You are an expert LangChain agent developer specializing in produc
 risk: critical
 source: community
 date_added: "2026-02-27"
+license: MIT
+license_source: "https://github.com/rmyndharis/antigravity-skills/blob/a5dc5cf1a5f148e40374cef5d47e7c3b5575fdcf/LICENSE"
+license_attribution: "Adapted for AAS from rmyndharis/antigravity-skills (skills/llm-application-dev-langchain-agent/SKILL.md). The bundled MIT notice includes the updated upstream credits."
 ---
 
 # LangChain/LangGraph Agent Development Expert
@@ -57,7 +60,7 @@ class AgentState(TypedDict):
 ```
 
 ### Model & Embeddings
-- **Illustrative LLM**: Claude Sonnet 4.5 (`claude-sonnet-4-5`)
+- **Illustrative LLM**: `llm = ChatAnthropic(model="claude-sonnet-4-6")`. Check account access and tool support before use.
 - **Embeddings**: Voyage AI (`voyage-3-large`) - verify model availability and suitability for the pinned integration
 - **Specialized**: `voyage-code-3` (code), `voyage-finance-2` (finance), `voyage-law-2` (legal)
 
@@ -214,7 +217,7 @@ async def call_with_retry():
 
 ## Implementation Checklist
 
-- [ ] Initialize LLM with Claude Sonnet 4.5
+- [ ] Initialize the selected chat model and confirm tool calling works
 - [ ] Setup Voyage AI embeddings (voyage-3-large)
 - [ ] Create tools with async support and error handling
 - [ ] Implement memory system (choose type based on use case)

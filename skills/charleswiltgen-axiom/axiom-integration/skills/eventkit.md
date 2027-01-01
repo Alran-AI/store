@@ -14,7 +14,7 @@ Use this skill when:
 - Choosing between EventKitUI, write-only, or full access
 - Requesting calendar or reminder permissions
 - Fetching, querying, or displaying existing events
-- Migrating from pre-iOS 17 permission APIs
+- Migrating from the deprecated permission APIs
 - Creating virtual conference extensions
 - Implementing Siri Event Suggestions for reservations
 - Debugging "access denied" or missing events
@@ -69,7 +69,7 @@ digraph access_decision {
 
 ### Tier 1: No Access (Preferred)
 
-Present `EKEventEditViewController` — it runs out-of-process on iOS 17+ and requires zero permissions.
+Present `EKEventEditViewController` — it runs out-of-process and requires zero permissions.
 
 ```swift
 let store = EKEventStore()
@@ -89,11 +89,11 @@ present(editVC, animated: true)
 
 **Swift 6 note**: `editViewDelegate = self` only compiles if `self`'s conformance is declared `@preconcurrency` — `UIViewController` is `@MainActor` and `EKEventEditViewDelegate` carries no actor annotation, so a plain conformance fails with `conformance of 'MyViewController' to protocol 'EKEventEditViewDelegate' crosses into main actor-isolated code and can cause data races`. Same for `EKEventViewDelegate` and `EKCalendarChooserDelegate` (see **eventkit-ref**, Part 7).
 
-**Why this is best**: No permission prompt. No denial risk. System handles Calendar selection and save. Works on iOS 4+.
+**Why this is best**: No permission prompt. No denial risk. System handles Calendar selection and save.
 
 For reservations (restaurant, flight, hotel, event tickets), use **Siri Event Suggestions** instead — events appear in Calendar inbox without any permission. See the eventkit-ref skill for the INReservation donation pattern.
 
-### Tier 2: Write-Only Access (iOS 17+)
+### Tier 2: Write-Only Access
 
 Use only when you need: custom editing UI, batch saves, or silent event creation.
 
@@ -104,8 +104,8 @@ guard try await store.requestWriteOnlyAccessToEvents() else {
     return
 }
 let event = EKEvent(eventStore: store)
-event.calendar = store.defaultCalendarForNewEvents  // REQUIRED for write-only
-event.title = "Recurring Standup"
+event.calendar = store.defaultCalendarForNewEvents  // REQUIRED for any direct save
+event.title = "Team Standup"
 event.startDate = startDate
 event.endDate = endDate
 try store.save(event, span: .thisEvent)
@@ -113,9 +113,10 @@ try store.save(event, span: .thisEvent)
 
 **Write-only constraints**:
 - Returns a single virtual calendar, not the user's real calendars
-- Event queries return empty results
-- System chooses destination calendar for created events
+- The first event query (`events(matching:)`, `enumerateEvents`, `event(withIdentifier:)`, `calendarItem(withIdentifier:)`, `calendarItems(withExternalIdentifier:)`) prompts the user to upgrade to full access, so don't query unless you want that prompt. If they decline, queries return no results and don't prompt again
+- Events save to the calendar the user chose, not one your app picks
 - Cannot read events back, even ones your app created
+- Can't save at all on watchOS, where EventKit is read-only and `save` doesn't compile
 
 **Info.plist required**: `NSCalendarsWriteOnlyAccessUsageDescription`
 
@@ -147,15 +148,15 @@ guard try await store.requestFullAccessToReminders() else { return }
 
 ## Anti-Patterns
 
-| Pattern | Time Cost | Why It's Wrong | Fix |
+| Pattern | Consequence | Why It's Wrong | Fix |
 |---------|-----------|----------------|-----|
-| Requesting full access for "add to calendar" | 1-2 sprint days recovering denied users | Full access asks for the entire calendar when the app only needs to add one event | Use EventKitUI or write-only |
-| Omitting the access-level usage-description key | 1-2 hours debugging | Not a silent denial — EventKit falls back to `NSCalendarsUsageDescription` / `NSRemindersUsageDescription`, so the prompt shows the older string (TN3153) | Add the key that matches the access level you request |
-| Calling deprecated `requestAccess(to:)` on iOS 17 | Throws error | The old API throws, does not prompt | Use `requestFullAccessToEvents()` or `requestWriteOnlyAccessToEvents()` |
+| Requesting full access for "add to calendar" | More denied prompts | Full access asks for the entire calendar when the app only needs to add one event | Use EventKitUI or write-only |
+| Omitting the access-level usage-description key | No prompt, no access | With no key, the system denies the request without prompting. With only the older `NSCalendarsUsageDescription` / `NSRemindersUsageDescription`, Apple's docs disagree: a fallback (TN3153) or a denial | Add the key that matches the access level you request |
+| Calling deprecated `requestAccess(to:)` | Throws error | The old API throws, does not prompt | Use `requestFullAccessToEvents()` or `requestWriteOnlyAccessToEvents()` |
 | Creating multiple EKEventStore instances | Stale data bugs | Objects from one store cannot be used with another | Create one store, reuse it |
-| Using `Date` math instead of `DateComponents` for durations | DST bugs | Adding 3600 seconds doesn't always equal 1 hour | Use `Calendar.current.date(byAdding:)` |
+| Adding 86,400 seconds to mean "tomorrow, same time" | DST bugs | A day is 23 or 25 hours long at a DST change, so the wall-clock time shifts | Use `Calendar.current.date(byAdding: .day, value: 1, to:)` |
 | Not sorting `events(matching:)` results | Wrong display order | Results are NOT chronologically ordered | Sort with `compareStartDate(with:)` |
-| Setting `dueDateComponents` with `Date` instead of `DateComponents` | Silent failure | Reminders use `DateComponents`, not `Date` | Convert via `Calendar.current.dateComponents(...)` |
+| Building `dueDateComponents` or `startDateComponents` from `Calendar.current` | Crash or wrong date for users on another calendar | EventKit requires Gregorian components and raises an exception when their `calendar` is anything else | Use `Calendar(identifier: .gregorian).dateComponents(...)` |
 | Not registering for `EKEventStoreChanged` notification | Stale UI | External Calendar changes are invisible | Register and refetch on notification |
 | Ignoring `EKSpan` on recurring events | Modifying all occurrences | `.thisEvent` vs `.futureEvents` controls scope | Always choose explicitly |
 
@@ -172,9 +173,10 @@ let reminder = EKReminder(eventStore: store)
 reminder.title = "Review PR"
 reminder.calendar = store.defaultCalendarForNewReminders()  // Required
 
-// Due dates use DateComponents, NOT Date
+// Due dates use DateComponents, NOT Date, and must be Gregorian
+// (Calendar.current can be Buddhist, Hebrew, …)
 if let dueDate = dueDate {
-    reminder.dueDateComponents = Calendar.current.dateComponents(
+    reminder.dueDateComponents = Calendar(identifier: .gregorian).dateComponents(
         [.year, .month, .day, .hour, .minute], from: dueDate
     )
 }
@@ -258,9 +260,9 @@ try store.commit()  // Atomic save
 
 ---
 
-## Migration from Pre-iOS 17
+## Migrating from the Deprecated Permission APIs
 
-| Before iOS 17 | iOS 17+ Replacement |
+| Deprecated | Replacement |
 |----------------|---------------------|
 | `requestAccess(to: .event)` | `requestFullAccessToEvents()` or `requestWriteOnlyAccessToEvents()` |
 | `requestAccess(to: .reminder)` | `requestFullAccessToReminders()` |
@@ -268,15 +270,13 @@ try store.commit()  // Atomic save
 | `NSRemindersUsageDescription` | `NSRemindersFullAccessUsageDescription` |
 | `authorizationStatus == .authorized` | Check for `.fullAccess` or `.writeOnly` |
 
-**Gotcha**: Apps built with older Xcode SDKs map both `.writeOnly` and `.fullAccess` to `.authorized`. This means an app linked against an old SDK may fail to fetch events even after users granted full access — because the app sees `.authorized` but the system gave `.writeOnly`.
-
 ---
 
 ## EventKitUI Decision Guide
 
 | Controller | Purpose | Permission Required |
 |------------|---------|---------------------|
-| `EKEventEditViewController` | Create/edit events | None (iOS 17+ out-of-process) |
+| `EKEventEditViewController` | Create/edit events | None (out-of-process) |
 | `EKEventViewController` | Display event details | Full access |
 | `EKCalendarChooser` | Calendar selection | Write-only or full |
 
@@ -310,7 +310,7 @@ try store.commit()  // Atomic save
 
 **Pressure**: Different view controllers each create their own store for isolation.
 
-**Why resist**: Objects from one store cannot be used with another. Events fetched from store A cannot be saved by store B. Change notifications only fire on the store that's registered.
+**Why resist**: Objects from one store cannot be used with another. Saving an event fetched from store A with store B raises an exception.
 
 **Response**: "EventKit requires a single shared store. Objects are bound to the store that created them. Create one and inject it."
 

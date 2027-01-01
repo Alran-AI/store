@@ -1,7 +1,7 @@
 # Source
 
 Unmodified copy of `skills/sms` from https://github.com/coreyhaines31/marketingskills
-at commit 73573e94a06a39965978b3fa1f9c1eace8cebc7c (2026-11-17), under the MIT licence.
+at commit 47035bbd89c1b472dc54c011189d234d68e9c234 (2026-12-29), under the MIT licence.
 
 Copyright (c) 2025 Corey Haines
 
