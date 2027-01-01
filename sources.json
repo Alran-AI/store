@@ -80,6 +80,7 @@
         "frameworks-on-cloudflare",
         "gateway-workers",
         "nextjs-on-cloudflare",
+        "programmable-flow-protection",
         "web-perf",
         "workers-best-practices",
         "workers-development",
@@ -137,8 +138,7 @@
       "spdx": "MIT",
       "skills": [
         "stripe-apps",
-        "stripe-best-practices",
-        "upgrade-stripe"
+        "stripe-best-practices"
       ],
       "skillsDirs": [
         "skills"
@@ -152,7 +152,6 @@
       "commit": "dfdebcc6c4c1bf7a9471cefd6b6f39c7ba6c884d",
       "spdx": "MIT",
       "skills": [
-        "eas-app-stores",
         "eas-hosting",
         "eas-update",
         "expo-data-fetching",
